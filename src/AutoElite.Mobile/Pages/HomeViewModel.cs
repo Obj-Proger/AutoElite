@@ -32,6 +32,7 @@ public sealed partial class HomeViewModel : ViewModel
     private readonly LeadBook _leads;
     private readonly StudentContracts _contracts;
     private readonly OfficeMoney _money;
+    private readonly PushRegistration _push;
 
     /// <summary>Initializes a new instance of the <see cref="HomeViewModel"/> class.</summary>
     /// <param name="session">The user of the application.</param>
@@ -46,6 +47,7 @@ public sealed partial class HomeViewModel : ViewModel
     /// <param name="leads">The leads of the school, for a manager.</param>
     /// <param name="contracts">The contracts of a student, for their hours and debt.</param>
     /// <param name="money">The payments and debts the office follows.</param>
+    /// <param name="push">The push notifications of the device, registered once the user is signed in.</param>
     public HomeViewModel(
         UserSession session,
         StudentSchedule schedule,
@@ -58,7 +60,8 @@ public sealed partial class HomeViewModel : ViewModel
         StaffTasks tasks,
         LeadBook leads,
         StudentContracts contracts,
-        OfficeMoney money)
+        OfficeMoney money,
+        PushRegistration push)
     {
         _session = session;
         _schedule = schedule;
@@ -73,6 +76,7 @@ public sealed partial class HomeViewModel : ViewModel
         _leads = leads;
         _contracts = contracts;
         _money = money;
+        _push = push;
         OpenTasksCommand = new Command(async () => await Routes.OpenAsync(Routes.Tasks));
         OpenLeadsCommand = new Command(async () => await Routes.GoToAsync(Routes.Leads));
         OpenWaitingCommand = new Command(async () => await Routes.OpenAsync(Routes.Money));
@@ -481,6 +485,8 @@ public sealed partial class HomeViewModel : ViewModel
         }
 
         await ConnectAsync();
+        await _push.RegisterAsync();
+        await PushRegistration.OpenPendingAsync();
     }
 
     private static DateTimeOffset? Earliest(DateTimeOffset? first, DateTimeOffset? second) =>

@@ -8,7 +8,16 @@
       android:allowBackup="false"
       android:icon="@mipmap/appicon"
       android:roundIcon="@mipmap/appicon_round"
-      android:supportsRtl="true" />
+      android:supportsRtl="true">
+    <!-- The channel of a push notification that names none, which the application creates when it starts. -->
+    <meta-data
+        android:name="com.google.firebase.messaging.default_notification_channel_id"
+        android:value="notifications" />
+    <!-- Registers the installation with Firebase Cloud Messaging by its installation ID, not by a registration token. -->
+    <meta-data
+        android:name="firebase_messaging_installation_id_enabled"
+        android:value="true" />
+  </application>
   <!--
     Since Android 11 an application sees only the applications it declares it opens: a maps application, or else a
     browser, for the way to a ground, a mail application for an email, and the dialer for a call.
@@ -33,4 +42,6 @@
   </queries>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Since Android 13 the user allows notifications; the application asks once they are signed in. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

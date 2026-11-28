@@ -53,6 +53,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<SynchronizationTrigger>();
 
         builder.Services.AddSingleton<UserSession>();
+        builder.Services.AddSingleton<PushRegistration>();
+#if ANDROID
+        builder.Services.AddSingleton<IPushInstallation, AndroidPushInstallation>();
+#else
+        builder.Services.AddSingleton<IPushInstallation, NoPushInstallation>();
+#endif
         builder.Services.AddSingleton<StudentSchedule>();
         builder.Services.AddSingleton<DrivingBooking>();
         builder.Services.AddSingleton<InstructorSchedule>();

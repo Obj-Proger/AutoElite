@@ -42,6 +42,23 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
   </ItemGroup>
 
+  <!--
+    Push notifications on Android come through Firebase Cloud Messaging. The configuration of the Firebase project of
+    the school, google-services.json, is not in the repository: each school puts its own there, and without it the
+    application builds and runs without push notifications.
+  -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <PackageReference Include="Xamarin.Firebase.Installations" />
+    <PackageReference Include="Xamarin.Firebase.Messaging" />
+    <!-- The AndroidX extensions of the release of the libraries Firebase brings; see Directory.Packages.props. -->
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" />
+    <GoogleServicesJson Include="Platforms\Android\google-services.json" Condition="Exists('Platforms\Android\google-services.json')" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\AutoElite.Client\AutoElite.Client.csproj" />
     <ProjectReference Include="..\AutoElite.Client.Offline\AutoElite.Client.Offline.csproj" />

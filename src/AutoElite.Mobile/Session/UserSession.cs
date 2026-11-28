@@ -18,13 +18,15 @@ namespace AutoElite.Mobile.Session;
 /// <param name="queue">The actions that wait to be sent.</param>
 /// <param name="createApi">Creates the client of the API.</param>
 /// <param name="realtime">The connection to the hub of the API, closed when the user signs out.</param>
+/// <param name="push">The push notifications of the device, stopped when the user signs out.</param>
 public sealed class UserSession(
     AuthSessionManager sessions,
     OfflineDatabase offline,
     OfflineCache cache,
     OfflineQueue queue,
     Func<AutoEliteApiClient> createApi,
-    RealtimeConnection realtime)
+    RealtimeConnection realtime,
+    PushRegistration push)
 {
     private const string ProfileKey = "me";
 
@@ -100,11 +102,15 @@ public sealed class UserSession(
     public async Task<int> CountWaitingActionsAsync(CancellationToken cancellationToken) =>
         (await queue.ListAsync(cancellationToken)).Count(action => !action.IsRejected);
 
-    /// <summary>Signs out, closes the connection to the hub and forgets the offline data and the files opened.</summary>
+    /// <summary>
+    /// Signs out: stops the push notifications of the device while the user is still signed in, closes the connection
+    /// to the hub and forgets the offline data and the files opened.
+    /// </summary>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>A task that completes when the user is signed out.</returns>
     public async Task SignOutAsync(CancellationToken cancellationToken)
     {
+        await push.UnregisterAsync();
         await realtime.StopAsync(cancellationToken);
         await sessions.SignOutAsync(cancellationToken);
         await offline.ForgetAsync(cancellationToken);

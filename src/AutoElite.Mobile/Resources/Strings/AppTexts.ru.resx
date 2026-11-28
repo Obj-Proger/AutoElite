@@ -1171,6 +1171,9 @@
   <data name="Profile.Title" xml:space="preserve">
     <value>Профиль</value>
   </data>
+  <data name="Push.Channel" xml:space="preserve">
+    <value>Уведомления</value>
+  </data>
   <data name="Question.AddOption" xml:space="preserve">
     <value>Добавить вариант</value>
   </data>

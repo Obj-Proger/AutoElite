@@ -85,6 +85,22 @@
   <ItemGroup Label="Mobile">
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.120" />
+    <!--
+      The bindings of Firebase Cloud Messaging (MIT bindings of the Apache-2.0 SDK), for push notifications on Android, and
+      of Firebase installations, whose ID the push notifications are addressed to.
+    -->
+    <PackageVersion Include="Xamarin.Firebase.Installations" Version="119.1.2.1" />
+    <PackageVersion Include="Xamarin.Firebase.Messaging" Version="125.1.3" />
+    <!--
+      Firebase brings newer AndroidX libraries than MAUI asks for, while the Kotlin extensions MAUI brings allow only the
+      versions of their own release. These bring the extensions up to the libraries Firebase brings, so that each family
+      comes from one release; they go up together with the libraries they extend.
+    -->
+    <PackageVersion Include="Xamarin.AndroidX.Collection.Ktx" Version="1.6.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.LiveData" Version="2.11.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.0.1" />
   </ItemGroup>
   <!--
     ClosedXML (MIT) reads the Excel workbooks of question imports (D-070) and writes the Excel reports; SkiaSharp (MIT)

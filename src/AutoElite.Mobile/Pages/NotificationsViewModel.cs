@@ -158,8 +158,10 @@ public sealed class NotificationsViewModel : ViewModel
         _ => ("bell", StatusTone.Neutral)
     };
 
-    // Opens what a kind of notification is about, if the application has a place for it.
-    private static Task OpenSubjectAsync(NotificationType? type) => type switch
+    /// <summary>Opens what a kind of notification is about, if the application has a place for it.</summary>
+    /// <param name="type">The kind of the notification.</param>
+    /// <returns>A task that completes when the page is open.</returns>
+    internal static Task OpenSubjectAsync(NotificationType? type) => type switch
     {
         NotificationType.NewMessage => Routes.GoToAsync(Routes.Main + "/chats"),
         NotificationType.DrivingLessonBooked or NotificationType.DrivingBookingCancelled or NotificationType.RateDrivingLesson
