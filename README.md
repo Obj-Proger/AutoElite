@@ -270,13 +270,14 @@ HTTP.
 Push notifications reach Android devices through Firebase Cloud Messaging, from the Firebase project of the school. Each
 new notification goes, from the outbox, to the devices of its recipient, addressed by the Firebase installation ID of
 the application on each (`POST /api/v1/push-devices` registers one after signing in, and signing out unregisters it),
-and tapping it opens the page of what it is about; in the foreground the bell changes instead. To turn them on, create a Firebase project with an Android application of the package
-`io.github.objproger.autoelite`, put its `google-services.json` in `src/AutoElite.Mobile/Platforms/Android`, and create
-a private key of a service account of the project, kept outside the repository, whose path the API reads: `dotnet
-user-secrets set "Push:ServiceAccountFile" "C:\secrets\autoelite-firebase.json" --project src/AutoElite.API`, or the
-`Push__ServiceAccountFile` environment variable with the file mounted as a secret when deployed. Neither file is
-committed, which `.gitignore` sees to; without them the application and the API run without push notifications. Windows
-gets no push notifications; its application shows them through the bell.
+and tapping it opens the page of what it is about; in the foreground the bell changes instead. To turn them on, create a
+Firebase project with an Android application of the package `io.github.objproger.autoelite`, put its
+`google-services.json` in `src/AutoElite.Mobile/Platforms/Android`, and create a private key of a service account of the
+project, kept outside the repository, whose path the API reads: `dotnet user-secrets set "Push:ServiceAccountFile"
+"C:\secrets\autoelite-firebase.json" --project src/AutoElite.API`, or the `Push__ServiceAccountFile` environment
+variable with the file mounted as a secret when deployed. Neither file is committed, which `.gitignore` sees to; without
+them the application and the API run without push notifications. Windows gets no push notifications; its application
+shows them through the bell.
 
 ### The website
 
