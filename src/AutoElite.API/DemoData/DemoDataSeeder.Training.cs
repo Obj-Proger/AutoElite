@@ -1,0 +1,411 @@
+using AutoElite.Application.DrivingSlots.BookDrivingSlot;
+using AutoElite.Application.DrivingSlots.CompleteDrivingLesson;
+using AutoElite.Application.DrivingSlots.MarkDrivingNoShow;
+using AutoElite.Application.DrivingSlots.OfferDrivingSlot;
+using AutoElite.Application.DrivingSlots.RateDrivingLesson;
+using AutoElite.Application.Exams.RecordPracticeExamResult;
+using AutoElite.Application.Exams.ScheduleExam;
+using AutoElite.Application.Exams.StartExamTest;
+using AutoElite.Application.Practice;
+using AutoElite.Application.Practice.AnswerPracticeQuestion;
+using AutoElite.Application.Practice.GetPracticeQuestions;
+using AutoElite.Application.StaffTasks.CompleteStaffTask;
+using AutoElite.Application.StaffTasks.CreateStaffTask;
+using AutoElite.Application.StaffTasks.StartStaffTask;
+using AutoElite.Application.TestSessions.AnswerTestQuestion;
+using AutoElite.Application.TestSessions.GetTestSession;
+using AutoElite.Application.TestSessions.StartTest;
+using AutoElite.Application.TheoryLessons.MarkAttendance;
+using AutoElite.Application.TheoryLessons.ScheduleTheoryLesson;
+
+namespace AutoElite.API.DemoData;
+
+/// <content>
+/// The training of the demo groups: the theory lessons with the attendance, the driving lessons with grades, notes and
+/// ratings, the exams, the mock tests, the practice of the questions and the tasks of the staff.
+/// </content>
+internal sealed partial class DemoDataSeeder
+{
+    private static readonly DrivingSkill[] _skills =
+    [
+        DrivingSkill.VehicleControl, DrivingSkill.GearShifting, DrivingSkill.Manoeuvring,
+        DrivingSkill.TrafficRules, DrivingSkill.Observation, DrivingSkill.CityDriving
+    ];
+
+    private static readonly string[] _notes =
+    [
+        "Уверенно трогается на подъёме, поработать над парковкой задним ходом.",
+        "Хорошо держит полосу, нужно чаще смотреть в зеркала.",
+        "Отработали нерегулируемые перекрёстки, к экзамену почти готов.",
+        "Плавно тормозит, но поздно включает поворотник.",
+        "Змейка и эстакада без ошибок, в следующий раз выезжаем в город."
+    ];
+
+    // Theory in the evening, through the topics of the course, three weeks back and three ahead: B-1 on Mondays,
+    // Wednesdays and Fridays, B-2 on Tuesdays and Thursdays. The instructor marks the attendance after each lesson
+    // held, of the students in the group that day, with a few away.
+    private async Task PlanTheoryAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
+    {
+        var central = 0;
+        var north = 0;
+        for (var day = school.Start.AddDays(1); day <= school.Today.AddDays(DaysAhead); day = day.AddDays(1))
+        {
+            if (day == school.Today)
+                continue;
+
+            if (day.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Wednesday or DayOfWeek.Friday)
+                await ScheduleAsync(school.Theory, school.CentralGroupId, day, central++, CentralMarks);
+            else if (day.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday)
+                await ScheduleAsync(school.NorthTheory, school.NorthGroupId, day, north++, NorthMarks);
+        }
+
+        async Task ScheduleAsync(
+            DemoCaller instructor, Guid groupId, DateOnly day, int lesson, Func<DateOnly, int, AttendanceMark[]> marks)
+        {
+            var lessonId = await SendAsync(instructor, new ScheduleTheoryLessonCommand(
+                    groupId, school.TopicIds[lesson % school.TopicIds.Count], school.UtcOf(day, 18, 30), school.UtcOf(day, 20, 0)),
+                cancellationToken);
+            if (day < school.Today)
+            {
+                timeline.At(school.UtcOf(day, 20, 5), () => SendAsync(
+                    instructor, new MarkAttendanceCommand(lessonId, marks(day, lesson)), cancellationToken));
+            }
+        }
+
+        // The group B-1 that day: the one who left until the week they left, the newcomer from the day they came.
+        AttendanceMark[] CentralMarks(DateOnly day, int lesson)
+        {
+            List<AttendanceMark> marks =
+            [
+                new(school.Contracts["student1"], true),
+                new(school.Contracts["student2"], lesson != 2, lesson == 2 ? "Болела" : null),
+                new(school.Contracts["student4"], lesson % 4 != 1),
+                new(school.Contracts["student5"], true)
+            ];
+            if (day < school.Today.AddDays(-7))
+                marks.Add(new(school.Contracts["student7"], lesson % 3 != 2));
+
+            if (day >= school.Today.AddDays(-2))
+                marks.Add(new(school.Contracts["student3"], true));
+
+            return [.. marks];
+        }
+
+        AttendanceMark[] NorthMarks(DateOnly day, int lesson) =>
+        [
+            new(school.Contracts[DemoCatalog.NorthManager.Login], lesson != 3, lesson == 3 ? "Командировка" : null),
+            new(school.Contracts["student8"], true)
+        ];
+    }
+
+    // Driving on the weekdays of the three weeks behind. In the centre the students of the manual car book their
+    // lessons, the instructor completes them with grades and a note, one student once did not come and the first rates
+    // their lessons; in the north the two students of the automatic car drive in turns.
+    private async Task PlanPastDrivingAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
+    {
+        var weekday = 0;
+        for (var day = school.Start.AddDays(1); day < school.Today; day = day.AddDays(1))
+        {
+            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                continue;
+
+            List<(Guid SlotId, string Login, DateTime End, DemoCaller Instructor)> lessons = [];
+            async Task OfferAsync(DemoCaller instructor, Guid vehicleId, Guid groundId, int hour, string login, Guid? routeId = null)
+            {
+                var startUtc = school.UtcOf(day, hour, 0);
+                var slotId = await SendAsync(
+                    instructor,
+                    new OfferDrivingSlotCommand(vehicleId, startUtc, startUtc.AddMinutes(90), groundId, routeId),
+                    cancellationToken);
+                await SendAsync(school.Students[login], new BookDrivingSlotCommand(slotId, school.Contracts[login]), cancellationToken);
+                lessons.Add((slotId, login, startUtc.AddMinutes(90), instructor));
+            }
+
+            if (weekday % 2 == 0)
+                await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 9, "student1");
+            if (weekday % 3 == 1)
+                await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 11, "student2");
+            if (weekday % 2 == 1)
+                await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 13, "student4");
+            if (weekday % 3 == 0)
+                await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 15, "student5", school.RouteId);
+            if (weekday % 4 == 2 && day < school.Today.AddDays(-7))
+                await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 17, "student7");
+            if (weekday % 2 == 0)
+                await OfferAsync(school.NorthDriving, school.Solaris, school.NorthGroundId, 10, DemoCatalog.NorthManager.Login);
+            if (weekday % 2 == 1)
+                await OfferAsync(school.NorthDriving, school.Solaris, school.NorthGroundId, 12, "student8");
+
+            foreach (var (slotId, login, end, instructor) in lessons)
+            {
+                var grade = 3 + ((weekday + login.Length) % 3);
+                var note = _notes[(weekday + login[^1]) % _notes.Length];
+                var isNoShow = login == "student2" && weekday == 4;
+                timeline.At(end.AddMinutes(5), async () =>
+                {
+                    if (isNoShow)
+                    {
+                        await SendAsync(instructor, new MarkDrivingNoShowCommand(slotId, "Не пришла, не предупредила"), cancellationToken);
+
+                        return;
+                    }
+
+                    await CompleteAsync(instructor, slotId, grade, note, cancellationToken);
+                    if (login == "student1")
+                    {
+                        await SendAsync(
+                            school.Students[login], new RateDrivingLessonCommand(slotId, grade >= 4 ? 5 : 4, "Спасибо, всё понятно"),
+                            cancellationToken);
+                    }
+                    else if (login == "student8" && grade >= 4)
+                    {
+                        await SendAsync(
+                            school.Students[login], new RateDrivingLessonCommand(slotId, 5, "Great lesson, thank you!"), cancellationToken);
+                    }
+                });
+            }
+
+            weekday++;
+        }
+    }
+
+    // The lessons of the graduate long ago: one a weekday in the evening from a day, each completed with grades.
+    private async Task OfferPastLessonsAsync(
+        DemoSchool school, DemoTimeline timeline, string login, DateOnly from, int count, CancellationToken cancellationToken)
+    {
+        var day = from;
+        for (var lesson = 0; lesson < count; day = day.AddDays(1))
+        {
+            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                continue;
+
+            var startUtc = school.UtcOf(day, 17, 0);
+            var slotId = await SendAsync(
+                school.Driving, new OfferDrivingSlotCommand(school.Vesta, startUtc, startUtc.AddMinutes(90), school.CentralGroundId),
+                cancellationToken);
+            await SendAsync(school.Students[login], new BookDrivingSlotCommand(slotId, school.Contracts[login]), cancellationToken);
+            var grade = 4 + (lesson % 2);
+            var note = _notes[lesson % _notes.Length];
+            timeline.At(startUtc.AddMinutes(95), () => CompleteAsync(school.Driving, slotId, grade, note, cancellationToken));
+            lesson++;
+        }
+    }
+
+    private async Task CompleteAsync(DemoCaller instructor, Guid slotId, int grade, string note, CancellationToken cancellationToken) =>
+        await SendAsync(
+            instructor,
+            new CompleteDrivingLessonCommand(
+                slotId,
+                1.5m,
+                [.. _skills.Select((skill, index) => new SkillGradeInput(skill, Math.Clamp(grade + (index % 2), 1, 5)))],
+                note),
+            cancellationToken);
+
+    // Two lessons of today that have begun and wait for the instructor, booked by the first two students: one to
+    // complete with grades, one to mark missed.
+    private async Task OfferStartedDrivingAsync(DemoSchool school, CancellationToken cancellationToken)
+    {
+        var halfHour = TimeSpan.FromMinutes(30).Ticks;
+        var latest = new DateTime(school.Now.Ticks - (school.Now.Ticks % halfHour), DateTimeKind.Utc).AddHours(-2);
+        foreach (var (lessonStart, login) in new[] { (latest, "student1"), (latest.AddHours(-2), "student2") })
+        {
+            var slotId = await SendAsync(
+                school.Driving,
+                new OfferDrivingSlotCommand(school.Vesta, lessonStart, lessonStart.AddMinutes(90), school.CentralGroundId),
+                cancellationToken);
+            await SendAsync(school.Students[login], new BookDrivingSlotCommand(slotId, school.Contracts[login]), cancellationToken);
+            var student = DemoCatalog.Students.Single(person => person.Login == login);
+            school.Facts.Add(
+                "driving",
+                $"Сегодня в {school.LocalOf(lessonStart):HH:mm} — занятие ({student.LastName} {student.FirstName}), "
+                + "ждёт отметки инструктора.");
+        }
+    }
+
+    // The exams: of the group B-1 a theory exam three days ago, a practice exam that began two hours ago with two
+    // results recorded, and the retake ahead; of B-2 a theory exam ahead.
+    private async Task PlanExamsAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
+    {
+        var theoryAt = school.UtcOf(school.Today.AddDays(-3), 17, 0);
+        var theoryExamId = await SendAsync(
+            school.Theory,
+            new ScheduleExamCommand(school.CentralGroupId, ExamKind.Theory, theoryAt, school.ExamTemplateId),
+            cancellationToken);
+        var practiceAt = school.Now.AddHours(-2);
+        var practiceExamId = await SendAsync(
+            school.Theory, new ScheduleExamCommand(school.CentralGroupId, ExamKind.Practice, practiceAt), cancellationToken);
+        var retakeAt = school.UtcOf(school.Today.AddDays(10), 17, 0);
+        await SendAsync(
+            school.Theory,
+            new ScheduleExamCommand(school.CentralGroupId, ExamKind.Theory, retakeAt, school.ExamTemplateId),
+            cancellationToken);
+        var northAt = school.UtcOf(school.Today.AddDays(14), 18, 0);
+        await SendAsync(
+            school.NorthTheory,
+            new ScheduleExamCommand(school.NorthGroupId, ExamKind.Theory, northAt, school.ExamTemplateId),
+            cancellationToken);
+
+        timeline.At(theoryAt.AddMinutes(5), async () =>
+        {
+            foreach (var (login, mistakes) in new[] { ("student1", 1), ("student2", 3), ("student4", 4), ("student5", 0) })
+            {
+                var sessionId = await SendAsync(
+                    school.Students[login], new StartExamTestCommand(theoryExamId, school.Contracts[login]), cancellationToken);
+                await AnswerAsync(school.Students[login], sessionId, mistakes, cancellationToken);
+            }
+        });
+        timeline.At(practiceAt.AddMinutes(50), () => SendAsync(
+            school.Driving,
+            new RecordPracticeExamResultCommand(practiceExamId, school.Contracts["student5"], true, 98, "Чисто, без замечаний"),
+            cancellationToken));
+        timeline.At(practiceAt.AddMinutes(80), () => SendAsync(
+            school.Driving,
+            new RecordPracticeExamResultCommand(
+                practiceExamId, school.Contracts["student1"], true, 92, "Уверенно, одна мелкая ошибка на парковке"),
+            cancellationToken));
+
+        var retake = school.LocalOf(retakeAt);
+        school.Facts.Add(
+            "student2", $"Не сдала экзамен по теории {school.LocalOf(theoryAt):dd.MM}; пересдача {retake:dd.MM} в {retake:HH:mm}.");
+        school.Facts.Add("student4", $"Пересдача экзамена по теории {retake:dd.MM} в {retake:HH:mm}.");
+        school.Facts.Add("student5", $"Практический экзамен начался сегодня в {school.LocalOf(practiceAt):HH:mm}, результат «сдал».");
+        school.Facts.Add("theory", $"Пересдача экзамена B-1 по теории {retake:dd.MM}.");
+        school.Facts.Add("theory2", $"Экзамен B-2 по теории {school.LocalOf(northAt):dd.MM} в {school.LocalOf(northAt):HH:mm}.");
+        school.Facts.Add("driving", "Практический экзамен B-1 сегодня: результаты Волковой и Козловой ещё не внесены.");
+    }
+
+    // The mock tests the students took at home in the evening, passed and failed.
+    private void PlanTests(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
+    {
+        (string Login, int DaysAgo, int Mistakes)[] tests =
+            [("student1", 15, 4), ("student1", 10, 1), ("student2", 5, 0), ("student4", 12, 5), ("student4", 6, 3), ("student8", 4, 1)];
+        foreach (var (login, daysAgo, mistakes) in tests)
+        {
+            timeline.At(school.UtcOf(school.Today.AddDays(-daysAgo), 21, 0), async () =>
+            {
+                var sessionId = await SendAsync(
+                    school.Students[login], new StartTestCommand(school.Contracts[login], school.ExamTemplateId), cancellationToken);
+                await AnswerAsync(school.Students[login], sessionId, mistakes, cancellationToken);
+            });
+        }
+    }
+
+    // The practice of the questions: the first student ran a marathon with a few mistakes, the fourth practised the
+    // signs, so that both have questions under «Мои ошибки».
+    private void PlanPractice(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
+    {
+        timeline.At(school.UtcOf(school.Today.AddDays(-5), 20, 0), () => PractiseAsync(
+            school, "student1", PracticeMode.Marathon, null, 15, everyWrong: 4, cancellationToken));
+        timeline.At(school.UtcOf(school.Today.AddDays(-2), 21, 0), () => PractiseAsync(
+            school, "student4", PracticeMode.Topic, school.TopicIds[1], 8, everyWrong: 3, cancellationToken));
+    }
+
+    private async Task PractiseAsync(
+        DemoSchool school, string login, PracticeMode mode, Guid? topicId, int count, int everyWrong, CancellationToken cancellationToken)
+    {
+        var student = school.Students[login];
+        var contractId = school.Contracts[login];
+        var page = await QueryAsync(student, new GetPracticeQuestionsQuery(contractId, mode, topicId, 7, 0, count), cancellationToken);
+        var index = 0;
+        foreach (var question in page.Questions)
+        {
+            var right = CorrectOptionsOf(question.Text);
+            var wrong = ++index % everyWrong == 0;
+            var option = question.Options.FirstOrDefault(option => right.Contains(option.Text) != wrong) ?? question.Options[0];
+            await SendAsync(student, new AnswerPracticeQuestionCommand(contractId, question.Id, option.Id), cancellationToken);
+        }
+    }
+
+    // The tasks of the staff: one overdue, one started, one recurring, a few coming and one done.
+    private async Task PlanTasksAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
+    {
+        var today = school.Today;
+        Task<Guid> Task(DemoCaller author, string title, string? description, DemoCaller assignee, DateOnly due, int hour,
+            EntityKind? kind = null, Guid? subjectId = null, TaskRecurrence recurrence = TaskRecurrence.None) =>
+            SendAsync(author, new CreateStaffTaskCommand(
+                title, description, assignee.UserId, school.UtcOf(due, hour, 0), kind, subjectId, recurrence), cancellationToken);
+
+        await Task(school.Manager, "Пройти техосмотр Lada Vesta", "Записаться на техосмотр и привезти диагностическую карту в офис.",
+            school.Driving, today.AddDays(-1), 18, EntityKind.Vehicle, school.Vesta);
+        var started = await Task(school.Manager, "Подготовить маршрут к экзамену",
+            "Прокатать экзаменационный маршрут с учениками, которые готовятся к ГИБДД.", school.Driving, today.AddDays(3), 18);
+        await Task(school.Manager, "Сдать путевые листы", null, school.Driving, today.AddDays(2), 12, recurrence: TaskRecurrence.Weekly);
+        await Task(school.Manager, "Проверить посещаемость группы B-1", "Позвонить ученикам, пропустившим больше двух занятий.",
+            school.Theory, today.AddDays(2), 18, EntityKind.StudyGroup, school.CentralGroupId);
+        var done = await Task(school.Manager, "Подготовить билеты к пробному экзамену", null, school.Theory, today.AddDays(-4), 18);
+        await Task(school.Manager, "Забрать Kia Rio после замены резины", null, school.SecondDriving, today.AddDays(1), 12,
+            EntityKind.Vehicle, school.Rio);
+        await Task(school.Administrator, "Обновить стенд с ценами в Северном", "Повесить новый прайс на курсы A и восстановление навыков.",
+            school.NorthManager, today.AddDays(5), 18);
+
+        timeline.At(school.UtcOf(today.AddDays(-5), 11, 0), () => SendAsync(
+            school.Theory, new CompleteStaffTaskCommand(done), cancellationToken));
+        timeline.At(school.UtcOf(today.AddDays(-1), 12, 0), () => SendAsync(
+            school.Driving, new StartStaffTaskCommand(started), cancellationToken));
+    }
+
+    // The driving lessons of the next two weeks: the manual car of the centre in the morning and the afternoon, the
+    // automatic of the centre and the car of the north; the students book some of them.
+    private async Task OfferFutureDrivingAsync(DemoSchool school, CancellationToken cancellationToken)
+    {
+        var weekday = 0;
+        for (var day = school.Today.AddDays(1); weekday < 10; day = day.AddDays(1))
+        {
+            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                continue;
+
+            async Task OfferAsync(DemoCaller instructor, Guid vehicleId, Guid groundId, int hour, string? login, Guid? routeId = null)
+            {
+                var startUtc = school.UtcOf(day, hour, 0);
+                var slotId = await SendAsync(
+                    instructor,
+                    new OfferDrivingSlotCommand(vehicleId, startUtc, startUtc.AddMinutes(90), groundId, routeId),
+                    cancellationToken);
+                if (login is not null)
+                    await SendAsync(school.Students[login], new BookDrivingSlotCommand(slotId, school.Contracts[login]), cancellationToken);
+            }
+
+            await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 9, weekday % 2 == 0 ? "student1" : null);
+            await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 11, weekday == 1 ? "student2" : null);
+            await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 13, weekday % 2 == 1 ? "student4" : null);
+            await OfferAsync(school.Driving, school.Vesta, school.CentralGroundId, 15, null, school.RouteId);
+            await OfferAsync(school.SecondDriving, school.Rio, school.CentralGroundId, 10, weekday == 1 ? "student3" : null);
+            await OfferAsync(school.SecondDriving, school.Rio, school.CentralGroundId, 14, null);
+            await OfferAsync(
+                school.NorthDriving, school.Solaris, school.NorthGroundId, 10, weekday % 2 == 0 ? DemoCatalog.NorthManager.Login : null);
+            await OfferAsync(school.NorthDriving, school.Solaris, school.NorthGroundId, 12, weekday % 2 == 1 ? "student8" : null);
+            if (weekday == 1)
+                school.Facts.Add("student3", $"Первое занятие на автомате {day:dd.MM} в 10:00 с Морозовой Е. В.");
+
+            weekday++;
+        }
+    }
+
+    // The texts of the correct options of the demo questions with a text; several questions share a text, such as
+    // the questions on signs, and their options tell them apart.
+    private static HashSet<string> CorrectOptionsOf(string text) =>
+    [
+        .. DemoQuestions.Topics.SelectMany(topic => topic.Questions)
+            .Where(question => question.Text == text)
+            .Select(question => question.CorrectOption)
+    ];
+
+    // Answers the questions of an attempt in order, correctly but for the given number of mistakes first; the attempt
+    // finishes with the last answer, or earlier once the mistakes are more than the test allows.
+    private async Task AnswerAsync(DemoCaller student, Guid sessionId, int mistakes, CancellationToken cancellationToken)
+    {
+        var session = await QueryAsync(student, new GetTestSessionQuery(sessionId), cancellationToken);
+        foreach (var question in session.Questions.OrderBy(question => question.Position))
+        {
+            var right = CorrectOptionsOf(question.Text);
+            var option = question.Options.FirstOrDefault(option => right.Contains(option.Text) != (mistakes > 0)) ?? question.Options[0];
+            if (mistakes > 0)
+                mistakes--;
+
+            var status = await SendAsync(
+                student, new AnswerTestQuestionCommand(sessionId, question.Id, option.OptionId), cancellationToken);
+            if (status != TestSessionStatus.InProgress)
+                return;
+        }
+    }
+}

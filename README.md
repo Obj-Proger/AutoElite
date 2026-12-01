@@ -326,60 +326,64 @@ active administrator, these settings change nothing.
 
 ### Demo data
 
-To see every part of the system in use while developing, the API can create demo data in a new database: a school three
-weeks into the training of a group. A branch in Yekaterinburg with a training ground and two cars, a course of category
-B with six topics, fourteen questions and a practice test of ten, its staff and three students with contracts, payments,
-scanned contracts and a study group. Behind them: theory lessons on Mondays, Wednesdays and Fridays with the attendance
-marked, driving lessons completed with grades and notes, one missed, rated by the first student, practice tests passed
-and failed, a theory exam three days ago with its results, personal chats with a file, a medical certificate among the
-documents of the first student, the tasks the manager gave the instructors, one overdue, one started, one recurring and
-one done, and the leads of the last days, new from the website and the phone, one the manager works on and one lost,
-with a payment of the second student that waits for its money. Today: two driving lessons that have begun and wait for
-the instructor, and a practice exam that began two hours ago, with one result recorded. Ahead: theory lessons for three
-weeks, driving lessons on weekdays for two, some of them booked, and a theory exam. Each step is a command of the
-application sent on behalf of the user who would take it, so the data follows the rules of the school; the past is
-created with the clock of the host turned back to when it happened, and the clock is the system clock again before the
-API answers. It is created only in the Development environment and only when asked for, with one password for every demo
-user, kept in the user secrets like any other secret:
+To see every part of the system in use while developing, the API can create demo data in a new database: a driving
+school in Moscow with two branches, its staff and students at every stage of the training, from a contract signed the
+day before yesterday to a graduate. The central branch has two cars and a third under repair, the group B-1 three weeks
+into its training and a second driving instructor on the automatic car; the northern branch has its own manager, who
+also learns to drive there, its theory instructor, the group B-2 and a student who uses the application in English.
+Behind them: theory lessons with the attendance marked, driving lessons with grades, notes and ratings, a missed one, a
+theory exam passed by some and failed by others, mock tests, the practice of the questions with mistakes, chats with a
+file and a picture, the chat of the group and of the instructors, staff tasks, leads in every state, one converted into
+a contract, a payment waiting for its money, a debt, a terminated contract with a refund and a completed one. Today: two
+driving lessons that have begun and wait for the instructor and a practice exam with two results recorded. Ahead: theory
+lessons for three weeks, driving lessons for two, some booked, and the theory exams. The question bank of eight topics,
+a few questions with pictures of signs and crossings, is imported from a workbook as a theory instructor would import
+it. About half of the users have an avatar, as in real life.
+
+The data looks real and is easy to tell for a demo: the people are made up, every email is at `autoelite.example`, a
+domain reserved for examples, so no email reaches anybody, every phone is of the series +7 900 000-01-xx, the plates are
+of one series, and every document carries an «ОБРАЗЕЦ» stamp. Its pictures and documents are drawn when it is created,
+so the repository holds no files of the demo; what it is made of is in one place, `DemoData/DemoCatalog.cs` with the
+questions in `DemoData/DemoQuestions.cs`. Each step is a command of the application sent on behalf of the user who would
+take it, so the data follows the rules of the school; the past is created with the clock of the host turned back to when
+it happened, and the clock is the system clock again before the API answers. It is created only in the Development
+environment and only when asked for, with one password for every demo user, kept in the user secrets like any other
+secret:
 
 ```bash
 dotnet user-secrets --project src/AutoElite.API set "DemoData:Enabled" "true"
 dotnet user-secrets --project src/AutoElite.API set "DemoData:Password" "<8 to 128 characters with a letter and a digit>"
 ```
 
-The demo users sign in with that password at `admin`, `manager`, `theory` (theory instructor), `driving` (driving
-instructor) and `student1` to `student3`, each `@autoelite.example`, a domain reserved for examples, so no email reaches
-anybody. The data is created once: a database that has it is left as it is, and a failed step is logged; drop the
-database to start again (`scripts/Reset-DevDatabase.ps1`), which also moves the past and the future of the demo to the
-new day.
+With the data the API writes the demo kit to `demo` at the root of the repository, which Git ignores (or to
+`DemoData:Folder`): `demo/README.md`, the cheat sheet of who is who with the dates of this run, such as the exam ahead,
+and `demo/uploads` with files to try the applications with: avatars to change one to, new questions with pictures to
+import and documents to attach. The data and the kit are created once: a database that has the data is left as it is,
+and a failed step is logged; drop the database to start again (`scripts/Reset-DevDatabase.ps1`), which also moves the
+past and the future of the demo to the new day and writes the kit anew.
 
 ### A tour of the demo
 
-With the demo data, sign in as each kind of user to see what they do:
+The demo users sign in at `admin`, `manager`, `manager2`, `theory`, `theory2`, `driving`, `driving2`, `driving3` and
+`student1` to `student8`, each `@autoelite.example`; `demo/README.md` tells what each of them shows. The website is at
+`http://localhost:5173`, the mobile application reaches the API at `http://10.0.2.2:5080` from the Android emulator or
+`http://localhost:5080` on Windows, and the API reference is at `/scalar`. A short tour:
 
-- **Administrator** (`admin@autoelite.example`, on the website): the users of the school, finding them, inviting a new
-  one and opening the invitation from the mail folder to set their password, correcting a user, granting a role, moving
-  a user between branches, setting how many leads a manager may work on at a time, deactivating and reactivating a user.
-  The API reference at `/scalar` and the background jobs at `/jobs` show what the website does not yet.
-- **Manager** (`manager@autoelite.example`, on the website): the users of their branch only; they invite students. In
-  the application: the schedule of every instructor, narrowed to one, booking a student on a free slot; the tab of
-  students with the card of a student, recording a payment and confirming the waiting one of `student2`; the tab of
-  leads with the number in progress of the limit, taking a new one on, a note, marking one lost.
-- **Student** (`student1@autoelite.example`, in the mobile application, at `http://10.0.2.2:5080` from the Android
-  emulator or `http://localhost:5080` on Windows): the next lesson on today and the week on the schedule,
-  with the theory exam behind and the one ahead; booking and cancelling a slot and rating a lesson; the practice tests
-  with the attempts behind and the exam result; the contract with its payments and progress and the documents, with the
-  scanned contract and the medical certificate; the chat with the driving instructor, with the route of a lesson, and
-  the notifications; the profile with the photo, the password and the email. Turned offline, the application shows what
-  it last read and sends a booking once the network is back. `student2` has paid part of the price, missed a lesson and
-  failed the theory exam; `student3` has paid nothing and trains on the automatic car.
-- **Driving instructor** (`driving@autoelite.example`, in the application): the schedule of slots with the bookings of
-  the students; offering a slot by tapping free time, repeating the week, withdrawing a slot; a lesson completed with
-  the grades of the skills or marked missed; the progress of a student from a booked lesson or the chat; the practice
-  exam of today, recording the results of the second and third students; the tasks on today, one overdue.
-- **Theory instructor** (`theory@autoelite.example`, in the application): the lessons of the group, scheduling, moving
-  and cancelling one, the attendance marked once a lesson has started; the exams of the group, correcting a theory
-  result; the questions of the tests in the tab of studies; the chat with the second student; the tasks.
+- **Administrator** (`admin`, on the website): the users of both branches, inviting one and opening the invitation from
+  the mail folder, granting a role, setting how many leads a manager may work on at a time; the summary of the school
+  and its reports in the application.
+- **Manager** (`manager`; `manager2` for the northern branch, who sees only it): the students and their cards, the
+  payment of `student2` waiting to be confirmed and the debts, booking a student on a free slot, the leads with the
+  limit in progress.
+- **Student** (`student1` to `student8`, in the application): the next lesson on the home page, booking and cancelling a
+  slot, rating a lesson, the mock tests and the practice of the questions with «Мои ошибки», the contract with its
+  payments and documents, the chats and the notifications, the profile with the photo; `student8` in English. Turned
+  offline, the application shows what it last read and sends a booking once the network is back.
+- **Driving instructor** (`driving`, `driving2`, `driving3`, in the application): the schedule of slots, offering,
+  repeating and withdrawing them, the lessons of today to complete with grades or mark missed, the practice exam, the
+  tasks, one overdue.
+- **Theory instructor** (`theory`, `theory2`, in the application): the lessons of the group and the attendance, the
+  exams, the question bank; `theory` imports `demo/uploads/questions-new.zip` into «Дорожные знаки».
 
 ### Database migrations
 

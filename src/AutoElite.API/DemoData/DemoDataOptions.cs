@@ -1,9 +1,10 @@
 namespace AutoElite.API.DemoData;
 
 /// <summary>
-/// The demo data of development, from the optional <see cref="SectionName"/> section: a branch with its staff,
-/// students, vehicles, a course with a group, contracts, a schedule for the coming weeks and questions for practice
-/// tests, so that every page of the website and of the application has something to show.
+/// The demo data of development, from the optional <see cref="SectionName"/> section: a driving school in Moscow with
+/// two branches, its staff, students at every stage of the training, a schedule behind and ahead, and questions with
+/// pictures, so that every page of the website and of the application has something to show (see
+/// <see cref="DemoCatalog"/>).
 /// </summary>
 internal sealed class DemoDataOptions
 {
@@ -18,4 +19,10 @@ internal sealed class DemoDataOptions
     /// follows the password policy of the school.
     /// </summary>
     public string? Password { get; set; }
+
+    /// <summary>
+    /// Gets or sets the folder the demo kit is written to, with its cheat sheet and the files to try; by default the
+    /// <c>demo</c> folder at the root of the repository, which Git ignores.
+    /// </summary>
+    public string? Folder { get; set; }
 }

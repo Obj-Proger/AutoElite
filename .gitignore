@@ -40,6 +40,9 @@ google-services.json
 
 # File Storage
 uploads/
+
+# The demo kit the API writes with the demo data of development (see README)
+/demo/
 wwwroot/uploads/
 
 # OS

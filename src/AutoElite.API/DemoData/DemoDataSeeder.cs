@@ -1,6 +1,8 @@
 using AutoElite.API.Authentication;
+using AutoElite.Application.Documents.AttachDocument;
 using AutoElite.Application.Users;
 using AutoElite.Application.Users.AcceptInvitation;
+using AutoElite.Application.Users.SetMyPhoto;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.ValueObjects;
 using Microsoft.Extensions.Options;
@@ -8,24 +10,24 @@ using Microsoft.Extensions.Options;
 namespace AutoElite.API.DemoData;
 
 /// <summary>
-/// Creates the demo data when the host starts, once, in a school that does not have it yet: a school three weeks into
-/// the training of a group, with every part of the system in use. Each step is a command of the application, sent on
-/// behalf of the demo user who would take it, such as the theory instructor who schedules their lessons, so that the
-/// data passes the same rules and has the same side effects as data entered by hand; the past, such as the lessons
-/// already held, is created with the <see cref="DemoClock"/> turned back to when it happened. Only the users are
-/// registered directly, as an invitation would, with the password of the options. A failure is logged and the host
-/// starts anyway; a new database starts again.
+/// Creates the demo data when the host starts, once, in a school that does not have it yet: a driving school in Moscow
+/// with two branches, a group three weeks into its training and students at every stage, from a new contract to a
+/// graduate (see <see cref="DemoCatalog"/>). Each step is a command of the application, sent on behalf of the demo user
+/// who would take it, such as the theory instructor who schedules their lessons, so that the data passes the same
+/// rules and has the same side effects as data entered by hand; the past, such as the lessons already held, is created
+/// with the <see cref="DemoClock"/> turned back to when it happened (see <see cref="DemoTimeline"/>). Only the users
+/// are registered directly, as an invitation would, with the password of the options. Then the demo kit is written
+/// (see <see cref="DemoKit"/>). A failure is logged and the host starts anyway; a new database starts again.
 /// </summary>
 internal sealed partial class DemoDataSeeder(
     IServiceScopeFactory scopeFactory,
     IOptions<DemoDataOptions> options,
     DemoClock clock,
+    IHostEnvironment environment,
     ILogger<DemoDataSeeder> logger) : IHostedService
 {
     /// <summary>The domain of the addresses of the demo users, reserved for examples, so that no email reaches anybody.</summary>
     public const string EmailDomain = "autoelite.example";
-
-    private const string TimeZoneId = "Asia/Yekaterinburg";
 
     /// <inheritdoc />
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -37,33 +39,43 @@ internal sealed partial class DemoDataSeeder(
             return;
         }
 
+        DemoFacts facts;
         try
         {
             if (await HasDemoDataAsync(cancellationToken))
                 return;
 
             LogCreating(logger);
-            await CreateAsync(password, cancellationToken);
+            facts = await CreateAsync(password, cancellationToken);
             LogCreated(logger, EmailDomain);
         }
         catch (InvalidOperationException exception)
         {
             LogFailed(logger, exception.Message);
+
+            return;
         }
         finally
         {
             clock.Reset();
+        }
+
+        var folder = DemoKit.FolderOf(options.Value, environment);
+        try
+        {
+            DemoKit.Write(folder, facts);
+            LogKitWritten(logger, folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogKitFailed(logger, folder, exception.Message);
         }
     }
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private static Email EmailOf(string name) => Email.Create($"{name}@{EmailDomain}").Value;
-
-    // The local time of the branch on a day, in UTC.
-    private static DateTime UtcOf(DateOnly day, int hour, int minute, TimeZoneInfo zone) =>
-        TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(new TimeOnly(hour, minute)), zone);
+    private static Email EmailOf(string login) => Email.Create($"{login}@{EmailDomain}").Value;
 
     private async Task<bool> HasDemoDataAsync(CancellationToken cancellationToken)
     {
@@ -71,29 +83,20 @@ internal sealed partial class DemoDataSeeder(
 
         var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
 
-        return await users.EmailExistsAsync(EmailOf("admin"), cancellationToken);
+        return await users.EmailExistsAsync(EmailOf(DemoCatalog.Administrator.Login), cancellationToken);
     }
 
-    // Registers a user with a role and a sign-in account, as an invitation does, and accepts the invitation with the
-    // password, as the user would.
-    private async Task<DemoCaller> RegisterAsync(
-        string name,
-        string lastName,
-        string firstName,
-        string? middleName,
-        string? phone,
-        UserRole role,
-        Guid? branchId,
-        string password,
-        CancellationToken cancellationToken)
+    // Registers a person of the catalog with their role and a sign-in account, as an invitation does, and accepts the
+    // invitation with the password, as the person would.
+    private async Task<DemoCaller> RegisterAsync(DemoPerson person, Guid? branchId, string password, CancellationToken cancellationToken)
     {
         var user = User.Create(
-                FullName.Create(lastName, firstName, middleName).Value,
-                EmailOf(name),
-                phone is null ? null : PhoneNumber.Create(phone).Value,
+                FullName.Create(person.LastName, person.FirstName, person.MiddleName).Value,
+                EmailOf(person.Login),
+                person.Phone is null ? null : PhoneNumber.Create(person.Phone).Value,
                 branchId,
                 clock.GetUtcNow().UtcDateTime,
-                Language.Russian)
+                person.Language)
             .Value;
 
         string token;
@@ -101,7 +104,7 @@ internal sealed partial class DemoDataSeeder(
         {
             var services = scope.ServiceProvider;
             services.GetRequiredService<IUserRepository>().Add(user);
-            services.GetRequiredService<IUserRoleRepository>().Add(UserRoleAssignment.Create(user.Id, role).Value);
+            services.GetRequiredService<IUserRoleRepository>().Add(UserRoleAssignment.Create(user.Id, person.Role).Value);
             var identity = services.GetRequiredService<IIdentityService>();
             await identity.CreateAccountAsync(user.Id, user.Email, cancellationToken);
             await services.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
@@ -110,10 +113,47 @@ internal sealed partial class DemoDataSeeder(
 
         await SendAsync(null, new AcceptInvitationCommand(user.Id, token, password), cancellationToken);
 
-        return new DemoCaller(user.Id, branchId, role);
+        return new DemoCaller(user.Id, branchId, person.Role);
     }
 
-    private async Task<TValue> SendAsync<TValue>(DemoCaller caller, ICommand<TValue> command, CancellationToken cancellationToken) =>
+    // Sets the avatar of a person, as they would from a photo: a square picture, which the applications show in a circle.
+    private async Task SetAvatarAsync(DemoCaller caller, AvatarScene scene, int seed, CancellationToken cancellationToken)
+    {
+        var bytes = DemoAvatars.Jpeg(scene, seed);
+        var documentId = await AttachAsync(
+            caller, EntityKind.User, caller.UserId, "photo.jpg", "image/jpeg", bytes, null, cancellationToken);
+        await SendAsync(caller, new SetMyPhotoCommand(documentId), cancellationToken);
+    }
+
+    // Attaches a file to a record on behalf of a user.
+    private async Task<Guid> AttachAsync(
+        DemoCaller caller,
+        EntityKind kind,
+        Guid ownerId,
+        string fileName,
+        string contentType,
+        byte[] bytes,
+        string? description,
+        CancellationToken cancellationToken)
+    {
+        await using var content = new MemoryStream(bytes);
+
+        return await SendAsync(
+            caller, new AttachDocumentCommand(kind, ownerId, fileName, contentType, bytes.Length, description, content), cancellationToken);
+    }
+
+    // Attaches a demo document as a scanned PDF page.
+    private Task<Guid> AttachPdfAsync(
+        DemoCaller caller,
+        EntityKind kind,
+        Guid ownerId,
+        string fileName,
+        DemoDocument document,
+        string? description,
+        CancellationToken cancellationToken) =>
+        AttachAsync(caller, kind, ownerId, fileName, "application/pdf", DemoDocuments.Pdf(document), description, cancellationToken);
+
+    private async Task<TValue> SendAsync<TValue>(DemoCaller? caller, ICommand<TValue> command, CancellationToken cancellationToken) =>
         (await SendAsync<Result<TValue>>(caller, command, cancellationToken)).Value;
 
     private async Task<TValue> QueryAsync<TValue>(DemoCaller caller, IQuery<TValue> query, CancellationToken cancellationToken) =>
@@ -149,4 +189,10 @@ internal sealed partial class DemoDataSeeder(
         Level = LogLevel.Error,
         Message = "The demo data could not be created: {Reason}. Start with a new database to try again")]
     private static partial void LogFailed(ILogger logger, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Wrote the demo kit, its cheat sheet and the files to try, to {Folder}")]
+    private static partial void LogKitWritten(ILogger logger, string folder);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The demo kit could not be written to {Folder}: {Reason}")]
+    private static partial void LogKitFailed(ILogger logger, string folder, string reason);
 }
