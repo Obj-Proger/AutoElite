@@ -23,6 +23,18 @@
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 
+  <!--
+    The demo data of development draws its pictures and documents with SkiaSharp and writes the workbook of questions
+    with ClosedXML, in the Inter font of the design system, with its licence, so that the repository holds no files of
+    the demo.
+  -->
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <EmbeddedResource Include="..\..\design\fonts\Inter-Regular.ttf;..\..\design\fonts\Inter-SemiBold.ttf;..\..\design\fonts\Inter-OFL.txt" LogicalName="DemoFonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- The infrastructure is referenced only to register it in Program.cs (the composition root). -->
   <ItemGroup>
     <ProjectReference Include="..\AutoElite.Application\AutoElite.Application.csproj" />
