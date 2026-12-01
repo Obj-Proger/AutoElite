@@ -6,7 +6,10 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace AutoElite.Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// Creates the schema: the tables of the model and, with <see cref="DatabaseObjects"/>, the objects EF Core does not
+    /// model.
+    /// </summary>
     public partial class InitialCreate : Migration
     {
         // Written by hand: the scripts of the objects EF Core does not model, as they were when this migration was made.
@@ -16,7 +19,8 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
             "02-driving-overlap",
             "03-notification-subject",
             "04-staff-task-subject",
-            "05-document-owner"
+            "05-document-owner",
+            "06-notification-new-message"
         ];
 
         /// <inheritdoc />
@@ -462,6 +466,7 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     branch_id = table.Column<Guid>(type: "uuid", nullable: true),
                     is_active = table.Column<bool>(type: "boolean", nullable: false),
                     preferred_language = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    lead_limit = table.Column<int>(type: "integer", nullable: false),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     full_name_first_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     full_name_last_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
@@ -632,6 +637,58 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "practice_records",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    student_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    question_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    answer_count = table.Column<int>(type: "integer", nullable: false),
+                    mistake_count = table.Column<int>(type: "integer", nullable: false),
+                    is_last_answer_correct = table.Column<bool>(type: "boolean", nullable: false),
+                    last_answered_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_practice_records", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_practice_records_questions_question_id",
+                        column: x => x.question_id,
+                        principalTable: "questions",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_practice_records_users_student_id",
+                        column: x => x.student_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "push_devices",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    installation_id = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    platform = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    registered_at_utc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_push_devices", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_push_devices_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -1629,6 +1686,28 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                 column: "student_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_practice_records_question_id",
+                table: "practice_records",
+                column: "question_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_practice_records_student_id_question_id",
+                table: "practice_records",
+                columns: new[] { "student_id", "question_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_push_devices_installation_id",
+                table: "push_devices",
+                column: "installation_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_push_devices_user_id",
+                table: "push_devices",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_questions_external_code",
                 table: "questions",
                 column: "external_code",
@@ -1934,6 +2013,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropTable(
                 name: "payments");
+
+            migrationBuilder.DropTable(
+                name: "practice_records");
+
+            migrationBuilder.DropTable(
+                name: "push_devices");
 
             migrationBuilder.DropTable(
                 name: "queued_emails");
