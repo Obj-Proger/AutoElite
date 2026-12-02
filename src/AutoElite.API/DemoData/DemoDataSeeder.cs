@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using AutoElite.API.Authentication;
 using AutoElite.Application.Documents.AttachDocument;
 using AutoElite.Application.Users;
@@ -30,6 +31,10 @@ internal sealed partial class DemoDataSeeder(
     public const string EmailDomain = "autoelite.example";
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "The demo data is optional: whatever stops it, such as a lost database, is logged and the host starts anyway.")]
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (options.Value.Password is not { Length: > 0 } password)
@@ -51,7 +56,14 @@ internal sealed partial class DemoDataSeeder(
         }
         catch (InvalidOperationException exception)
         {
+            // A step the rules refused; its message names the command and the error.
             LogFailed(logger, exception.Message);
+
+            return;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogFailedUnexpectedly(logger, exception);
 
             return;
         }
@@ -189,6 +201,11 @@ internal sealed partial class DemoDataSeeder(
         Level = LogLevel.Error,
         Message = "The demo data could not be created: {Reason}. Start with a new database to try again")]
     private static partial void LogFailed(ILogger logger, string reason);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "The demo data could not be created because of an unexpected error. Start with a new database to try again")]
+    private static partial void LogFailedUnexpectedly(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Wrote the demo kit, its cheat sheet and the files to try, to {Folder}")]
     private static partial void LogKitWritten(ILogger logger, string folder);
