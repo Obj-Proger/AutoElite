@@ -16,7 +16,7 @@
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
         <ScrollView>
             <controls:PageColumn Padding="20,8,20,32" Spacing="12" MaximumWidthRequest="1200">
-                <Border Style="{StaticResource SegmentBar}" MaximumWidthRequest="560" HorizontalOptions="Start">
+                <Border Style="{StaticResource SegmentBar}" MaximumWidthRequest="560" HorizontalOptions="Fill">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
                         <Button Style="{StaticResource Segment}" Text="{Binding WaitingTitle}" Command="{Binding ShowWaitingCommand}">
                             <Button.Triggers>

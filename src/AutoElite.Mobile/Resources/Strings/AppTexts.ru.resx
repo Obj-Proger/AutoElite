@@ -1697,7 +1697,7 @@
     <value>Учёба</value>
   </data>
   <data name="Summary.Completion" xml:space="preserve">
-    <value>Завершено {0} из закрытых · действуют {1}</value>
+    <value>Окончили обучение: {0} · действуют: {1}</value>
   </data>
   <data name="Summary.Contracts" xml:space="preserve">
     <value>Договоры</value>
@@ -1769,7 +1769,7 @@
     <value>Выручка</value>
   </data>
   <data name="Summary.RevenueDetails" xml:space="preserve">
-    <value>Получено {0} · возвраты {1}</value>
+    <value>Получено {0} · возвраты: {1}</value>
   </data>
   <data name="Summary.Sources" xml:space="preserve">
     <value>Заявки по источникам</value>

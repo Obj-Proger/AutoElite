@@ -1697,7 +1697,7 @@
     <value>Studies</value>
   </data>
   <data name="Summary.Completion" xml:space="preserve">
-    <value>Completed {0} of the closed · {1} active</value>
+    <value>Finished the course: {0} · active: {1}</value>
   </data>
   <data name="Summary.Contracts" xml:space="preserve">
     <value>Contracts</value>
@@ -1769,7 +1769,7 @@
     <value>Revenue</value>
   </data>
   <data name="Summary.RevenueDetails" xml:space="preserve">
-    <value>Received {0} · refunded {1}</value>
+    <value>Received {0} · refunds: {1}</value>
   </data>
   <data name="Summary.Sources" xml:space="preserve">
     <value>Leads by source</value>

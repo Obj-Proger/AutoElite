@@ -17,7 +17,7 @@
         <ScrollView>
             <controls:PageColumn Padding="20,8,20,32" Spacing="16" MaximumWidthRequest="1200">
                 <VerticalStackLayout Spacing="6">
-                    <Border Style="{StaticResource SegmentBar}" MaximumWidthRequest="560" HorizontalOptions="Start">
+                    <Border Style="{StaticResource SegmentBar}" MaximumWidthRequest="560" HorizontalOptions="Fill">
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
                             <Button
                                 Style="{StaticResource Segment}"
@@ -71,18 +71,18 @@
                 <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
 
                 <controls:AdaptiveGrid MinItemWidth="240" MaxColumns="4" Spacing="12">
-                    <controls:StatTile Title="{l:Text Summary.Revenue}" Value="{Binding Revenue}" Unit="{Binding RevenueDetails}" />
+                    <controls:StatTile Title="{l:Text Summary.Revenue}" Value="{Binding Revenue}" Detail="{Binding RevenueDetails}" />
                     <controls:StatTile
                         Title="{l:Text Summary.Leads}"
                         Value="{Binding Leads}"
-                        Unit="{Binding Conversion}"
+                        Detail="{Binding Conversion}"
                         Progress="{Binding ConversionProgress}" />
                     <controls:StatTile
                         Title="{l:Text Summary.Contracts}"
                         Value="{Binding Contracts}"
-                        Unit="{Binding Completion}"
+                        Detail="{Binding Completion}"
                         Progress="{Binding CompletionProgress}" />
-                    <controls:StatTile Title="{l:Text Summary.Lessons}" Value="{Binding Lessons}" Unit="{Binding LessonDetails}" />
+                    <controls:StatTile Title="{l:Text Summary.Lessons}" Value="{Binding Lessons}" Detail="{Binding LessonDetails}" />
                 </controls:AdaptiveGrid>
 
                 <controls:AdaptiveGrid MinItemWidth="340" MaxColumns="3" Spacing="16">
