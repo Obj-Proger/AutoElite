@@ -32,10 +32,14 @@
                             Text="{Binding Contacts}"
                             HorizontalOptions="Center"
                             HorizontalTextAlignment="Center" />
-                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
-                            <controls:StatusPill Text="{Binding Status}" Tone="{Binding StatusTone}" />
-                            <Label Style="{StaticResource Caption}" Text="{Binding Details}" VerticalOptions="Center" />
-                        </HorizontalStackLayout>
+                        <FlexLayout Wrap="Wrap" JustifyContent="Center" AlignItems="Center">
+                            <controls:StatusPill Text="{Binding Status}" Tone="{Binding StatusTone}" Margin="4,2" />
+                            <Label
+                                Style="{StaticResource Caption}"
+                                Text="{Binding Details}"
+                                HorizontalTextAlignment="Center"
+                                Margin="4,2" />
+                        </FlexLayout>
                         <Label
                             Style="{StaticResource Caption}"
                             Text="{Binding State}"
