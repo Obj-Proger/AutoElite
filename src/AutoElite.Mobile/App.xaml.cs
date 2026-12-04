@@ -36,5 +36,31 @@ public partial class App : Application
     protected override void OnResume() => _synchronization.Synchronize();
 
     /// <inheritdoc />
-    protected override Window CreateWindow(IActivationState? activationState) => new(_shell) { Title = "AutoElite" };
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        var window = new Window(_shell) { Title = "AutoElite" };
+#if WINDOWS
+        SizeForDesktop(window);
+#endif
+
+        return window;
+    }
+
+#if WINDOWS
+    // A desktop window opens at a size its pages are laid out for, as desktop applications do, rather than the small
+    // one Windows picks: up to 1280 by 820, but no more than most of the screen, in its middle; it may not be made
+    // smaller than a phone, below which no page has a layout.
+    private static void SizeForDesktop(Window window)
+    {
+        var display = DeviceDisplay.Current.MainDisplayInfo;
+        var screenWidth = display.Width / display.Density;
+        var screenHeight = display.Height / display.Density;
+        window.Width = Math.Min(1280, screenWidth * 0.85);
+        window.Height = Math.Min(820, screenHeight * 0.85);
+        window.X = (screenWidth - window.Width) / 2;
+        window.Y = (screenHeight - window.Height) / 2;
+        window.MinimumWidth = 360;
+        window.MinimumHeight = 480;
+    }
+#endif
 }
