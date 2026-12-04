@@ -6,8 +6,8 @@ using Microsoft.Kiota.Abstractions;
 namespace AutoElite.Mobile.Session;
 
 /// <summary>
-/// What the frame around the tabs shows of the signed-in user: their name, for the avatar, and the counts of new
-/// things: unread notifications on the bell, unread messages on the tab of chats and, for a manager or an
+/// What the frame around the tabs shows of the signed-in user: their name and photo, for the avatar, and the counts of
+/// new things: unread notifications on the bell, unread messages on the tab of chats and, for a manager or an
 /// administrator, new leads on the tab of leads. It reads them again when a tab appears and when the hub of the API
 /// tells of a new notification or message; without a network the last counts stay.
 /// </summary>
@@ -20,7 +20,11 @@ public sealed class AppChrome
     private readonly Notifications _notifications;
     private readonly Chats _chats;
     private readonly LeadBook _leads;
+    private readonly UserAccount _account;
     private bool _isRefreshing;
+
+    // The photo shown, downloaded again only when the profile names another, since a new photo is a new document.
+    private Guid? _photoId;
     private DateTimeOffset _refreshedAt = DateTimeOffset.MinValue;
 
     /// <summary>Initializes a new instance of the <see cref="AppChrome"/> class.</summary>
@@ -28,14 +32,17 @@ public sealed class AppChrome
     /// <param name="notifications">The notifications of the user.</param>
     /// <param name="chats">The chats of the user.</param>
     /// <param name="leads">The leads of the school.</param>
+    /// <param name="account">The account of the user, whose photo the avatar shows.</param>
     /// <param name="realtime">The connection through which new notifications and messages arrive at once.</param>
-    public AppChrome(UserSession session, Notifications notifications, Chats chats, LeadBook leads, RealtimeConnection realtime)
+    public AppChrome(
+        UserSession session, Notifications notifications, Chats chats, LeadBook leads, UserAccount account, RealtimeConnection realtime)
     {
         ArgumentNullException.ThrowIfNull(realtime);
         _session = session;
         _notifications = notifications;
         _chats = chats;
         _leads = leads;
+        _account = account;
         realtime.NotificationReceived += (_, _) => MainThread.BeginInvokeOnMainThread(async () => await RefreshAsync(force: true));
         realtime.ChatMessageReceived += (_, _) => MainThread.BeginInvokeOnMainThread(async () => await RefreshAsync(force: true));
     }
@@ -45,6 +52,9 @@ public sealed class AppChrome
 
     /// <summary>Gets the full name of the user.</summary>
     public string UserName { get; private set; } = string.Empty;
+
+    /// <summary>Gets the photo of the user, if they have one and it could be downloaded.</summary>
+    public ImageSource? Photo { get; private set; }
 
     /// <summary>Gets the number of unread notifications.</summary>
     public int NotificationCount { get; private set; }
@@ -101,16 +111,42 @@ public sealed class AppChrome
         }
     }
 
+    // Downloads the photo the profile names when it is another than the one shown; without a network the last one stays.
+    private async Task ReadPhotoAsync(Guid? photoId)
+    {
+        if (photoId == _photoId)
+            return;
+
+        if (photoId is not { } id)
+        {
+            (Photo, _photoId) = (null, null);
+
+            return;
+        }
+
+        try
+        {
+            var bytes = await _account.ReadPhotoAsync(id, CancellationToken.None);
+            (Photo, _photoId) = (ImageSource.FromStream(() => new MemoryStream(bytes)), id);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException
+            or InvalidOperationException)
+        {
+            // Tried again the next time the frame reads the user.
+        }
+    }
+
     private async Task<int> CountUnreadMessagesAsync(CancellationToken cancellationToken) =>
         (await _chats.ReadChatsAsync(cancellationToken)).Value.Sum(chat => chat.UnreadCount ?? 0);
 
-    // The name of the user and their roles, from the API or the device.
+    // The name, the photo and the roles of the user, from the API or the device.
     private async Task<IReadOnlyCollection<UserRole?>> ReadUserAsync()
     {
         try
         {
             var profile = (await _session.GetProfileAsync(CancellationToken.None)).Value;
             UserName = string.Join(' ', new[] { profile.FirstName, profile.LastName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+            await ReadPhotoAsync(profile.PhotoDocumentId);
 
             return profile.Roles ?? [];
         }

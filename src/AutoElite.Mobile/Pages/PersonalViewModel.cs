@@ -13,14 +13,17 @@ public sealed class PersonalViewModel : ViewModel
 {
     private readonly UserSession _session;
     private readonly UserAccount _account;
+    private readonly AppChrome _chrome;
 
     /// <summary>Initializes a new instance of the <see cref="PersonalViewModel"/> class.</summary>
     /// <param name="session">The user of the application.</param>
     /// <param name="account">The account of the user, which they change.</param>
-    public PersonalViewModel(UserSession session, UserAccount account)
+    /// <param name="chrome">The frame around the tabs, whose avatar shows the new name.</param>
+    public PersonalViewModel(UserSession session, UserAccount account, AppChrome chrome)
     {
         _session = session;
         _account = account;
+        _chrome = chrome;
         NotificationLanguages = [AppTexts.Get("Settings.Russian"), AppTexts.Get("Settings.English")];
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
     }
@@ -128,6 +131,7 @@ public sealed class PersonalViewModel : ViewModel
                 NotificationLanguageIndex == 1 ? Language.English : Language.Russian,
                 CancellationToken.None);
             Show((await _session.GetProfileAsync(CancellationToken.None)).Value);
+            await _chrome.RefreshAsync(force: true);
             HasFailed = false;
             Message = AppTexts.Get("Profile.Saved");
         }

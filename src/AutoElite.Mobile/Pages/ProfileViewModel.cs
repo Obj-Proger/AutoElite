@@ -22,6 +22,7 @@ public sealed class ProfileViewModel : ViewModel
     private readonly UserSession _session;
     private readonly UserAccount _account;
     private readonly Website _website;
+    private readonly AppChrome _chrome;
     private Guid? _userId;
     private Guid? _photoId;
 
@@ -32,11 +33,13 @@ public sealed class ProfileViewModel : ViewModel
     /// <param name="session">The user of the application.</param>
     /// <param name="account">The account of the user, which they change.</param>
     /// <param name="website">The website of the school.</param>
-    public ProfileViewModel(UserSession session, UserAccount account, Website website)
+    /// <param name="chrome">The frame around the tabs, whose avatar shows the new photo.</param>
+    public ProfileViewModel(UserSession session, UserAccount account, Website website, AppChrome chrome)
     {
         _session = session;
         _account = account;
         _website = website;
+        _chrome = chrome;
         WebsiteCommand = new Command(async () => await OpenWebsiteAsync());
         PhotoCommand = new Command(async () => await OfferPhotoAsync(), () => !IsBusy);
         PersonalCommand = new Command(async () => await Routes.OpenAsync(Routes.Personal));
@@ -247,6 +250,7 @@ public sealed class ProfileViewModel : ViewModel
             await change();
             Show((await _session.GetProfileAsync(CancellationToken.None)).Value);
             await ShowPhotoAsync();
+            await _chrome.RefreshAsync(force: true);
             Message = done;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException
