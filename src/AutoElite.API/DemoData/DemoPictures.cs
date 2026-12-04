@@ -166,11 +166,17 @@ internal static class DemoPictures
     }
 
     // The black lines across a sign that ends a restriction.
+    // The stripes that end a limit, which stay within the white field of the sign, as on the sign itself.
     private static void Hatch(SKCanvas canvas, SKPoint center)
     {
+        canvas.Save();
+        using var field = new SKRoundRect(new SKRect(center.X - 122, center.Y - 122, center.X + 122, center.Y + 122), 122);
+        canvas.ClipRoundRect(field, antialias: true);
         using var paint = new SKPaint { Color = _ink, StrokeWidth = 5, IsAntialias = true };
         for (var offset = -24; offset <= 24; offset += 12)
-            canvas.DrawLine(center.X - 100 + offset, center.Y + 100 + offset, center.X + 100 + offset, center.Y - 100 + offset, paint);
+            canvas.DrawLine(center.X - 130 + offset, center.Y + 130 + offset, center.X + 130 + offset, center.Y - 130 + offset, paint);
+
+        canvas.Restore();
     }
 
     private static void Square(SKCanvas canvas, SKPoint center, SKColor field)
