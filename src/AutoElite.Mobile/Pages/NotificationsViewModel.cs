@@ -58,9 +58,13 @@ public sealed class NotificationsViewModel : ViewModel
                 return;
 
             OnPropertyChanged(nameof(UnreadFilter));
+            OnPropertyChanged(nameof(HasUnread));
             ReadAllCommand.ChangeCanExecute();
         }
     }
+
+    /// <summary>Gets a value indicating whether any notification is unread, which shows the way to mark all of them read.</summary>
+    public bool HasUnread => UnreadCount > 0;
 
     /// <summary>Gets the caption of the choice of the unread notifications, with their number.</summary>
     public string UnreadFilter => UnreadCount > 0
