@@ -368,7 +368,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
             Name = name,
             Details = file?.SizeBytes is { } size ? FileSizes.Of(size) : string.Empty,
             Command = new Command(async () => await OpenFileAsync(documentId, name)),
-            Image = _images.TryGetValue(documentId, out var path) ? ImageSource.FromFile(path) : null
+            ImagePath = _images.TryGetValue(documentId, out var path) ? path : null
         };
     }
 

@@ -90,7 +90,7 @@ public sealed class TestSessionViewModel : ViewModel, IQueryAttributable
     } = string.Empty;
 
     /// <summary>Gets the illustration of the question, if it has one.</summary>
-    public ImageSource? Image
+    public byte[]? Image
     {
         get;
         private set
@@ -237,7 +237,7 @@ public sealed class TestSessionViewModel : ViewModel, IQueryAttributable
             try
             {
                 var bytes = await _tests.ReadImageAsync(imageId, CancellationToken.None);
-                Image = ImageSource.FromStream(() => new MemoryStream(bytes));
+                Image = bytes;
             }
             catch (Exception exception) when (exception is ApiException or HttpRequestException)
             {

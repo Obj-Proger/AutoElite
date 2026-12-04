@@ -27,17 +27,11 @@
                             AutoSize="TextChanges"
                             MaxLength="2000" />
                     </Border>
-                    <Border
-                        StrokeThickness="0"
-                        StrokeShape="RoundRectangle 12"
-                        BackgroundColor="{DynamicResource SurfaceRaised}"
-                        IsVisible="{Binding HasImage}">
-                        <Image
-                            Source="{Binding Image}"
-                            Aspect="AspectFit"
-                            MaximumHeightRequest="220"
-                            SemanticProperties.Description="{l:Text Question.Image}" />
-                    </Border>
+                    <controls:Picture
+                        Data="{Binding Image}"
+                        MaxPictureHeight="280"
+                        HorizontalOptions="Center"
+                        SemanticProperties.Description="{l:Text Question.Image}" />
                     <HorizontalStackLayout Spacing="8">
                         <Button
                             Style="{StaticResource SecondaryButton}"

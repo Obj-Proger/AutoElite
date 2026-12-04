@@ -114,7 +114,7 @@ public sealed class QuestionViewModel : ViewModel, IQueryAttributable
     public ObservableCollection<OptionEntry> Options { get; } = [];
 
     /// <summary>Gets the illustration, or <see langword="null"/> without one.</summary>
-    public ImageSource? Image
+    public byte[]? Image
     {
         get;
         private set
@@ -253,7 +253,7 @@ public sealed class QuestionViewModel : ViewModel, IQueryAttributable
         if (_imageId is { } imageId)
         {
             var bytes = await _bank.ReadImageAsync(imageId, CancellationToken.None);
-            Image = ImageSource.FromStream(() => new MemoryStream(bytes));
+            Image = bytes;
         }
     }
 
@@ -338,7 +338,7 @@ public sealed class QuestionViewModel : ViewModel, IQueryAttributable
             await content.CopyToAsync(bytes);
             var data = bytes.ToArray();
             _newImage = image;
-            Image = ImageSource.FromStream(() => new MemoryStream(data));
+            Image = data;
         }
         catch (PermissionException)
         {

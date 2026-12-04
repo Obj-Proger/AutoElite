@@ -29,13 +29,7 @@
                 <ProgressBar Progress="{Binding QuestionProgress}" />
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="14">
-                        <Border
-                            StrokeThickness="0"
-                            StrokeShape="RoundRectangle 12"
-                            BackgroundColor="{DynamicResource SurfaceRaised}"
-                            IsVisible="{Binding HasImage}">
-                            <Image Source="{Binding Image}" Aspect="AspectFit" MaximumHeightRequest="280" />
-                        </Border>
+                        <controls:Picture Data="{Binding Image}" MaxPictureHeight="320" HorizontalOptions="Center" />
                         <Label FontFamily="TextSemiBold" FontSize="18" Text="{Binding Question}" />
                     </VerticalStackLayout>
                 </Border>

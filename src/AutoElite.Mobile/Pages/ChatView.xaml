@@ -84,16 +84,11 @@
                                                     <VerticalStackLayout.GestureRecognizers>
                                                         <TapGestureRecognizer Command="{Binding Command}" />
                                                     </VerticalStackLayout.GestureRecognizers>
-                                                    <Border
-                                                        StrokeThickness="0"
-                                                        StrokeShape="RoundRectangle 12"
-                                                        IsVisible="{Binding HasImage}">
-                                                        <Image
-                                                            Source="{Binding Image}"
-                                                            Aspect="AspectFit"
-                                                            MaximumHeightRequest="280"
-                                                            MaximumWidthRequest="360" />
-                                                    </Border>
+                                                    <controls:Picture
+                                                        FilePath="{Binding ImagePath}"
+                                                        MaxPictureHeight="280"
+                                                        MaxPictureWidth="360"
+                                                        HorizontalOptions="Start" />
                                                     <Border
                                                         BackgroundColor="{DynamicResource SurfaceRaised}"
                                                         StrokeThickness="0"
