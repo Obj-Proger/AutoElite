@@ -61,6 +61,27 @@
   <data name="Attendance.Unavailable" xml:space="preserve">
     <value>The lesson could not be read: no connection to the school.</value>
   </data>
+  <data name="Auth.Chats" xml:space="preserve">
+    <value>Chats</value>
+  </data>
+  <data name="Auth.ChatsText" xml:space="preserve">
+    <value>Personal and group chats with files and photos</value>
+  </data>
+  <data name="Auth.Lessons" xml:space="preserve">
+    <value>Lessons</value>
+  </data>
+  <data name="Auth.LessonsText" xml:space="preserve">
+    <value>Booking, grades and progress</value>
+  </data>
+  <data name="Auth.Offline" xml:space="preserve">
+    <value>Works offline too: changes are sent once you are back online</value>
+  </data>
+  <data name="Auth.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Auth.ScheduleText" xml:space="preserve">
+    <value>Theory, driving and exams in one calendar</value>
+  </data>
   <data name="Auth.Tagline" xml:space="preserve">
     <value>The driving school in your pocket: lessons, schedule and chats always at hand.</value>
   </data>

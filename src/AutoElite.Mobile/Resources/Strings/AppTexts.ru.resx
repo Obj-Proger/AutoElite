@@ -61,6 +61,27 @@
   <data name="Attendance.Unavailable" xml:space="preserve">
     <value>Не удалось загрузить занятие: нет связи с автошколой.</value>
   </data>
+  <data name="Auth.Chats" xml:space="preserve">
+    <value>Чаты</value>
+  </data>
+  <data name="Auth.ChatsText" xml:space="preserve">
+    <value>Личные и групповые чаты с файлами и фото</value>
+  </data>
+  <data name="Auth.Lessons" xml:space="preserve">
+    <value>Занятия</value>
+  </data>
+  <data name="Auth.LessonsText" xml:space="preserve">
+    <value>Запись на вождение, оценки и прогресс</value>
+  </data>
+  <data name="Auth.Offline" xml:space="preserve">
+    <value>Работает и без сети — изменения отправятся, когда связь появится</value>
+  </data>
+  <data name="Auth.Schedule" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="Auth.ScheduleText" xml:space="preserve">
+    <value>Теория, вождение и экзамены в одном календаре</value>
+  </data>
   <data name="Auth.Tagline" xml:space="preserve">
     <value>Автошкола в кармане: занятия, расписание и чаты всегда под рукой.</value>
   </data>
