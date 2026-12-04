@@ -231,7 +231,10 @@ internal sealed partial class DemoDataSeeder
             school.Theory,
             new ScheduleExamCommand(school.CentralGroupId, ExamKind.Theory, theoryAt, school.ExamTemplateId),
             cancellationToken);
-        var practiceAt = school.Now.AddHours(-2);
+        // Today, on the hour at least two hours ago, as an exam is set for a round time, so that its results are in.
+        var twoHoursAgo = school.Now.AddHours(-2);
+        var practiceAt = new DateTime(
+            twoHoursAgo.Year, twoHoursAgo.Month, twoHoursAgo.Day, twoHoursAgo.Hour, 0, 0, DateTimeKind.Utc);
         var practiceExamId = await SendAsync(
             school.Theory, new ScheduleExamCommand(school.CentralGroupId, ExamKind.Practice, practiceAt), cancellationToken);
         var retakeAt = school.UtcOf(school.Today.AddDays(10), 17, 0);

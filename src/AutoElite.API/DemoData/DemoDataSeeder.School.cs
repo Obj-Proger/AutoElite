@@ -231,7 +231,7 @@ internal sealed partial class DemoDataSeeder
             school.NorthManager, school.Contracts["student8"], 62000m, PaymentMethod.BankCard, "Оплата обучения", true, cancellationToken);
 
         school.CentralGroupId = await SendAsync(school.Manager, new CreateStudyGroupCommand(
-            "Группа B-1", school.CourseB, school.Theory.UserId, start, start.AddDays(90), 20, school.CentralId), cancellationToken);
+            "B-1", school.CourseB, school.Theory.UserId, start, start.AddDays(90), 20, school.CentralId), cancellationToken);
         foreach (var login in centralManual)
         {
             await SendAsync(
@@ -239,7 +239,7 @@ internal sealed partial class DemoDataSeeder
         }
 
         school.NorthGroupId = await SendAsync(school.NorthManager, new CreateStudyGroupCommand(
-            "Группа B-2", school.CourseB, school.NorthTheory.UserId, start, start.AddDays(90), 12, school.NorthId), cancellationToken);
+            "B-2", school.CourseB, school.NorthTheory.UserId, start, start.AddDays(90), 12, school.NorthId), cancellationToken);
         foreach (var login in new[] { DemoCatalog.NorthManager.Login, "student8" })
         {
             await SendAsync(
@@ -254,8 +254,9 @@ internal sealed partial class DemoDataSeeder
         PlanPractice(school, timeline, cancellationToken);
         await PlanTasksAsync(school, timeline, cancellationToken);
 
-        // The second instalment of the first student, ten days in.
-        timeline.At(school.UtcOf(start.AddDays(10), 12, 0), () => PayAsync(
+        // The second instalment of the first student, paid just before the demo is created, so that the summary of the
+        // current month, which the application opens first, has money in it on any day of the month.
+        timeline.At(school.Now.AddMinutes(-10), () => PayAsync(
             school.Manager, school.Contracts["student1"], 31000m, PaymentMethod.BankCard, "Второй взнос", true, cancellationToken));
     }
 
