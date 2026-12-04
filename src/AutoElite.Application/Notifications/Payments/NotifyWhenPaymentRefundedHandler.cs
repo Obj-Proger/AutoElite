@@ -22,8 +22,7 @@ internal sealed class NotifyWhenPaymentRefundedHandler(Notifier notifier, IContr
             NotificationTexts.PaymentRefunded,
             domainEvent.OccurredOnUtc,
             cancellationToken,
-            domainEvent.Amount,
-            domainEvent.Currency,
+            NotificationTexts.Money(domainEvent.Amount, domainEvent.Currency),
             contract.Number);
     }
 }

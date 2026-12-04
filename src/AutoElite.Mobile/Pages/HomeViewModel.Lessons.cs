@@ -75,7 +75,7 @@ public sealed partial class HomeViewModel
             HasContract = true;
 
             var debt = contract.DebtAmount ?? 0;
-            Debt = AppTexts.Format("Today.Debt", string.Create(culture, $"{debt:N0} {contract.Currency}"));
+            Debt = AppTexts.Format("Today.Debt", ContractsViewModel.MoneyOf(debt, contract.Currency));
             DebtContract = AppTexts.Format("Today.Contract", contract.Number);
             HasDebt = debt > 0;
         }

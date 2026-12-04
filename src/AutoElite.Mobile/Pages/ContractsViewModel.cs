@@ -122,12 +122,33 @@ public sealed class ContractsViewModel : ViewModel
         }
     }
 
-    /// <summary>An amount with its currency, such as "45 000,00 RUB".</summary>
+    /// <summary>
+    /// An amount with the sign of its currency, such as "45 000 ₽", with kopecks or cents only when it has them, and
+    /// with a space that does not break between them, so that a line never ends between the amount and its currency.
+    /// </summary>
     /// <param name="amount">The amount.</param>
-    /// <param name="currency">The ISO 4217 code of the currency.</param>
+    /// <param name="currency">The ISO 4217 code of the currency, or <see langword="null"/> for an amount in none.</param>
     /// <returns>The amount in the language of the user.</returns>
-    internal static string MoneyOf(double? amount, string? currency) =>
-        string.Create(CultureInfo.CurrentCulture, $"{amount ?? 0:N2} {currency}");
+    internal static string MoneyOf(double? amount, string? currency)
+    {
+        var value = amount ?? 0;
+        var number = value.ToString(Math.Round(value % 1, 2) == 0 ? "N0" : "N2", CultureInfo.CurrentCulture);
+        var sign = SignOf(currency);
+
+        return sign.Length == 0 ? number : $"{number}\u00A0{sign}";
+    }
+
+    /// <summary>The sign of a currency, such as "₽", or its code when it has no common sign.</summary>
+    /// <param name="currency">The ISO 4217 code of the currency, or <see langword="null"/>.</param>
+    /// <returns>The sign, or an empty string for no currency.</returns>
+    internal static string SignOf(string? currency) => currency?.ToUpperInvariant() switch
+    {
+        null or "" => string.Empty,
+        "RUB" => "₽",
+        "USD" => "$",
+        "EUR" => "€",
+        var code => code
+    };
 
     private static ContractEntry Entry(ContractDetails contract, IEnumerable<PaymentItem> payments)
     {

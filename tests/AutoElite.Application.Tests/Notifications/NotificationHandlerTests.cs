@@ -60,7 +60,7 @@ public class NotificationHandlerTests
         notification.RecipientId.Should().Be(_student.Id);
         notification.Type.Should().Be(NotificationType.PaymentConfirmed);
         notification.Title.Should().Be("Платёж получен");
-        notification.Body.Should().Contain($"{15000m.ToString("N2", CultureInfo.GetCultureInfo("ru"))} RUB").And.Contain("AE-7");
+        notification.Body.Should().Contain($"{15000m.ToString("N0", CultureInfo.GetCultureInfo("ru"))}\u00A0₽").And.Contain("AE-7");
         notification.Subject.Should().Be(EntityReference.Create(EntityKind.Payment, paymentId).Value);
         notification.CreatedAtUtc.Should().Be(TestData.Now);
     }
@@ -77,7 +77,7 @@ public class NotificationHandlerTests
 
         var notification = _notifications.Items.Should().ContainSingle().Which;
         notification.Title.Should().Be("Payment refunded");
-        notification.Body.Should().Contain("500.00 RUB");
+        notification.Body.Should().Contain("500\u00A0₽");
     }
 
     [Fact]

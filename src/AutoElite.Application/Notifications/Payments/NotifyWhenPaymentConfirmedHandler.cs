@@ -22,8 +22,7 @@ internal sealed class NotifyWhenPaymentConfirmedHandler(Notifier notifier, ICont
             NotificationTexts.PaymentConfirmed,
             domainEvent.OccurredOnUtc,
             cancellationToken,
-            domainEvent.Amount,
-            domainEvent.Currency,
+            NotificationTexts.Money(domainEvent.Amount, domainEvent.Currency),
             contract.Number);
     }
 }

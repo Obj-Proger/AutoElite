@@ -137,13 +137,13 @@
     <value>New lead</value>
   </data>
   <data name="PaymentConfirmed.Body" xml:space="preserve">
-    <value>Your payment of {0:N2} {1} under contract {2} has been confirmed.</value>
+    <value>Your payment of {0} under contract {1} has been confirmed.</value>
   </data>
   <data name="PaymentConfirmed.Title" xml:space="preserve">
     <value>Payment received</value>
   </data>
   <data name="PaymentRefunded.Body" xml:space="preserve">
-    <value>Your payment of {0:N2} {1} under contract {2} has been refunded.</value>
+    <value>Your payment of {0} under contract {1} has been refunded.</value>
   </data>
   <data name="PaymentRefunded.Title" xml:space="preserve">
     <value>Payment refunded</value>

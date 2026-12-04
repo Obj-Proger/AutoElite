@@ -53,8 +53,8 @@ public sealed class ContractFigures
             TheoryAttended = (contract.AttendedTheoryLessons ?? 0).ToString(culture),
             Money = (debt > 0 ? debt : paid).ToString("N0", culture),
             MoneyUnit = debt > 0
-                ? AppTexts.Format("Study.Due", contract.Currency)
-                : AppTexts.Format("Study.Paid", contract.Currency),
+                ? AppTexts.Format("Study.Due", ContractsViewModel.SignOf(contract.Currency))
+                : AppTexts.Format("Study.Paid", ContractsViewModel.SignOf(contract.Currency)),
             PaidProgress = price > 0 ? Math.Clamp(paid / price, 0, 1) : 1,
             MoneyTone = debt > 0 ? StatusTone.Warning : StatusTone.Success
         };

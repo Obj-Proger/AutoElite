@@ -104,8 +104,24 @@ public partial class NotificationTextsTests
     [Fact]
     public void Body_FormatsTheAmountInTheCultureOfTheRecipient()
     {
-        var body = NotificationTexts.Body(NotificationTexts.PaymentConfirmed, CultureInfo.GetCultureInfo("ru"), 15000m, "RUB", "AE-1");
+        var money = NotificationTexts.Money(15000m, "RUB");
 
-        body.Should().Contain($"{15000m.ToString("N2", CultureInfo.GetCultureInfo("ru"))} RUB").And.Contain("AE-1");
+        var russian = NotificationTexts.Body(NotificationTexts.PaymentConfirmed, CultureInfo.GetCultureInfo("ru"), money, "AE-1");
+        var english = NotificationTexts.Body(NotificationTexts.PaymentConfirmed, CultureInfo.GetCultureInfo("en"), money, "AE-1");
+
+        var amount = 15000m.ToString("N0", CultureInfo.GetCultureInfo("ru"));
+        russian.Should().Be($"Ваш платёж на сумму {amount}\u00A0₽ по договору AE-1 подтверждён.");
+        english.Should().Be("Your payment of 15,000\u00A0₽ under contract AE-1 has been confirmed.");
+    }
+
+    [Theory]
+    [InlineData(1500.5, "USD", "1,500.50\u00A0$")]
+    [InlineData(200, "EUR", "200\u00A0€")]
+    [InlineData(70, "KZT", "70\u00A0KZT")]
+    public void Money_ShowsKopecksOnlyWhenTheAmountHasThem(decimal amount, string currency, string expected)
+    {
+        var text = NotificationTexts.Money(amount, currency).ToString(null, CultureInfo.GetCultureInfo("en"));
+
+        text.Should().Be(expected);
     }
 }

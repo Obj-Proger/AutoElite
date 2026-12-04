@@ -113,14 +113,14 @@ internal static class NotificationTexts
     public const string TaskOverdue = "TaskOverdue";
 
     /// <summary>
-    /// A payment of the student is confirmed: <c>{0}</c> is the amount, <c>{1}</c> the currency, <c>{2}</c> the
-    /// contract number.
+    /// A payment of the student is confirmed: <c>{0}</c> is the amount with its currency (see <see cref="Money"/>),
+    /// <c>{1}</c> the contract number.
     /// </summary>
     public const string PaymentConfirmed = "PaymentConfirmed";
 
     /// <summary>
-    /// A payment of the student is refunded: <c>{0}</c> is the amount, <c>{1}</c> the currency, <c>{2}</c> the contract
-    /// number.
+    /// A payment of the student is refunded: <c>{0}</c> is the amount with its currency (see <see cref="Money"/>),
+    /// <c>{1}</c> the contract number.
     /// </summary>
     public const string PaymentRefunded = "PaymentRefunded";
 
@@ -142,6 +142,11 @@ internal static class NotificationTexts
             culture,
             Get($"{name}.Body", culture),
             [.. arguments.Select(argument => argument is NotificationTerm term ? Get(term.Key, culture) : argument)]);
+
+    /// <summary>Gets an amount as a body value, written in the culture of the recipient with the sign of its currency.</summary>
+    /// <param name="amount">The amount.</param>
+    /// <param name="currency">The ISO 4217 code of the currency.</param>
+    public static NotificationMoney Money(decimal amount, string currency) => new(amount, currency);
 
     /// <summary>Gets a body value that is written in the recipient's language.</summary>
     /// <param name="source">The source of a lead.</param>

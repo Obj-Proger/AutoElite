@@ -137,13 +137,13 @@
     <value>Новая заявка</value>
   </data>
   <data name="PaymentConfirmed.Body" xml:space="preserve">
-    <value>Ваш платёж на сумму {0:N2} {1} по договору {2} подтверждён.</value>
+    <value>Ваш платёж на сумму {0} по договору {1} подтверждён.</value>
   </data>
   <data name="PaymentConfirmed.Title" xml:space="preserve">
     <value>Платёж получен</value>
   </data>
   <data name="PaymentRefunded.Body" xml:space="preserve">
-    <value>Ваш платёж на сумму {0:N2} {1} по договору {2} возвращён.</value>
+    <value>Ваш платёж на сумму {0} по договору {1} возвращён.</value>
   </data>
   <data name="PaymentRefunded.Title" xml:space="preserve">
     <value>Платёж возвращён</value>

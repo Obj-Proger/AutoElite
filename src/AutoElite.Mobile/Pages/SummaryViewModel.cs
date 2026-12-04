@@ -227,7 +227,7 @@ public sealed class SummaryViewModel : ViewModel
             .Select(group => ContractsViewModel.MoneyOf(group.Sum(amount => amount.Amount), group.Key))
             .ToList();
 
-        return sums.Count == 0 ? ContractsViewModel.MoneyOf(0, null).Trim() : string.Join("; ", sums);
+        return sums.Count == 0 ? ContractsViewModel.MoneyOf(0, null) : string.Join("; ", sums);
     }
 
     private static SummaryRow SourceRow(LeadSourceStatistics source) => new()
