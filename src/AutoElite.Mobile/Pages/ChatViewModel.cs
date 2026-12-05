@@ -88,6 +88,9 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the chat shown, as it was opened, or <see langword="null"/> before one is.</summary>
+    public ChatRequest? Request { get; private set; }
+
     /// <summary>Gets a value indicating whether the chat is the chat of a group, shown with the icon of a group.</summary>
     public bool IsGroup
     {
@@ -199,6 +202,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
     {
         ArgumentNullException.ThrowIfNull(request);
         _chatId = request.ChatId;
+        Request = request;
         Title = request.Title;
         IsGroup = request.IsGroup;
         PageTitle = request.IsPersonal ? ShortNameOf(request.Title) : request.Title;

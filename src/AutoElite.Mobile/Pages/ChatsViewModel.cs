@@ -252,6 +252,18 @@ public sealed class ChatsViewModel : ViewModel
         await Routes.OpenAsync(Routes.Chat, new Dictionary<string, object> { [ChatViewModel.ChatParameter] = request });
     }
 
+    /// <summary>
+    /// Opens a chat in the pane beside the list, as the window has become wide enough while it was open on a page of its
+    /// own; the page of the chats may not have been laid out at the new width yet, so it counts as wide from here.
+    /// </summary>
+    /// <param name="request">The chat.</param>
+    /// <returns>A task that completes when the chat is shown.</returns>
+    public async Task OpenBesideAsync(ChatRequest request)
+    {
+        IsWide = true;
+        await OpenAsync(request);
+    }
+
     private void Select(Guid? chatId)
     {
         _selectedId = chatId;

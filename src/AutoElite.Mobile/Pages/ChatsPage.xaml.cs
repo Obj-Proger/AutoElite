@@ -3,8 +3,8 @@ namespace AutoElite.Mobile.Pages;
 /// <summary>The chats of the user, a tab of the shell: a list or, on a wide window, the list with the open chat next to it.</summary>
 public partial class ChatsPage : ContentPage
 {
-    // The width from which a chat has room next to the list.
-    private const double WideWidth = 840;
+    /// <summary>The width from which a chat has room next to the list.</summary>
+    internal const double WideWidth = 840;
 
     // The width of the list next to a chat.
     private const double ListWidth = 340;
@@ -38,6 +38,11 @@ public partial class ChatsPage : ContentPage
         if (narrowed && _viewModel.HasConversation && Shell.Current?.CurrentPage == this)
             Dispatcher.Dispatch(async () => await _viewModel.MoveConversationToPageAsync());
     }
+
+    /// <summary>Shows a chat beside the list, as the window has become wide enough for both.</summary>
+    /// <param name="request">The chat that was open on its own page.</param>
+    /// <returns>A task that completes when the chat is shown.</returns>
+    internal Task ShowBesideAsync(ChatRequest request) => _viewModel.OpenBesideAsync(request);
 
     /// <inheritdoc />
     protected override async void OnAppearing()
