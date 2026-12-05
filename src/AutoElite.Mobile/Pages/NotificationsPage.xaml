@@ -27,7 +27,7 @@
                     Margin="4,0,4,10"
                     SizeChanged="OnHeaderSizeChanged">
                     <Border x:Name="Choice" Style="{StaticResource SegmentBar}" MaximumWidthRequest="480" HorizontalOptions="Fill">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                        <controls:SegmentRow>
                             <Button Style="{StaticResource Segment}" Text="{l:Text Notifications.All}" Command="{Binding ShowAllCommand}">
                                 <Button.Triggers>
                                     <DataTrigger TargetType="Button" Binding="{Binding ShowsAll}" Value="True">
@@ -48,7 +48,7 @@
                                     </DataTrigger>
                                 </Button.Triggers>
                             </Button>
-                        </Grid>
+                        </controls:SegmentRow>
                     </Border>
                     <Button
                         x:Name="ReadAll"

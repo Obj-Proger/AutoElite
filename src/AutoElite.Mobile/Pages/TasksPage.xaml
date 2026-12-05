@@ -12,7 +12,7 @@
     <ScrollView>
         <controls:PageColumn Padding="20,8,20,32" MaximumWidthRequest="1200" Spacing="10">
             <Border Style="{StaticResource SegmentBar}">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                <controls:SegmentRow>
                     <Button Style="{StaticResource Segment}" Text="{l:Text Tasks.Open}" Command="{Binding ShowOpenCommand}">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding ShowsOpen}" Value="True">
@@ -33,7 +33,7 @@
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
-                </Grid>
+                </controls:SegmentRow>
             </Border>
             <controls:NoticeBanner Text="{Binding Notice}" />
             <controls:EmptyState Icon="check" Text="{Binding EmptyText}" HidesWithoutText="True" />

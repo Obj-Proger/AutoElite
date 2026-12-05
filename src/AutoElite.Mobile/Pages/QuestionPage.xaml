@@ -103,6 +103,7 @@
                                         Style="{StaticResource SecondaryButton}"
                                         Text="{Binding Number}"
                                         WidthRequest="44"
+                                        VerticalOptions="Start"
                                         Padding="0"
                                         Command="{Binding CorrectCommand}"
                                         SemanticProperties.Description="{l:Text Question.MarkCorrect}">
@@ -115,12 +116,18 @@
                                         </Button.Triggers>
                                     </Button>
                                     <Border Grid.Column="1" Style="{StaticResource Field}">
-                                        <Entry Text="{Binding Text}" Placeholder="{l:Text Question.OptionPlaceholder}" MaxLength="1000" />
+                                        <!-- An editor that grows, as a single line cuts a long option on a phone. -->
+                                        <Editor
+                                            Text="{Binding Text}"
+                                            Placeholder="{l:Text Question.OptionPlaceholder}"
+                                            AutoSize="TextChanges"
+                                            MaxLength="1000" />
                                     </Border>
                                     <Grid
                                         Grid.Column="2"
                                         WidthRequest="44"
                                         HeightRequest="44"
+                                        VerticalOptions="Start"
                                         SemanticProperties.Description="{l:Text Question.RemoveOption}">
                                         <Grid.GestureRecognizers>
                                             <TapGestureRecognizer Command="{Binding RemoveCommand}" />

@@ -8,7 +8,10 @@
     xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
     x:DataType="pages:StudentSearch">
 
-    <!-- The search of the students for a manager: the field, then the students found, each with how to reach them. -->
+    <!--
+        The search of the students for a manager: the field, then the students found, each with how to reach them, in as
+        many columns as the width takes.
+    -->
     <VerticalStackLayout Spacing="10">
         <Border Style="{StaticResource Field}">
             <Entry
@@ -19,7 +22,7 @@
                 ReturnType="Search" />
         </Border>
         <controls:NoticeBanner Text="{Binding Notice}" />
-        <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Items}">
+        <controls:AdaptiveGrid BindableLayout.ItemsSource="{Binding Items}">
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="pages:ContactEntry">
                     <Border Style="{StaticResource Card}" SemanticProperties.Description="{Binding Name}">
@@ -36,7 +39,7 @@
                     </Border>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
-        </VerticalStackLayout>
+        </controls:AdaptiveGrid>
     </VerticalStackLayout>
 
 </ContentView>

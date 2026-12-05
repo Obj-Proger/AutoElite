@@ -23,7 +23,7 @@
         <!-- The choice of the view, the period, the days and the planning, as wide as a readable column. -->
         <controls:PageColumn Spacing="10" MaximumWidthRequest="1280">
             <Border Style="{StaticResource SegmentBar}">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                <controls:SegmentRow>
                     <Button Style="{StaticResource Segment}" Text="{l:Text Schedule.Day}" Command="{Binding ShowDayCommand}">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding IsDayView}" Value="True">
@@ -44,7 +44,7 @@
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
-                </Grid>
+                </controls:SegmentRow>
             </Border>
 
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="2">

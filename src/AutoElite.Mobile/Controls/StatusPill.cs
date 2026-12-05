@@ -17,7 +17,8 @@ public sealed class StatusPill : Border
     public static readonly BindableProperty ToneProperty = BindableProperty.Create(
         nameof(Tone), typeof(StatusTone), typeof(StatusPill), StatusTone.Neutral, propertyChanged: OnChanged);
 
-    private readonly Label _label = new() { FontFamily = "TextSemiBold", FontSize = 12, MaxLines = 1 };
+    // Wraps rather than cuts on a narrow row, such as «Проведено · ваша оценка 4» beside the time of a lesson on a phone.
+    private readonly Label _label = new() { FontFamily = "TextSemiBold", FontSize = 12, LineBreakMode = LineBreakMode.WordWrap };
 
     /// <summary>Initializes a new instance of the <see cref="StatusPill"/> class.</summary>
     public StatusPill()

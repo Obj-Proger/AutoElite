@@ -8,14 +8,14 @@ internal static class LessonTexts
     /// <summary>Gives the day and the time of a lesson in the time zone and the language of the device.</summary>
     /// <param name="start">The start.</param>
     /// <param name="end">The end.</param>
-    /// <returns>Such as "Mon 16 Nov, 10:00 – 12:00".</returns>
+    /// <returns>Such as "Mon 16 Nov, 10:00 – 12:00", the time joined by fixed spaces so that it never splits.</returns>
     public static string TimeOf(DateTimeOffset start, DateTimeOffset end)
     {
         var culture = CultureInfo.CurrentCulture;
         var localStart = start.ToLocalTime();
 
         return string.Create(
-            culture, $"{localStart.ToString("ddd d MMM", culture)}, {localStart:t} – {end.ToLocalTime():t}");
+            culture, $"{localStart.ToString("ddd d MMM", culture)}, {localStart:t}\u00A0–\u00A0{end.ToLocalTime():t}");
     }
 
     /// <summary>Joins the details of a lesson that it has, such as the instructor and the vehicle.</summary>

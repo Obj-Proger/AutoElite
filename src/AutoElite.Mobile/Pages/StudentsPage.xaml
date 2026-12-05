@@ -47,7 +47,7 @@
                     </controls:AdaptiveGrid>
                 </VerticalStackLayout>
 
-                <VerticalStackLayout Spacing="10" IsVisible="{Binding IsOffice}" MaximumWidthRequest="840" HorizontalOptions="Start">
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding IsOffice}">
                     <Label Style="{StaticResource Title}" Text="{l:Text Students.All}" IsVisible="{Binding HasBoth}" />
                     <controls:StudentSearchView BindingContext="{Binding Search}" />
                 </VerticalStackLayout>

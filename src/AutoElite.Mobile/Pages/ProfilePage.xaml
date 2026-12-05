@@ -100,7 +100,7 @@
                                 FontFamily="TextSemiBold"
                                 FontSize="13"
                                 Text="{l:Text Settings.ThemeDevice}"
-                                LineBreakMode="TailTruncation" />
+                                LineBreakMode="WordWrap" />
                         </VerticalStackLayout>
                     </Border>
                     <Border
@@ -139,7 +139,7 @@
                                 FontFamily="TextSemiBold"
                                 FontSize="13"
                                 Text="{l:Text Settings.ThemeDark}"
-                                LineBreakMode="TailTruncation" />
+                                LineBreakMode="WordWrap" />
                         </VerticalStackLayout>
                     </Border>
                     <Border
@@ -179,7 +179,7 @@
                                 FontFamily="TextSemiBold"
                                 FontSize="13"
                                 Text="{l:Text Settings.ThemeLight}"
-                                LineBreakMode="TailTruncation" />
+                                LineBreakMode="WordWrap" />
                         </VerticalStackLayout>
                     </Border>
                     </Grid>
