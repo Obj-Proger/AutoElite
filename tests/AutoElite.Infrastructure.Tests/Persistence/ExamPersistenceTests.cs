@@ -135,6 +135,13 @@ public sealed class ExamPersistenceTests(DatabaseFixture database) : IClassFixtu
         await ChangeAsync(scene.Practice.Id, scene.Group.Id, (exam, group) =>
             exam.RecordPracticeResult(group, scene.SecondContract, true, 90, "Уверенно", scene.Instructor.Id, _now.AddHours(3))
                 .IsSuccess.Should().BeTrue());
+        Guid photoId;
+        await using (var writer = database.CreateContext())
+        {
+            photoId = await TrainingRecords.GivePhotoAsync(writer, scene.SecondContract.StudentId);
+            await new UnitOfWork(writer).SaveChangesAsync(CancellationToken);
+        }
+
         await using var context = database.CreateContext();
         var queries = new ExamQueries(context);
         var day = TimeInterval.Create(_now, _now.AddDays(1)).Value;
@@ -171,6 +178,10 @@ public sealed class ExamPersistenceTests(DatabaseFixture database) : IClassFixtu
         result.StudentName.Should().Be("Борисов Иван Петрович");
         result.Comment.Should().Be("Уверенно");
         result.RecordedByUserId.Should().Be(scene.Instructor.Id);
+        card.Members.Should().Contain(member => member.StudentId == scene.SecondContract.StudentId
+            && member.StudentPhotoDocumentId == photoId);
+        card.Members.Where(member => member.StudentId != scene.SecondContract.StudentId)
+            .Should().OnlyContain(member => member.StudentPhotoDocumentId == null);
         (await queries.GetOfGroupAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
         (await queries.GetDetailsAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
     }

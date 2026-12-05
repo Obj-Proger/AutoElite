@@ -78,7 +78,9 @@ public sealed record ExamDetails(ExamItem Exam, IReadOnlyList<ExamResultItem> Re
 /// <param name="ContractNumber">The contract number.</param>
 /// <param name="StudentId">The student.</param>
 /// <param name="StudentName">The full name of the student.</param>
-public sealed record ExamMember(Guid ContractId, string ContractNumber, Guid StudentId, string StudentName);
+/// <param name="StudentPhotoDocumentId">The profile photo of the student, if any.</param>
+public sealed record ExamMember(
+    Guid ContractId, string ContractNumber, Guid StudentId, string StudentName, Guid? StudentPhotoDocumentId);
 
 /// <summary>An exam of a student with the student's own result.</summary>
 /// <param name="Exam">The exam.</param>

@@ -79,8 +79,8 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
         UserListItem[] items =
         [
             .. rows.Select(row => new UserListItem(
-                row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.BranchId,
-                row.BranchName, row.IsActive, row.HasAcceptedInvitation, row.Roles))
+                row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.PhotoDocumentId,
+                row.BranchId, row.BranchName, row.IsActive, row.HasAcceptedInvitation, row.Roles))
         ];
 
         return new PagedList<UserListItem>(items, page, totalCount);

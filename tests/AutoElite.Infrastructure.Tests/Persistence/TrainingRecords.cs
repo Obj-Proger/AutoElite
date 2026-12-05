@@ -1,4 +1,5 @@
 using AutoElite.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace AutoElite.Infrastructure.Tests.Persistence;
 
@@ -36,6 +37,20 @@ internal static class TrainingRecords
         StudyGroup.Create(
                 $"Группа {Guid.NewGuid():N}", course, instructor.Id, branchId, new DateOnly(2026, 2, 1), new DateOnly(2026, 6, 1), 20)
             .Value;
+
+    /// <summary>Gives a saved person a profile photo, saved with the context.</summary>
+    public static async Task<Guid> GivePhotoAsync(AutoEliteDbContext context, Guid userId)
+    {
+        var photo = Document.Attach(
+                EntityReference.Create(EntityKind.User, userId).Value, "photo.jpg", "image/jpeg", 2048,
+                $"documents/{Guid.NewGuid():N}", "Profile photo", userId, FixedClock.Default.UtcNow)
+            .Value;
+        context.Add(photo);
+        var user = await context.Set<User>().SingleAsync(found => found.Id == userId, TestContext.Current.CancellationToken);
+        user.SetPhoto(photo.Id).IsSuccess.Should().BeTrue();
+
+        return photo.Id;
+    }
 
     public static string Number() => "T-" + Guid.NewGuid().ToString("N")[..20];
 }

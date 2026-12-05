@@ -122,11 +122,17 @@ public sealed class ChatPersistenceTests(DatabaseFixture database) : IClassFixtu
         var third = Send(direct, boris, null, 3, Guid.CreateVersion7());
         third.Delete(boris.Id, _now.AddMinutes(4)).IsSuccess.Should().BeTrue();
         var fourth = Send(direct, boris, "Во сколько занятие?", 5);
-        await SaveAsync(anna, boris, vera, direct, group, first, second, third, fourth);
+        var photo = Document.Attach(
+                EntityReference.Create(EntityKind.User, boris.Id).Value, "photo.jpg", "image/jpeg", 2048, "documents/photo",
+                "Profile photo", boris.Id, _now)
+            .Value;
+        await SaveAsync(anna, boris, vera, direct, group, first, second, third, fourth, photo);
         await using (var context = database.CreateContext())
         {
             var tracked = await new ChatRepository(context).GetByIdAsync(direct.Id, CancellationToken);
             tracked!.MarkRead(anna.Id, _now.AddMinutes(2)).IsSuccess.Should().BeTrue();
+            (await context.Set<User>().SingleAsync(found => found.Id == boris.Id, CancellationToken))
+                .SetPhoto(photo.Id).IsSuccess.Should().BeTrue();
             await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
         }
 
@@ -142,12 +148,14 @@ public sealed class ChatPersistenceTests(DatabaseFixture database) : IClassFixtu
         var directItem = chats[0];
         directItem.Title.Should().Be("Белов Борис");
         directItem.CounterpartId.Should().Be(boris.Id);
+        directItem.CounterpartPhotoDocumentId.Should().Be(photo.Id);
         directItem.LastMessageText.Should().Be("Во сколько занятие?");
         directItem.LastMessageSenderId.Should().Be(boris.Id);
         directItem.UnreadCount.Should().Be(1);
         chats[1].Title.Should().Be("Группа B-12");
         chats[1].LastMessageAtUtc.Should().BeNull();
         chats[1].Role.Should().Be(ChatMemberRole.Member);
+        chats[1].CounterpartPhotoDocumentId.Should().BeNull();
         latest.Select(message => message.Id).Should().Equal(fourth.Id, third.Id);
         latest[1].IsDeleted.Should().BeTrue();
         latest[1].Text.Should().BeNull();

@@ -99,6 +99,25 @@ public sealed class UserQueriesTests(DatabaseFixture database) : IClassFixture<D
     }
 
     [Fact]
+    public async Task GetList_UserWithAPhoto_ReadsItsDocument()
+    {
+        var withPhoto = NewUser("Фотова");
+        var withoutPhoto = NewUser("Безфотова");
+        await SaveAsync(withPhoto, withoutPhoto);
+        Guid photoId;
+        await using (var context = database.CreateContext())
+        {
+            photoId = await TrainingRecords.GivePhotoAsync(context, withPhoto.Id);
+            await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
+        }
+
+        var list = await ListAsync(new UserListFilter(_marker, null, null, null));
+
+        list.Items.Select(item => (item.LastName, item.PhotoDocumentId))
+            .Should().Equal(("Безфотова", (Guid?)null), ("Фотова", photoId));
+    }
+
+    [Fact]
     public async Task GetProfile_UserWithoutBranchRolesOrAccount_ReadsEmptyValues()
     {
         var user = NewUser("Петров");

@@ -110,7 +110,8 @@ internal sealed class TheoryLessonQueries(AutoEliteDbContext dbContext) : ITheor
                     contract.StudentId,
                     student.FullName.LastName,
                     student.FullName.FirstName,
-                    student.FullName.MiddleName
+                    student.FullName.MiddleName,
+                    student.PhotoDocumentId
                 })
             .ToListAsync(cancellationToken);
 
@@ -119,7 +120,7 @@ internal sealed class TheoryLessonQueries(AutoEliteDbContext dbContext) : ITheor
             .. contracts
                 .Select(contract => new LessonParticipantItem(
                     contract.Id, contract.Number, contract.StudentId,
-                    PersonNames.Format(contract.LastName, contract.FirstName, contract.MiddleName)!,
+                    PersonNames.Format(contract.LastName, contract.FirstName, contract.MiddleName)!, contract.PhotoDocumentId,
                     marks.GetValueOrDefault(contract.Id)?.IsPresent, marks.GetValueOrDefault(contract.Id)?.Comment,
                     marks.GetValueOrDefault(contract.Id)?.MarkedAtUtc))
                 .OrderBy(participant => participant.StudentName, StringComparer.CurrentCulture)

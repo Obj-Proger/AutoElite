@@ -151,6 +151,13 @@ public sealed class TheoryLessonPersistenceTests(DatabaseFixture database) : ICl
             await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
         }
 
+        Guid photoId;
+        await using (var context = database.CreateContext())
+        {
+            photoId = await TrainingRecords.GivePhotoAsync(context, scene.Student.Id);
+            await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
+        }
+
         await using var reader = database.CreateContext();
         var queries = new TheoryLessonQueries(reader);
         var week = TimeInterval.Create(_lessonDay.AddDays(5), _lessonDay.AddDays(7)).Value;
@@ -168,7 +175,8 @@ public sealed class TheoryLessonPersistenceTests(DatabaseFixture database) : ICl
         ofGroup!.TheoryInstructorId.Should().Be(scene.Instructor.Id);
         ofGroup.Lessons.Should().HaveCount(2);
         details!.Participants.Should().ContainSingle().Which.Should().Match<LessonParticipantItem>(participant =>
-            participant.ContractId == scene.Contract.Id && participant.IsPresent == null);
+            participant.ContractId == scene.Contract.Id && participant.IsPresent == null
+            && participant.StudentPhotoDocumentId == photoId);
         (await queries.GetOfGroupAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
         (await queries.GetDetailsAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
     }

@@ -7,6 +7,7 @@ namespace AutoElite.Application.Users;
 /// <param name="MiddleName">The middle name, if any.</param>
 /// <param name="Email">The email address.</param>
 /// <param name="Phone">The phone number, if any.</param>
+/// <param name="PhotoDocumentId">The document with the profile photo, if any; anyone signed in can download it.</param>
 /// <param name="BranchId">The branch of the user, if any.</param>
 /// <param name="BranchName">The name of the branch, if any.</param>
 /// <param name="IsActive">Whether the user is active.</param>
@@ -19,6 +20,7 @@ public sealed record UserListItem(
     string? MiddleName,
     string Email,
     string? Phone,
+    Guid? PhotoDocumentId,
     Guid? BranchId,
     string? BranchName,
     bool IsActive,

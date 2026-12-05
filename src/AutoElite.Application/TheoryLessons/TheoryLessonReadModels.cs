@@ -54,6 +54,7 @@ public sealed record GroupTheoryLessons(Guid? BranchId, Guid TheoryInstructorId,
 /// <param name="ContractNumber">The contract number.</param>
 /// <param name="StudentId">The student.</param>
 /// <param name="StudentName">The full name of the student.</param>
+/// <param name="StudentPhotoDocumentId">The profile photo of the student, if any.</param>
 /// <param name="IsPresent">Whether the student attended, or <see langword="null"/> if not marked yet.</param>
 /// <param name="Comment">The comment of the mark, if any.</param>
 /// <param name="MarkedAtUtc">When the mark was last made, if it was.</param>
@@ -62,6 +63,7 @@ public sealed record LessonParticipantItem(
     string ContractNumber,
     Guid StudentId,
     string StudentName,
+    Guid? StudentPhotoDocumentId,
     bool? IsPresent,
     string? Comment,
     DateTime? MarkedAtUtc);

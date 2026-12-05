@@ -5,6 +5,7 @@ namespace AutoElite.Application.Chats;
 /// <param name="Kind">Personal or group.</param>
 /// <param name="Title">The title of a group chat, or the full name of the other person of a personal chat.</param>
 /// <param name="CounterpartId">The other person of a personal chat.</param>
+/// <param name="CounterpartPhotoDocumentId">The profile photo of the other person of a personal chat, if any.</param>
 /// <param name="StudyGroupId">The study group of the chat kept by the system, if any.</param>
 /// <param name="LastMessageText">The text of the latest message, if any and not deleted.</param>
 /// <param name="LastMessageSenderId">The sender of the latest message, if any.</param>
@@ -17,6 +18,7 @@ public sealed record ChatListItem(
     ChatKind Kind,
     string Title,
     Guid? CounterpartId,
+    Guid? CounterpartPhotoDocumentId,
     Guid? StudyGroupId,
     string? LastMessageText,
     Guid? LastMessageSenderId,

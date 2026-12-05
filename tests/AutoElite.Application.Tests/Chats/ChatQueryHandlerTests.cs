@@ -22,8 +22,8 @@ public class ChatQueryHandlerTests
     public async Task GetMyChats_SignedInUser_ReadsTheirChats()
     {
         var chat = new ChatListItem(
-            _chatId, ChatKind.Direct, "Petrov Petr", Guid.CreateVersion7(), null, "See you", null, TestData.Now, 2, false,
-            ChatMemberRole.Member);
+            _chatId, ChatKind.Direct, "Petrov Petr", Guid.CreateVersion7(), Guid.CreateVersion7(), null, "See you", null,
+            TestData.Now, 2, false, ChatMemberRole.Member);
         _queries.Chats.Add(chat);
 
         var result = await new GetMyChatsQueryHandler(_queries, _caller)

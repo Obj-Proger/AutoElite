@@ -56,11 +56,17 @@ internal sealed class ChatQueries(AutoEliteDbContext dbContext) : IChatQueries
             .Where(message => lastIds.Contains(message.Id))
             .ToDictionaryAsync(message => message.Id, cancellationToken);
         List<Guid> counterpartIds = [.. chats.Where(chat => chat.CounterpartId != null).Select(chat => chat.CounterpartId!.Value)];
-        var counterpartNames = await dbContext.Set<User>().AsNoTracking()
+        var counterparts = await dbContext.Set<User>().AsNoTracking()
             .Where(user => counterpartIds.Contains(user.Id))
-            .Select(user => new { user.Id, user.FullName.LastName, user.FullName.FirstName, user.FullName.MiddleName })
-            .ToDictionaryAsync(
-                user => user.Id, user => PersonNames.Format(user.LastName, user.FirstName, user.MiddleName)!, cancellationToken);
+            .Select(user => new
+            {
+                user.Id,
+                user.FullName.LastName,
+                user.FullName.FirstName,
+                user.FullName.MiddleName,
+                user.PhotoDocumentId
+            })
+            .ToDictionaryAsync(user => user.Id, cancellationToken);
 
         return
         [
@@ -68,11 +74,14 @@ internal sealed class ChatQueries(AutoEliteDbContext dbContext) : IChatQueries
                 .Select(chat =>
                 {
                     var last = chat.LastMessageId is { } lastId ? lastMessages[lastId] : null;
-                    var title = chat.CounterpartId is { } counterpartId ? counterpartNames[counterpartId] : chat.Title;
+                    var counterpart = chat.CounterpartId is { } counterpartId ? counterparts[counterpartId] : null;
+                    var title = counterpart is null
+                        ? chat.Title
+                        : PersonNames.Format(counterpart.LastName, counterpart.FirstName, counterpart.MiddleName);
 
                     return new ChatListItem(
-                        chat.Id, chat.Kind, title ?? string.Empty, chat.CounterpartId, chat.StudyGroupId, last?.Text,
-                        last?.SenderId, last?.SentAtUtc, chat.UnreadCount, chat.IsMuted, chat.Role);
+                        chat.Id, chat.Kind, title ?? string.Empty, chat.CounterpartId, counterpart?.PhotoDocumentId,
+                        chat.StudyGroupId, last?.Text, last?.SenderId, last?.SentAtUtc, chat.UnreadCount, chat.IsMuted, chat.Role);
                 })
                 .OrderByDescending(chat => chat.LastMessageAtUtc ?? DateTime.MinValue)
                 .ThenByDescending(chat => chat.Id)

@@ -99,7 +99,8 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
                     enrollment.StudentId,
                     student.FullName.LastName,
                     student.FullName.FirstName,
-                    student.FullName.MiddleName
+                    student.FullName.MiddleName,
+                    student.PhotoDocumentId
                 })
             .ToListAsync(cancellationToken);
 
@@ -117,7 +118,8 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
                         member.ContractId,
                         member.Number,
                         member.StudentId,
-                        PersonNames.Format(member.LastName, member.FirstName, member.MiddleName)!))
+                        PersonNames.Format(member.LastName, member.FirstName, member.MiddleName)!,
+                        member.PhotoDocumentId))
                     .OrderBy(member => member.StudentName, StringComparer.CurrentCulture)
                     .ThenBy(member => member.ContractNumber, StringComparer.Ordinal)
             ]);
