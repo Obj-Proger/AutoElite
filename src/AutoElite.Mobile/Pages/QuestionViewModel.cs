@@ -252,8 +252,15 @@ public sealed class QuestionViewModel : ViewModel, IQueryAttributable
         _imageId = question.ImageDocumentId;
         if (_imageId is { } imageId)
         {
-            var bytes = await _bank.ReadImageAsync(imageId, CancellationToken.None);
-            Image = bytes;
+            try
+            {
+                Image = await _bank.ReadImageAsync(imageId, CancellationToken.None);
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+            {
+                // The question stays to be edited; only its illustration is told missing, so it can be chosen again.
+                Message = AppTexts.Get("Question.ImageMissing");
+            }
         }
     }
 

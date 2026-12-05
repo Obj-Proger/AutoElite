@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using AutoElite.Mobile.Controls;
 
 namespace AutoElite.Mobile.Pages;
 
@@ -10,6 +11,12 @@ public sealed class TestEntry
 
     /// <summary>Gets the rules of the template, or when the attempt was taken and how it ended.</summary>
     public required string Details { get; init; }
+
+    /// <summary>Gets the icon of an attempt: a tick when passed, a cross when failed, a clock while it goes on.</summary>
+    public string Icon { get; init; } = "check";
+
+    /// <summary>Gets the colour of the icon of an attempt, by how it ended.</summary>
+    public StatusTone Tone { get; init; } = StatusTone.Neutral;
 
     /// <summary>Gets the text of the button: start, continue or review; none when there is nothing to do yet.</summary>
     public string? ActionText { get; init; }

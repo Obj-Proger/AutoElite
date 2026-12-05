@@ -39,7 +39,13 @@ internal static class LeadTexts
     /// <returns>The line.</returns>
     public static string DetailsOf(LeadSource? source, LicenseCategory? category, DateTimeOffset? createdAtUtc) =>
         LessonTexts.DetailsOf(
-            SourceOf(source),
+            Capitalized(SourceOf(source)),
             category is { } wanted ? AppTexts.Format("Lead.Category", CategoryNames.Of(wanted)) : null,
             createdAtUtc?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+
+    /// <summary>The text with its first letter in capitals, for a name of a channel that starts a line or stands alone.</summary>
+    /// <param name="text">The text, such as «сайт».</param>
+    /// <returns>The text, such as «Сайт», or <see langword="null"/> without one.</returns>
+    public static string? Capitalized(string? text) =>
+        string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
 }

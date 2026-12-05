@@ -138,13 +138,15 @@ public sealed class QuestionsViewModel : ViewModel
     {
         var questionId = question.Id!.Value;
 
+        // The categories are told only when the name of the course does not already: «Категория B» needs no «B» after it.
+        var categories = (question.Categories ?? []).OfType<LicenseCategory>().Select(CategoryNames.Of).ToList();
+        var course = question.CourseName ?? string.Empty;
+        var named = categories.All(category => course.Split(' ', '-', '«', '»').Contains(category, StringComparer.Ordinal));
+
         return new QuestionEntry
         {
             Text = question.Text ?? string.Empty,
-            Details = LessonTexts.DetailsOf(
-                question.TopicTitle,
-                question.CourseName,
-                string.Join(", ", (question.Categories ?? []).OfType<LicenseCategory>().Select(CategoryNames.Of))),
+            Details = LessonTexts.DetailsOf(question.TopicTitle, question.CourseName, named ? null : string.Join(", ", categories)),
             Status = StatusOf(question),
             IsActive = question.IsActive != false,
             OpenCommand = new Command(async () => await Routes.OpenAsync(

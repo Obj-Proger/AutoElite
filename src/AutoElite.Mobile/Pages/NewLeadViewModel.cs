@@ -51,7 +51,8 @@ public sealed class NewLeadViewModel : ViewModel
     } = string.Empty;
 
     /// <summary>Gets the channels a lead may come from, in the language of the user.</summary>
-    public IReadOnlyList<string> Sources { get; } = [.. _sources.Select(source => LeadTexts.SourceOf(source) ?? source.ToString())];
+    public IReadOnlyList<string> Sources { get; } =
+        [.. _sources.Select(source => LeadTexts.Capitalized(LeadTexts.SourceOf(source)) ?? source.ToString())];
 
     /// <summary>Gets or sets the position of the channel chosen: a phone call unless the manager chooses another.</summary>
     public int SourceIndex

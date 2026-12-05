@@ -1,5 +1,6 @@
 using System.Globalization;
 using AutoElite.Client.Api.Models;
+using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
 using Microsoft.Kiota.Abstractions;
@@ -148,10 +149,19 @@ public sealed class TestsViewModel : ViewModel
                 ? AppTexts.Format("Test.Score", correct, attempt.QuestionCount)
                 : null);
 
+        var (icon, tone) = attempt.Status switch
+        {
+            TestSessionStatus.Passed => ("check", StatusTone.Success),
+            TestSessionStatus.Failed => ("x", StatusTone.Danger),
+            _ => ("clock", StatusTone.Neutral)
+        };
+
         return new TestEntry
         {
             Title = attempt.TemplateName ?? string.Empty,
             Details = details,
+            Icon = icon,
+            Tone = tone,
             ActionText = inProgress ? AppTexts.Get("Tests.Continue") : AppTexts.Get("Tests.Review"),
             Command = new Command(async () => await OpenAttemptAsync(sessionId))
         };

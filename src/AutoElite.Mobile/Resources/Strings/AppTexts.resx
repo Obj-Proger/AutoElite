@@ -220,9 +220,6 @@
   <data name="Chats.Search" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="Chats.Title" xml:space="preserve">
-    <value>Messages</value>
-  </data>
   <data name="Chats.Unavailable" xml:space="preserve">
     <value>The messages could not be read: no connection to the school.</value>
   </data>
@@ -1078,6 +1075,9 @@
   <data name="Practice.Next" xml:space="preserve">
     <value>Next question</value>
   </data>
+  <data name="Practice.NoAnswersYet" xml:space="preserve">
+    <value>The questions you answer wrongly will gather here.</value>
+  </data>
   <data name="Practice.NoMistakes" xml:space="preserve">
     <value>No mistakes to practise: every question you answered was right last time.</value>
   </data>
@@ -1112,7 +1112,7 @@
     <value>Practice the questions</value>
   </data>
   <data name="Practice.TopicDetails" xml:space="preserve">
-    <value>Answered {0} of {1} · mistakes {2}</value>
+    <value>Answered {0} of {1} · mistakes {2}</value>
   </data>
   <data name="Practice.Topics" xml:space="preserve">
     <value>By topic</value>
@@ -1239,6 +1239,9 @@
   </data>
   <data name="Question.Image" xml:space="preserve">
     <value>Illustration of the question</value>
+  </data>
+  <data name="Question.ImageMissing" xml:space="preserve">
+    <value>The illustration did not load: the school has no file of it. Choose it again and save the question.</value>
   </data>
   <data name="Question.InactiveNote" xml:space="preserve">
     <value>This question is out of new tests. Put it back to correct it.</value>
@@ -1992,6 +1995,9 @@
   </data>
   <data name="Today.Next" xml:space="preserve">
     <value>Next lesson</value>
+  </data>
+  <data name="Today.NoLessons" xml:space="preserve">
+    <value>no lessons</value>
   </data>
   <data name="Today.Of" xml:space="preserve">
     <value>of {0}</value>

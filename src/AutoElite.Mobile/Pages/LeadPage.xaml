@@ -127,8 +127,23 @@
                     </Border>
 
                     <VerticalStackLayout Spacing="6" IsVisible="{Binding IsOpen}">
-                        <Button Text="{l:Text Lead.DrawUpContract}" Command="{Binding ContractCommand}" />
-                        <Label Style="{StaticResource Caption}" Text="{l:Text Lead.ContractHint}" HorizontalOptions="Center" />
+                        <!-- A new lead is taken into work first, by the button at the bottom: the contract then waits as a second step. -->
+                        <Button Text="{l:Text Lead.DrawUpContract}" Command="{Binding ContractCommand}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsNew}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+                                    <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    <Setter Property="BorderColor" Value="{DynamicResource Border}" />
+                                    <Setter Property="BorderWidth" Value="1" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Label
+                            Style="{StaticResource Caption}"
+                            Text="{l:Text Lead.ContractHint}"
+                            HorizontalOptions="Center"
+                            HorizontalTextAlignment="Center"
+                            Margin="0,0,0,8" />
                         <Button Style="{StaticResource SecondaryButton}" Text="{l:Text Lead.MarkLost}" Command="{Binding LoseCommand}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>

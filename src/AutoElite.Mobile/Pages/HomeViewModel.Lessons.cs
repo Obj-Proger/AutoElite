@@ -42,7 +42,7 @@ public sealed partial class HomeViewModel
             .ToList();
         var held = ofDay.Count(lesson => lesson.End <= now);
         LessonsHeld = held.ToString(culture);
-        LessonsOfDay = AppTexts.Format("Today.OfHeld", ofDay.Count);
+        LessonsOfDay = ofDay.Count == 0 ? AppTexts.Get("Today.NoLessons") : AppTexts.Format("Today.OfHeld", ofDay.Count);
         DayProgress = ofDay.Count > 0 ? (double)held / ofDay.Count : 0;
         FreeSlots = Lessons
             .Count(lesson => lesson.Category == ScheduleCategory.Free && lesson.Start > now && lesson.Start - now < _week)

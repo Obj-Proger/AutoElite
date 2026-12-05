@@ -220,9 +220,6 @@
   <data name="Chats.Search" xml:space="preserve">
     <value>Поиск</value>
   </data>
-  <data name="Chats.Title" xml:space="preserve">
-    <value>Сообщения</value>
-  </data>
   <data name="Chats.Unavailable" xml:space="preserve">
     <value>Не удалось загрузить сообщения: нет связи с автошколой.</value>
   </data>
@@ -1078,6 +1075,9 @@
   <data name="Practice.Next" xml:space="preserve">
     <value>Следующий вопрос</value>
   </data>
+  <data name="Practice.NoAnswersYet" xml:space="preserve">
+    <value>Здесь соберутся вопросы, на которые вы ответите неверно.</value>
+  </data>
   <data name="Practice.NoMistakes" xml:space="preserve">
     <value>Ошибок нет: на все вопросы вы последний раз ответили верно.</value>
   </data>
@@ -1112,7 +1112,7 @@
     <value>Тренировка по вопросам</value>
   </data>
   <data name="Practice.TopicDetails" xml:space="preserve">
-    <value>Отвечено {0} из {1} · ошибок {2}</value>
+    <value>Отвечено {0} из {1} · ошибок {2}</value>
   </data>
   <data name="Practice.Topics" xml:space="preserve">
     <value>По темам</value>
@@ -1239,6 +1239,9 @@
   </data>
   <data name="Question.Image" xml:space="preserve">
     <value>Иллюстрация к вопросу</value>
+  </data>
+  <data name="Question.ImageMissing" xml:space="preserve">
+    <value>Иллюстрация не загрузилась: файла нет на сервере школы. Выберите её заново и сохраните вопрос.</value>
   </data>
   <data name="Question.InactiveNote" xml:space="preserve">
     <value>Вопрос не используется в новых тестах. Верните его, чтобы исправить.</value>
@@ -1992,6 +1995,9 @@
   </data>
   <data name="Today.Next" xml:space="preserve">
     <value>Следующее занятие</value>
+  </data>
+  <data name="Today.NoLessons" xml:space="preserve">
+    <value>занятий нет</value>
   </data>
   <data name="Today.Of" xml:space="preserve">
     <value>из {0}</value>

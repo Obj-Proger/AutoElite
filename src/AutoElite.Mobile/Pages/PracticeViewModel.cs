@@ -21,6 +21,7 @@ public sealed class PracticeViewModel : ViewModel
 
     // How many mistakes the student had when the page was read, so that an empty practice of them is not started.
     private int _mistakes;
+    private int _answered;
 
     /// <summary>Initializes a new instance of the <see cref="PracticeViewModel"/> class.</summary>
     /// <param name="contracts">The active contracts of the student.</param>
@@ -162,9 +163,14 @@ public sealed class PracticeViewModel : ViewModel
         Answered = AppTexts.Format("Practice.Answered", answered, total);
         AnsweredProgress = total == 0 ? 0 : (double)answered / total;
         MarathonDetails = AppTexts.Format("Practice.MarathonDetails", total);
-        MistakeDetails = _mistakes == 0 ? AppTexts.Get("Practice.NoMistakes") : AppTexts.Get("Practice.MistakesDetails");
+        _answered = answered;
+
+        // Before the first answer there is nothing to have got right: the tile then tells what will gather in it.
+        MistakeDetails = _mistakes > 0 ? AppTexts.Get("Practice.MistakesDetails")
+            : answered == 0 ? AppTexts.Get("Practice.NoAnswersYet")
+            : AppTexts.Get("Practice.NoMistakes");
         MistakeCount = _mistakes.ToString(CultureInfo.CurrentCulture);
-        MistakeTone = _mistakes > 0 ? StatusTone.Danger : StatusTone.Success;
+        MistakeTone = _mistakes > 0 ? StatusTone.Danger : answered == 0 ? StatusTone.Neutral : StatusTone.Success;
         Topics = [.. (overview?.Topics ?? []).Where(topic => topic.TopicId is not null).Select(TopicRow)];
     }
 
@@ -192,7 +198,9 @@ public sealed class PracticeViewModel : ViewModel
         if (_mistakes == 0)
         {
             await Shell.Current.DisplayAlertAsync(
-                AppTexts.Get("Practice.Mistakes"), AppTexts.Get("Practice.NoMistakes"), AppTexts.Get("Common.Ok"));
+                AppTexts.Get("Practice.Mistakes"),
+                AppTexts.Get(_answered == 0 ? "Practice.NoAnswersYet" : "Practice.NoMistakes"),
+                AppTexts.Get("Common.Ok"));
 
             return;
         }

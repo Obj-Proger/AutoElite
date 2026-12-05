@@ -73,7 +73,8 @@
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="pages:TestEntry">
                             <controls:ListRow
-                                Icon="check"
+                                Icon="{Binding Icon}"
+                                Tone="{Binding Tone}"
                                 Title="{Binding Title}"
                                 Subtitle="{Binding Details}"
                                 Trailing="{Binding ActionText}"

@@ -227,13 +227,27 @@ public sealed class SummaryViewModel : ViewModel
             .Select(group => ContractsViewModel.MoneyOf(group.Sum(amount => amount.Amount), group.Key))
             .ToList();
 
-        return sums.Count == 0 ? ContractsViewModel.MoneyOf(0, null) : string.Join("; ", sums);
+        // With no payment in the period there is no currency to read: a nought is written with that of the region of the
+        // device, which is the school's in nearly every case, so that it reads as money and not as a count.
+        return sums.Count == 0 ? ContractsViewModel.MoneyOf(0, RegionalCurrency()) : string.Join("; ", sums);
+    }
+
+    private static string? RegionalCurrency()
+    {
+        try
+        {
+            return new RegionInfo(CultureInfo.CurrentCulture.Name).ISOCurrencySymbol;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static SummaryRow SourceRow(LeadSourceStatistics source) => new()
     {
         Icon = "inbox",
-        Title = LeadTexts.SourceOf(source.Source) ?? AppTexts.Get("Summary.OtherSource"),
+        Title = LeadTexts.Capitalized(LeadTexts.SourceOf(source.Source)) ?? AppTexts.Get("Summary.OtherSource"),
         Subtitle = AppTexts.Format("Summary.Converted", source.Converted ?? 0),
         Trailing = (source.Total ?? 0).ToString(CultureInfo.CurrentCulture),
         Detail = PercentOf(ShareOf(source.Converted ?? 0, source.Total ?? 0))
