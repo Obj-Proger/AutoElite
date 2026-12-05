@@ -201,7 +201,7 @@ public sealed class NotificationsViewModel : ViewModel
         _ => day.ToString("d MMMM", CultureInfo.CurrentCulture)
     };
 
-    // How long ago a notification came today, or the day and the time of an earlier one.
+    // How long ago a notification came today, or the time of an earlier one, as the heading of its group gives its day.
     private string TimeOf(DateTimeOffset createdAt)
     {
         var now = _timeProvider.GetLocalNow();
@@ -215,8 +215,7 @@ public sealed class NotificationsViewModel : ViewModel
             0 when ago < TimeSpan.FromMinutes(1) => AppTexts.Get("Notifications.JustNow"),
             0 when ago < TimeSpan.FromHours(1) => AppTexts.Format("Notifications.MinutesAgo", (int)ago.TotalMinutes),
             0 => AppTexts.Format("Notifications.HoursAgo", (int)ago.TotalHours),
-            1 => AppTexts.Format("Notifications.YesterdayAt", local.ToString("t", culture)),
-            _ => local.ToString("g", culture)
+            _ => local.ToString("t", culture)
         };
     }
 

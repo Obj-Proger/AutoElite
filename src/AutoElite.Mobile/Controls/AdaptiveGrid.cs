@@ -22,6 +22,20 @@ public sealed class AdaptiveGrid : Layout
     public static readonly BindableProperty SpacingProperty = BindableProperty.Create(
         nameof(Spacing), typeof(double), typeof(AdaptiveGrid), 10d, propertyChanged: OnLayoutChanged);
 
+    /// <summary>Identifies the <see cref="FillsLastRow"/> property.</summary>
+    public static readonly BindableProperty FillsLastRowProperty = BindableProperty.Create(
+        nameof(FillsLastRow), typeof(bool), typeof(AdaptiveGrid), false, propertyChanged: OnLayoutChanged);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the cards of a last row that is not full share its width, so that figures
+    /// such as two tiles and a third under them leave no gap beside the third; a list of cards keeps them of one width.
+    /// </summary>
+    public bool FillsLastRow
+    {
+        get => (bool)GetValue(FillsLastRowProperty);
+        set => SetValue(FillsLastRowProperty, value);
+    }
+
     /// <summary>Gets or sets the narrowest a card may be before the grid takes a column fewer.</summary>
     public double MinItemWidth
     {
@@ -62,7 +76,8 @@ public sealed class AdaptiveGrid : Layout
             var rows = 0;
             foreach (var row in Rows(columns))
             {
-                height += row.Max(child => child.Measure(columnWidth, double.PositiveInfinity).Height);
+                var cardWidth = WidthOf(row, columns, columnWidth, width);
+                height += row.Max(child => child.Measure(cardWidth, double.PositiveInfinity).Height);
                 rows++;
             }
 
@@ -80,10 +95,11 @@ public sealed class AdaptiveGrid : Layout
             foreach (var row in Rows(columns))
             {
                 var height = row.Max(child => child.DesiredSize.Height);
+                var cardWidth = WidthOf(row, columns, columnWidth, width);
                 for (var index = 0; index < row.Count; index++)
                 {
-                    var left = bounds.Left + padding.Left + (index * (columnWidth + grid.Spacing));
-                    row[index].Arrange(new Rect(left, top, columnWidth, height));
+                    var left = bounds.Left + padding.Left + (index * (cardWidth + grid.Spacing));
+                    row[index].Arrange(new Rect(left, top, cardWidth, height));
                 }
 
                 top += height + grid.Spacing;
@@ -101,6 +117,12 @@ public sealed class AdaptiveGrid : Layout
 
             return (columns, Math.Max(0, (width - ((columns - 1) * spacing)) / columns));
         }
+
+        // The width of the cards of a row: a column's, or a share of the whole width for a last row that is not full.
+        private double WidthOf(List<IView> row, int columns, double columnWidth, double width) =>
+            grid.FillsLastRow && row.Count < columns
+                ? Math.Max(0, (width - ((row.Count - 1) * grid.Spacing)) / row.Count)
+                : columnWidth;
 
         private IEnumerable<List<IView>> Rows(int columns) =>
             grid.Where(child => child.Visibility != Visibility.Collapsed).Chunk(columns).Select(row => row.ToList());

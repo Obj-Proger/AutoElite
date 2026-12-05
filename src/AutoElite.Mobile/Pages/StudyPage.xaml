@@ -18,7 +18,7 @@
     -->
     <ScrollView>
         <controls:PageColumn Padding="20,8,20,32" Spacing="16" MaximumWidthRequest="1200">
-            <controls:AdaptiveGrid MinItemWidth="220" Spacing="12" IsVisible="{Binding HasFigures}">
+            <controls:AdaptiveGrid MinItemWidth="220" Spacing="12" FillsLastRow="True" IsVisible="{Binding HasFigures}">
                 <controls:StatTile
                     Title="{l:Text Lesson.Driving}"
                     Value="{Binding Figures.DrivingHours}"

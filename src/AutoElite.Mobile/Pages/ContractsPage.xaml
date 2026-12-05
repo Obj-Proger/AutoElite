@@ -34,7 +34,7 @@
                                     </VerticalStackLayout>
 
                                     <!-- The money, the practice and the theory side by side on a wide window. -->
-                                    <controls:AdaptiveGrid MinItemWidth="240" Spacing="12">
+                                    <controls:AdaptiveGrid MinItemWidth="240" Spacing="12" FillsLastRow="True">
                                         <Border Style="{StaticResource Card}">
                                             <VerticalStackLayout Spacing="10">
                                                 <controls:IconTile Icon="wallet" Tone="Success" />
