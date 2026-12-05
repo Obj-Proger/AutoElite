@@ -10,8 +10,9 @@
     Title="{l:Text Booking.Title}">
 
     <!--
-        The free slots a student books: the contract chosen when they have several, then each slot as a card with the
-        icon of driving, its time, vehicle and instructor and booking it. Pulling the page down reads them again.
+        The free slots a student books: the contract chosen when they have several, then a card for each day, where the
+        vehicle, instructor and place are shown once and each slot is a button with its time that books it. Pulling the
+        page down reads them again.
     -->
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
         <ScrollView>
@@ -31,24 +32,50 @@
                 </VerticalStackLayout>
 
                 <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{Binding Contract}" Margin="4,0" />
+                <Label Style="{StaticResource Secondary}" Text="{Binding Hint}" IsVisible="{Binding HasHint}" Margin="4,0" />
 
                 <controls:NoticeBanner Text="{Binding Notice}" />
                 <controls:EmptyState Icon="calendar" Text="{Binding EmptyText}" HidesWithoutText="True" />
 
-                <controls:AdaptiveGrid MinItemWidth="300" BindableLayout.ItemsSource="{Binding Slots}">
+<controls:AdaptiveGrid MinItemWidth="340" BindableLayout.ItemsSource="{Binding Days}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="pages:SlotEntry">
+                        <DataTemplate x:DataType="pages:SlotDay">
                             <Border Style="{StaticResource Card}">
                                 <VerticalStackLayout Spacing="14">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                                        <controls:IconTile Icon="car" Tone="Accent" />
-                                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                            <Label FontFamily="DisplaySemiBold" FontSize="16" Text="{Binding Time}" />
-                                            <Label FontSize="14" TextColor="{DynamicResource TextSecondary}" Text="{Binding Vehicle}" />
-                                            <Label FontSize="13" TextColor="{DynamicResource TextMuted}" Text="{Binding Details}" />
-                                        </VerticalStackLayout>
-                                    </Grid>
-                                    <Button Text="{l:Text Booking.Book}" Command="{Binding BookCommand}" />
+                                    <Label FontFamily="DisplaySemiBold" FontSize="16" Text="{Binding Title}" />
+                                    <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Groups}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:SlotGroup">
+                                                <VerticalStackLayout Spacing="10">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                                        <controls:IconTile Icon="car" Tone="Accent" />
+                                                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                                            <Label
+                                                                FontSize="14"
+                                                                TextColor="{DynamicResource TextSecondary}"
+                                                                Text="{Binding Vehicle}" />
+                                                            <Label
+                                                                FontSize="13"
+                                                                TextColor="{DynamicResource TextMuted}"
+                                                                Text="{Binding Details}" />
+                                                        </VerticalStackLayout>
+                                                    </Grid>
+                                                    <FlexLayout Wrap="Wrap" Margin="0,0,-8,-8" BindableLayout.ItemsSource="{Binding Times}">
+                                                        <BindableLayout.ItemTemplate>
+                                                            <DataTemplate x:DataType="pages:SlotTime">
+                                                                <Button
+                                                                    Style="{StaticResource SecondaryButton}"
+                                                                    Text="{Binding Time}"
+                                                                    Command="{Binding BookCommand}"
+                                                                    Padding="16,0"
+                                                                    Margin="0,0,8,8" />
+                                                            </DataTemplate>
+                                                        </BindableLayout.ItemTemplate>
+                                                    </FlexLayout>
+                                                </VerticalStackLayout>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>

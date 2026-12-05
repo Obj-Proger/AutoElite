@@ -124,6 +124,9 @@
   <data name="Booking.Offline" xml:space="preserve">
     <value>No connection. The slots are as of {0} and some may already be taken.</value>
   </data>
+  <data name="Booking.PickTime" xml:space="preserve">
+    <value>Tap a time to book that lesson.</value>
+  </data>
   <data name="Booking.Queued" xml:space="preserve">
     <value>No connection. The booking will be sent when the device is online; if the slot is taken by then, the school will refuse it.</value>
   </data>
@@ -867,9 +870,6 @@
   </data>
   <data name="Notifications.Yesterday" xml:space="preserve">
     <value>Yesterday</value>
-  </data>
-  <data name="Notifications.YesterdayAt" xml:space="preserve">
-    <value>Yesterday, {0}</value>
   </data>
   <data name="OfferSlot.Automatic" xml:space="preserve">
     <value>automatic</value>

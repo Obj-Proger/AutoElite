@@ -124,6 +124,9 @@
   <data name="Booking.Offline" xml:space="preserve">
     <value>Нет связи. Слоты на {0}, некоторые могут быть уже заняты.</value>
   </data>
+  <data name="Booking.PickTime" xml:space="preserve">
+    <value>Нажмите на время, чтобы записаться на это занятие.</value>
+  </data>
   <data name="Booking.Queued" xml:space="preserve">
     <value>Нет связи. Запись отправится, когда появится сеть; если слот к тому времени займут, автошкола её отклонит.</value>
   </data>
@@ -867,9 +870,6 @@
   </data>
   <data name="Notifications.Yesterday" xml:space="preserve">
     <value>Вчера</value>
-  </data>
-  <data name="Notifications.YesterdayAt" xml:space="preserve">
-    <value>Вчера, {0}</value>
   </data>
   <data name="OfferSlot.Automatic" xml:space="preserve">
     <value>АКПП</value>

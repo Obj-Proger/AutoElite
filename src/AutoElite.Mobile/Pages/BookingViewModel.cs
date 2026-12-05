@@ -53,12 +53,26 @@ public sealed class BookingViewModel : ViewModel
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Gets the free slots of the contract, the earliest first.</summary>
-    public IReadOnlyList<SlotEntry> Slots
+    /// <summary>Gets the free slots of the contract by day, the earliest first.</summary>
+    public IReadOnlyList<SlotDay> Days
     {
         get;
         private set => SetProperty(ref field, value);
     } = [];
+
+    /// <summary>Gets how a slot is booked, when there are slots, or <see langword="null"/>.</summary>
+    public string? Hint
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasHint));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether there is a hint to show.</summary>
+    public bool HasHint => Hint is not null;
 
     /// <summary>Gets what the page says when it has nothing to show, or <see langword="null"/>.</summary>
     public string? EmptyText
@@ -148,43 +162,75 @@ public sealed class BookingViewModel : ViewModel
             return;
         }
 
-        var entries = slots.Value.Select(slot => Entry(contractId, slot)).OfType<SlotEntry>().ToList();
+        var entries = DaysOf(contractId, slots.Value);
         var notice = slots.IsFromCache
             ? AppTexts.Format("Booking.Offline", slots.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
             : null;
         Show(entries, name, notice, entries.Count == 0 ? AppTexts.Get("Booking.Empty") : null);
     }
 
-    private void Show(IReadOnlyList<SlotEntry> slots, string? contract, string? notice, string? empty = null)
+    private void Show(IReadOnlyList<SlotDay> days, string? contract, string? notice, string? empty = null)
     {
-        Slots = slots;
+        Days = days;
+        Hint = days.Count > 0 ? AppTexts.Get("Booking.PickTime") : null;
         Contract = contract;
         Notice = notice;
         EmptyText = empty;
     }
 
-    private SlotEntry? Entry(Guid contractId, DrivingSlotItem slot)
+    // A day for each day of the device with free slots, and in it a group for each vehicle, instructor and place, so that
+    // what the slots share is shown once and each slot is its time alone.
+    private IReadOnlyList<SlotDay> DaysOf(Guid contractId, IEnumerable<DrivingSlotItem> slots)
     {
-        if (slot is not { Id: { } slotId, StartUtc: { } start, EndUtc: { } end })
-            return null;
+        var culture = CultureInfo.CurrentCulture;
+        var known = slots
+            .Where(slot => slot is { Id: not null, StartUtc: not null, EndUtc: not null })
+            .OrderBy(slot => slot.StartUtc)
+            .ToList();
 
-        var time = LessonTexts.TimeOf(start, end);
-        var details = LessonTexts.DetailsOf(slot.InstructorName, slot.TrainingGroundName);
+        return
+        [
+            .. known
+                .GroupBy(slot => DateOnly.FromDateTime(slot.StartUtc!.Value.ToLocalTime().DateTime))
+                .Select(day => new SlotDay
+                {
+                    Title = LeadTexts.Capitalized(day.Key.ToString("dddd, d MMMM", culture)) ?? string.Empty,
+                    Groups =
+                    [
+                        .. day
+                            .GroupBy(slot => (
+                                Vehicle: LessonTexts.DetailsOf(slot.VehicleName, slot.VehiclePlate),
+                                Details: LessonTexts.DetailsOf(slot.InstructorName, slot.TrainingGroundName)))
+                            .Select(group => new SlotGroup
+                            {
+                                Vehicle = group.Key.Vehicle,
+                                Details = group.Key.Details,
+                                Times = [.. group.Select(slot => Time(contractId, slot, group.Key.Vehicle, group.Key.Details))]
+                            })
+                    ]
+                })
+        ];
+    }
 
-        return new SlotEntry
+    private SlotTime Time(Guid contractId, DrivingSlotItem slot, string vehicle, string details)
+    {
+        var start = slot.StartUtc!.Value;
+        var end = slot.EndUtc!.Value;
+        var booking = new BookDrivingSlot(slot.Id!.Value, contractId);
+        var summary = LessonTexts.DetailsOf(LessonTexts.TimeOf(start, end), vehicle, details);
+
+        return new SlotTime
         {
-            Time = time,
-            Vehicle = LessonTexts.DetailsOf(slot.VehicleName, slot.VehiclePlate),
-            Details = details,
-            BookCommand = new Command(async () => await BookAsync(new BookDrivingSlot(slotId, contractId), time, details))
+            Time = string.Create(CultureInfo.CurrentCulture, $"{start.ToLocalTime():t}\u00A0–\u00A0{end.ToLocalTime():t}"),
+            BookCommand = new Command(async () => await BookAsync(booking, summary))
         };
     }
 
-    private async Task BookAsync(BookDrivingSlot booking, string time, string details)
+    private async Task BookAsync(BookDrivingSlot booking, string summary)
     {
         if (!await Shell.Current.DisplayAlertAsync(
             AppTexts.Get("Booking.ConfirmTitle"),
-            LessonTexts.DetailsOf(time, details),
+            summary,
             AppTexts.Get("Booking.Book"),
             AppTexts.Get("Common.Cancel")))
         {
