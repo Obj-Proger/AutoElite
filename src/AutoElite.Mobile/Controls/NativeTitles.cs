@@ -1,15 +1,19 @@
 #if WINDOWS
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
+using Border = Microsoft.UI.Xaml.Controls.Border;
+using Grid = Microsoft.UI.Xaml.Controls.Grid;
+using GridLength = Microsoft.UI.Xaml.GridLength;
+using GridUnitType = Microsoft.UI.Xaml.GridUnitType;
 using TextBlock = Microsoft.UI.Xaml.Controls.TextBlock;
 #endif
 
 namespace AutoElite.Mobile.Controls;
 
 /// <summary>
-/// Ends a page title too long for the bar with an ellipsis. The bar of Windows cut such a title in the middle of a word,
-/// as the long name of a group chat on a narrow window; Android ends it with an ellipsis itself.
+/// Ends a page title too long for the bar with an ellipsis. The bar of Windows puts its title in a column as wide as
+/// the text asks for, so a long title, as the name of a group chat on a narrow window, was cut in the middle of a word
+/// by the edge of the bar; Android ends it with an ellipsis itself.
 /// </summary>
 internal static class NativeTitles
 {
@@ -17,42 +21,32 @@ internal static class NativeTitles
     public static void EndWithEllipsis()
     {
 #if WINDOWS
-        ToolbarHandler.Mapper.AppendToMapping(nameof(NativeTitles), (handler, toolbar) =>
+        ToolbarHandler.Mapper.AppendToMapping(nameof(NativeTitles), (handler, _) =>
         {
             var bar = handler.PlatformView;
-            Trim(bar, toolbar.Title);
-            bar.Loaded += (_, _) => Trim(bar, toolbar.Title);
+            Fit(bar);
+            bar.Loaded += (_, _) => Fit(bar);
         });
 #endif
     }
 
 #if WINDOWS
-    // The title is the text block named title in the template of the bar, or else the one that shows the title; any
-    // other text block is left as it is.
-    private static void Trim(FrameworkElement bar, string? text)
+    // The column of the title takes the room the bar leaves beside its buttons, and the title ends with an ellipsis
+    // where it does not fit; the bar shows no view of its own in place of a title in this application.
+    private static void Fit(FrameworkElement bar)
     {
-        var title = bar.FindName("title") as TextBlock
-            ?? Find(bar, element => element is TextBlock { Text: var shown } && !string.IsNullOrEmpty(text) && shown == text) as TextBlock;
-        if (title is null)
+        if (bar.FindName("title") is not TextBlock { Parent: Border { Parent: Grid row } border } title)
             return;
 
-        title.TextWrapping = TextWrapping.NoWrap;
+        var column = Grid.GetColumn(border);
+        if (column >= row.ColumnDefinitions.Count)
+            return;
+
+        for (var index = column + 1; index < row.ColumnDefinitions.Count; index++)
+            row.ColumnDefinitions[index].Width = GridLength.Auto;
+
+        row.ColumnDefinitions[column].Width = new GridLength(1, GridUnitType.Star);
         title.TextTrimming = TextTrimming.CharacterEllipsis;
-    }
-
-    private static DependencyObject? Find(DependencyObject parent, Func<DependencyObject, bool> matches)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            if (matches(child))
-                return child;
-
-            if (Find(child, matches) is { } found)
-                return found;
-        }
-
-        return null;
     }
 #endif
 }
