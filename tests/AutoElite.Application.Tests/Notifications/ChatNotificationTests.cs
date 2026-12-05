@@ -50,7 +50,7 @@ public class ChatNotificationTests
         notification.RecipientId.Should().Be(_recipient.Id);
         notification.Type.Should().Be(NotificationType.NewMessage);
         notification.Title.Should().Be("Новые сообщения");
-        notification.Body.Should().Be("Новые сообщения от Ivanov Pavel.");
+        notification.Body.Should().Be("Ivanov Pavel пишет вам в личном чате.");
         notification.Subject.Should().Be(EntityReference.Create(EntityKind.Chat, chat.Id).Value);
     }
 

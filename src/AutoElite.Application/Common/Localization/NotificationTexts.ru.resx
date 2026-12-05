@@ -119,7 +119,7 @@
     <value>Низкая оценка занятия</value>
   </data>
   <data name="NewDirectMessages.Body" xml:space="preserve">
-    <value>Новые сообщения от {0}.</value>
+    <value>{0} пишет вам в личном чате.</value>
   </data>
   <data name="NewDirectMessages.Title" xml:space="preserve">
     <value>Новые сообщения</value>
