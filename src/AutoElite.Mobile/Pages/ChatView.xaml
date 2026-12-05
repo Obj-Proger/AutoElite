@@ -15,7 +15,12 @@
     -->
     <Grid RowDefinitions="Auto,*,Auto,Auto">
         <Grid x:Name="Header" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="20,12,12,12" IsVisible="False">
-            <controls:Avatar Name="{Binding Title}" Size="40" IsVisible="{Binding IsNotGroup}" />
+            <controls:Avatar
+                Name="{Binding Title}"
+                PhotoId="{Binding PhotoId}"
+                OpensPhoto="True"
+                Size="40"
+                IsVisible="{Binding IsNotGroup}" />
             <Border
                 WidthRequest="40"
                 HeightRequest="40"

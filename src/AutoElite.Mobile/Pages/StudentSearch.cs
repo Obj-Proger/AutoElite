@@ -92,6 +92,7 @@ public sealed class StudentSearch(StudentDirectory directory) : ViewModel
         return new ContactEntry
         {
             Name = name,
+            PhotoId = student.PhotoDocumentId,
             Roles = LessonTexts.DetailsOf(student.Phone, student.Email),
             OpenCommand = new Command(async () =>
             {

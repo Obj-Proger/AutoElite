@@ -43,6 +43,13 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the profile photo of the student, if any.</summary>
+    public Guid? PhotoId
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets the phone and the email address of the student.</summary>
     public string Contacts
     {
@@ -236,6 +243,7 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
     {
         Name = string.Join(
             ' ', new[] { progress.LastName, progress.FirstName, progress.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        PhotoId = progress.PhotoDocumentId;
         Phone = progress.Phone;
         HasPhone = !string.IsNullOrWhiteSpace(progress.Phone);
         Contacts = LessonTexts.DetailsOf(progress.Phone, progress.Email);

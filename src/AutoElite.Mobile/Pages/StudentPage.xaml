@@ -19,6 +19,7 @@
             <VerticalStackLayout Spacing="16">
                 <controls:PersonHeader
                     Name="{Binding Name}"
+                    PhotoId="{Binding PhotoId}"
                     Details="{Binding Contacts}"
                     WriteCommand="{Binding WriteCommand}"
                     CallCommand="{Binding CallCommand}"

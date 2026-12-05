@@ -17,6 +17,10 @@ public sealed class PersonHeader : VerticalStackLayout
     public static readonly BindableProperty DetailsProperty = BindableProperty.Create(
         nameof(Details), typeof(string), typeof(PersonHeader), propertyChanged: OnChanged);
 
+    /// <summary>Identifies the <see cref="PhotoId"/> property.</summary>
+    public static readonly BindableProperty PhotoIdProperty = BindableProperty.Create(
+        nameof(PhotoId), typeof(Guid?), typeof(PersonHeader), propertyChanged: OnChanged);
+
     /// <summary>Identifies the <see cref="WriteCommand"/> property.</summary>
     public static readonly BindableProperty WriteCommandProperty = BindableProperty.Create(
         nameof(WriteCommand), typeof(ICommand), typeof(PersonHeader), propertyChanged: OnChanged);
@@ -29,7 +33,7 @@ public sealed class PersonHeader : VerticalStackLayout
     public static readonly BindableProperty CanCallProperty = BindableProperty.Create(
         nameof(CanCall), typeof(bool), typeof(PersonHeader), false, propertyChanged: OnChanged);
 
-    private readonly Avatar _avatar = new() { Size = 64, IsAccent = true };
+    private readonly Avatar _avatar = new() { Size = 64, IsAccent = true, OpensPhoto = true };
     private readonly Label _name = new() { FontFamily = "DisplaySemiBold", FontSize = 20 };
     private readonly Label _details = new() { FontSize = 14 };
     private readonly Button _write = new() { Text = AppTexts.Get("Student.Write") };
@@ -78,6 +82,13 @@ public sealed class PersonHeader : VerticalStackLayout
         set => SetValue(DetailsProperty, value);
     }
 
+    /// <summary>Gets or sets the profile photo of the person, if any, which a tap on the avatar opens whole.</summary>
+    public Guid? PhotoId
+    {
+        get => (Guid?)GetValue(PhotoIdProperty);
+        set => SetValue(PhotoIdProperty, value);
+    }
+
     /// <summary>Gets or sets the command that opens a chat with the person.</summary>
     public ICommand? WriteCommand
     {
@@ -103,6 +114,7 @@ public sealed class PersonHeader : VerticalStackLayout
     {
         var header = (PersonHeader)bindable;
         header._avatar.Name = header.Name;
+        header._avatar.PhotoId = header.PhotoId;
         header._name.Text = header.Name;
         header._details.Text = header.Details;
         header._details.IsVisible = !string.IsNullOrWhiteSpace(header.Details);

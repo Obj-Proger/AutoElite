@@ -37,7 +37,7 @@
                     <DataTemplate x:DataType="pages:ExamMemberEntry">
                         <Border Style="{StaticResource Card}" Padding="16,12">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                <controls:Avatar Name="{Binding Name}" Size="40" VerticalOptions="Start" />
+                                <controls:Avatar Name="{Binding Name}" PhotoId="{Binding PhotoId}" Size="40" VerticalOptions="Start" />
                                 <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                     <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Name}" />
                                     <Label FontSize="13" TextColor="{DynamicResource TextSecondary}" Text="{Binding Result}" />

@@ -123,6 +123,7 @@ public sealed class AttendanceViewModel : ViewModel, IQueryAttributable
                     ContractId = participant.ContractId!.Value,
                     Name = participant.StudentName ?? string.Empty,
                     Contract = participant.ContractNumber ?? string.Empty,
+                    PhotoId = participant.StudentPhotoDocumentId,
                     IsPresent = participant.IsPresent ?? true
                 })
         ];

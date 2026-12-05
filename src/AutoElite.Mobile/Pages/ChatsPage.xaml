@@ -63,7 +63,7 @@
                                             <TapGestureRecognizer Command="{Binding OpenCommand}" />
                                         </Border.GestureRecognizers>
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                                            <controls:Avatar Name="{Binding Title}" Size="48" IsVisible="{Binding IsPersonal}" />
+                                            <controls:Avatar Name="{Binding Title}" PhotoId="{Binding PhotoId}" Size="48" IsVisible="{Binding IsPersonal}" />
                                             <Border
                                                 WidthRequest="48"
                                                 HeightRequest="48"

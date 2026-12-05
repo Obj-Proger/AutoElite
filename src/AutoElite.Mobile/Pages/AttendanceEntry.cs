@@ -12,6 +12,9 @@ public sealed class AttendanceEntry : ViewModel
     /// <summary>Gets the number of the contract, which tells apart students with the same name.</summary>
     public required string Contract { get; init; }
 
+    /// <summary>Gets the profile photo of the student, if any.</summary>
+    public Guid? PhotoId { get; init; }
+
     /// <summary>Gets or sets a value indicating whether the student attended.</summary>
     public bool IsPresent
     {

@@ -141,19 +141,24 @@ public sealed class ExamViewModel : ViewModel, IQueryAttributable
             .ToDictionary(result => result.ContractId!.Value);
         var members = (details.Members ?? [])
             .Where(member => member.ContractId is not null)
-            .Select(member => (ContractId: member.ContractId!.Value, Name: member.StudentName, Number: member.ContractNumber))
+            .Select(member => (
+                ContractId: member.ContractId!.Value,
+                Name: member.StudentName,
+                Number: member.ContractNumber,
+                PhotoId: member.StudentPhotoDocumentId))
             .ToList();
 
         // A student who left the group after their result keeps it on the exam.
         members.AddRange(results.Values
             .Where(result => members.All(member => member.ContractId != result.ContractId))
-            .Select(result => (ContractId: result.ContractId!.Value, Name: result.StudentName, Number: result.ContractNumber)));
+            .Select(result => (
+                ContractId: result.ContractId!.Value, Name: result.StudentName, Number: result.ContractNumber, PhotoId: (Guid?)null)));
 
         Members =
         [
             .. members.Select(member =>
             {
-                var (contractId, studentName, number) = member;
+                var (contractId, studentName, number, photoId) = member;
                 var name = LessonTexts.DetailsOf(studentName, number);
                 var title = LessonTexts.DetailsOf(Title, studentName);
                 if (results.TryGetValue(contractId, out var result))
@@ -161,6 +166,7 @@ public sealed class ExamViewModel : ViewModel, IQueryAttributable
                     return new ExamMemberEntry
                     {
                         Name = name,
+                        PhotoId = photoId,
                         Result = ExamTexts.ResultOf(result),
                         Comment = LessonTexts.DetailsOf(
                             result.Comment, result.CorrectedAtUtc is null ? null : AppTexts.Get("Exam.Corrected")),
@@ -174,6 +180,7 @@ public sealed class ExamViewModel : ViewModel, IQueryAttributable
                 return new ExamMemberEntry
                 {
                     Name = name,
+                    PhotoId = photoId,
                     Result = AppTexts.Get("Exam.NoResult"),
                     ActionText = mayRecord ? AppTexts.Get("Exam.Record") : null,
                     Command = mayRecord ? OpenResult(new ExamResultRequest(_examId, contractId, title, false)) : null

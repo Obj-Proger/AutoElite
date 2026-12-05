@@ -102,6 +102,13 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         }
     }
 
+    /// <summary>Gets the profile photo of the other person of a personal chat, if any, shown in place of the initials.</summary>
+    public Guid? PhotoId
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the chat is not a group's, shown with the initials of its title.</summary>
     public bool IsNotGroup => !IsGroup;
 
@@ -205,6 +212,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         Request = request;
         Title = request.Title;
         IsGroup = request.IsGroup;
+        PhotoId = request.PhotoId;
         PageTitle = request.IsPersonal ? ShortNameOf(request.Title) : request.Title;
         ShowsFullName = PageTitle != request.Title;
         Messages = [];

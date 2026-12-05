@@ -8,6 +8,9 @@ public sealed class ContactEntry
     /// <summary>Gets the full name.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets the profile photo of the person, if any.</summary>
+    public Guid? PhotoId { get; init; }
+
     /// <summary>Gets how the person works with the user, such as their driving instructor, or how to reach them.</summary>
     public required string Roles { get; init; }
 

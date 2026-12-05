@@ -45,6 +45,13 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the profile photo of the student, if any.</summary>
+    public Guid? PhotoId
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets the phone number and the email address of the student.</summary>
     public string Contacts
     {
@@ -144,6 +151,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             var student = card.Value;
             Name = string.Join(
                 ' ', new[] { student.LastName, student.FirstName, student.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+            PhotoId = student.PhotoDocumentId;
             Phone = string.IsNullOrWhiteSpace(student.Phone) ? null : student.Phone;
             HasPhone = Phone is not null;
             Contacts = LessonTexts.DetailsOf(student.Phone, student.Email);

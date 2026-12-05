@@ -14,6 +14,9 @@ public sealed class ChatEntry
     /// <summary>Gets a value indicating whether the chat is with one person, shown by their initials.</summary>
     public bool IsPersonal => !IsGroup;
 
+    /// <summary>Gets the profile photo of the other person of a personal chat, if any.</summary>
+    public Guid? PhotoId { get; init; }
+
     /// <summary>Gets the latest message, if any.</summary>
     public string? LastMessage { get; init; }
 

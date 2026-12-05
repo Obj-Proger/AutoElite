@@ -30,7 +30,7 @@
                             <TapGestureRecognizer Command="{Binding OpenCommand}" />
                         </Border.GestureRecognizers>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                            <controls:Avatar Name="{Binding Name}" Size="40" VerticalOptions="Center" />
+                            <controls:Avatar Name="{Binding Name}" PhotoId="{Binding PhotoId}" Size="40" VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Name}" />
                                 <Label Style="{StaticResource Caption}" Text="{Binding Roles}" />

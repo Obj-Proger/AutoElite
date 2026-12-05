@@ -89,6 +89,7 @@ public sealed class NewChatViewModel(Chats chats) : ViewModel
         return new ContactEntry
         {
             Name = name,
+            PhotoId = contact.PhotoDocumentId,
             Roles = string.Join(", ", (contact.Roles ?? []).OfType<UserRole>().Select(RoleTexts.Of)),
             OpenCommand = new Command(async () => await OpenAsync(userId, name))
         };

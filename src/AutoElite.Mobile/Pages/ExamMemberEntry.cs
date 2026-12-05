@@ -8,6 +8,9 @@ public sealed class ExamMemberEntry
     /// <summary>Gets the full name of the student and the contract number.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets the profile photo of the student, if any.</summary>
+    public Guid? PhotoId { get; init; }
+
     /// <summary>Gets the result, or that there is none yet.</summary>
     public required string Result { get; init; }
 

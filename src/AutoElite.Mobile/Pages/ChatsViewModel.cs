@@ -199,12 +199,14 @@ public sealed class ChatsViewModel : ViewModel
             return null;
 
         var title = chat.Title ?? string.Empty;
-        var request = new ChatRequest(chatId, title, chat.Kind == ChatKind.Direct, chat.Kind == ChatKind.Group);
+        var request = new ChatRequest(
+            chatId, title, chat.Kind == ChatKind.Direct, chat.Kind == ChatKind.Group, chat.CounterpartPhotoDocumentId);
 
         return new ChatEntry
         {
             Title = title,
             IsGroup = chat.Kind == ChatKind.Group,
+            PhotoId = chat.CounterpartPhotoDocumentId,
             LastMessage = string.IsNullOrEmpty(chat.LastMessageText) && chat.LastMessageAtUtc is not null
                 ? AppTexts.Get("Chats.Attachment")
                 : chat.LastMessageText,

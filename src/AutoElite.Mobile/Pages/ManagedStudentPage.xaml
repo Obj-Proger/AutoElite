@@ -20,6 +20,7 @@
             <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="1200">
                 <controls:PersonHeader
                     Name="{Binding Name}"
+                    PhotoId="{Binding PhotoId}"
                     Details="{Binding Contacts}"
                     WriteCommand="{Binding WriteCommand}"
                     CallCommand="{Binding CallCommand}"
