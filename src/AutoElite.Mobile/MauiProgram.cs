@@ -27,6 +27,7 @@ public static class MauiProgram
     {
         AppLanguage.Apply();
         NativeFields.RemoveFrames();
+        NativeTitles.EndWithEllipsis();
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>().ConfigureFonts(fonts =>
         {
