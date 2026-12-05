@@ -4,4 +4,5 @@ namespace AutoElite.Mobile.Pages;
 /// <param name="ChatId">The chat.</param>
 /// <param name="Title">The title of the chat: the full name of the other person of a personal chat.</param>
 /// <param name="IsPersonal">Whether the chat is a personal one, whose page is titled by the short name of the person.</param>
-public sealed record ChatRequest(Guid ChatId, string Title, bool IsPersonal = false);
+/// <param name="IsGroup">Whether the chat is the chat of a group, shown with the icon of a group instead of initials.</param>
+public sealed record ChatRequest(Guid ChatId, string Title, bool IsPersonal = false, bool IsGroup = false);

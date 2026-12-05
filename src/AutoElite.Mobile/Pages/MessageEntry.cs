@@ -11,8 +11,14 @@ public sealed class MessageEntry
     /// <summary>Gets the text, or that the message was deleted; empty for a message of files only.</summary>
     public required string Text { get; init; }
 
-    /// <summary>Gets when the message was sent, or that it waits to be sent.</summary>
+    /// <summary>Gets the time the message was sent, or that it waits to be sent.</summary>
     public required string Time { get; init; }
+
+    /// <summary>Gets the day of the message when it is the first of that day, or <see langword="null"/>.</summary>
+    public string? Day { get; init; }
+
+    /// <summary>Gets a value indicating whether the message is headed by its day.</summary>
+    public bool HasDay => Day is not null;
 
     /// <summary>Gets a value indicating whether the user sent the message.</summary>
     public bool IsMine { get; init; }

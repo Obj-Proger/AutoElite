@@ -88,6 +88,20 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets a value indicating whether the chat is the chat of a group, shown with the icon of a group.</summary>
+    public bool IsGroup
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(IsNotGroup));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the chat is not a group's, shown with the initials of its title.</summary>
+    public bool IsNotGroup => !IsGroup;
+
     /// <summary>Gets a value indicating whether the full name of the person stands over the messages, as the bar shortens it.</summary>
     public bool ShowsFullName
     {
@@ -186,6 +200,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         ArgumentNullException.ThrowIfNull(request);
         _chatId = request.ChatId;
         Title = request.Title;
+        IsGroup = request.IsGroup;
         PageTitle = request.IsPersonal ? ShortNameOf(request.Title) : request.Title;
         ShowsFullName = PageTitle != request.Title;
         Messages = [];
@@ -263,7 +278,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
             var messages = await _chats.ReadMessagesAsync(_chatId, CancellationToken.None);
             await ReadFilesAsync(messages.Value);
             await ReadImagesAsync(messages.Value);
-            Messages = [.. messages.Value.Reverse().Select(message => Entry(message, userId)), .. waiting];
+            Messages = [.. EntriesOf(messages.Value.Reverse(), userId), .. waiting];
             Notice = messages.IsFromCache
                 ? AppTexts.Format("Chats.Offline", messages.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
@@ -338,7 +353,36 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
     private static bool IsPicture(string fileName) =>
         Path.GetExtension(fileName).ToUpperInvariant() is ".JPG" or ".JPEG" or ".PNG" or ".WEBP";
 
-    private MessageEntry Entry(ChatMessageItem message, Guid? userId)
+    // The messages, the first of each day of the device headed by the day, so that each message shows its time alone.
+    private List<MessageEntry> EntriesOf(IEnumerable<ChatMessageItem> messages, Guid? userId)
+    {
+        var entries = new List<MessageEntry>();
+        DateOnly? previous = null;
+        foreach (var message in messages)
+        {
+            var day = message.SentAtUtc is { } sentAt ? DateOnly.FromDateTime(sentAt.ToLocalTime().DateTime) : (DateOnly?)null;
+            entries.Add(Entry(message, userId, day is { } date && date != previous ? DayOf(date) : null));
+            previous = day ?? previous;
+        }
+
+        return entries;
+    }
+
+    // Such as «Сегодня», «Вчера», «1 декабря», or «28 декабря 2025» for a day of another year.
+    private static string DayOf(DateOnly day)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (day == today)
+            return AppTexts.Get("Schedule.Today");
+
+        if (day == today.AddDays(-1))
+            return AppTexts.Get("Chats.Yesterday");
+
+        return day.ToString(day.Year == today.Year ? "d MMMM" : "d MMMM yyyy", culture);
+    }
+
+    private MessageEntry Entry(ChatMessageItem message, Guid? userId, string? day)
     {
         var isMine = userId is not null && message.SenderId == userId;
         var isDeleted = message.IsDeleted == true;
@@ -348,7 +392,8 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         {
             Sender = isMine ? string.Empty : message.SenderName ?? string.Empty,
             Text = isDeleted ? AppTexts.Get("Chat.Deleted") : message.Text ?? string.Empty,
-            Time = message.SentAtUtc?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? string.Empty,
+            Time = message.SentAtUtc?.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) ?? string.Empty,
+            Day = day,
             IsMine = isMine,
             Files = files,
             TapCommand = isMine && !isDeleted && message.Id is { } messageId

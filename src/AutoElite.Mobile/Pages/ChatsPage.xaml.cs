@@ -27,10 +27,16 @@ public partial class ChatsPage : ContentPage
             return;
 
         var isWide = width >= WideWidth;
+        var narrowed = _viewModel.IsWide && !isWide;
         Panes.ColumnDefinitions[0].Width = isWide ? new GridLength(ListWidth) : GridLength.Star;
         Panes.ColumnDefinitions[1].Width = isWide ? GridLength.Star : new GridLength(0);
         Pane.IsVisible = isWide;
         _viewModel.IsWide = isWide;
+
+        // A chat open beside the list stays open on its own page, not dropped for the list, when the window narrows;
+        // opened after the layout, as a page is not opened in the middle of one.
+        if (narrowed && _viewModel.HasConversation && Shell.Current?.CurrentPage == this)
+            Dispatcher.Dispatch(async () => await _viewModel.MoveConversationToPageAsync());
     }
 
     /// <inheritdoc />

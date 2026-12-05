@@ -19,6 +19,7 @@ public sealed class ChatsViewModel : ViewModel
     private readonly RealtimeConnection _realtime;
     private IReadOnlyList<ChatListItem> _read = [];
     private Guid? _selectedId;
+    private ChatRequest? _selectedRequest;
 
     /// <summary>Initializes a new instance of the <see cref="ChatsViewModel"/> class.</summary>
     /// <param name="chats">The chats.</param>
@@ -198,7 +199,7 @@ public sealed class ChatsViewModel : ViewModel
             return null;
 
         var title = chat.Title ?? string.Empty;
-        var request = new ChatRequest(chatId, title, chat.Kind == ChatKind.Direct);
+        var request = new ChatRequest(chatId, title, chat.Kind == ChatKind.Direct, chat.Kind == ChatKind.Group);
 
         return new ChatEntry
         {
@@ -229,15 +230,33 @@ public sealed class ChatsViewModel : ViewModel
         // The header of the pane has room for the full name of the person, so it is not shortened.
         Conversation.Open(request with { IsPersonal = false });
         Select(request.ChatId);
+        _selectedRequest = request;
         Show();
         await Conversation.LoadChatAsync();
         await Conversation.LoadAsync();
         await LoadAsync();
     }
 
+    /// <summary>
+    /// Moves the chat open in the pane to a page of its own, as the window has become too narrow for the pane, so that
+    /// the chat stays open rather than the list being shown in its place.
+    /// </summary>
+    /// <returns>A task that completes when the chat page is opened, or at once when no chat was open.</returns>
+    public async Task MoveConversationToPageAsync()
+    {
+        if (_selectedRequest is not { } request || _selectedId is null)
+            return;
+
+        Select(null);
+        Show();
+        await Routes.OpenAsync(Routes.Chat, new Dictionary<string, object> { [ChatViewModel.ChatParameter] = request });
+    }
+
     private void Select(Guid? chatId)
     {
         _selectedId = chatId;
+        if (chatId is null)
+            _selectedRequest = null;
         OnPropertyChanged(nameof(HasConversation));
         OnPropertyChanged(nameof(ChoosesChat));
     }
