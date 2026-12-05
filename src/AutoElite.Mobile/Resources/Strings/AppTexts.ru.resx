@@ -1021,6 +1021,9 @@
   <data name="Payments.Title" xml:space="preserve">
     <value>Платежи</value>
   </data>
+  <data name="PhotoViewer.Unavailable" xml:space="preserve">
+    <value>Не удалось загрузить фото: нет связи с автошколой.</value>
+  </data>
   <data name="PlanTheory.ChooseGroupAndTopic" xml:space="preserve">
     <value>Выберите группу и тему.</value>
   </data>
@@ -1176,6 +1179,9 @@
   </data>
   <data name="Profile.NotificationLanguage" xml:space="preserve">
     <value>Язык уведомлений и писем</value>
+  </data>
+  <data name="Profile.OpenPhoto" xml:space="preserve">
+    <value>Открыть фото</value>
   </data>
   <data name="Profile.Phone" xml:space="preserve">
     <value>Телефон</value>

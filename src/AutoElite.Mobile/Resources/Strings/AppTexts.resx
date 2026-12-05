@@ -1021,6 +1021,9 @@
   <data name="Payments.Title" xml:space="preserve">
     <value>Payments</value>
   </data>
+  <data name="PhotoViewer.Unavailable" xml:space="preserve">
+    <value>The photo could not be read: no connection to the school.</value>
+  </data>
   <data name="PlanTheory.ChooseGroupAndTopic" xml:space="preserve">
     <value>Choose the group and the topic.</value>
   </data>
@@ -1176,6 +1179,9 @@
   </data>
   <data name="Profile.NotificationLanguage" xml:space="preserve">
     <value>Language of notifications and emails</value>
+  </data>
+  <data name="Profile.OpenPhoto" xml:space="preserve">
+    <value>Open photo</value>
   </data>
   <data name="Profile.Phone" xml:space="preserve">
     <value>Phone</value>

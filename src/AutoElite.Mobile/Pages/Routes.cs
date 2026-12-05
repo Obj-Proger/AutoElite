@@ -109,6 +109,9 @@ internal static class Routes
     /// <summary>The photo of the profile cut from a picture, opened from the profile with a <see cref="NewPhotoRequest"/>.</summary>
     public const string NewPhoto = "new-photo";
 
+    /// <summary>The profile photo of a person shown whole, opened from their avatar with a <see cref="PhotoViewerRequest"/>.</summary>
+    public const string PhotoViewer = "photo-viewer";
+
     /// <summary>A lead for a manager, opened over the leads with a <see cref="LeadRequest"/>.</summary>
     public const string Lead = "lead";
 

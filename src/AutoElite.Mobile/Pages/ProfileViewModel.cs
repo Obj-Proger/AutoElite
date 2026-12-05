@@ -9,11 +9,11 @@ using Microsoft.Kiota.Abstractions;
 namespace AutoElite.Mobile.Pages;
 
 /// <summary>
-/// The profile of the user as a menu: who they are, read from the API or the device, with their photo, which they change
-/// or remove from the avatar; the ways to their personal details, to a new password or email address and, for a
-/// student, to their contracts and documents; the language and the theme of the application; the school they are
-/// signed in to, which they can change, and its website; what the application is; and signing out. Changing the school or signing out
-/// asks first when actions would be lost.
+/// The profile of the user as a menu: who they are, read from the API or the device, with their photo, which they open
+/// whole, change or remove from the avatar; the ways to their personal details, to a new password or email address and,
+/// for a student, to their contracts and documents; the language and the theme of the application; the school they are
+/// signed in to, which they can change, and its website; what the application is; and signing out. Changing the school
+/// or signing out asks first when actions would be lost.
 /// </summary>
 public sealed class ProfileViewModel : ViewModel
 {
@@ -24,10 +24,6 @@ public sealed class ProfileViewModel : ViewModel
     private readonly Website _website;
     private readonly AppChrome _chrome;
     private Guid? _userId;
-    private Guid? _photoId;
-
-    // The photo shown, which is downloaded again only when the profile names another; a new photo is a new document.
-    private Guid? _shownPhotoId;
 
     /// <summary>Initializes a new instance of the <see cref="ProfileViewModel"/> class.</summary>
     /// <param name="session">The user of the application.</param>
@@ -74,8 +70,8 @@ public sealed class ProfileViewModel : ViewModel
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets the photo of the user, or <see langword="null"/> without one.</summary>
-    public ImageSource? Photo
+    /// <summary>Gets the document of the photo of the user, or <see langword="null"/> without one.</summary>
+    public Guid? PhotoId
     {
         get;
         private set
@@ -86,7 +82,7 @@ public sealed class ProfileViewModel : ViewModel
     }
 
     /// <summary>Gets a value indicating whether the user has a photo.</summary>
-    public bool HasPhoto => Photo is not null;
+    public bool HasPhoto => PhotoId is not null;
 
     /// <summary>Gets a value indicating whether the user is a student, who has contracts and documents.</summary>
     public bool IsStudent
@@ -199,45 +195,17 @@ public sealed class ProfileViewModel : ViewModel
         {
             // Nothing to show yet: the rest of the page works without the profile.
         }
-
-        await ShowPhotoAsync();
     }
 
     private void Show(UserProfile profile)
     {
         _userId = profile.Id;
-        _photoId = profile.PhotoDocumentId;
+        PhotoId = profile.PhotoDocumentId;
         Name = string.Join(
             ' ', new[] { profile.LastName, profile.FirstName, profile.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
         Email = profile.Email ?? string.Empty;
         Roles = string.Join(" · ", (profile.Roles ?? []).OfType<UserRole>().Select(RoleTexts.Of));
         IsStudent = (profile.Roles ?? []).Contains(UserRole.Student);
-    }
-
-    // Shows the photo of the profile, downloaded once for each photo; without a network the initials stay.
-    private async Task ShowPhotoAsync()
-    {
-        if (_photoId == _shownPhotoId)
-            return;
-
-        if (_photoId is not { } photoId)
-        {
-            Photo = null;
-            _shownPhotoId = null;
-
-            return;
-        }
-
-        try
-        {
-            var bytes = await _account.ReadPhotoAsync(photoId, CancellationToken.None);
-            Photo = ImageSource.FromStream(() => new MemoryStream(bytes));
-            _shownPhotoId = photoId;
-        }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            Photo = null;
-        }
     }
 
     // Runs a change of the account and reads the profile again; a refusal or no network becomes the message.
@@ -249,7 +217,6 @@ public sealed class ProfileViewModel : ViewModel
         {
             await change();
             Show((await _session.GetProfileAsync(CancellationToken.None)).Value);
-            await ShowPhotoAsync();
             await _chrome.RefreshAsync(force: true);
             Message = done;
         }
@@ -273,12 +240,20 @@ public sealed class ProfileViewModel : ViewModel
 
     private async Task OfferPhotoAsync()
     {
+        var open = AppTexts.Get("Profile.OpenPhoto");
         var change = AppTexts.Get("Profile.ChangePhoto");
         var remove = AppTexts.Get("Profile.RemovePhoto");
-        string[] choices = HasPhoto ? [change, remove] : [change];
+        string[] choices = HasPhoto ? [open, change, remove] : [change];
         var choice = await Shell.Current.DisplayActionSheetAsync(
             AppTexts.Get("Profile.Photo"), AppTexts.Get("Common.Cancel"), null, choices);
-        if (choice == change)
+        if (choice == open && PhotoId is { } photoId)
+        {
+            await Routes.OpenAsync(Routes.PhotoViewer, new Dictionary<string, object>
+            {
+                [PhotoViewerViewModel.PhotoParameter] = new PhotoViewerRequest(photoId, Name)
+            });
+        }
+        else if (choice == change)
             await ChangePhotoAsync();
         else if (choice == remove)
             await RemovePhotoAsync();

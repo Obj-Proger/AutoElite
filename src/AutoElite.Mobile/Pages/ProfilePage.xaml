@@ -21,7 +21,7 @@
                     <Grid.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding PhotoCommand}" />
                     </Grid.GestureRecognizers>
-                    <controls:Avatar Name="{Binding Name}" Source="{Binding Photo}" Size="72" IsAccent="True" />
+                    <controls:Avatar Name="{Binding Name}" PhotoId="{Binding PhotoId}" Size="72" IsAccent="True" />
                     <Border
                         WidthRequest="28"
                         HeightRequest="28"

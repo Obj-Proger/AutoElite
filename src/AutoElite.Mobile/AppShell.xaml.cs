@@ -49,6 +49,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.Profile, typeof(ProfilePage));
         Routing.RegisterRoute(Routes.Personal, typeof(PersonalPage));
         Routing.RegisterRoute(Routes.NewPhoto, typeof(NewPhotoPage));
+        Routing.RegisterRoute(Routes.PhotoViewer, typeof(PhotoViewerPage));
         Routing.RegisterRoute(Routes.Lesson, typeof(LessonPage));
         Routing.RegisterRoute(Routes.Lead, typeof(LeadPage));
         Routing.RegisterRoute(Routes.NewLead, typeof(NewLeadPage));

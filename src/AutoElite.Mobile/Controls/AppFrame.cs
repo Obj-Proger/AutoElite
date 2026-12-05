@@ -222,7 +222,7 @@ public sealed class AppFrame : Grid
     private void ShowChrome()
     {
         _avatar.Name = _chrome?.UserName;
-        _avatar.Source = _chrome?.Photo;
+        _avatar.PhotoId = _chrome?.PhotoId;
         _bellBadge.Count = _chrome?.NotificationCount ?? 0;
     }
 

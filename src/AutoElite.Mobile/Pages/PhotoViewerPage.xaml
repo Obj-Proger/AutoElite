@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.PhotoViewerPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:PhotoViewerViewModel"
+    Title="{Binding Name}">
+
+    <!-- The square photo whole, as large as the window allows, with its corners that the circle of an avatar leaves out. -->
+    <Grid Padding="20">
+        <Image
+            Source="{Binding Photo}"
+            Aspect="AspectFit"
+            MaximumWidthRequest="720"
+            MaximumHeightRequest="720"
+            SemanticProperties.Description="{Binding Name}" />
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        <controls:NoticeBanner Text="{Binding Message}" VerticalOptions="Start" />
+    </Grid>
+
+</ContentPage>

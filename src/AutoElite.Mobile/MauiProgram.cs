@@ -67,6 +67,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<Notifications>();
         builder.Services.AddSingleton<Chats>();
         builder.Services.AddSingleton<UserAccount>();
+        builder.Services.AddSingleton<PhotoCache>();
         builder.Services.AddSingleton<SlotOffers>();
         builder.Services.AddSingleton<SchoolRules>();
         builder.Services.AddSingleton<TheoryPlans>();
@@ -121,6 +122,8 @@ public static class MauiProgram
         builder.Services.AddTransient<PersonalViewModel>();
         builder.Services.AddTransient<NewPhotoPage>();
         builder.Services.AddTransient<NewPhotoViewModel>();
+        builder.Services.AddTransient<PhotoViewerPage>();
+        builder.Services.AddTransient<PhotoViewerViewModel>();
         builder.Services.AddTransient<SecurityPage>();
         builder.Services.AddTransient<SecurityViewModel>();
         builder.Services.AddTransient<StudyPage>();
