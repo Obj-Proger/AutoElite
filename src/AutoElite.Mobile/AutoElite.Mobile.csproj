@@ -40,6 +40,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <!-- Turns, zooms and cuts the picture chosen for the profile photo on the device. -->
+    <PackageReference Include="SkiaSharp" />
   </ItemGroup>
 
   <!--

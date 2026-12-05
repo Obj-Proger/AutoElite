@@ -51,19 +51,19 @@ public sealed class UserAccount(Func<AutoEliteApiClient> createApi, AuthSessionM
     }
 
     /// <summary>
-    /// Makes an image the photo of the user: it is attached to them as a document, which the API checks to be a JPEG,
-    /// PNG or WebP image, and becomes their photo.
+    /// Makes a photo cut on the device the photo of the user: it is attached to them as a document, which the API checks
+    /// to be an image, and becomes their photo.
     /// </summary>
     /// <param name="userId">The signed-in user.</param>
-    /// <param name="image">The image the user chose.</param>
+    /// <param name="jpeg">The photo, a JPEG.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>A task that completes when the photo is set.</returns>
-    public async Task SetPhotoAsync(Guid userId, FileResult image, CancellationToken cancellationToken)
+    public async Task SetPhotoAsync(Guid userId, byte[] jpeg, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(image);
-        await using var content = await image.OpenReadAsync();
+        ArgumentNullException.ThrowIfNull(jpeg);
+        using var content = new MemoryStream(jpeg, writable: false);
         var form = new MultipartBody();
-        form.AddOrReplacePart("file", string.IsNullOrEmpty(image.ContentType) ? "image/jpeg" : image.ContentType, content, image.FileName);
+        form.AddOrReplacePart("file", "image/jpeg", content, "photo.jpg");
         form.AddOrReplacePart("ownerKind", "text/plain", nameof(EntityKind.User));
         form.AddOrReplacePart("ownerId", "text/plain", userId.ToString("D", CultureInfo.InvariantCulture));
         form.AddOrReplacePart("description", "text/plain", "Profile photo");

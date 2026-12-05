@@ -119,6 +119,8 @@ public static class MauiProgram
         builder.Services.AddTransient<PersonalPage>();
         builder.Services.AddTransient<LessonPage>();
         builder.Services.AddTransient<PersonalViewModel>();
+        builder.Services.AddTransient<NewPhotoPage>();
+        builder.Services.AddTransient<NewPhotoViewModel>();
         builder.Services.AddTransient<SecurityPage>();
         builder.Services.AddTransient<SecurityViewModel>();
         builder.Services.AddTransient<StudyPage>();

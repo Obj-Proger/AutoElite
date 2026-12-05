@@ -365,7 +365,26 @@ public sealed class ProfileViewModel : ViewModel
         if (image is null)
             return;
 
-        await ChangeAsync(() => _account.SetPhotoAsync(userId, image, CancellationToken.None), AppTexts.Get("Profile.PhotoChanged"));
+        byte[] content;
+        try
+        {
+            await using var stream = await image.OpenReadAsync();
+            using var bytes = new MemoryStream();
+            await stream.CopyToAsync(bytes);
+            content = bytes.ToArray();
+        }
+        catch (IOException)
+        {
+            Message = AppTexts.Get("NewPhoto.Unreadable");
+
+            return;
+        }
+
+        Message = null;
+        await Routes.OpenAsync(Routes.NewPhoto, new Dictionary<string, object>
+        {
+            [NewPhotoViewModel.PhotoParameter] = new NewPhotoRequest(userId, content)
+        });
     }
 
     private async Task RemovePhotoAsync()

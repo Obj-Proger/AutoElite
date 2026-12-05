@@ -106,6 +106,9 @@ internal static class Routes
     /// <summary>The personal details of the user, opened from the profile.</summary>
     public const string Personal = "personal";
 
+    /// <summary>The photo of the profile cut from a picture, opened from the profile with a <see cref="NewPhotoRequest"/>.</summary>
+    public const string NewPhoto = "new-photo";
+
     /// <summary>A lead for a manager, opened over the leads with a <see cref="LeadRequest"/>.</summary>
     public const string Lead = "lead";
 

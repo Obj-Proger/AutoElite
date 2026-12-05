@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.NewPhotoPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:NewPhotoViewModel"
+    Title="{l:Text NewPhoto.Title}">
+
+    <!--
+        The picture behind the round frame of the photo, as large as the window allows, then how to choose the square,
+        the zoom between its buttons, why it went wrong, and cancelling or saving.
+    -->
+    <Grid RowDefinitions="*,Auto">
+        <controls:PhotoCropper
+            x:Name="Cropper"
+            Picture="{Binding Picture}"
+            Square="{Binding Square}"
+            CanZoom="{Binding CanZoom}" />
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        <!-- Under the frame, which stands in the middle of the window, so does the column of its controls. -->
+        <controls:PageColumn
+            Grid.Row="1"
+            Padding="20,8,20,24"
+            Spacing="16"
+            MaximumWidthRequest="560"
+            HorizontalOptions="Center">
+            <Label
+                Style="{StaticResource Caption}"
+                Text="{l:Text NewPhoto.Hint}"
+                HorizontalTextAlignment="Center"
+                IsVisible="{Binding HasPicture}" />
+            <Grid ColumnDefinitions="44,*,44" ColumnSpacing="8" IsVisible="{Binding CanZoom}">
+                <Grid HeightRequest="44" SemanticProperties.Description="{l:Text NewPhoto.ZoomOut}">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnZoomOut" />
+                    </Grid.GestureRecognizers>
+                    <controls:AppIcon Name="minus" Size="20" Color="{DynamicResource TextMuted}" />
+                </Grid>
+                <Slider
+                    Grid.Column="1"
+                    Minimum="0"
+                    Maximum="1"
+                    Value="{Binding ZoomLevel, Source={x:Reference Cropper}, x:DataType=controls:PhotoCropper}"
+                    MinimumTrackColor="{DynamicResource Primary}"
+                    MaximumTrackColor="{DynamicResource Border}"
+                    ThumbColor="{DynamicResource Primary}"
+                    VerticalOptions="Center"
+                    SemanticProperties.Description="{l:Text NewPhoto.Zoom}" />
+                <Grid Grid.Column="2" HeightRequest="44" SemanticProperties.Description="{l:Text NewPhoto.ZoomIn}">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnZoomIn" />
+                    </Grid.GestureRecognizers>
+                    <controls:AppIcon Name="plus" Size="20" Color="{DynamicResource TextMuted}" />
+                </Grid>
+            </Grid>
+            <controls:NoticeBanner Text="{Binding Message}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Button Style="{StaticResource SecondaryButton}" Text="{l:Text Common.Cancel}" Command="{Binding CancelCommand}" />
+                <Button Grid.Column="1" Text="{l:Text NewPhoto.Save}" Command="{Binding SaveCommand}" />
+            </Grid>
+        </controls:PageColumn>
+    </Grid>
+
+</ContentPage>

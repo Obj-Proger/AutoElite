@@ -829,6 +829,27 @@
   <data name="NewLead.Title" xml:space="preserve">
     <value>Новая заявка</value>
   </data>
+  <data name="NewPhoto.Hint" xml:space="preserve">
+    <value>Передвиньте фото, чтобы в круге оказалось нужное, и подберите масштаб.</value>
+  </data>
+  <data name="NewPhoto.Save" xml:space="preserve">
+    <value>Сохранить фото</value>
+  </data>
+  <data name="NewPhoto.Title" xml:space="preserve">
+    <value>Фото профиля</value>
+  </data>
+  <data name="NewPhoto.Unreadable" xml:space="preserve">
+    <value>Не удалось открыть это изображение. Выберите другое фото.</value>
+  </data>
+  <data name="NewPhoto.Zoom" xml:space="preserve">
+    <value>Масштаб</value>
+  </data>
+  <data name="NewPhoto.ZoomIn" xml:space="preserve">
+    <value>Увеличить</value>
+  </data>
+  <data name="NewPhoto.ZoomOut" xml:space="preserve">
+    <value>Уменьшить</value>
+  </data>
   <data name="Notifications.All" xml:space="preserve">
     <value>Все</value>
   </data>
@@ -1164,9 +1185,6 @@
   </data>
   <data name="Profile.Photo" xml:space="preserve">
     <value>Ваше фото</value>
-  </data>
-  <data name="Profile.PhotoChanged" xml:space="preserve">
-    <value>Фото изменено.</value>
   </data>
   <data name="Profile.PhotoRemoved" xml:space="preserve">
     <value>Фото удалено.</value>

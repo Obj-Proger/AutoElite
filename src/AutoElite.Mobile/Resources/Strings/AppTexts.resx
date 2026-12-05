@@ -829,6 +829,27 @@
   <data name="NewLead.Title" xml:space="preserve">
     <value>New lead</value>
   </data>
+  <data name="NewPhoto.Hint" xml:space="preserve">
+    <value>Move the photo so that the circle shows what it should, and choose the zoom.</value>
+  </data>
+  <data name="NewPhoto.Save" xml:space="preserve">
+    <value>Save photo</value>
+  </data>
+  <data name="NewPhoto.Title" xml:space="preserve">
+    <value>Profile photo</value>
+  </data>
+  <data name="NewPhoto.Unreadable" xml:space="preserve">
+    <value>This picture cannot be opened. Choose another photo.</value>
+  </data>
+  <data name="NewPhoto.Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NewPhoto.ZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="NewPhoto.ZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
   <data name="Notifications.All" xml:space="preserve">
     <value>All</value>
   </data>
@@ -1164,9 +1185,6 @@
   </data>
   <data name="Profile.Photo" xml:space="preserve">
     <value>Your photo</value>
-  </data>
-  <data name="Profile.PhotoChanged" xml:space="preserve">
-    <value>The photo is changed.</value>
   </data>
   <data name="Profile.PhotoRemoved" xml:space="preserve">
     <value>The photo is removed.</value>
