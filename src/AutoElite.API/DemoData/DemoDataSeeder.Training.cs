@@ -201,13 +201,12 @@ internal sealed partial class DemoDataSeeder
                 note),
             cancellationToken);
 
-    // Two lessons of today that have begun and wait for the instructor, booked by the first two students: one to
-    // complete with grades, one to mark missed.
+    // Two lessons of today that have begun and wait for the instructor, booked by the first two students one after the
+    // other: one to complete with grades, one to mark missed.
     private async Task OfferStartedDrivingAsync(DemoSchool school, CancellationToken cancellationToken)
     {
-        var halfHour = TimeSpan.FromMinutes(30).Ticks;
-        var latest = new DateTime(school.Now.Ticks - (school.Now.Ticks % halfHour), DateTimeKind.Utc).AddHours(-2);
-        foreach (var (lessonStart, login) in new[] { (latest, "student1"), (latest.AddHours(-2), "student2") })
+        var latest = LatestLessonStart(school);
+        foreach (var (lessonStart, login) in new[] { (latest, "student1"), (latest.AddMinutes(-90), "student2") })
         {
             var slotId = await SendAsync(
                 school.Driving,
@@ -222,8 +221,17 @@ internal sealed partial class DemoDataSeeder
         }
     }
 
-    // The exams: of the group B-1 a theory exam three days ago, a practice exam that began two hours ago with two
-    // results recorded, and the retake ahead; of B-2 a theory exam ahead.
+    // The start of the later of the two lessons of today that wait for the instructor: two hours before now, on the half
+    // hour.
+    private static DateTime LatestLessonStart(DemoSchool school)
+    {
+        var halfHour = TimeSpan.FromMinutes(30).Ticks;
+
+        return new DateTime(school.Now.Ticks - (school.Now.Ticks % halfHour), DateTimeKind.Utc).AddHours(-2);
+    }
+
+    // The exams: of the group B-1 a theory exam three days ago, a practice exam earlier today with two results
+    // recorded, and the retake ahead; of B-2 a theory exam ahead.
     private async Task PlanExamsAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
     {
         var theoryAt = school.UtcOf(school.Today.AddDays(-3), 17, 0);
@@ -231,10 +239,11 @@ internal sealed partial class DemoDataSeeder
             school.Theory,
             new ScheduleExamCommand(school.CentralGroupId, ExamKind.Theory, theoryAt, school.ExamTemplateId),
             cancellationToken);
-        // Today, on the hour at least two hours ago, as an exam is set for a round time, so that its results are in.
-        var twoHoursAgo = school.Now.AddHours(-2);
+        // Today, on the hour, as an exam is set for a round time, and over before the lessons of the morning begin, as the
+        // students of those lessons are of the same group and cannot be at both.
+        var firstLesson = LatestLessonStart(school).AddMinutes(-90);
         var practiceAt = new DateTime(
-            twoHoursAgo.Year, twoHoursAgo.Month, twoHoursAgo.Day, twoHoursAgo.Hour, 0, 0, DateTimeKind.Utc);
+            firstLesson.Year, firstLesson.Month, firstLesson.Day, firstLesson.Hour, 0, 0, DateTimeKind.Utc).AddHours(-1);
         var practiceExamId = await SendAsync(
             school.Theory, new ScheduleExamCommand(school.CentralGroupId, ExamKind.Practice, practiceAt), cancellationToken);
         var retakeAt = school.UtcOf(school.Today.AddDays(10), 17, 0);
