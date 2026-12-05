@@ -52,10 +52,9 @@
                     </Border>
                     <Label Style="{StaticResource Caption}" Text="{l:Text NewLead.Comment}" />
                     <Border Style="{StaticResource Field}">
-                        <Editor
+                        <controls:GrowingEditor
                             Text="{Binding Comment}"
                             Placeholder="{l:Text NewLead.CommentPlaceholder}"
-                            AutoSize="TextChanges"
                             MaxLength="2000" />
                     </Border>
                 </VerticalStackLayout>

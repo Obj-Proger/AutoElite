@@ -55,7 +55,7 @@
             <VerticalStackLayout Spacing="6">
                 <Label Style="{StaticResource Caption}" Text="{l:Text Lesson.CompleteNote}" />
                 <Border Style="{StaticResource Field}">
-                    <Editor Text="{Binding Note}" AutoSize="TextChanges" MaxLength="2000" />
+                    <controls:GrowingEditor Text="{Binding Note}" MaxLength="2000" />
                 </Border>
             </VerticalStackLayout>
 

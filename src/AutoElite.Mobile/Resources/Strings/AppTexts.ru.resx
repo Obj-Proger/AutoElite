@@ -1702,6 +1702,9 @@
   <data name="Summary.Completion" xml:space="preserve">
     <value>Окончили обучение: {0} · действуют: {1}</value>
   </data>
+  <data name="Summary.CompletionNone" xml:space="preserve">
+    <value>Окончивших пока нет · действуют: {0}</value>
+  </data>
   <data name="Summary.Contracts" xml:space="preserve">
     <value>Договоры</value>
   </data>

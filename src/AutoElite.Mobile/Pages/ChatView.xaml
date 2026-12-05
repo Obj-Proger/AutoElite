@@ -174,10 +174,9 @@
                 <controls:AppIcon Name="paperclip" Size="22" Color="{DynamicResource TextSecondary}" />
             </Grid>
             <Border Grid.Column="1" Style="{StaticResource Field}">
-                <Editor
+                <controls:GrowingEditor
                     Text="{Binding Text}"
                     Placeholder="{l:Text Chat.Placeholder}"
-                    AutoSize="TextChanges"
                     MaxLength="4000"
                     MaximumHeightRequest="140" />
             </Border>

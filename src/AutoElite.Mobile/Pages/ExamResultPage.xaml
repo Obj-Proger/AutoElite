@@ -61,7 +61,7 @@
             <VerticalStackLayout Spacing="6">
                 <Label Style="{StaticResource Caption}" Text="{Binding CommentHint}" />
                 <Border Style="{StaticResource Field}">
-                    <Editor Text="{Binding Comment}" AutoSize="TextChanges" MaxLength="1000" />
+                    <controls:GrowingEditor Text="{Binding Comment}" MaxLength="1000" />
                 </Border>
             </VerticalStackLayout>
 

@@ -151,11 +151,10 @@
                 <VerticalStackLayout Spacing="10">
                     <Label Style="{StaticResource Title}" Text="{l:Text Lead.Notes}" />
                     <Border Style="{StaticResource Field}">
-                        <Editor
+                        <controls:GrowingEditor
                             x:Name="NoteEditor"
                             Text="{Binding NoteText}"
                             Placeholder="{l:Text Lead.NotePlaceholder}"
-                            AutoSize="TextChanges"
                             MaxLength="2000" />
                     </Border>
                     <Button

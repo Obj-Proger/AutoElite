@@ -177,7 +177,7 @@
         <Setter Property="controls:FieldFocus.IsEnabled" Value="True" />
     </Style>
 
-    <Style TargetType="Editor">
+    <Style TargetType="Editor" ApplyToDerivedTypes="True">
         <Setter Property="TextColor" Value="{DynamicResource Text}" />
         <Setter Property="PlaceholderColor" Value="{DynamicResource TextMuted}" />
         <Setter Property="FontFamily" Value="TextRegular" />

@@ -366,7 +366,9 @@ public sealed class SummaryViewModel : ViewModel
         var completed = contracts.Completed ?? 0;
         var completion = ShareOf(completed, completed + (contracts.Terminated ?? 0));
         Contracts = (completed + (contracts.Terminated ?? 0) + (contracts.Active ?? 0)).ToString(CultureInfo.CurrentCulture);
-        Completion = AppTexts.Format("Summary.Completion", PercentOf(completion), contracts.Active ?? 0);
+        Completion = completion is null
+            ? AppTexts.Format("Summary.CompletionNone", contracts.Active ?? 0)
+            : AppTexts.Format("Summary.Completion", PercentOf(completion), contracts.Active ?? 0);
         CompletionProgress = completion ?? -1;
     }
 

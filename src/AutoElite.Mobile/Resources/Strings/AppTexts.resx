@@ -1702,6 +1702,9 @@
   <data name="Summary.Completion" xml:space="preserve">
     <value>Finished the course: {0} · active: {1}</value>
   </data>
+  <data name="Summary.CompletionNone" xml:space="preserve">
+    <value>No one has finished yet · active: {0}</value>
+  </data>
   <data name="Summary.Contracts" xml:space="preserve">
     <value>Contracts</value>
   </data>

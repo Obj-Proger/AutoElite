@@ -49,12 +49,13 @@ public sealed class ListRow : Border
 
     private readonly AppIcon _icon = new() { Size = 22 };
     private readonly Border _tile;
+    // Three lines, so that a full name of three words fits a phone beside a wide trailing detail such as «просрочено».
     private readonly Label _title = new()
     {
         FontFamily = "TextSemiBold",
         FontSize = 15,
         LineBreakMode = LineBreakMode.TailTruncation,
-        MaxLines = 2
+        MaxLines = 3
     };
     private readonly Label _subtitle = new() { FontSize = 13, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 2 };
     private readonly Label _trailing = new() { FontFamily = "TextSemiBold", FontSize = 15, HorizontalOptions = LayoutOptions.End };

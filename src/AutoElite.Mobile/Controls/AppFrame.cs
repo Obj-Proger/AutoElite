@@ -29,6 +29,9 @@ public sealed class AppFrame : Grid
     // The most tabs whose captions fit a phone at their usual size.
     private const int CrowdedTabs = 5;
 
+    // How far a caption of a crowded bar may reach past its tab on each side.
+    private const double CaptionOverhang = 10;
+
     // The icons of the tabs by their routes.
     private static readonly Dictionary<string, string> _icons = new(StringComparer.Ordinal)
     {
@@ -272,13 +275,14 @@ public sealed class AppFrame : Grid
     private Grid BottomBar(TabBar bar, List<ShellSection> tabs)
     {
         // Six tabs, as of a manager who also studies, leave a phone some 60 points a tab: the captions then take a smaller
-        // size and the strip less of the edges, so that «Расписание» still fits.
+        // size and the strip less of the edges, and a caption may reach into the room its neighbours leave, as the long
+        // «Расписание» stands between the short «Сегодня» and «Учёба».
         var crowded = tabs.Count > CrowdedTabs;
         var strip = new Grid { Padding = new Thickness(crowded ? 2 : 6, 10, crowded ? 2 : 6, 14), BackgroundColor = ColorOf("Surface") };
         for (var column = 0; column < tabs.Count; column++)
         {
             strip.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            strip.Add(StackedTab(bar, tabs[column], crowded ? 11 : 12), column, 0);
+            strip.Add(StackedTab(bar, tabs[column], crowded ? 11 : 12, crowded ? CaptionOverhang : 0), column, 0);
         }
 
         var edge = new BoxView { HeightRequest = 1, Color = ColorOf("Border"), VerticalOptions = LayoutOptions.Start };
@@ -366,7 +370,7 @@ public sealed class AppFrame : Grid
     }
 
     // A tab of the bottom bar or the rail: its icon in a pill, gold when current, over its caption.
-    private VerticalStackLayout StackedTab(TabBar bar, ShellSection tab, double captionSize = 12)
+    private VerticalStackLayout StackedTab(TabBar bar, ShellSection tab, double captionSize = 12, double captionOverhang = 0)
     {
         var isCurrent = tab == bar.CurrentItem;
         var count = CountOf(tab);
@@ -399,6 +403,7 @@ public sealed class AppFrame : Grid
             Text = tab.Title,
             FontSize = captionSize,
             FontFamily = "TextMedium",
+            Margin = new Thickness(-captionOverhang, 0),
             MaxLines = 1,
             LineBreakMode = LineBreakMode.TailTruncation,
             HorizontalTextAlignment = TextAlignment.Center,

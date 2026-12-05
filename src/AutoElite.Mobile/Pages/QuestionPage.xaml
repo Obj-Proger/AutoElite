@@ -21,10 +21,9 @@
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text Question.Text}" />
                     <Border Style="{StaticResource Field}">
-                        <Editor
+                        <controls:GrowingEditor
                             Text="{Binding Text}"
                             Placeholder="{l:Text Question.TextPlaceholder}"
-                            AutoSize="TextChanges"
                             MaxLength="2000" />
                     </Border>
                     <controls:Picture
@@ -117,10 +116,9 @@
                                     </Button>
                                     <Border Grid.Column="1" Style="{StaticResource Field}">
                                         <!-- An editor that grows, as a single line cuts a long option on a phone. -->
-                                        <Editor
+                                        <controls:GrowingEditor
                                             Text="{Binding Text}"
                                             Placeholder="{l:Text Question.OptionPlaceholder}"
-                                            AutoSize="TextChanges"
                                             MaxLength="1000" />
                                     </Border>
                                     <Grid
@@ -149,10 +147,9 @@
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text Question.Explanation}" />
                     <Border Style="{StaticResource Field}">
-                        <Editor
+                        <controls:GrowingEditor
                             Text="{Binding Explanation}"
                             Placeholder="{l:Text Question.ExplanationPlaceholder}"
-                            AutoSize="TextChanges"
                             MaxLength="4000" />
                     </Border>
                 </VerticalStackLayout>
