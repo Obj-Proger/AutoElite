@@ -14,12 +14,14 @@
             <Border Style="{StaticResource Card}" IsVisible="{Binding IsNew}">
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text PlanTheory.What}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text PlanTheory.Group}" />
                     <Border Style="{StaticResource Field}">
                         <Picker
                             Title="{l:Text PlanTheory.Group}"
                             ItemsSource="{Binding Groups}"
                             SelectedIndex="{Binding GroupIndex}" />
                     </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text PlanTheory.Topic}" />
                     <Border Style="{StaticResource Field}">
                         <Picker
                             Title="{l:Text PlanTheory.Topic}"
@@ -36,22 +38,29 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text PlanTheory.When}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text PlanTheory.Day}" />
                     <Border Style="{StaticResource Field}">
                         <Picker Title="{l:Text PlanTheory.Day}" ItemsSource="{Binding Days}" SelectedIndex="{Binding DayIndex}" />
                     </Border>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Border Style="{StaticResource Field}">
-                            <Picker
-                                Title="{l:Text PlanTheory.Start}"
-                                ItemsSource="{Binding Times}"
-                                SelectedIndex="{Binding TimeIndex}" />
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Field}">
-                            <Picker
-                                Title="{l:Text PlanTheory.Length}"
-                                ItemsSource="{Binding Lengths}"
-                                SelectedIndex="{Binding LengthIndex}" />
-                        </Border>
+                        <VerticalStackLayout Spacing="8">
+                            <Label Style="{StaticResource Caption}" Text="{l:Text PlanTheory.Start}" />
+                            <Border Style="{StaticResource Field}">
+                                <Picker
+                                    Title="{l:Text PlanTheory.Start}"
+                                    ItemsSource="{Binding Times}"
+                                    SelectedIndex="{Binding TimeIndex}" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="8">
+                            <Label Style="{StaticResource Caption}" Text="{l:Text PlanTheory.Length}" />
+                            <Border Style="{StaticResource Field}">
+                                <Picker
+                                    Title="{l:Text PlanTheory.Length}"
+                                    ItemsSource="{Binding Lengths}"
+                                    SelectedIndex="{Binding LengthIndex}" />
+                            </Border>
+                        </VerticalStackLayout>
                     </Grid>
                     <Label Style="{StaticResource Caption}" Text="{l:Text PlanTheory.Notified}" />
                 </VerticalStackLayout>

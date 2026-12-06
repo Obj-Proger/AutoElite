@@ -145,12 +145,15 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <Border Style="{StaticResource Field}" IsVisible="{Binding IsManager}">
-                <Picker
-                    Title="{l:Text Schedule.Instructor}"
-                    ItemsSource="{Binding Instructors}"
-                    SelectedItem="{Binding SelectedInstructor}" />
-            </Border>
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsManager}">
+                <Label Style="{StaticResource Caption}" Text="{l:Text Schedule.Instructor}" />
+                <Border Style="{StaticResource Field}">
+                    <Picker
+                        Title="{l:Text Schedule.Instructor}"
+                        ItemsSource="{Binding Instructors}"
+                        SelectedItem="{Binding SelectedInstructor}" />
+                </Border>
+            </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="6" IsVisible="{Binding CanPlan}">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsDrivingInstructor}">

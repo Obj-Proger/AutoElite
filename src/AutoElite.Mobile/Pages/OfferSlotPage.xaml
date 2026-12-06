@@ -14,22 +14,29 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text OfferSlot.When}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Day}" />
                     <Border Style="{StaticResource Field}">
                         <Picker Title="{l:Text OfferSlot.Day}" ItemsSource="{Binding Days}" SelectedIndex="{Binding DayIndex}" />
                     </Border>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Border Style="{StaticResource Field}">
-                            <Picker
-                                Title="{l:Text OfferSlot.Start}"
-                                ItemsSource="{Binding Times}"
-                                SelectedIndex="{Binding TimeIndex}" />
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Field}">
-                            <Picker
-                                Title="{l:Text OfferSlot.Length}"
-                                ItemsSource="{Binding Lengths}"
-                                SelectedIndex="{Binding LengthIndex}" />
-                        </Border>
+                        <VerticalStackLayout Spacing="8">
+                            <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Start}" />
+                            <Border Style="{StaticResource Field}">
+                                <Picker
+                                    Title="{l:Text OfferSlot.Start}"
+                                    ItemsSource="{Binding Times}"
+                                    SelectedIndex="{Binding TimeIndex}" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="8">
+                            <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Length}" />
+                            <Border Style="{StaticResource Field}">
+                                <Picker
+                                    Title="{l:Text OfferSlot.Length}"
+                                    ItemsSource="{Binding Lengths}"
+                                    SelectedIndex="{Binding LengthIndex}" />
+                            </Border>
+                        </VerticalStackLayout>
                     </Grid>
                 </VerticalStackLayout>
             </Border>
@@ -37,6 +44,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text OfferSlot.Where}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Vehicle}" />
                     <Border Style="{StaticResource Field}">
                         <Picker
                             Title="{l:Text OfferSlot.Vehicle}"
@@ -44,6 +52,7 @@
                             SelectedIndex="{Binding VehicleIndex}" />
                     </Border>
                     <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.VehicleHint}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Ground}" Margin="0,6,0,0" />
                     <Border Style="{StaticResource Field}">
                         <Picker
                             Title="{l:Text OfferSlot.Ground}"
