@@ -442,10 +442,14 @@ public sealed class LessonEntries(
         {
             var title = LessonTexts.DetailsOf(lesson.TopicTitle, lesson.GroupName);
             var request = new TheoryLessonRequest(start.ToLocalTime(), end.ToLocalTime(), lessonId, title);
+
+            // Before the lesson its attendance cannot be marked, and moving it is what the instructor does with it, so the
+            // card offers it at once, beside cancelling, rather than both behind a lone «More».
             actions.Add(new EntryAction(
                 AppTexts.Get("Lesson.Move"),
                 new Command(async () => await Routes.OpenAsync(
-                    Routes.PlanTheory, new Dictionary<string, object> { [PlanTheoryViewModel.LessonParameter] = request }))));
+                    Routes.PlanTheory, new Dictionary<string, object> { [PlanTheoryViewModel.LessonParameter] = request })),
+                IsMain: true));
             actions.Add(new EntryAction(
                 AppTexts.Get("Lesson.CancelLesson"), new Command(async () => await CancelTheoryAsync(lessonId))));
         }
