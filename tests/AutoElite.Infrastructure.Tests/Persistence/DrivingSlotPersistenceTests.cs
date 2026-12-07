@@ -170,6 +170,13 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         cancelled.Book(scene.Contract, Now).IsSuccess.Should().BeTrue();
         cancelled.CancelBooking(null, "Заболел", TimeSpan.FromHours(24), Now).IsSuccess.Should().BeTrue();
         await SaveAsync(booked, cancelled, free);
+        Guid photoId;
+        await using (var writer = database.CreateContext())
+        {
+            photoId = await TrainingRecords.GivePhotoAsync(writer, scene.Student.Id);
+            await new UnitOfWork(writer).SaveChangesAsync(CancellationToken);
+        }
+
         await using var context = database.CreateContext();
         var queries = new DrivingSlotQueries(context);
         var day = TimeInterval.Create(_lessonDay.AddDays(5), _lessonDay.AddDays(6)).Value;
@@ -185,6 +192,7 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         schedule.Select(item => item.Slot.Id).Should().Equal(booked.Id, cancelled.Id, free.Id);
         schedule[0].Booking!.ContractNumber.Should().Be(scene.Contract.Number);
         schedule[0].Booking!.StudentName.Should().Be("Водителев Иван Петрович");
+        schedule[0].Booking!.StudentPhotoDocumentId.Should().Be(photoId);
         schedule[1].Booking.Should().BeNull();
         schedule[0].Slot.VehicleName.Should().Be("Lada Vesta");
         schedule[0].Slot.InstructorName.Should().Be("Инструкторов Иван Петрович");

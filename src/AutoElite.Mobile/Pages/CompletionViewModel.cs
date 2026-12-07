@@ -45,6 +45,13 @@ public sealed class CompletionViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the profile photo of the student, if any.</summary>
+    public Guid? PhotoId
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets the day and the time of the lesson.</summary>
     public string Time
     {
@@ -106,6 +113,7 @@ public sealed class CompletionViewModel : ViewModel, IQueryAttributable
 
         _slotId = request.SlotId;
         Student = request.Student;
+        PhotoId = request.PhotoId;
         Time = request.Time;
         Hours = request.PlannedHours.ToString("0.##", CultureInfo.CurrentCulture);
         Note = string.Empty;

@@ -112,7 +112,8 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
                     contract.Number,
                     student.FullName.LastName,
                     student.FullName.FirstName,
-                    student.FullName.MiddleName
+                    student.FullName.MiddleName,
+                    student.PhotoDocumentId
                 })
             .ToListAsync(cancellationToken);
 
@@ -121,13 +122,16 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
             .ToDictionary(
                 group => group.Key,
                 group => group.Select(row => ToItem(
-                        row.Booking, row.Number, PersonNames.Format(row.LastName, row.FirstName, row.MiddleName)!))
+                        row.Booking, row.Number, PersonNames.Format(row.LastName, row.FirstName, row.MiddleName)!,
+                        row.PhotoDocumentId))
                     .ToList());
     }
 
-    private static DrivingBookingItem ToItem(DrivingBooking booking, string contractNumber, string studentName) =>
+    private static DrivingBookingItem ToItem(
+        DrivingBooking booking, string contractNumber, string studentName, Guid? studentPhotoDocumentId) =>
         new(
-            booking.Id, booking.ContractId, contractNumber, booking.StudentId, studentName, booking.Status,
+            booking.Id, booking.ContractId, contractNumber, booking.StudentId, studentName, studentPhotoDocumentId,
+            booking.Status,
             booking.BookedAtUtc, booking.CancelledAtUtc, booking.CancelledByUserId, booking.CancellationReason,
             booking.ActualHours, [.. booking.SkillGrades.Select(grade => new SkillGradeItem(grade.Skill, grade.Grade))],
             booking.AverageGrade, booking.InstructorNote, booking.CompletedAtUtc, booking.StudentRating,

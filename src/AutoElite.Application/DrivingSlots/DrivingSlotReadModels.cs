@@ -67,6 +67,7 @@ public sealed record SkillGradeItem(DrivingSkill Skill, int Grade);
 /// <param name="ContractNumber">The contract number.</param>
 /// <param name="StudentId">The student.</param>
 /// <param name="StudentName">The full name of the student.</param>
+/// <param name="StudentPhotoDocumentId">The profile photo of the student, if any.</param>
 /// <param name="Status">The booking status.</param>
 /// <param name="BookedAtUtc">When the slot was booked.</param>
 /// <param name="CancelledAtUtc">When the booking was cancelled, if it was.</param>
@@ -85,6 +86,7 @@ public sealed record DrivingBookingItem(
     string ContractNumber,
     Guid StudentId,
     string StudentName,
+    Guid? StudentPhotoDocumentId,
     DrivingBookingStatus Status,
     DateTime BookedAtUtc,
     DateTime? CancelledAtUtc,

@@ -256,7 +256,7 @@ public sealed class LessonEntries(
             {
                 actions.Add(new EntryAction(
                     AppTexts.Get("Lesson.Complete"),
-                    new Command(async () => await CompleteAsync(slotId, start, end, student)),
+                    new Command(async () => await CompleteAsync(slotId, start, end, student, booking.StudentPhotoDocumentId)),
                     IsMain: true));
                 actions.Add(new EntryAction(
                     AppTexts.Get("Lesson.MarkNoShow"), new Command(async () => await MarkNoShowAsync(slotId))));
@@ -475,13 +475,14 @@ public sealed class LessonEntries(
     }
 
     // The completion page asks for the hours, the grades and the note, and sends the completion through the queue.
-    private static Task CompleteAsync(Guid slotId, DateTimeOffset start, DateTimeOffset end, string student) =>
+    private static Task CompleteAsync(
+        Guid slotId, DateTimeOffset start, DateTimeOffset end, string student, Guid? photoId) =>
         Routes.OpenAsync(
             Routes.Completion,
             new Dictionary<string, object>
             {
                 [CompletionViewModel.RequestParameter] = new CompletionRequest(
-                    slotId, Math.Round((decimal)(end - start).TotalHours, 2), student, LessonTexts.TimeOf(start, end))
+                    slotId, Math.Round((decimal)(end - start).TotalHours, 2), student, photoId, LessonTexts.TimeOf(start, end))
             });
 
     // A student with more than one contract that can book the slot chooses the one the lesson is taken under.
