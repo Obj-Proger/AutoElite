@@ -129,7 +129,8 @@ public sealed class ExamViewModel : ViewModel, IQueryAttributable
             : roles.Contains(UserRole.TheoryInstructor) && exam.ResponsibleInstructorId == profile.Id;
 
         Title = ExamTexts.TitleOf(exam);
-        Details = LessonTexts.DetailsOf(scheduledAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), exam.GroupName);
+        // As the lessons of the schedule give their day, which the exam stands among.
+        Details = LessonTexts.DetailsOf(LessonTexts.StartOf(scheduledAt), exam.GroupName);
         State = isCancelled
             ? LessonTexts.DetailsOf(AppTexts.Get("Lesson.Cancelled"), exam.CancellationReason)
             : !hasBegun ? AppTexts.Get("Exam.NotBegun")
