@@ -422,6 +422,7 @@ public sealed class ScheduleViewModel : ViewModel
                 Date = day,
                 Name = day.ToString("ddd", culture),
                 Number = day.Day.ToString(culture),
+                Description = day.ToString("dddd, d MMMM", culture),
                 IsSelected = day == SelectedDay,
                 IsToday = day == Today,
                 HasLessons = busy.Contains(day),

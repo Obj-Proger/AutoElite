@@ -82,7 +82,6 @@
             </Grid>
 
             <CollectionView
-               
                 ItemsSource="{Binding Days}"
                 SelectionMode="None"
                 HeightRequest="76"
@@ -97,7 +96,8 @@
                             Padding="0,8"
                             BackgroundColor="Transparent"
                             StrokeThickness="0"
-                            StrokeShape="RoundRectangle 14">
+                            StrokeShape="RoundRectangle 14"
+                            SemanticProperties.Description="{Binding Description}">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding SelectCommand}" />
                             </Border.GestureRecognizers>

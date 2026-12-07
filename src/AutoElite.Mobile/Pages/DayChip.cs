@@ -14,6 +14,12 @@ public sealed class DayChip
     /// <summary>Gets the number of the day in its month.</summary>
     public required string Number { get; init; }
 
+    /// <summary>
+    /// Gets the day as screen readers say it, such as "Monday, 7 December", as the chip shows only its short name and its
+    /// number.
+    /// </summary>
+    public required string Description { get; init; }
+
     /// <summary>Gets a value indicating whether the day is the one shown.</summary>
     public bool IsSelected { get; init; }
 
