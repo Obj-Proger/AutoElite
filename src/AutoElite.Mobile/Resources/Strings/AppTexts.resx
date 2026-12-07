@@ -1630,6 +1630,9 @@
   <data name="Student.LessonComing" xml:space="preserve">
     <value>Coming</value>
   </data>
+  <data name="Student.LessonToComplete" xml:space="preserve">
+    <value>Waiting to be completed</value>
+  </data>
   <data name="Student.Lessons" xml:space="preserve">
     <value>Lessons with you</value>
   </data>

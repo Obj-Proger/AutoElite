@@ -228,6 +228,8 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
                 AppTexts.Format("Lesson.CompletedHours", booking.ActualHours?.ToString("0.##", culture)),
                 booking.AverageGrade is { } grade ? AppTexts.Format("Student.Grade", grade.ToString("0.0", culture)) : null),
             DrivingBookingStatus.NoShow => AppTexts.Get("Lesson.StudentNoShow"),
+            // Begun and neither completed nor marked as missed by the instructor: it waits for them, no longer coming.
+            _ when item.Slot?.StartUtc <= DateTimeOffset.UtcNow => AppTexts.Get("Student.LessonToComplete"),
             _ => AppTexts.Get("Student.LessonComing")
         };
 
