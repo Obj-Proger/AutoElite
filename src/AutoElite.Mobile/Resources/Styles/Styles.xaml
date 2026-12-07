@@ -112,14 +112,20 @@
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
                     <VisualState x:Name="Normal" />
+                    <!--
+                        The colour of the text too, as a state outweighs a trigger of the page, which can give the button
+                        the light text of a secondary one, as the contract of a new lead does, unreadable on the light hover.
+                    -->
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
                             <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryPressed}" />
+                            <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver">
                         <VisualState.Setters>
                             <Setter Property="BackgroundColor" Value="{DynamicResource PrimaryPressed}" />
+                            <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Disabled">
@@ -148,15 +154,22 @@
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
                     <VisualState x:Name="Normal" />
+                    <!--
+                        The colour of the text too, as a state outweighs a trigger of the page, which can give the button
+                        the dark text of a main one, as a payment owed or the correct option of a question does, unreadable
+                        on the dark hover.
+                    -->
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
                             <Setter Property="BackgroundColor" Value="{DynamicResource Border}" />
+                            <Setter Property="TextColor" Value="{DynamicResource Text}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="PointerOver">
                         <VisualState.Setters>
                             <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
                             <Setter Property="BorderColor" Value="{DynamicResource TextMuted}" />
+                            <Setter Property="TextColor" Value="{DynamicResource Text}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Disabled">
@@ -187,6 +200,28 @@
         <Setter Property="HeightRequest" Value="40" />
         <Setter Property="MinimumHeightRequest" Value="40" />
         <Setter Property="Padding" Value="10,0" />
+        <!--
+            States of its own, which leave the background to the page, which raises the chosen segment: else those of the
+            main button apply, and its light hover leaves the light text of a segment unreadable.
+        -->
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="Pressed" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="TextColor" Value="{DynamicResource TextMuted}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
     </Style>
 
     <!-- Input -->
