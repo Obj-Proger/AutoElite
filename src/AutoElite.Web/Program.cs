@@ -2,6 +2,7 @@ using AutoElite.Client;
 using AutoElite.Client.Api;
 using AutoElite.Client.Authentication;
 using AutoElite.Web;
+using AutoElite.Web.Appearance;
 using AutoElite.Web.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -27,6 +28,9 @@ builder.Services.AddSingleton<Func<AutoEliteApiClient>>(provider => () => provid
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<AuthenticationStateProvider, WebAuthenticationState>();
+
+// The theme of the site that the user chose on this browser.
+builder.Services.AddSingleton<ThemeChoice>();
 
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 

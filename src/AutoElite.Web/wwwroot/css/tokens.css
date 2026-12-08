@@ -1,6 +1,6 @@
 /*
- * The design tokens of Noir Modern, copied from design/tokens.json as custom properties; the architecture tests
- * check that the colors match.
+ * The design tokens of Noir Modern, copied from design/tokens.json as custom properties: the dark theme on :root, the
+ * light one on :root[data-theme="light"], which js/theme.js sets; the architecture tests check that the colors match.
  */
 @font-face {
     font-family: "Unbounded";
@@ -38,6 +38,8 @@
 }
 
 :root {
+    color-scheme: dark;
+
     --color-background: #0E0F11;
     --color-surface: #1A1C20;
     --color-surface-raised: #23252A;
@@ -84,4 +86,29 @@
     --radius-pill: 999px;
 
     --size-touch-target: 48px;
+}
+
+/* The light theme: warm ivory and stone with soft gold, under the same names as the dark one. */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --color-background: #F6F4EF;
+    --color-surface: #FFFFFF;
+    --color-surface-raised: #F1EEE7;
+    --color-border: #E4E0D7;
+    --color-text: #16171A;
+    --color-text-secondary: #4A4740;
+    --color-text-muted: #6B675F;
+    --color-accent: #C9A96E;
+    --color-accent-hover: #B8914A;
+    --color-on-accent: #0E0F11;
+    --color-accent-text: #7A5C24;
+    --color-primary: #E2D1AA;
+    --color-primary-pressed: #D9C49A;
+    --color-on-primary: #3D3322;
+    --color-highlight: #ECE7DE;
+    --color-highlight-border: #ECE7DE;
+    --color-success: #2B6E44;
+    --color-warning: #8A5A00;
+    --color-danger: #B4412F;
 }

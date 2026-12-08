@@ -401,6 +401,61 @@ a:hover {
     justify-content: flex-end;
 }
 
+/* The choice of the theme: a card for each, with a small picture of it. */
+.theme-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.theme-picker legend {
+    margin-bottom: var(--space-md);
+}
+
+.theme-option {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+    min-height: var(--size-touch-target);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.theme-option:has(input:checked) {
+    border-color: var(--color-accent);
+}
+
+.theme-option input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-accent);
+}
+
+.theme-swatch {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+}
+
+.theme-swatch.dark {
+    background: #0E0F11;
+}
+
+.theme-swatch.light {
+    background: #F6F4EF;
+}
+
+.theme-swatch.system {
+    background: linear-gradient(135deg, #0E0F11 50%, #F6F4EF 50%);
+}
+
 /* The page while the application loads, and the bar of an unexpected error. */
 .loading {
     display: grid;

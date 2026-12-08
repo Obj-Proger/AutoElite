@@ -52,14 +52,24 @@ public partial class DesignTokensTests
         TokenColors("colorLight").Keys.Should().BeEquivalentTo(TokenColors().Keys);
 
     [Fact]
-    public void WebColors_AreTheColorsOfTheTokens()
+    public void WebColors_AreTheColorsOfTheTokens() => WebColors(DarkRule()).Should().BeEquivalentTo(TokenColors());
+
+    [Fact]
+    public void WebLightColors_AreTheLightColorsOfTheTokens() =>
+        WebColors(LightRule()).Should().BeEquivalentTo(TokenColors("colorLight"));
+
+    // The colors of a rule of the tokens of the website, the dark theme on :root or the light one, by their names in
+    // PascalCase, as the tokens name them.
+    private static Dictionary<string, string> WebColors(Regex rule)
     {
         var css = File.ReadAllText(Repository.PathOf("src", "AutoElite.Web", "wwwroot", "css", "tokens.css"));
-        var colors = CssColor().Matches(css).ToDictionary(
+        var body = rule.Match(css);
+
+        body.Success.Should().BeTrue("tokens.css has the rule {0}", rule);
+
+        return CssColor().Matches(body.Groups["body"].Value).ToDictionary(
             match => string.Concat(match.Groups["name"].Value.Split('-').Select(part => char.ToUpperInvariant(part[0]) + part[1..])),
             match => match.Groups["value"].Value.ToUpperInvariant());
-
-        colors.Should().BeEquivalentTo(TokenColors());
     }
 
     [Fact]
@@ -76,6 +86,14 @@ public partial class DesignTokensTests
                 .Should().BeTrue("the website serves {0} as design/fonts has it", file);
         }
     }
+
+    // The rule of the dark theme, on :root alone.
+    [GeneratedRegex(@"^:root\s*\{(?<body>[^}]*)\}", RegexOptions.Multiline)]
+    private static partial Regex DarkRule();
+
+    // The rule of the light theme, which js/theme.js turns on.
+    [GeneratedRegex(@"^:root\[data-theme=""light""\]\s*\{(?<body>[^}]*)\}", RegexOptions.Multiline)]
+    private static partial Regex LightRule();
 
     // A color of the tokens as a custom property, such as --color-surface-raised: #23252A.
     [GeneratedRegex(@"--color-(?<name>[a-z-]+):\s*(?<value>#[0-9A-Fa-f]{6})")]

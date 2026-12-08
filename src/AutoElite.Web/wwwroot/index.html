@@ -4,12 +4,14 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <!-- No page of the site tells another site its address, which may hold the token of an emailed link. -->
     <meta name="referrer" content="no-referrer" />
     <title>AutoElite</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
+    <!-- The theme goes on before the styles, so that the first paint is already in it. -->
+    <script src="js/theme.js"></script>
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />

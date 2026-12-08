@@ -265,6 +265,18 @@
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Неверный адрес почты или пароль.</value>
   </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>Как в системе</value>
+  </data>
+  <data name="Theme.Title" xml:space="preserve">
+    <value>Тема</value>
+  </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Доступ</value>
   </data>

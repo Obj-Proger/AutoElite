@@ -1,0 +1,54 @@
+@inject ThemeChoice Themes
+@inject IStringLocalizer<WebTexts> L
+
+@* The choice of the theme of the site: as on the device, dark or light, which changes the site at once. *@
+<fieldset class="theme-picker">
+    <legend class="label">@L["Theme.Title"]</legend>
+    @foreach (var theme in _themes)
+    {
+        <label class="theme-option">
+            <input type="radio" name="theme" checked="@(_chosen == theme)" disabled="@(_chosen is null)"
+                   @onchange="() => ChooseAsync(theme)" />
+            <span class="theme-swatch @SwatchOf(theme)" aria-hidden="true"></span>
+            <span>@NameOf(theme)</span>
+        </label>
+    }
+</fieldset>
+
+@code {
+    private static readonly SiteTheme[] _themes = [SiteTheme.System, SiteTheme.Dark, SiteTheme.Light];
+
+    // The chosen theme, unknown until the page has read it.
+    private SiteTheme? _chosen;
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _chosen = await Themes.GetAsync();
+        StateHasChanged();
+    }
+
+    private async Task ChooseAsync(SiteTheme theme)
+    {
+        _chosen = theme;
+        await Themes.SetAsync(theme);
+    }
+
+    // The class of the small picture of a theme.
+    private static string SwatchOf(SiteTheme theme) => theme switch
+    {
+        SiteTheme.Dark => "dark",
+        SiteTheme.Light => "light",
+        _ => "system"
+    };
+
+    private string NameOf(SiteTheme theme) => theme switch
+    {
+        SiteTheme.Dark => L["Theme.Dark"],
+        SiteTheme.Light => L["Theme.Light"],
+        _ => L["Theme.System"]
+    };
+}
