@@ -30,6 +30,23 @@ a:hover {
     outline-offset: 2px;
 }
 
+/* Icons: outlines on a grid of 24 with round ends, 1.8 thick, in the color of their text. */
+.icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon.small {
+    width: 18px;
+    height: 18px;
+}
+
 /* Typography, by role, as in the mobile application. */
 .display,
 .headline,

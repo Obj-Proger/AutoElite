@@ -1,0 +1,14 @@
+@* An icon of Noir Modern by its name, in the color of the text it goes with; it only decorates, so readers skip it. *@
+<svg class="icon @Class" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="@Icons.PathOf(Name)" />
+</svg>
+
+@code {
+    /// <summary>Gets or sets the name of the icon, one of <see cref="Icons.Names"/>.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets more classes of the icon, such as <c>small</c>.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+}
