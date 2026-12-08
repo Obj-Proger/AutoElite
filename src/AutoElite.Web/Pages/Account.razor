@@ -4,12 +4,11 @@
 @inject IStringLocalizer<WebTexts> L
 
 @* The account of the signed-in user: their name, email address and roles, and the theme of the site. *@
-<PageTitle>@L["Account.Overline"] · AutoElite</PageTitle>
+<PageHeader Title="@L["Account.Title"]" />
 
 <AuthorizeView>
     <section class="page">
-        <span class="overline">@L["Account.Overline"]</span>
-        <h1 class="headline">@context.User.Identity?.Name</h1>
+        <h2 class="title">@context.User.Identity?.Name</h2>
         <div class="card">
             <span class="caption">@L["Account.Email"]</span>
             <span>@context.User.FindFirst(ClaimTypes.Email)?.Value</span>

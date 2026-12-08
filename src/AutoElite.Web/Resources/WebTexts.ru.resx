@@ -16,11 +16,29 @@
   <data name="Account.Email" xml:space="preserve">
     <value>Электронная почта</value>
   </data>
-  <data name="Account.Overline" xml:space="preserve">
-    <value>Учётная запись</value>
-  </data>
   <data name="Account.Roles" xml:space="preserve">
     <value>Роли</value>
+  </data>
+  <data name="Account.Title" xml:space="preserve">
+    <value>Учётная запись</value>
+  </data>
+  <data name="AccountMenu.Account" xml:space="preserve">
+    <value>Учётная запись</value>
+  </data>
+  <data name="AccountMenu.Close" xml:space="preserve">
+    <value>Закрыть меню</value>
+  </data>
+  <data name="AccountMenu.Open" xml:space="preserve">
+    <value>Открыть меню учётной записи</value>
+  </data>
+  <data name="Auth.Tagline" xml:space="preserve">
+    <value>Занятия, расписание, тесты и оплаты автошколы в одном месте — на сайте и в приложении.</value>
+  </data>
+  <data name="Bell.Label" xml:space="preserve">
+    <value>Уведомления</value>
+  </data>
+  <data name="Bell.Unread" xml:space="preserve">
+    <value>Уведомления, непрочитанных: {0}</value>
   </data>
   <data name="EmailChange.Done" xml:space="preserve">
     <value>Адрес изменён. Войдите по новому адресу.</value>
@@ -58,24 +76,6 @@
   <data name="Forgot.Title" xml:space="preserve">
     <value>Сброс пароля</value>
   </data>
-  <data name="Home.Account" xml:space="preserve">
-    <value>Моя учётная запись</value>
-  </data>
-  <data name="Home.ComingText" xml:space="preserve">
-    <value>Скоро здесь появятся страницы учеников и сотрудников.</value>
-  </data>
-  <data name="Home.ComingTitle" xml:space="preserve">
-    <value>Скоро</value>
-  </data>
-  <data name="Home.Lead" xml:space="preserve">
-    <value>Занятия, расписание, тесты и оплаты автошколы в одном месте — на сайте и в приложении.</value>
-  </data>
-  <data name="Home.Overline" xml:space="preserve">
-    <value>Автошкола</value>
-  </data>
-  <data name="Home.SignedIn" xml:space="preserve">
-    <value>Вы вошли как</value>
-  </data>
   <data name="Invitation.Done" xml:space="preserve">
     <value>Пароль сохранён. Войдите по адресу почты и новому паролю.</value>
   </data>
@@ -87,9 +87,6 @@
   </data>
   <data name="Invitation.Title" xml:space="preserve">
     <value>Добро пожаловать в автошколу</value>
-  </data>
-  <data name="Invite.Back" xml:space="preserve">
-    <value>← Пользователи</value>
   </data>
   <data name="Invite.Language" xml:space="preserve">
     <value>Язык писем</value>
@@ -136,20 +133,23 @@
   <data name="Layout.SignOutFailed" xml:space="preserve">
     <value>Не удалось выйти: сервер недоступен. Попробуйте ещё раз.</value>
   </data>
-  <data name="Layout.Tagline" xml:space="preserve">
-    <value>Автошкола</value>
-  </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
-  <data name="Menu.Account" xml:space="preserve">
-    <value>Учётная запись</value>
+  <data name="Menu.Catalogs" xml:space="preserve">
+    <value>Справочники</value>
+  </data>
+  <data name="Menu.Close" xml:space="preserve">
+    <value>Закрыть меню</value>
   </data>
   <data name="Menu.Label" xml:space="preserve">
     <value>Разделы</value>
   </data>
-  <data name="Menu.Overview" xml:space="preserve">
-    <value>Обзор</value>
+  <data name="Menu.Open" xml:space="preserve">
+    <value>Открыть меню</value>
+  </data>
+  <data name="Menu.School" xml:space="preserve">
+    <value>Школа</value>
   </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Пользователи</value>
@@ -162,6 +162,54 @@
   </data>
   <data name="NotFound.Title" xml:space="preserve">
     <value>Страница не найдена</value>
+  </data>
+  <data name="Notifications.All" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="Notifications.Empty" xml:space="preserve">
+    <value>Уведомлений пока нет.</value>
+  </data>
+  <data name="Notifications.Filter" xml:space="preserve">
+    <value>Какие уведомления показать</value>
+  </data>
+  <data name="Notifications.HoursAgo" xml:space="preserve">
+    <value>{0} ч назад</value>
+  </data>
+  <data name="Notifications.JustNow" xml:space="preserve">
+    <value>Только что</value>
+  </data>
+  <data name="Notifications.MinutesAgo" xml:space="preserve">
+    <value>{0} мин назад</value>
+  </data>
+  <data name="Notifications.More" xml:space="preserve">
+    <value>Показать ещё</value>
+  </data>
+  <data name="Notifications.New" xml:space="preserve">
+    <value>Не прочитано</value>
+  </data>
+  <data name="Notifications.NoUnread" xml:space="preserve">
+    <value>Всё прочитано.</value>
+  </data>
+  <data name="Notifications.ReadAll" xml:space="preserve">
+    <value>Прочитать все</value>
+  </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Уведомления</value>
+  </data>
+  <data name="Notifications.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="Notifications.Unavailable" xml:space="preserve">
+    <value>Не удалось загрузить уведомления: нет связи с автошколой.</value>
+  </data>
+  <data name="Notifications.Unread" xml:space="preserve">
+    <value>Непрочитанные · {0}</value>
+  </data>
+  <data name="Notifications.UnreadNone" xml:space="preserve">
+    <value>Непрочитанные</value>
+  </data>
+  <data name="Notifications.Yesterday" xml:space="preserve">
+    <value>Вчера</value>
   </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>Пароли не совпадают.</value>

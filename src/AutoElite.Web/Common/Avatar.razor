@@ -1,0 +1,50 @@
+@inject Photos Photos
+
+@* A person as a photo in a circle, or their initials when they have none; the user themselves in gold. *@
+<span class="avatar @(IsSelf ? "self" : null) @Size" aria-hidden="true">
+    @if (_address is not null)
+    {
+        <img src="@_address" alt="" />
+    }
+    else
+    {
+        @People.Initials(Name)
+    }
+</span>
+
+@code {
+    // The data address of the photo, once read.
+    private string? _address;
+
+    // The photo whose address is shown, so that a new photo is read when the parameter changes.
+    private Guid? _shown;
+
+    /// <summary>Gets or sets the name of the person, whose initials stand in for a photo.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the document of the photo of the person, if they have one.</summary>
+    [Parameter]
+    public Guid? PhotoId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the person is the signed-in user, shown in gold.</summary>
+    [Parameter]
+    public bool IsSelf { get; set; }
+
+    /// <summary>Gets or sets the size of the avatar: empty for the size of a list, <c>large</c> for a header.</summary>
+    [Parameter]
+    public string? Size { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (PhotoId == _shown)
+            return;
+
+        var photo = _shown = PhotoId;
+        _address = null;
+        var address = photo is { } id ? await Photos.AddressOfAsync(id) : null;
+        if (_shown == photo)
+            _address = address;
+    }
+}

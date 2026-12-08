@@ -11,11 +11,9 @@
     which an administrator changes, with the number of leads a manager may work on at a time; and their access: the
     invitation sent again, and deactivating or reactivating them. The API decides whom a manager may change.
 *@
-<PageTitle>@(_user is null ? L["UserCard.Title"] : FullName) · AutoElite</PageTitle>
+<PageHeader Title="@(_user is null ? L["UserCard.Title"] : FullName)" ParentTitle="@L["Users.Title"]" ParentHref="users" />
 
 <section class="page">
-    <a class="caption" href="users">@L["Invite.Back"]</a>
-
     @if (_user is null)
     {
         @if (_loadFailure is null)
@@ -30,7 +28,6 @@
     else
     {
         <div class="page-header">
-            <h1 class="headline">@FullName</h1>
             <p class="secondary">
                 @_user.Email ·
                 @if (_user.IsActive != true)

@@ -10,16 +10,14 @@
     The users of the school for administrators and managers, a page at a time, found by their name, email address or
     phone, their role and whether they are active; a manager sees the users of their branch, as the API decides.
 *@
-<PageTitle>@L["Users.Title"] · AutoElite</PageTitle>
+<PageHeader Title="@L["Users.Title"]" Subtitle="@L["Users.Lead"]">
+    <a class="button" href="users/new">
+        <Icon Name="plus" Class="small" />
+        @L["Users.Invite"]
+    </a>
+</PageHeader>
 
 <section class="page">
-    <div class="page-header with-action">
-        <div>
-            <h1 class="headline">@L["Users.Title"]</h1>
-            <p class="secondary">@L["Users.Lead"]</p>
-        </div>
-        <a class="button" href="users/new">@L["Users.Invite"]</a>
-    </div>
 
     <form class="filters" @onsubmit="FindAsync">
         <input class="field grow" type="search" placeholder="@L["Users.Search"]" aria-label="@L["Users.Search"]"
@@ -36,7 +34,7 @@
             <option value="@ActiveStatus">@L["Users.Active"]</option>
             <option value="@DeactivatedStatus">@L["Users.Deactivated"]</option>
         </select>
-        <button class="button" type="submit" disabled="@_isLoading">@L["Users.Find"]</button>
+        <button class="button secondary" type="submit" disabled="@_isLoading">@L["Users.Find"]</button>
     </form>
 
     @if (_hasFailed)

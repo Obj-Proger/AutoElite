@@ -1,0 +1,26 @@
+@inherits LayoutComponentBase
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The frame of signing in and of the links that emails send, such as an invitation or a new password: the form in
+    the middle of the page, beside a panel of the brand on a screen wider than 900 pixels, as the mobile application
+    frames its sign-in.
+*@
+<div class="auth">
+    <aside class="auth-brand" aria-hidden="true">
+        <span class="site-brand">
+            <span class="site-logo">A</span>
+            <span class="site-name">AutoElite</span>
+        </span>
+        <p class="auth-tagline">@L["Auth.Tagline"]</p>
+    </aside>
+    <main class="auth-main">
+        <a class="site-brand auth-compact-brand" href="">
+            <span class="site-logo" aria-hidden="true">A</span>
+            <span class="site-name">AutoElite</span>
+        </a>
+        <div class="auth-form">
+            @Body
+        </div>
+    </main>
+</div>

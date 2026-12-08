@@ -10,8 +10,8 @@
             <NotAuthorized>
                 @if (context.User.Identity?.IsAuthenticated == true)
                 {
+                    <PageHeader Title="@L["Forbidden.Title"]" />
                     <section class="page">
-                        <h1 class="headline">@L["Forbidden.Title"]</h1>
                         <p class="secondary">@L["Forbidden.Text"]</p>
                         <a class="button" href="">@L["NotFound.Home"]</a>
                     </section>
@@ -30,10 +30,9 @@
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>AutoElite</PageTitle>
         <LayoutView Layout="typeof(MainLayout)">
+            <PageHeader Title="@L["NotFound.Title"]" />
             <section class="page">
-                <h1 class="headline">@L["NotFound.Title"]</h1>
                 <p class="secondary">@L["NotFound.Text"]</p>
                 <a class="button" href="">@L["NotFound.Home"]</a>
             </section>

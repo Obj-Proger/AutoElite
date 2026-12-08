@@ -1,0 +1,43 @@
+@using System.Globalization
+@implements IDisposable
+@inject UnreadNotifications Unread
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@* The bell of the frame, which opens the notifications and counts the unread ones, up to 99, then 99+. *@
+<a class="icon-button" href="notifications" aria-label="@Label">
+    <Icon Name="bell" />
+    @if (Unread.Count > 0)
+    {
+        <span class="count-badge" aria-hidden="true">@CountText</span>
+    }
+</a>
+
+@code {
+    // The count as the badge shows it.
+    private string CountText => Unread.Count > 99 ? "99+" : Unread.Count.ToString(CultureInfo.CurrentCulture);
+
+    // What a screen reader says of the bell.
+    private string Label => Unread.Count > 0
+        ? string.Format(CultureInfo.CurrentCulture, L["Bell.Unread"], Unread.Count)
+        : L["Bell.Label"];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Unread.Changed += OnChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await Unread.FollowAsync();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Unread.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    private void OnChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(Unread.FollowAsync);
+}

@@ -1,8 +1,29 @@
-/* The styles of the site in Noir Modern, built on the tokens of tokens.css. */
+/* The styles of the site in Noir Modern, built on the tokens of tokens.css, as the mobile application looks. */
 *,
 *::before,
 *::after {
     box-sizing: border-box;
+}
+
+/*
+ * Shades that the frame and the parts derive from the tokens, so that they follow the theme: the panel of the menu,
+ * the pointer over a row, and the tints of the tones of tiles, pills and the active item of the menu.
+ */
+:root {
+    --frame-menu: color-mix(in srgb, var(--color-background) 50%, var(--color-surface));
+    --frame-hover: color-mix(in srgb, var(--color-surface) 85%, var(--color-text) 3%);
+    --tint-accent: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    --tint-success: color-mix(in srgb, var(--color-success) 14%, transparent);
+    --tint-warning: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    --tint-danger: color-mix(in srgb, var(--color-danger) 14%, transparent);
+    --tone-accent: var(--color-accent-hover);
+}
+
+:root[data-theme="light"] {
+    --frame-menu: var(--color-surface);
+    --frame-hover: color-mix(in srgb, var(--color-background) 50%, var(--color-surface));
+    --tint-accent: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+    --tone-accent: var(--color-accent-text);
 }
 
 html,
@@ -17,7 +38,7 @@ body {
 }
 
 a {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     text-decoration: none;
 }
 
@@ -28,6 +49,10 @@ a:hover {
 :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+}
+
+button {
+    font: inherit;
 }
 
 /* Icons: outlines on a grid of 24 with round ends, 1.8 thick, in the color of their text. */
@@ -54,7 +79,7 @@ a:hover {
     margin: 0;
     font-family: var(--font-display);
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.2;
 }
 
 .display {
@@ -67,8 +92,7 @@ a:hover {
 }
 
 .title {
-    font-size: var(--font-size-title);
-    font-weight: 500;
+    font-size: 17px;
 }
 
 .body-large {
@@ -77,82 +101,197 @@ a:hover {
 }
 
 .secondary {
+    margin: 0;
     color: var(--color-text-secondary);
 }
 
 .caption {
     color: var(--color-text-muted);
-    font-size: var(--font-size-caption);
-}
-
-.overline {
-    color: var(--color-accent);
     font-size: var(--font-size-label);
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
 }
 
 .error {
+    margin: 0;
     color: var(--color-danger);
 }
 
-/* The frame: a bar with the brand above a page of limited width. */
-.shell {
+/*
+ * The frame: the menu of the sections at the left, 248 pixels wide from 1000 pixels, a rail of icons with captions from
+ * 600 and a drawer below; beside it the bar of the page and the page.
+ */
+.frame {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
     min-height: 100vh;
 }
 
-.topbar {
+.frame-main {
     display: flex;
-    gap: var(--space-lg);
-    align-items: center;
-    padding: var(--space-lg) var(--space-xl);
-    border-bottom: 1px solid var(--color-border);
+    grid-column: 2;
+    flex-direction: column;
+    min-width: 0;
 }
 
-.brand {
+.frame:not(:has(.site-menu)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.frame:not(:has(.site-menu)) .frame-main {
+    grid-column: 1;
+}
+
+.site-menu {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100vh;
+    padding: 20px 14px;
+    overflow-y: auto;
+    background: var(--frame-menu);
+    border-right: 1px solid var(--color-border);
+}
+
+.site-brand {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
     color: var(--color-text);
+}
+
+.site-brand:hover {
+    color: var(--color-text);
+}
+
+.site-menu > .site-brand {
+    padding: 0 8px 22px;
+}
+
+.site-logo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: var(--color-on-accent);
     font-family: var(--font-display);
-    font-size: var(--font-size-title);
+    font-size: 17px;
+    font-weight: 600;
+    background: var(--color-accent);
+    border-radius: var(--radius-sm);
+}
+
+.site-name {
+    font-family: var(--font-display);
+    font-size: 17px;
     font-weight: 600;
 }
 
-.topbar-note {
+.site-menu-heading {
+    padding: 18px 14px 6px;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.site-menu-link {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-body);
+    font-weight: 500;
+    border-radius: var(--radius-md);
+}
+
+.site-menu-link:hover {
+    color: var(--color-text);
+    background: var(--color-surface);
+}
+
+.site-menu-link.active {
+    color: var(--color-text);
+    background: var(--tint-accent);
+}
+
+.site-menu-link.active .icon {
+    color: var(--color-accent-text);
+}
+
+.menu-scrim,
+.icon-button.menu-button {
+    display: none;
+}
+
+/* The bar above the page: its heading, its actions, the bell and the avatar. */
+.appbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    align-items: center;
+    min-height: 72px;
+    padding: 12px 24px 12px 40px;
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.appbar-heading {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.appbar-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.appbar-subtitle {
     color: var(--color-text-muted);
     font-size: var(--font-size-label);
 }
 
-.topbar-actions {
-    display: flex;
-    gap: var(--space-md);
+.appbar-parent {
+    display: inline-flex;
+    gap: 2px;
     align-items: center;
-    margin-left: auto;
-}
-
-.topbar-link {
-    color: var(--color-text-secondary);
+    align-self: flex-start;
+    color: var(--color-text-muted);
     font-size: var(--font-size-label);
 }
 
-.banner {
-    margin: 0;
-    padding: var(--space-md) var(--space-xl);
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+.appbar-parent:hover {
+    color: var(--color-text);
 }
 
-.page {
+.appbar-actions,
+.appbar-tools {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: var(--space-xxl) var(--space-xl);
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    align-items: center;
 }
 
-/* The workspace of a signed-in user: the menu of their sections beside the page. */
-.workspace {
-    display: flex;
+.appbar-actions:empty {
+    display: none;
+}
+
+.appbar-tools {
+    gap: var(--space-xs);
 }
 
 .content {
@@ -160,29 +299,217 @@ a:hover {
     min-width: 0;
 }
 
-.menu {
-    display: flex;
-    flex: 0 0 220px;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-xl) var(--space-lg);
-    border-right: 1px solid var(--color-border);
-}
-
-.menu-link {
-    padding: var(--space-sm) var(--space-md);
-    color: var(--color-text-secondary);
+.icon-button {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--color-text);
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-sm);
+    cursor: pointer;
 }
 
-.menu-link:hover {
+.icon-button:hover {
     color: var(--color-text);
     background: var(--color-surface);
 }
 
-.menu-link.active {
+.count-badge {
+    position: absolute;
+    top: 3px;
+    right: 1px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    color: var(--color-on-accent);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    background: var(--color-accent);
+    border: 2px solid var(--color-background);
+    border-radius: 10px;
+}
+
+/* People: a photo or initials in a circle, the user themselves in gold. */
+.avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    color: var(--color-text);
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    background: var(--color-surface-raised);
+    border-radius: 50%;
+}
+
+.avatar.self {
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+}
+
+.avatar.large {
+    width: 56px;
+    height: 56px;
+    font-size: 18px;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* The menu of the account behind the avatar. */
+.account-menu {
+    position: relative;
+}
+
+.avatar-button {
+    display: flex;
+    padding: 4px;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.popover-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: transparent;
+    border: 0;
+    cursor: default;
+}
+
+.popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 21;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 300px;
+    padding: var(--space-sm);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.24);
+}
+
+.account-who {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-md) var(--space-md) var(--space-sm);
+}
+
+.account-name {
+    font-weight: 600;
+}
+
+.popover-link {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--space-md);
+    color: var(--color-text);
+    font-size: var(--font-size-body);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.popover-link:hover {
     color: var(--color-text);
     background: var(--color-surface-raised);
+}
+
+.popover-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-xs) 0;
+    margin: var(--space-xs) 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.popover-caption {
+    padding: var(--space-xs) var(--space-md);
+}
+
+.popover-check {
+    display: inline-flex;
+    width: 18px;
+    color: var(--color-accent-text);
+}
+
+/* Segments: a choice among a few, such as a filter or the theme. */
+.segments {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    align-self: flex-start;
+    padding: 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.segments button {
+    flex: 1 0 auto;
+    min-height: 34px;
+    padding: 0 14px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.segments button:hover {
+    color: var(--color-text);
+}
+
+.segments button[aria-pressed="true"] {
+    color: var(--color-text);
+    font-weight: 600;
+    background: var(--color-surface-raised);
+}
+
+/* A page in the frame. */
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    max-width: 1200px;
+    padding: 28px 40px 40px;
+}
+
+.page.narrow {
+    max-width: 520px;
+}
+
+.page.narrow-list {
+    max-width: 760px;
 }
 
 .page-header {
@@ -191,29 +518,11 @@ a:hover {
     gap: var(--space-xs);
 }
 
-.page-header.with-action {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--space-lg);
-    align-items: flex-end;
-    justify-content: space-between;
-}
-
 .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
     gap: var(--space-lg);
     align-items: start;
-}
-
-.page.narrow {
-    max-width: 440px;
-}
-
-.hero {
-    gap: var(--space-xl);
-    max-width: 720px;
-    padding-top: 12vh;
 }
 
 /* Surfaces. */
@@ -221,42 +530,41 @@ a:hover {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    padding: var(--space-lg);
+    padding: 20px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
 }
 
-.card.highlight {
-    padding: var(--space-xl);
-    background: linear-gradient(150deg, var(--color-surface-raised), var(--color-surface));
-    border-radius: var(--radius-xl);
+:root[data-theme="light"] .card {
+    border: 1px solid var(--color-border);
 }
 
-/* Controls. */
+/* Controls: the main button of a page in gold, the others quiet. */
 .button {
     display: inline-flex;
+    gap: var(--space-sm);
     align-items: center;
     justify-content: center;
-    min-height: var(--size-touch-target);
-    padding: 0 var(--space-xl);
-    color: var(--color-on-accent);
+    min-height: 44px;
+    padding: 0 18px;
+    color: var(--color-on-primary);
     font: 600 var(--font-size-body) var(--font-text);
-    background: var(--color-accent);
+    white-space: nowrap;
+    background: var(--color-primary);
     border: 0;
     border-radius: var(--radius-md);
     cursor: pointer;
 }
 
+.button:hover {
+    color: var(--color-on-primary);
+    background: var(--color-primary-pressed);
+}
+
 .button.small {
     min-height: 36px;
     padding: 0 var(--space-lg);
-    font-size: var(--font-size-label);
-}
-
-.button:hover {
-    color: var(--color-on-accent);
-    background: var(--color-accent-hover);
+    font-size: 14px;
 }
 
 .button.danger {
@@ -264,25 +572,34 @@ a:hover {
     background: var(--color-danger);
 }
 
+.button.secondary {
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+}
+
+.button.secondary:hover {
+    background: var(--color-surface);
+}
+
 .button:disabled {
     opacity: 0.5;
     cursor: default;
 }
 
-.button.secondary {
-    color: var(--color-text);
-    background: transparent;
-    border: 1px solid var(--color-border);
-}
-
 .field {
     min-height: var(--size-touch-target);
-    padding: 0 var(--space-lg);
+    padding: 0 14px;
     color: var(--color-text);
     font: var(--font-size-body) var(--font-text);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+}
+
+.field:focus {
+    border-color: var(--color-accent);
+    outline: none;
 }
 
 .form {
@@ -292,7 +609,14 @@ a:hover {
 }
 
 .form .button {
+    align-self: flex-start;
     margin-top: var(--space-sm);
+}
+
+.label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-label);
+    font-weight: 500;
 }
 
 .choices {
@@ -334,88 +658,6 @@ a:hover {
 
 .problem {
     margin: 0;
-}
-
-.label {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-label);
-    font-weight: 500;
-}
-
-.field:focus {
-    border-color: var(--color-accent);
-    outline: none;
-}
-
-/* Lists: the filters above a table, and the pager below it. */
-.filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-md);
-}
-
-.filters .grow {
-    flex: 1 1 240px;
-}
-
-.table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-}
-
-.table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.table th {
-    padding: var(--space-md) var(--space-lg);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label);
-    font-weight: 500;
-    text-align: left;
-    white-space: nowrap;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.table td {
-    padding: var(--space-md) var(--space-lg);
-    vertical-align: top;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.table tbody tr:last-child td {
-    border-bottom: 0;
-}
-
-.badge {
-    display: inline-block;
-    padding: 2px var(--space-sm);
-    font-size: var(--font-size-caption);
-    font-weight: 600;
-    white-space: nowrap;
-    background: var(--color-surface-raised);
-    border-radius: var(--radius-pill);
-}
-
-.badge.success {
-    color: var(--color-success);
-}
-
-.badge.warning {
-    color: var(--color-warning);
-}
-
-.badge.muted {
-    color: var(--color-text-muted);
-}
-
-.pager {
-    display: flex;
-    gap: var(--space-md);
-    align-items: center;
-    justify-content: flex-end;
 }
 
 /* The choice of the theme: a card for each, with a small picture of it. */
@@ -473,6 +715,311 @@ a:hover {
     background: linear-gradient(135deg, #0E0F11 50%, #F6F4EF 50%);
 }
 
+/* Lists: the filters above a table, the table, and the pager below it. */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    align-items: center;
+}
+
+.filters .grow {
+    flex: 1 1 240px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+
+:root[data-theme="light"] .table-wrap {
+    border: 1px solid var(--color-border);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    height: 44px;
+    padding: 0 var(--space-md);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.table td {
+    height: 56px;
+    padding: var(--space-sm) var(--space-md);
+    font-size: 14px;
+    border-top: 1px solid var(--color-border);
+}
+
+.table th:first-child,
+.table td:first-child {
+    padding-left: 20px;
+}
+
+.table th:last-child,
+.table td:last-child {
+    padding-right: 20px;
+}
+
+.table td a {
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+.table td a:hover {
+    color: var(--color-accent-text);
+}
+
+.table tbody tr:hover td {
+    background: var(--frame-hover);
+}
+
+.pager {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* A short status in the color of its tone. */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-pill);
+}
+
+.badge.success {
+    color: var(--color-success);
+    background: var(--tint-success);
+}
+
+.badge.warning {
+    color: var(--color-warning);
+    background: var(--tint-warning);
+}
+
+.badge.danger {
+    color: var(--color-danger);
+    background: var(--tint-danger);
+}
+
+.badge.accent {
+    color: var(--tone-accent);
+    background: var(--tint-accent);
+}
+
+.badge.muted {
+    color: var(--color-text-muted);
+}
+
+/* An icon in a tile of its tone, as at the start of a row. */
+.icon-tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: var(--color-text-secondary);
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-md);
+}
+
+.icon-tile.accent {
+    color: var(--color-accent-text);
+    background: var(--tint-accent);
+}
+
+.icon-tile.success {
+    color: var(--color-success);
+    background: var(--tint-success);
+}
+
+.icon-tile.warning {
+    color: var(--color-warning);
+    background: var(--tint-warning);
+}
+
+.icon-tile.danger {
+    color: var(--color-danger);
+    background: var(--tint-danger);
+}
+
+/* An empty list: an icon and why it is empty. */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    align-items: center;
+    padding: 48px var(--space-xl);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.empty-state .icon {
+    width: 32px;
+    height: 32px;
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+.list-heading {
+    margin: var(--space-sm) 0 var(--space-xs);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-label);
+    font-weight: 600;
+}
+
+/* The notifications, by day. */
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.notification {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    padding: var(--space-md);
+    color: var(--color-text);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-md);
+}
+
+.notification.unread {
+    cursor: pointer;
+}
+
+.notification.unread:hover {
+    background: var(--color-surface);
+}
+
+.notification:disabled {
+    color: var(--color-text);
+    cursor: default;
+}
+
+.notification-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.notification-title {
+    font-weight: 500;
+}
+
+.notification.unread .notification-title {
+    font-weight: 600;
+}
+
+.notification-body {
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.notification-time {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-label);
+}
+
+.unread-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: var(--color-accent);
+    border-radius: 50%;
+}
+
+/* Signing in and the links of emails: the form beside a panel of the brand. */
+.auth {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.auth-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    background: var(--frame-menu);
+    border-right: 1px solid var(--color-border);
+}
+
+.auth-tagline {
+    max-width: 420px;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-headline);
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.auth-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px var(--space-xl);
+}
+
+.auth-compact-brand {
+    display: none;
+}
+
+.auth-form {
+    width: 100%;
+    max-width: 400px;
+}
+
+.auth-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+.auth-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-headline);
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.auth-page .form .button {
+    align-self: stretch;
+}
+
 /* The page while the application loads, and the bar of an unexpected error. */
 .loading {
     display: grid;
@@ -498,40 +1045,162 @@ a:hover {
     cursor: pointer;
 }
 
-@media (max-width: 800px) {
-    .workspace {
-        flex-direction: column;
+/* From 600 to 1000 pixels: the menu is a rail of icons with captions. */
+@media (max-width: 999px) {
+    .frame {
+        grid-template-columns: 96px minmax(0, 1fr);
     }
 
-    .menu {
-        flex-basis: auto;
-        flex-direction: row;
-        padding: var(--space-sm) var(--space-page);
-        overflow-x: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--color-border);
+    .site-menu {
+        align-items: stretch;
+        padding: 16px 8px;
     }
 
-    .menu-link {
-        white-space: nowrap;
-    }
-}
-
-@media (max-width: 600px) {
-    .topbar {
-        padding: var(--space-md) var(--space-page);
+    .site-menu > .site-brand {
+        justify-content: center;
+        padding: 0 0 16px;
     }
 
-    .topbar-note,
-    .topbar-link {
+    .site-menu .site-name,
+    .site-menu-heading {
         display: none;
     }
 
-    .page {
-        padding: var(--space-xl) var(--space-page);
+    .site-menu-link {
+        flex-direction: column;
+        gap: 4px;
+        justify-content: center;
+        min-height: 60px;
+        padding: 6px 4px;
+        font-size: var(--font-size-caption);
+        text-align: center;
     }
 
-    .display {
-        font-size: 34px;
+    .site-menu-caption {
+        line-height: 1.25;
+    }
+
+    .appbar {
+        padding: 12px 16px 12px 24px;
+    }
+
+    .page {
+        padding: 24px;
+    }
+
+    .auth {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .auth-brand {
+        display: none;
+    }
+
+    .auth-compact-brand {
+        display: flex;
+        margin-bottom: 32px;
+    }
+}
+
+/* Below 600 pixels: the menu is a drawer behind the button of the bar. */
+@media (max-width: 599px) {
+    .frame {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .frame-main {
+        grid-column: 1;
+    }
+
+    .site-menu {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        width: 280px;
+        padding: 20px 14px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+    }
+
+    .site-menu .site-name {
+        display: inline;
+    }
+
+    .site-menu > .site-brand {
+        justify-content: flex-start;
+        padding: 0 8px 22px;
+    }
+
+    .site-menu-heading {
+        display: block;
+    }
+
+    .site-menu-link {
+        flex-direction: row;
+        gap: 14px;
+        justify-content: flex-start;
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: var(--font-size-body);
+        text-align: left;
+    }
+
+    .menu-open .site-menu {
+        transform: none;
+    }
+
+    .menu-open .menu-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 29;
+        display: block;
+        background: rgb(0 0 0 / 0.5);
+        border: 0;
+    }
+
+    .icon-button.menu-button {
+        display: inline-flex;
+    }
+
+    .appbar {
+        gap: var(--space-sm);
+        padding: 10px var(--space-md);
+    }
+
+    .appbar-title {
+        font-size: 18px;
+    }
+
+    .appbar-heading {
+        flex-basis: 0;
+    }
+
+    .appbar-actions {
+        order: 1;
+        flex-basis: 100%;
+    }
+
+    .page {
+        padding: 20px var(--space-page);
+    }
+
+    .popover {
+        position: fixed;
+        top: 64px;
+        right: var(--space-md);
+        left: var(--space-md);
+        width: auto;
+    }
+
+    .auth-main {
+        padding: 32px var(--space-page);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-menu {
+        transition: none;
     }
 }

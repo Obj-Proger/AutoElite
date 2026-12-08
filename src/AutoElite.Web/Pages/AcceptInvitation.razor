@@ -1,4 +1,5 @@
 @page "/accept-invitation"
+@layout AuthLayout
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -8,8 +9,8 @@
 @* The page of the emailed invitation: the user sets their first password, which also confirms their email address. *@
 <PageTitle>@L["Invitation.Title"] · AutoElite</PageTitle>
 
-<section class="page narrow">
-    <h1 class="headline">@L["Invitation.Title"]</h1>
+<section class="auth-page">
+    <h1 class="auth-title">@L["Invitation.Title"]</h1>
     @if (_isDone)
     {
         <p class="body-large">@L["Invitation.Done"]</p>

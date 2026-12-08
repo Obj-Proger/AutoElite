@@ -1,0 +1,48 @@
+@using Microsoft.AspNetCore.Components.Sections
+
+@*
+    The heading of a page in the bar at the top of the frame: the title of the page, which also names the tab of the
+    browser, a line about the page, the page it belongs to and the actions of the page, such as its search and its
+    main button.
+*@
+<PageTitle>@Title · AutoElite</PageTitle>
+<SectionContent SectionName="@PageSections.Heading">
+    @if (ParentTitle is not null && ParentHref is not null)
+    {
+        <a class="appbar-parent" href="@ParentHref">
+            <Icon Name="chevron-left" Class="small" />
+            @ParentTitle
+        </a>
+    }
+    <h1 class="appbar-title">@Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Subtitle))
+    {
+        <span class="appbar-subtitle">@Subtitle</span>
+    }
+</SectionContent>
+@if (ChildContent is not null)
+{
+    <SectionContent SectionName="@PageSections.Actions">@ChildContent</SectionContent>
+}
+
+@code {
+    /// <summary>Gets or sets the title of the page.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a line about the page, such as the branch it shows.</summary>
+    [Parameter]
+    public string? Subtitle { get; set; }
+
+    /// <summary>Gets or sets the title of the page that this page belongs to, such as the list of an item.</summary>
+    [Parameter]
+    public string? ParentTitle { get; set; }
+
+    /// <summary>Gets or sets the address of the page that this page belongs to.</summary>
+    [Parameter]
+    public string? ParentHref { get; set; }
+
+    /// <summary>Gets or sets the actions of the page: at most one main button, the others secondary.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

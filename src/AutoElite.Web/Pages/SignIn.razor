@@ -1,4 +1,5 @@
 @page "/sign-in"
+@layout AuthLayout
 @using AutoElite.Client.Authentication
 @inject BrowserSession Session
 @inject NavigationManager Navigation
@@ -7,8 +8,8 @@
 @* Signing in with the email address and the password; the session is kept in the cookie of the API. *@
 <PageTitle>@L["SignIn.Title"] · AutoElite</PageTitle>
 
-<section class="page narrow">
-    <h1 class="headline">@L["SignIn.Title"]</h1>
+<section class="auth-page">
+    <h1 class="auth-title">@L["SignIn.Title"]</h1>
     <p class="secondary">@L["SignIn.Lead"]</p>
     <EditForm class="form" Model="_form" OnSubmit="SignInAsync">
         <label class="label" for="email">@L["SignIn.Email"]</label>

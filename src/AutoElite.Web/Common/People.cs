@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoElite.Web.Common;
 
 /// <summary>How the site writes the names of people.</summary>
@@ -10,4 +12,13 @@ internal static class People
     /// <returns>The full name.</returns>
     public static string FullName(string? lastName, string? firstName, string? middleName) =>
         string.Join(' ', new[] { lastName, firstName, middleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    /// <summary>Gives the initials of a name for an avatar: the first letters of its first two words.</summary>
+    /// <param name="name">The name, first name first or last name first.</param>
+    /// <returns>Up to two capital letters.</returns>
+    public static string Initials(string? name) =>
+        string.Concat((name ?? string.Empty)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Take(2)
+            .Select(word => char.ToUpper(word[0], CultureInfo.CurrentCulture)));
 }

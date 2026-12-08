@@ -1,12 +1,17 @@
+using System.Globalization;
 using AutoElite.Client;
 using AutoElite.Client.Api;
 using AutoElite.Client.Authentication;
+using AutoElite.Client.Realtime;
 using AutoElite.Web;
 using AutoElite.Web.Appearance;
 using AutoElite.Web.Authentication;
+using AutoElite.Web.Common;
+using AutoElite.Web.Notifications;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.JSInterop;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -29,9 +34,21 @@ builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<AuthenticationStateProvider, WebAuthenticationState>();
 
+// The connection to the hub of the API, through which new notifications arrive at once, the number of unread ones that
+// the bell shows, and the photos of people, each read once.
+builder.Services.AddSingleton(provider => new RealtimeConnection(() => apiAddress, provider.GetRequiredService<BrowserSession>()));
+builder.Services.AddSingleton<UnreadNotifications>();
+builder.Services.AddSingleton<Photos>();
+
 // The theme of the site that the user chose on this browser.
 builder.Services.AddSingleton<ThemeChoice>();
 
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+
+// The page speaks the language of its texts: Russian for a Russian browser, English otherwise.
+var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
+((IJSInProcessRuntime)host.Services.GetRequiredService<IJSRuntime>()).InvokeVoid("autoElitePage.setLanguage", language);
+
+await host.RunAsync();

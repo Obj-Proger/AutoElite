@@ -11,14 +11,10 @@
     Inviting a user: the API registers them with their roles and emails them a link to set a password. An administrator
     invites anyone, into any branch; a manager invites students, into their own branch unless they choose another.
 *@
-<PageTitle>@L["Invite.Title"] · AutoElite</PageTitle>
+<PageHeader Title="@L["Invite.Title"]" ParentTitle="@L["Users.Title"]" ParentHref="users" />
 
 <section class="page narrow">
-    <div class="page-header">
-        <a class="caption" href="users">@L["Invite.Back"]</a>
-        <h1 class="headline">@L["Invite.Title"]</h1>
-        <p class="secondary">@L["Invite.Lead"]</p>
-    </div>
+    <p class="secondary">@L["Invite.Lead"]</p>
 
     <EditForm class="form" Model="_form" OnSubmit="InviteAsync">
         <label class="label" for="last-name">@L["Person.LastName"]</label>

@@ -1,0 +1,129 @@
+@using System.Security.Claims
+@using AutoElite.Client.Authentication
+@inject BrowserSession Session
+@inject UnreadNotifications Unread
+@inject ThemeChoice Themes
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The avatar of the signed-in user at the end of the bar of the frame, which opens their menu: who they are, their
+    account, the theme of the site and signing out.
+*@
+<AuthorizeView>
+    <div class="account-menu" @onkeydown="CloseOnEscape">
+        <button class="avatar-button" type="button" aria-haspopup="true" aria-expanded="@(_isOpen ? "true" : "false")"
+                aria-controls="account-panel" aria-label="@L["AccountMenu.Open"]" @onclick="ToggleAsync">
+            <Avatar Name="@(context.User.Identity?.Name ?? string.Empty)" PhotoId="@PhotoOf(context.User)" IsSelf="true" />
+        </button>
+        @if (_isOpen)
+        {
+            <button class="popover-scrim" type="button" tabindex="-1" aria-label="@L["AccountMenu.Close"]" @onclick="Close"></button>
+            <div id="account-panel" class="popover account-panel">
+                <div class="account-who">
+                    <span class="account-name">@context.User.Identity?.Name</span>
+                    <span class="caption">@context.User.FindFirst(ClaimTypes.Email)?.Value</span>
+                </div>
+                <a class="popover-link" href="account" @onclick="Close">
+                    <Icon Name="user" Class="small" />
+                    @L["AccountMenu.Account"]
+                </a>
+                <div class="popover-group" role="group" aria-label="@L["Theme.Title"]">
+                    <span class="caption popover-caption">@L["Theme.Title"]</span>
+                    @foreach (var theme in _themes)
+                    {
+                        <button class="popover-link" type="button" aria-pressed="@Pressed(theme)" @onclick="() => ChooseAsync(theme)">
+                            <span class="popover-check" aria-hidden="true">
+                                @if (theme == _theme)
+                                {
+                                    <Icon Name="check" Class="small" />
+                                }
+                            </span>
+                            @NameOf(theme)
+                        </button>
+                    }
+                </div>
+                <button class="popover-link" type="button" disabled="@_isSigningOut" @onclick="SignOutAsync">
+                    <Icon Name="log-out" Class="small" />
+                    @L["Layout.SignOut"]
+                </button>
+                @if (_signOutFailed)
+                {
+                    <p class="error caption" role="alert">@L["Layout.SignOutFailed"]</p>
+                }
+            </div>
+        }
+    </div>
+</AuthorizeView>
+
+@code {
+    private static readonly SiteTheme[] _themes = [SiteTheme.System, SiteTheme.Dark, SiteTheme.Light];
+
+    private bool _isOpen;
+    private bool _isSigningOut;
+    private bool _signOutFailed;
+
+    // The theme the user chose, read when the menu opens.
+    private SiteTheme _theme;
+
+    private static Guid? PhotoOf(ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirst(WebClaims.PhotoDocumentId)?.Value, out var photo) ? photo : null;
+
+    private string Pressed(SiteTheme theme) => theme == _theme ? "true" : "false";
+
+    private string NameOf(SiteTheme theme) => theme switch
+    {
+        SiteTheme.Dark => L["Theme.Dark"],
+        SiteTheme.Light => L["Theme.Light"],
+        _ => L["Theme.System"]
+    };
+
+    private async Task ToggleAsync()
+    {
+        if (_isOpen)
+        {
+            Close();
+            return;
+        }
+
+        _theme = await Themes.GetAsync();
+        _signOutFailed = false;
+        _isOpen = true;
+    }
+
+    private void Close() => _isOpen = false;
+
+    // Escape closes the menu, as it closes every menu.
+    private void CloseOnEscape(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            Close();
+    }
+
+    private async Task ChooseAsync(SiteTheme theme)
+    {
+        _theme = theme;
+        await Themes.SetAsync(theme);
+    }
+
+    private async Task SignOutAsync()
+    {
+        _isSigningOut = true;
+        _signOutFailed = false;
+        try
+        {
+            await Session.SignOutAsync(CancellationToken.None);
+            _isOpen = false;
+            await Unread.StopAsync();
+            Navigation.NavigateTo("sign-in");
+        }
+        catch (HttpRequestException)
+        {
+            _signOutFailed = true;
+        }
+        finally
+        {
+            _isSigningOut = false;
+        }
+    }
+}

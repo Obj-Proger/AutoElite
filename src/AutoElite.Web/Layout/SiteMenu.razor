@@ -1,0 +1,42 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The menu of the sections that the roles of the signed-in user may open, grouped as the menu of the site groups
+    them: the daily work at the top, then the catalogs and the school under their headings.
+*@
+<nav id="@Id" class="site-menu" aria-label="@L["Menu.Label"]">
+    <a class="site-brand" href="">
+        <span class="site-logo" aria-hidden="true">A</span>
+        <span class="site-name">AutoElite</span>
+    </a>
+    <AuthorizeView>
+        @foreach (var group in SiteSections.Of(context.User.IsInRole).GroupBy(item => item.Group))
+        {
+            @if (HeadingOf(group.Key) is { } heading)
+            {
+                <span class="site-menu-heading">@heading</span>
+            }
+            @foreach (var item in group)
+            {
+                <NavLink class="site-menu-link" href="@item.Href" title="@item.Name(L)">
+                    <Icon Name="@item.Icon" />
+                    <span class="site-menu-caption">@item.Name(L)</span>
+                </NavLink>
+            }
+        }
+    </AuthorizeView>
+</nav>
+
+@code {
+    /// <summary>Gets or sets the identifier of the menu, which the button that opens it on a narrow screen names.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    // The heading of a group of the menu; the daily work has none.
+    private string? HeadingOf(SiteMenuGroup group) => group switch
+    {
+        SiteMenuGroup.Catalogs => L["Menu.Catalogs"].Value,
+        SiteMenuGroup.School => L["Menu.School"].Value,
+        _ => null
+    };
+}
