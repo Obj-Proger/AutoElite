@@ -5,16 +5,24 @@
 @inject NavigationManager Navigation
 @inject IStringLocalizer<WebTexts> L
 
-@* Signing in with the email address and the password; the session is kept in the cookie of the API. *@
+@*
+    Signing in with the email address and the password; the session is kept in the cookie of the API. The tab keeps the
+    short name of the page, the card greets the user.
+*@
 <PageTitle>@L["SignIn.Title"] · AutoElite</PageTitle>
 
 <section class="auth-page">
-    <h1 class="auth-title">@L["SignIn.Title"]</h1>
-    <p class="secondary">@L["SignIn.Lead"]</p>
+    <div class="auth-heading">
+        <h1 class="auth-title">@L["SignIn.Heading"]</h1>
+        <p class="secondary">@L["SignIn.Lead"]</p>
+    </div>
     <EditForm class="form" Model="_form" OnSubmit="SignInAsync">
         <label class="label" for="email">@L["SignIn.Email"]</label>
         <InputText id="email" class="field" type="email" autocomplete="username" @bind-Value="_form.Email" />
-        <label class="label" for="password">@L["SignIn.Password"]</label>
+        <span class="label-row">
+            <label class="label" for="password">@L["SignIn.Password"]</label>
+            <a class="label" href="forgot-password">@L["SignIn.Forgot"]</a>
+        </span>
         <InputText id="password" class="field" type="password" autocomplete="current-password" @bind-Value="_form.Password" />
         @if (_problem is { } problem)
         {
@@ -22,7 +30,8 @@
         }
         <button class="button" type="submit" disabled="@_isBusy">@L["SignIn.Submit"]</button>
     </EditForm>
-    <a class="caption" href="forgot-password">@L["SignIn.Forgot"]</a>
+    @* There is no sign-up: the school creates the accounts and sends the invitations. *@
+    <p class="auth-foot">@L["SignIn.Access"]</p>
 </section>
 
 @code {

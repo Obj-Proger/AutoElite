@@ -31,9 +31,6 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Open the menu of your account</value>
   </data>
-  <data name="Auth.Tagline" xml:space="preserve">
-    <value>Lessons, the schedule, tests and payments of the driving school in one place, on the website and in the app.</value>
-  </data>
   <data name="Bell.Label" xml:space="preserve">
     <value>Notifications</value>
   </data>
@@ -59,7 +56,7 @@
     <value>No access</value>
   </data>
   <data name="Forgot.Back" xml:space="preserve">
-    <value>← Sign in</value>
+    <value>Back to sign-in</value>
   </data>
   <data name="Forgot.Lead" xml:space="preserve">
     <value>Enter the email address of your account, and we will send a link to set a new password.</value>
@@ -277,6 +274,9 @@
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Theory instructor</value>
   </data>
+  <data name="SignIn.Access" xml:space="preserve">
+    <value>The driving school creates the accounts. If you have no invitation, write to or call your manager.</value>
+  </data>
   <data name="SignIn.Blocked" xml:space="preserve">
     <value>The account is blocked. Contact the school.</value>
   </data>
@@ -289,8 +289,11 @@
   <data name="SignIn.Forgot" xml:space="preserve">
     <value>Forgot the password?</value>
   </data>
+  <data name="SignIn.Heading" xml:space="preserve">
+    <value>Welcome back</value>
+  </data>
   <data name="SignIn.Lead" xml:space="preserve">
-    <value>With the email address and the password of your account at the school.</value>
+    <value>Sign in to open your schedule and lessons.</value>
   </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Enter the email address and the password.</value>

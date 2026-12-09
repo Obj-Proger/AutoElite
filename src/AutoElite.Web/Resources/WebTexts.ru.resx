@@ -31,9 +31,6 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Открыть меню учётной записи</value>
   </data>
-  <data name="Auth.Tagline" xml:space="preserve">
-    <value>Занятия, расписание, тесты и оплаты автошколы в одном месте — на сайте и в приложении.</value>
-  </data>
   <data name="Bell.Label" xml:space="preserve">
     <value>Уведомления</value>
   </data>
@@ -59,7 +56,7 @@
     <value>Нет доступа</value>
   </data>
   <data name="Forgot.Back" xml:space="preserve">
-    <value>← Вход</value>
+    <value>Вернуться ко входу</value>
   </data>
   <data name="Forgot.Lead" xml:space="preserve">
     <value>Укажите адрес почты вашей учётной записи, и мы пришлём ссылку для создания нового пароля.</value>
@@ -277,6 +274,9 @@
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Преподаватель теории</value>
   </data>
+  <data name="SignIn.Access" xml:space="preserve">
+    <value>Учётную запись создаёт автошкола. Если приглашения нет, напишите или позвоните менеджеру.</value>
+  </data>
   <data name="SignIn.Blocked" xml:space="preserve">
     <value>Учётная запись заблокирована. Обратитесь в автошколу.</value>
   </data>
@@ -289,8 +289,11 @@
   <data name="SignIn.Forgot" xml:space="preserve">
     <value>Забыли пароль?</value>
   </data>
+  <data name="SignIn.Heading" xml:space="preserve">
+    <value>С возвращением</value>
+  </data>
   <data name="SignIn.Lead" xml:space="preserve">
-    <value>По адресу почты и паролю вашей учётной записи в автошколе.</value>
+    <value>Войдите, чтобы открыть расписание и занятия.</value>
   </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Введите адрес почты и пароль.</value>
