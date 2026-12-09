@@ -240,13 +240,15 @@ button {
     align-items: center;
     min-height: 72px;
     padding: 12px 24px 12px 40px;
+    container: appbar / inline-size;
     background: var(--color-background);
     border-bottom: 1px solid var(--color-border);
 }
 
+/* The heading gives way first, so the bell and the avatar always stay on the first row. */
 .appbar-heading {
     display: flex;
-    flex: 1 1 240px;
+    flex: 1 1 0;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
@@ -291,7 +293,17 @@ button {
 }
 
 .appbar-tools {
+    flex-wrap: nowrap;
     gap: var(--space-xs);
+    margin-left: auto;
+}
+
+/* In a narrow bar the actions of the page take a row of their own under the heading. */
+@container appbar (max-width: 640px) {
+    .appbar-actions {
+        order: 1;
+        flex-basis: 100%;
+    }
 }
 
 .content {
@@ -727,8 +739,16 @@ button {
     flex: 1 1 240px;
 }
 
+/* The other filters keep the width of their values and wrap together, not one per row. */
+.filters .field:not(.grow) {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
 .table-wrap {
     overflow-x: auto;
+    container-type: inline-size;
     background: var(--color-surface);
     border-radius: var(--radius-lg);
 }
@@ -782,6 +802,34 @@ button {
 
 .table tbody tr:hover td {
     background: var(--frame-hover);
+}
+
+/*
+    A table narrower than its columns drops the columns that matter least instead of scrolling: those marked
+    `data-priority="low"` first, then those marked `data-priority="medium"`. A cell may carry a `.cell-sub` line
+    that repeats a dropped column under its main value.
+*/
+.table .cell-sub {
+    display: none;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 860px) {
+    .table [data-priority="low"] {
+        display: none;
+    }
+}
+
+@container (max-width: 560px) {
+    .table [data-priority="medium"] {
+        display: none;
+    }
+
+    .table .cell-sub {
+        display: block;
+    }
 }
 
 .pager {
@@ -1048,12 +1096,12 @@ button {
 /* From 600 to 1000 pixels: the menu is a rail of icons with captions. */
 @media (max-width: 999px) {
     .frame {
-        grid-template-columns: 96px minmax(0, 1fr);
+        grid-template-columns: 112px minmax(0, 1fr);
     }
 
     .site-menu {
         align-items: stretch;
-        padding: 16px 8px;
+        padding: 16px 6px;
     }
 
     .site-menu > .site-brand {
@@ -1071,13 +1119,17 @@ button {
         gap: 4px;
         justify-content: center;
         min-height: 60px;
-        padding: 6px 4px;
+        padding: 6px 2px;
         font-size: var(--font-size-caption);
         text-align: center;
     }
 
+    /* A caption may take two lines; a word longer than the rail is hyphenated rather than leaving it. */
     .site-menu-caption {
+        max-width: 100%;
         line-height: 1.25;
+        hyphens: auto;
+        overflow-wrap: anywhere;
     }
 
     .appbar {
@@ -1171,15 +1223,6 @@ button {
 
     .appbar-title {
         font-size: 18px;
-    }
-
-    .appbar-heading {
-        flex-basis: 0;
-    }
-
-    .appbar-actions {
-        order: 1;
-        flex-basis: 100%;
     }
 
     .page {

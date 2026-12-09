@@ -56,10 +56,10 @@
                 <thead>
                     <tr>
                         <th>@L["Users.Name"]</th>
-                        <th>@L["Users.Email"]</th>
-                        <th>@L["Users.Phone"]</th>
-                        <th>@L["Users.Roles"]</th>
-                        <th>@L["Users.Branch"]</th>
+                        <th data-priority="medium">@L["Users.Email"]</th>
+                        <th data-priority="low">@L["Users.Phone"]</th>
+                        <th data-priority="medium">@L["Users.Roles"]</th>
+                        <th data-priority="low">@L["Users.Branch"]</th>
                         <th>@L["Users.Status"]</th>
                     </tr>
                 </thead>
@@ -67,11 +67,14 @@
                     @foreach (var user in items)
                     {
                         <tr>
-                            <td><a href="users/@user.Id">@People.FullName(user.LastName, user.FirstName, user.MiddleName)</a></td>
-                            <td>@user.Email</td>
-                            <td>@user.Phone</td>
-                            <td>@RoleNames(user)</td>
-                            <td>@user.BranchName</td>
+                            <td>
+                                <a href="users/@user.Id">@People.FullName(user.LastName, user.FirstName, user.MiddleName)</a>
+                                <span class="cell-sub">@RoleNames(user)</span>
+                            </td>
+                            <td data-priority="medium">@user.Email</td>
+                            <td data-priority="low">@user.Phone</td>
+                            <td data-priority="medium">@RoleNames(user)</td>
+                            <td data-priority="low">@user.BranchName</td>
                             <td>
                                 @if (user.IsActive != true)
                                 {
