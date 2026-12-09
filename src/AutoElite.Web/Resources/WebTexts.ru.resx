@@ -37,6 +37,117 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Уведомления, непрочитанных: {0}</value>
   </data>
+  <data name="Conversion.Automatic" xml:space="preserve">
+    <value>Автомат</value>
+  </data>
+  <data name="Conversion.BackToLead" xml:space="preserve">
+    <value>Вернуться к заявке</value>
+  </data>
+  <data name="Conversion.ChooseStudent" xml:space="preserve">
+    <value>Ученик для договора</value>
+  </data>
+  <data name="Conversion.Course" xml:space="preserve">
+    <value>Курс</value>
+  </data>
+  <data name="Conversion.Email" xml:space="preserve">
+    <value>E-mail для приглашения</value>
+  </data>
+  <data name="Conversion.End" xml:space="preserve">
+    <value>Окончание</value>
+  </data>
+  <data name="Conversion.EndBeforeStart" xml:space="preserve">
+    <value>Окончание должно быть позже начала.</value>
+  </data>
+  <data name="Conversion.ExistingStudent" xml:space="preserve">
+    <value>Уже учится в школе</value>
+  </data>
+  <data name="Conversion.Find" xml:space="preserve">
+    <value>Найти</value>
+  </data>
+  <data name="Conversion.Hint" xml:space="preserve">
+    <value>Ученик получит приглашение на e-mail, заявка закроется со статусом «Договор»</value>
+  </data>
+  <data name="Conversion.History" xml:space="preserve">
+    <value>Вся история заявки</value>
+  </data>
+  <data name="Conversion.Language" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="Conversion.LastNote" xml:space="preserve">
+    <value>Последняя заметка</value>
+  </data>
+  <data name="Conversion.Manual" xml:space="preserve">
+    <value>Механика</value>
+  </data>
+  <data name="Conversion.MissingCourse" xml:space="preserve">
+    <value>Выберите курс.</value>
+  </data>
+  <data name="Conversion.MissingDates" xml:space="preserve">
+    <value>Укажите начало и окончание обучения.</value>
+  </data>
+  <data name="Conversion.MissingEmail" xml:space="preserve">
+    <value>Укажите e-mail: на него придёт приглашение.</value>
+  </data>
+  <data name="Conversion.MissingNames" xml:space="preserve">
+    <value>Укажите фамилию и имя.</value>
+  </data>
+  <data name="Conversion.MissingStudent" xml:space="preserve">
+    <value>Выберите ученика.</value>
+  </data>
+  <data name="Conversion.NewStudent" xml:space="preserve">
+    <value>Новый ученик</value>
+  </data>
+  <data name="Conversion.NoCourse" xml:space="preserve">
+    <value>Выберите курс</value>
+  </data>
+  <data name="Conversion.NoStudents" xml:space="preserve">
+    <value>Ученики не найдены.</value>
+  </data>
+  <data name="Conversion.NotInProgress" xml:space="preserve">
+    <value>Договор оформляется по заявке, которая в работе.</value>
+  </data>
+  <data name="Conversion.Number" xml:space="preserve">
+    <value>Номер договора</value>
+  </data>
+  <data name="Conversion.NumberHint" xml:space="preserve">
+    <value>Присвоится сам</value>
+  </data>
+  <data name="Conversion.Price" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="Conversion.PriceHint" xml:space="preserve">
+    <value>Из курса; можно изменить</value>
+  </data>
+  <data name="Conversion.PriceIn" xml:space="preserve">
+    <value>Цена, {0}</value>
+  </data>
+  <data name="Conversion.Search" xml:space="preserve">
+    <value>Найти ученика</value>
+  </data>
+  <data name="Conversion.SearchHint" xml:space="preserve">
+    <value>Имя, e-mail или телефон</value>
+  </data>
+  <data name="Conversion.Start" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="Conversion.Student" xml:space="preserve">
+    <value>Ученик</value>
+  </data>
+  <data name="Conversion.Submit" xml:space="preserve">
+    <value>Оформить договор</value>
+  </data>
+  <data name="Conversion.Title" xml:space="preserve">
+    <value>Договор из заявки</value>
+  </data>
+  <data name="Conversion.Training" xml:space="preserve">
+    <value>Обучение</value>
+  </data>
+  <data name="Conversion.Transmission" xml:space="preserve">
+    <value>Коробка передач</value>
+  </data>
+  <data name="Dialog.Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
   <data name="EmailChange.Done" xml:space="preserve">
     <value>Адрес изменён. Войдите по новому адресу.</value>
   </data>
@@ -162,6 +273,129 @@
   </data>
   <data name="Lead.Website" xml:space="preserve">
     <value>Сайт</value>
+  </data>
+  <data name="LeadCard.AddNote" xml:space="preserve">
+    <value>Добавить заметку</value>
+  </data>
+  <data name="LeadCard.Branch" xml:space="preserve">
+    <value>Филиал</value>
+  </data>
+  <data name="LeadCard.Call" xml:space="preserve">
+    <value>Позвонить</value>
+  </data>
+  <data name="LeadCard.Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="LeadCard.Category" xml:space="preserve">
+    <value>Категория</value>
+  </data>
+  <data name="LeadCard.Change" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="LeadCard.Contacts" xml:space="preserve">
+    <value>Контакты</value>
+  </data>
+  <data name="LeadCard.Contract" xml:space="preserve">
+    <value>Договор</value>
+  </data>
+  <data name="LeadCard.ContractDrawnUp" xml:space="preserve">
+    <value>оформлен</value>
+  </data>
+  <data name="LeadCard.Created" xml:space="preserve">
+    <value>Заявка поступила</value>
+  </data>
+  <data name="LeadCard.Decline" xml:space="preserve">
+    <value>Отказ</value>
+  </data>
+  <data name="LeadCard.DeclineHint" xml:space="preserve">
+    <value>Причина попадает в статистику отказов.</value>
+  </data>
+  <data name="LeadCard.DeclineMissing" xml:space="preserve">
+    <value>Укажите причину.</value>
+  </data>
+  <data name="LeadCard.DeclineReason" xml:space="preserve">
+    <value>Почему заявка закрыта?</value>
+  </data>
+  <data name="LeadCard.DeclineSubmit" xml:space="preserve">
+    <value>Закрыть заявку</value>
+  </data>
+  <data name="LeadCard.DeclineTitle" xml:space="preserve">
+    <value>Отказ по заявке</value>
+  </data>
+  <data name="LeadCard.Details" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="LeadCard.DrawUp" xml:space="preserve">
+    <value>Оформить договор</value>
+  </data>
+  <data name="LeadCard.EditContact" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="LeadCard.EditContactTitle" xml:space="preserve">
+    <value>Контакт заявки</value>
+  </data>
+  <data name="LeadCard.Failed" xml:space="preserve">
+    <value>Не удалось загрузить заявку. Попробуйте позже.</value>
+  </data>
+  <data name="LeadCard.Journal" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="LeadCard.LostReason" xml:space="preserve">
+    <value>Причина отказа</value>
+  </data>
+  <data name="LeadCard.Manager" xml:space="preserve">
+    <value>Менеджер</value>
+  </data>
+  <data name="LeadCard.Message" xml:space="preserve">
+    <value>Сообщение</value>
+  </data>
+  <data name="LeadCard.NoBranch" xml:space="preserve">
+    <value>нет, видят все менеджеры</value>
+  </data>
+  <data name="LeadCard.NoCategory" xml:space="preserve">
+    <value>неизвестна</value>
+  </data>
+  <data name="LeadCard.NoManager" xml:space="preserve">
+    <value>не назначен</value>
+  </data>
+  <data name="LeadCard.NotFound" xml:space="preserve">
+    <value>Такой заявки нет, или она не из вашего филиала.</value>
+  </data>
+  <data name="LeadCard.Note" xml:space="preserve">
+    <value>Заметка</value>
+  </data>
+  <data name="LeadCard.NotePlaceholder" xml:space="preserve">
+    <value>О чём договорились</value>
+  </data>
+  <data name="LeadCard.Reason" xml:space="preserve">
+    <value>Причина: {0}</value>
+  </data>
+  <data name="LeadCard.Received" xml:space="preserve">
+    <value>Поступила</value>
+  </data>
+  <data name="LeadCard.Reopen" xml:space="preserve">
+    <value>Вернуть в работу</value>
+  </data>
+  <data name="LeadCard.Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="LeadCard.Source" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="LeadCard.StatusChanged" xml:space="preserve">
+    <value>Статус «{0}»</value>
+  </data>
+  <data name="LeadCard.Take" xml:space="preserve">
+    <value>Взять в работу</value>
+  </data>
+  <data name="LeadCard.Title" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="LeadCard.Workload" xml:space="preserve">
+    <value>У вас в работе {0} из {1} заявок.</value>
+  </data>
+  <data name="LeadCard.Write" xml:space="preserve">
+    <value>Написать</value>
   </data>
   <data name="Leads.AllBranches" xml:space="preserve">
     <value>Заявки всех филиалов</value>

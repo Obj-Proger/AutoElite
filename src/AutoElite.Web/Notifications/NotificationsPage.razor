@@ -6,12 +6,14 @@
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
 @inject UnreadNotifications Unread
+@inject NavigationManager Navigation
 @inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
 
 @*
     The notifications of the signed-in user, which the bell opens: every one or only the unread ones, newest first by
-    the days they came on, a page at a time. Opening an unread notification reads it; all of them are read at once.
+    the days they came on, a page at a time. Opening an unread notification reads it, and a notification about something
+    that has a page of the site, such as a lead, opens that page; all of them are read at once.
 *@
 <PageHeader Title="@L["Notifications.Title"]">
     <button class="button secondary" type="button" disabled="@(_isBusy || Unread.Count == 0)" @onclick="ReadAllAsync">
@@ -57,7 +59,7 @@
                         var look = LookOf(item.Type);
                         <li>
                             <button class="notification @(item.ReadAtUtc is null ? "unread" : null)" type="button"
-                                    disabled="@(item.ReadAtUtc is not null)" @onclick="() => ReadAsync(item)">
+                                    disabled="@(item.ReadAtUtc is not null && PageOf(item) is null)" @onclick="() => OpenAsync(item)">
                                 <span class="icon-tile @look.Tone"><Icon Name="@look.Icon" Class="small" /></span>
                                 <span class="notification-text">
                                     <span class="notification-title">@item.Title</span>
@@ -143,6 +145,21 @@
             _isBusy = false;
         }
     }
+
+    // Reads the notification, unless it is read, and opens the page of its subject, if it has one.
+    private async Task OpenAsync(NotificationItem item)
+    {
+        await ReadAsync(item);
+        if (PageOf(item) is { } page)
+            Navigation.NavigateTo(page);
+    }
+
+    // The page of the site about the subject of a notification; the other subjects get pages as the site grows.
+    private static string? PageOf(NotificationItem item) => (item.SubjectKind, item.SubjectId) switch
+    {
+        (EntityKind.Lead, { } leadId) => string.Create(CultureInfo.InvariantCulture, $"leads/{leadId}"),
+        _ => null
+    };
 
     private async Task ReadAsync(NotificationItem item)
     {

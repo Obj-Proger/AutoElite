@@ -14,7 +14,17 @@
             @ParentTitle
         </a>
     }
-    <h1 class="appbar-title">@Title</h1>
+    @if (TitleExtra is null)
+    {
+        <h1 class="appbar-title">@Title</h1>
+    }
+    else
+    {
+        <div class="appbar-title-row">
+            <h1 class="appbar-title">@Title</h1>
+            @TitleExtra
+        </div>
+    }
     @if (!string.IsNullOrWhiteSpace(Subtitle))
     {
         <span class="appbar-subtitle">@Subtitle</span>
@@ -29,6 +39,10 @@
     /// <summary>Gets or sets the title of the page.</summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what stands beside the title, such as the badge of the status of a lead.</summary>
+    [Parameter]
+    public RenderFragment? TitleExtra { get; set; }
 
     /// <summary>Gets or sets a line about the page, such as the branch it shows.</summary>
     [Parameter]

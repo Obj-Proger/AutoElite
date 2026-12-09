@@ -1,0 +1,584 @@
+@page "/leads/{LeadId:guid}"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NewLeads NewLeads
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The card of a lead: what the person wrote and the journal of the work with them, notes and changes of the status,
+    newest first, beside how to reach them and where the lead stands. The main action follows the status: a new lead is
+    taken on, which makes a manager its manager when it has none and which their limit of leads in progress may not
+    allow; a lead in progress gets its contract; a declined one returns to work. An open lead is declined with the
+    reason, gets another manager or, from an administrator, another branch, and its contact is corrected.
+*@
+<PageHeader Title="@(_lead?.ContactName ?? L["LeadCard.Title"])" ParentTitle="@L["Leads.Title"]" ParentHref="leads">
+    <TitleExtra>
+        @if (_lead is not null)
+        {
+            <span class="badge @LeadTexts.ToneOf(_lead.Status)">@L.StatusName(_lead.Status)</span>
+        }
+    </TitleExtra>
+    <ChildContent>
+        @if (_lead is not null)
+        {
+            @if (IsOpen)
+            {
+                <button class="button secondary" type="button" disabled="@_isBusy" @onclick="OpenDecline">
+                    @L["LeadCard.Decline"]
+                </button>
+            }
+            @switch (_lead.Status)
+            {
+                case LeadStatus.New:
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="TakeAsync">@L["LeadCard.Take"]</button>
+                    break;
+                case LeadStatus.InProgress:
+                    <a class="button" href="leads/@LeadId/contract">@L["LeadCard.DrawUp"]</a>
+                    break;
+                case LeadStatus.Lost:
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="ReopenAsync">@L["LeadCard.Reopen"]</button>
+                    break;
+            }
+        }
+    </ChildContent>
+</PageHeader>
+
+<section class="page">
+    @if (_lead is null)
+    {
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["LeadCard.NotFound"]</p>
+        }
+        else if (_hasFailed)
+        {
+            <p class="error" role="alert">@L["LeadCard.Failed"]</p>
+        }
+        else
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+    }
+    else
+    {
+        <Problems Failure="_failure" />
+
+        <div class="record">
+            <div class="record-main">
+                @if (!string.IsNullOrWhiteSpace(_lead.Comment))
+                {
+                    <section class="card">
+                        <h2 class="title">@L["LeadCard.Message"]</h2>
+                        <p class="body-large prose">@_lead.Comment</p>
+                    </section>
+                }
+
+                <section class="card journal">
+                    <h2 class="title">@L["LeadCard.Journal"]</h2>
+                    <EditForm class="form" Model="_note" OnSubmit="AddNoteAsync">
+                        <label class="visually-hidden" for="note">@L["LeadCard.Note"]</label>
+                        <InputTextArea id="note" class="field area" rows="3" placeholder="@L["LeadCard.NotePlaceholder"]"
+                                       @bind-Value="_note.Text" />
+                        <button class="button secondary" type="submit" disabled="@_isBusy">
+                            @L["LeadCard.AddNote"]
+                        </button>
+                    </EditForm>
+                    <ol class="journal-list">
+                        @foreach (var entry in Journal())
+                        {
+                            <li class="journal-entry @(entry.IsNote ? "note" : "event")">
+                                @if (entry.IsNote)
+                                {
+                                    <Avatar Name="@entry.Who" Size="small" />
+                                    <div class="journal-text">
+                                        <span class="caption"><strong>@entry.Who</strong> · @entry.When</span>
+                                        <p class="prose">@entry.Text</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="journal-dot" aria-hidden="true"></span>
+                                    <p class="journal-text secondary">
+                                        @entry.Text
+                                        @if (!string.IsNullOrEmpty(entry.Who))
+                                        {
+                                            <span> · @entry.Who</span>
+                                        }
+                                        <span> · @entry.When</span>
+                                    </p>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@L["LeadCard.Contacts"]</h2>
+                        @if (IsOpen)
+                        {
+                            <button class="link-button" type="button" @onclick="OpenContact">@L["LeadCard.EditContact"]</button>
+                        }
+                    </div>
+                    @if (!string.IsNullOrEmpty(_lead.Phone))
+                    {
+                        <div class="contact-row">
+                            <span class="contact-value nowrap">@Phones.Format(_lead.Phone)</span>
+                            <a class="button secondary small" href="tel:@_lead.Phone">
+                                <Icon Name="phone" Class="small" />
+                                @L["LeadCard.Call"]
+                            </a>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(_lead.Email))
+                    {
+                        <div class="contact-row">
+                            <span class="contact-value">@_lead.Email</span>
+                            <a class="button secondary small" href="mailto:@_lead.Email">
+                                <Icon Name="mail" Class="small" />
+                                @L["LeadCard.Write"]
+                            </a>
+                        </div>
+                    }
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@L["LeadCard.Details"]</h2>
+                    <dl class="facts">
+                        <dt>@L["LeadCard.Source"]</dt>
+                        <dd>@L.SourceName(_lead.Source)</dd>
+                        <dt>@L["LeadCard.Category"]</dt>
+                        <dd>@(_lead.DesiredCategory?.ToString() ?? L["LeadCard.NoCategory"])</dd>
+
+                        <dt>@L["LeadCard.Branch"]</dt>
+                        <dd>
+                            @if (_editing == Editing.Branch)
+                            {
+                                <span class="fact-edit">
+                                    <select class="field" aria-label="@L["LeadCard.Branch"]" @bind="_choice">
+                                        <option value="">@L["LeadCard.NoBranch"]</option>
+                                        @foreach (var branch in _branches)
+                                        {
+                                            <option value="@branch.Id">@branch.Name</option>
+                                        }
+                                    </select>
+                                    <span class="fact-actions">
+                                        <button class="button small" type="button" disabled="@_isBusy" @onclick="SaveBranchAsync">@L["LeadCard.Save"]</button>
+                                        <button class="button secondary small" type="button" @onclick="StopEditing">@L["LeadCard.Cancel"]</button>
+                                    </span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="fact-value">
+                                    @(_lead.BranchName ?? L["LeadCard.NoBranch"])
+                                    @if (IsOpen && _isAdministrator)
+                                    {
+                                        <button class="link-button" type="button" @onclick="EditBranchAsync">@L["LeadCard.Change"]</button>
+                                    }
+                                </span>
+                            }
+                        </dd>
+
+                        <dt>@L["LeadCard.Manager"]</dt>
+                        <dd>
+                            @if (_editing == Editing.Manager)
+                            {
+                                <span class="fact-edit">
+                                    <select class="field" aria-label="@L["LeadCard.Manager"]" @bind="_choice">
+                                        @foreach (var manager in _managers)
+                                        {
+                                            <option value="@manager.Id">@People.FullName(manager.LastName, manager.FirstName, manager.MiddleName)</option>
+                                        }
+                                    </select>
+                                    <span class="fact-actions">
+                                        <button class="button small" type="button" disabled="@(_isBusy || _managers.Count == 0)"
+                                                @onclick="SaveManagerAsync">@L["LeadCard.Save"]</button>
+                                        <button class="button secondary small" type="button" @onclick="StopEditing">@L["LeadCard.Cancel"]</button>
+                                    </span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="fact-value">
+                                    @(_lead.ManagerName ?? L["LeadCard.NoManager"])
+                                    @if (IsOpen)
+                                    {
+                                        <button class="link-button" type="button" @onclick="EditManagerAsync">@L["LeadCard.Change"]</button>
+                                    }
+                                </span>
+                            }
+                        </dd>
+
+                        <dt>@L["LeadCard.Received"]</dt>
+                        <dd>@(_lead.CreatedAtUtc is { } received ? Moments.Short(L, received, Time) : null)</dd>
+
+                        @if (_lead.Status == LeadStatus.Lost && !string.IsNullOrWhiteSpace(_lead.LostReason))
+                        {
+                            <dt>@L["LeadCard.LostReason"]</dt>
+                            <dd>@_lead.LostReason</dd>
+                        }
+                        @if (_lead.Status == LeadStatus.Converted)
+                        {
+                            <dt>@L["LeadCard.Contract"]</dt>
+                            <dd>@L["LeadCard.ContractDrawnUp"]</dd>
+                        }
+                    </dl>
+                    @if (_workload is { InProgress: { } inProgress, Limit: { } limit } && _lead.Status == LeadStatus.New)
+                    {
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["LeadCard.Workload"], inProgress, limit)</p>
+                    }
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<Dialog IsOpen="_isDeclining" Title="@L["LeadCard.DeclineTitle"]" OnClose="CloseDialogs">
+    <EditForm class="form" Model="_decline" OnSubmit="DeclineAsync">
+        <label class="label" for="reason">@L["LeadCard.DeclineReason"]</label>
+        <InputTextArea id="reason" class="field area" rows="3" @bind-Value="_decline.Reason" />
+        <p class="caption">@L["LeadCard.DeclineHint"]</p>
+        @if (_isReasonMissing)
+        {
+            <p class="error" role="alert">@L["LeadCard.DeclineMissing"]</p>
+        }
+        <Problems Failure="_dialogFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseDialogs">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.DeclineSubmit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+<Dialog IsOpen="_isEditingContact" Title="@L["LeadCard.EditContactTitle"]" OnClose="CloseDialogs">
+    <EditForm class="form" Model="_contact" OnSubmit="SaveContactAsync">
+        <label class="label" for="contact-name">@L["NewLead.Name"]</label>
+        <InputText id="contact-name" class="field" autocomplete="off" @bind-Value="_contact.Name" />
+        <label class="label" for="contact-phone">@L["NewLead.Phone"]</label>
+        <InputText id="contact-phone" class="field" type="tel" placeholder="+79991234567" autocomplete="off" @bind-Value="_contact.Phone" />
+        <label class="label" for="contact-email">@L["NewLead.Email"]</label>
+        <InputText id="contact-email" class="field" type="email" autocomplete="off" @bind-Value="_contact.Email" />
+        <label class="label" for="contact-category">@L["NewLead.Category"]</label>
+        <InputSelect id="contact-category" class="field" @bind-Value="_contact.Category">
+            <option value="">@L["NewLead.NoCategory"]</option>
+            @foreach (var category in Enum.GetValues<LicenseCategory>())
+            {
+                <option value="@category">@category</option>
+            }
+        </InputSelect>
+        <label class="label" for="contact-comment">@L["NewLead.Comment"]</label>
+        <InputTextArea id="contact-comment" class="field area" rows="3" @bind-Value="_contact.Comment" />
+        @if (_isContactMissing)
+        {
+            <p class="error" role="alert">@L["NewLead.Missing"]</p>
+        }
+        <Problems Failure="_dialogFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseDialogs">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly NoteDraft _note = new();
+    private readonly DeclineDraft _decline = new();
+    private readonly ContactDraft _contact = new();
+    private LeadDetails? _lead;
+    private LeadWorkload? _workload;
+    private List<BranchItem> _branches = [];
+    private List<UserListItem> _managers = [];
+    private Editing _editing;
+    private string _choice = string.Empty;
+    private bool _isAdministrator;
+    private bool _isManager;
+    private bool _isMissing;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private bool _isDeclining;
+    private bool _isEditingContact;
+    private bool _isReasonMissing;
+    private bool _isContactMissing;
+    private Exception? _failure;
+    private Exception? _dialogFailure;
+
+    private enum Editing
+    {
+        None,
+        Branch,
+        Manager
+    }
+
+    /// <summary>Gets or sets the lead.</summary>
+    [Parameter]
+    public Guid LeadId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // A new lead or one in progress, which can still be declined, reassigned and corrected.
+    private bool IsOpen => _lead?.Status is LeadStatus.New or LeadStatus.InProgress;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _isManager = user.IsInRole(WebRoles.Manager);
+        _lead = null;
+        _editing = Editing.None;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isMissing = false;
+        _hasFailed = false;
+        try
+        {
+            _lead = await CreateApi().Api.V1.Leads[LeadId].GetAsync();
+            _workload = _lead?.Status == LeadStatus.New && _isManager ? await CreateApi().Api.V1.Me.LeadWorkload.GetAsync() : null;
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode is 403 or 404)
+        {
+            _isMissing = true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // The notes and the changes of the status in one journal, newest first.
+    private IEnumerable<JournalEntry> Journal()
+    {
+        var notes = (_lead?.Notes ?? []).Select(note => new JournalEntry(
+            note.WrittenAtUtc, true, note.AuthorName ?? string.Empty, note.Text ?? string.Empty));
+        var changes = (_lead?.StatusHistory ?? []).Select(change => new JournalEntry(
+            change.ChangedAtUtc, false, change.ChangedByName ?? string.Empty, ChangeText(change)));
+
+        return notes.Concat(changes)
+            .OrderByDescending(entry => entry.At)
+            .Select(entry => entry with { When = entry.At is { } at ? Moments.Short(L, at, Time) : string.Empty });
+    }
+
+    private string ChangeText(LeadStatusChangeItem change)
+    {
+        var text = change.FromStatus is null
+            ? L["LeadCard.Created"].Value
+            : string.Format(CultureInfo.CurrentCulture, L["LeadCard.StatusChanged"], L.StatusName(change.ToStatus));
+
+        return string.IsNullOrWhiteSpace(change.Reason)
+            ? text
+            : $"{text}. {string.Format(CultureInfo.CurrentCulture, L["LeadCard.Reason"], change.Reason)}";
+    }
+
+    private Task TakeAsync() => RunAsync(() => CreateApi().Api.V1.Leads[LeadId].StartWork.PostAsync());
+
+    private Task ReopenAsync() => RunAsync(() => CreateApi().Api.V1.Leads[LeadId].Reopen.PostAsync());
+
+    private async Task AddNoteAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_note.Text))
+            return;
+
+        if (await RunAsync(() => CreateApi().Api.V1.Leads[LeadId].Notes.PostAsync(new AddLeadNoteCommand { Text = _note.Text.Trim() })))
+            _note.Text = string.Empty;
+    }
+
+    private async Task EditBranchAsync()
+    {
+        _failure = null;
+        try
+        {
+            _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+            _choice = _lead?.BranchId?.ToString() ?? string.Empty;
+            _editing = Editing.Branch;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task SaveBranchAsync()
+    {
+        var branchId = Guid.TryParse(_choice, out var id) ? id : (Guid?)null;
+        if (await RunAsync(() => CreateApi().Api.V1.Leads[LeadId].Branch.PutAsync(new ChangeLeadBranchCommand { BranchId = branchId })))
+            _editing = Editing.None;
+    }
+
+    // The managers who can take the lead: those of its branch and those of the whole school.
+    private async Task EditManagerAsync()
+    {
+        _failure = null;
+        try
+        {
+            var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+            {
+                request.QueryParameters.Role = UserRole.Manager;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.PageSize = 100;
+            });
+            _managers = [.. (page?.Items ?? []).Where(user => user.BranchId is null || user.BranchId == _lead?.BranchId)];
+            _choice = (_lead?.ManagerId ?? _managers.FirstOrDefault()?.Id)?.ToString() ?? string.Empty;
+            _editing = Editing.Manager;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task SaveManagerAsync()
+    {
+        if (!Guid.TryParse(_choice, out var managerId))
+            return;
+
+        if (await RunAsync(() => CreateApi().Api.V1.Leads[LeadId].Manager.PutAsync(new AssignLeadManagerCommand { ManagerId = managerId })))
+            _editing = Editing.None;
+    }
+
+    private void StopEditing() => _editing = Editing.None;
+
+    private void OpenDecline()
+    {
+        _decline.Reason = string.Empty;
+        _isReasonMissing = false;
+        _dialogFailure = null;
+        _isDeclining = true;
+    }
+
+    private async Task DeclineAsync()
+    {
+        _isReasonMissing = string.IsNullOrWhiteSpace(_decline.Reason);
+        if (_isReasonMissing)
+            return;
+
+        await RunInDialogAsync(() => CreateApi().Api.V1.Leads[LeadId].Lost.PostAsync(new MarkLeadLostCommand { Reason = _decline.Reason.Trim() }));
+    }
+
+    private void OpenContact()
+    {
+        if (_lead is null)
+            return;
+
+        _contact.Name = _lead.ContactName ?? string.Empty;
+        _contact.Phone = _lead.Phone ?? string.Empty;
+        _contact.Email = _lead.Email ?? string.Empty;
+        _contact.Category = _lead.DesiredCategory?.ToString() ?? string.Empty;
+        _contact.Comment = _lead.Comment ?? string.Empty;
+        _isContactMissing = false;
+        _dialogFailure = null;
+        _isEditingContact = true;
+    }
+
+    private async Task SaveContactAsync()
+    {
+        _isContactMissing = string.IsNullOrWhiteSpace(_contact.Name)
+            || (string.IsNullOrWhiteSpace(_contact.Phone) && string.IsNullOrWhiteSpace(_contact.Email));
+        if (_isContactMissing)
+            return;
+
+        await RunInDialogAsync(() => CreateApi().Api.V1.Leads[LeadId].PutAsync(new UpdateLeadContactCommand
+        {
+            ContactName = _contact.Name.Trim(),
+            Phone = Optional(_contact.Phone),
+            Email = Optional(_contact.Email),
+            DesiredCategory = Enum.TryParse<LicenseCategory>(_contact.Category, out var category) ? category : null,
+            Comment = Optional(_contact.Comment)
+        }));
+    }
+
+    private void CloseDialogs()
+    {
+        _isDeclining = false;
+        _isEditingContact = false;
+    }
+
+    // Sends a change of the lead and reads it again; a failure shows above the card.
+    private async Task<bool> RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await LoadAsync();
+            await NewLeads.RefreshAsync();
+
+            return true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+
+            return false;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // Sends the change of a dialog, closing it once the change is made; a failure shows in the dialog.
+    private async Task RunInDialogAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _dialogFailure = null;
+        try
+        {
+            await change();
+            CloseDialogs();
+            await LoadAsync();
+            await NewLeads.RefreshAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string? Optional(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private sealed record JournalEntry(DateTimeOffset? At, bool IsNote, string Who, string Text)
+    {
+        public string When { get; init; } = string.Empty;
+    }
+
+    private sealed class NoteDraft
+    {
+        public string Text { get; set; } = string.Empty;
+    }
+
+    private sealed class DeclineDraft
+    {
+        public string Reason { get; set; } = string.Empty;
+    }
+
+    private sealed class ContactDraft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Phone { get; set; } = string.Empty;
+
+        public string Email { get; set; } = string.Empty;
+
+        public string Category { get; set; } = string.Empty;
+
+        public string Comment { get; set; } = string.Empty;
+    }
+}

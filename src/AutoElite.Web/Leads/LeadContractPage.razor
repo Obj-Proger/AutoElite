@@ -1,0 +1,446 @@
+@page "/leads/{LeadId:guid}/contract"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.Kiota.Abstractions
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The contract drawn up from a lead in progress: for a new student, whose names come from the name in the lead and
+    who is invited by e-mail, or for one who already studies at the school; the course with its price, which may be
+    changed, the gearbox and the dates. The number is given by the school unless one is written. The lead closes with the
+    status of a contract, and its page opens again; the lead itself stays beside the form to look at while filling it.
+*@
+<PageHeader Title="@L["Conversion.Title"]" ParentTitle="@(_lead?.ContactName ?? L["LeadCard.Title"])" ParentHref="@LeadHref" />
+
+<section class="page">
+    @if (_lead is null)
+    {
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["LeadCard.NotFound"]</p>
+        }
+        else if (_hasFailed)
+        {
+            <p class="error" role="alert">@L["LeadCard.Failed"]</p>
+        }
+        else
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+    }
+    else if (_lead.Status != LeadStatus.InProgress)
+    {
+        <p class="secondary">@L["Conversion.NotInProgress"]</p>
+        <p><a href="@LeadHref">@L["Conversion.BackToLead"]</a></p>
+    }
+    else
+    {
+        <div class="record">
+            <EditForm class="record-main" Model="_form" OnSubmit="DrawUpAsync">
+                <section class="card">
+                    <h2 class="title">@L["Conversion.Student"]</h2>
+                    <div class="segments" role="group" aria-label="@L["Conversion.Student"]">
+                        <button type="button" aria-pressed="@(_form.IsExisting ? "false" : "true")"
+                                @onclick="() => _form.IsExisting = false">
+                            @L["Conversion.NewStudent"]
+                        </button>
+                        <button type="button" aria-pressed="@(_form.IsExisting ? "true" : "false")"
+                                @onclick="() => _form.IsExisting = true">
+                            @L["Conversion.ExistingStudent"]
+                        </button>
+                    </div>
+
+                    @if (_form.IsExisting)
+                    {
+                        <div class="form-grid">
+                            <div class="form-cell wide">
+                                <label class="label" for="search">@L["Conversion.Search"]</label>
+                                <div class="inline">
+                                    <input id="search" class="field grow" type="search" autocomplete="off"
+                                           placeholder="@L["Conversion.SearchHint"]" @bind="_search"
+                                           @onkeydown="SearchOnEnterAsync" @onkeydown:preventDefault="_isEnter" />
+                                    <button class="button secondary" type="button" disabled="@_isBusy" @onclick="FindStudentsAsync">
+                                        @L["Conversion.Find"]
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        @if (_students is { Count: 0 })
+                        {
+                            <p class="secondary">@L["Conversion.NoStudents"]</p>
+                        }
+                        else if (_students is not null)
+                        {
+                            <fieldset class="choices">
+                                <legend class="visually-hidden">@L["Conversion.ChooseStudent"]</legend>
+                                @foreach (var student in _students)
+                                {
+                                    <label class="choice student-choice">
+                                        <input type="radio" name="student" checked="@(_form.StudentId == student.Id)"
+                                               @onchange="() => _form.StudentId = student.Id" />
+                                        <span class="cell-text">
+                                            <span class="cell-title">@FullName(student)</span>
+                                            <span class="caption">@Details(student)</span>
+                                        </span>
+                                    </label>
+                                }
+                            </fieldset>
+                        }
+                    }
+                    else
+                    {
+                        <div class="form-grid">
+                            <div class="form-cell">
+                                <label class="label" for="last-name">@L["Person.LastName"]</label>
+                                <InputText id="last-name" class="field" autocomplete="off" @bind-Value="_form.LastName" />
+                            </div>
+                            <div class="form-cell">
+                                <label class="label" for="first-name">@L["Person.FirstName"]</label>
+                                <InputText id="first-name" class="field" autocomplete="off" @bind-Value="_form.FirstName" />
+                            </div>
+                            <div class="form-cell">
+                                <label class="label" for="middle-name">@L["Person.MiddleName"]</label>
+                                <InputText id="middle-name" class="field" autocomplete="off" @bind-Value="_form.MiddleName" />
+                            </div>
+                            <div class="form-cell">
+                                <label class="label" for="phone">@L["Person.Phone"]</label>
+                                <InputText id="phone" class="field" type="tel" autocomplete="off" @bind-Value="_form.Phone" />
+                            </div>
+                            <div class="form-cell">
+                                <label class="label" for="email">@L["Conversion.Email"]</label>
+                                <InputText id="email" class="field" type="email" autocomplete="off" @bind-Value="_form.Email" />
+                            </div>
+                            <div class="form-cell">
+                                <label class="label" for="language">@L["Conversion.Language"]</label>
+                                <InputSelect id="language" class="field" @bind-Value="_form.Language">
+                                    <option value="@Language.Russian">@L["Language.Russian"]</option>
+                                    <option value="@Language.English">@L["Language.English"]</option>
+                                </InputSelect>
+                            </div>
+                        </div>
+                    }
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@L["Conversion.Training"]</h2>
+                    <div class="form-grid">
+                        <div class="form-cell wide">
+                            <label class="label" for="course">@L["Conversion.Course"]</label>
+                            <select id="course" class="field" value="@_form.CourseId" @onchange="ChooseCourse">
+                                <option value="">@L["Conversion.NoCourse"]</option>
+                                @foreach (var course in _courses)
+                                {
+                                    <option value="@course.Id">@CourseName(course)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-cell">
+                            <span class="label" id="transmission">@L["Conversion.Transmission"]</span>
+                            <div class="segments" role="group" aria-labelledby="transmission">
+                                <button type="button" aria-pressed="@(_form.Transmission == Transmission.Manual ? "true" : "false")"
+                                        @onclick="() => _form.Transmission = Transmission.Manual">
+                                    @L["Conversion.Manual"]
+                                </button>
+                                <button type="button" aria-pressed="@(_form.Transmission == Transmission.Automatic ? "true" : "false")"
+                                        @onclick="() => _form.Transmission = Transmission.Automatic">
+                                    @L["Conversion.Automatic"]
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="start">@L["Conversion.Start"]</label>
+                            <InputDate id="start" class="field" @bind-Value="_form.Start" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="end">@L["Conversion.End"]</label>
+                            <InputDate id="end" class="field" @bind-Value="_form.End" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="price">@PriceLabel</label>
+                            <InputNumber id="price" class="field" @bind-Value="_form.Price" />
+                            @if (Course is not null)
+                            {
+                                <span class="caption">@L["Conversion.PriceHint"]</span>
+                            }
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="number">@L["Conversion.Number"]</label>
+                            <InputText id="number" class="field" autocomplete="off" placeholder="@L["Conversion.NumberHint"]"
+                                       @bind-Value="_form.Number" />
+                        </div>
+                    </div>
+                </section>
+
+                @if (_missing is not null)
+                {
+                    <p class="error" role="alert">@_missing</p>
+                }
+                <Problems Failure="_failure" />
+                <div class="form-actions">
+                    <button class="button" type="submit" disabled="@_isBusy">@L["Conversion.Submit"]</button>
+                    <a class="button secondary" href="@LeadHref">@L["LeadCard.Cancel"]</a>
+                    <span class="caption">@L["Conversion.Hint"]</span>
+                </div>
+            </EditForm>
+
+            <aside class="record-side">
+                <section class="card">
+                    <div class="cell-person">
+                        <Avatar Name="@(_lead.ContactName ?? string.Empty)" />
+                        <span class="cell-text">
+                            <span class="cell-title">@_lead.ContactName</span>
+                            <span class="caption">@LeadLine</span>
+                        </span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_lead.Comment))
+                    {
+                        <div>
+                            <h2 class="label">@L["LeadCard.Message"]</h2>
+                            <p class="prose">@_lead.Comment</p>
+                        </div>
+                    }
+                    @if (LastNote is { } note)
+                    {
+                        <div>
+                            <h2 class="label">@L["Conversion.LastNote"]</h2>
+                            <p class="prose">@note.Text</p>
+                        </div>
+                    }
+                    <a href="@LeadHref">@L["Conversion.History"]</a>
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private readonly Draft _form = new();
+    private LeadDetails? _lead;
+    private List<CourseListItem> _courses = [];
+    private List<UserListItem>? _students;
+    private string _search = string.Empty;
+    private string? _missing;
+    private bool _isMissing;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private bool _isEnter;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the identifier of the lead the contract is drawn up from.</summary>
+    [Parameter]
+    public Guid LeadId { get; set; }
+
+    private string LeadHref => $"leads/{LeadId}";
+
+    private CourseListItem? Course => _courses.FirstOrDefault(course => course.Id?.ToString() == _form.CourseId);
+
+    private string PriceLabel => Course?.PriceCurrency is { Length: > 0 } currency
+        ? string.Format(CultureInfo.CurrentCulture, L["Conversion.PriceIn"], Money.Symbol(currency))
+        : L["Conversion.Price"];
+
+    private LeadNoteItem? LastNote => _lead?.Notes?.OrderByDescending(note => note.WrittenAtUtc).FirstOrDefault();
+
+    private string LeadLine => _lead?.CreatedAtUtc is { } created
+        ? $"{L.SourceName(_lead.Source)} · {Moments.Short(L, created, Time)}"
+        : L.SourceName(_lead?.Source);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _isMissing = false;
+        _hasFailed = false;
+        try
+        {
+            var api = CreateApi();
+            _lead = await api.Api.V1.Leads[LeadId].GetAsync();
+            _courses = (await api.Api.V1.Courses.GetAsync() ?? []).Where(course => course.IsActive == true).ToList();
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode is 403 or 404)
+        {
+            _isMissing = true;
+            return;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+            return;
+        }
+
+        if (_lead is not null)
+            Prefill(_lead);
+    }
+
+    // The names come from the name in the lead, written surname first; the phone and the e-mail are those of the lead,
+    // and the course is the only active one of the wanted category, when there is exactly one.
+    private void Prefill(LeadDetails lead)
+    {
+        var words = (lead.ContactName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        _form.LastName = words.ElementAtOrDefault(0) ?? string.Empty;
+        _form.FirstName = words.ElementAtOrDefault(1) ?? string.Empty;
+        _form.MiddleName = string.Join(' ', words.Skip(2));
+        _form.Phone = lead.Phone ?? string.Empty;
+        _form.Email = lead.Email ?? string.Empty;
+        _form.Start = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+        var wanted = _courses.Where(course => course.Category == lead.DesiredCategory).ToList();
+        if (lead.DesiredCategory is not null && wanted.Count == 1)
+        {
+            _form.CourseId = wanted[0].Id?.ToString() ?? string.Empty;
+            _form.Price = (decimal?)wanted[0].PriceAmount;
+        }
+    }
+
+    private void ChooseCourse(ChangeEventArgs change)
+    {
+        _form.CourseId = change.Value?.ToString() ?? string.Empty;
+        _form.Price = (decimal?)Course?.PriceAmount;
+    }
+
+    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
+    {
+        _isEnter = key.Key == "Enter";
+        if (_isEnter)
+            await FindStudentsAsync();
+    }
+
+    private async Task FindStudentsAsync()
+    {
+        _failure = null;
+        _isBusy = true;
+        try
+        {
+            var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+            {
+                request.QueryParameters.Role = UserRole.Student;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
+                request.QueryParameters.PageSize = 20;
+            });
+            _students = page?.Items ?? [];
+            if (_students.All(student => student.Id != _form.StudentId))
+                _form.StudentId = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task DrawUpAsync()
+    {
+        _failure = null;
+        _missing = MissingText();
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var isNew = !_form.IsExisting;
+            await CreateApi().Api.V1.Leads[LeadId].Conversion.PostAsync(new ConvertLeadToContractCommand
+            {
+                LeadId = LeadId,
+                ExistingStudentId = isNew ? null : _form.StudentId,
+                LastName = isNew ? _form.LastName.Trim() : string.Empty,
+                FirstName = isNew ? _form.FirstName.Trim() : string.Empty,
+                MiddleName = isNew ? _form.MiddleName.Trim() : string.Empty,
+                Phone = isNew ? _form.Phone.Trim() : string.Empty,
+                Email = isNew ? _form.Email.Trim() : string.Empty,
+                PreferredLanguage = _form.Language,
+                CourseId = Guid.Parse(_form.CourseId),
+                Transmission = _form.Transmission,
+                StartDate = DateOf(_form.Start!.Value),
+                EndDate = DateOf(_form.End!.Value),
+                PriceAmount = (double?)_form.Price,
+                Number = string.IsNullOrWhiteSpace(_form.Number) ? null : _form.Number.Trim()
+            });
+            Navigation.NavigateTo(LeadHref);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // What is still to be filled in before the contract is sent, or null when the form is complete.
+    private string? MissingText()
+    {
+        if (_form.IsExisting && _form.StudentId is null)
+            return L["Conversion.MissingStudent"];
+        if (!_form.IsExisting && (string.IsNullOrWhiteSpace(_form.LastName) || string.IsNullOrWhiteSpace(_form.FirstName)))
+            return L["Conversion.MissingNames"];
+        if (!_form.IsExisting && string.IsNullOrWhiteSpace(_form.Email))
+            return L["Conversion.MissingEmail"];
+        if (!Guid.TryParse(_form.CourseId, out _))
+            return L["Conversion.MissingCourse"];
+        if (_form.Start is null || _form.End is null)
+            return L["Conversion.MissingDates"];
+        if (_form.End <= _form.Start)
+            return L["Conversion.EndBeforeStart"];
+
+        return null;
+    }
+
+    // The name of a course, with its category when the name does not already say it, as "Категория B" does.
+    private static string CourseName(CourseListItem course)
+    {
+        var name = course.Name ?? string.Empty;
+        var category = course.Category?.ToString();
+        var saysCategory = category is null
+            || name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(category, StringComparer.Ordinal);
+
+        return saysCategory ? name : $"{name} · {category}";
+    }
+
+    private static Date DateOf(DateOnly day) => new(day.Year, day.Month, day.Day);
+
+    private static string FullName(UserListItem user) =>
+        string.Join(' ', new[] { user.LastName, user.FirstName, user.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private static string Details(UserListItem user) =>
+        string.Join(" · ", new[] { user.Email, Phones.Format(user.Phone), user.BranchName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private sealed class Draft
+    {
+        public bool IsExisting { get; set; }
+
+        public Guid? StudentId { get; set; }
+
+        public string LastName { get; set; } = string.Empty;
+
+        public string FirstName { get; set; } = string.Empty;
+
+        public string MiddleName { get; set; } = string.Empty;
+
+        public string Phone { get; set; } = string.Empty;
+
+        public string Email { get; set; } = string.Empty;
+
+        public Language Language { get; set; } = Language.Russian;
+
+        public string CourseId { get; set; } = string.Empty;
+
+        public Transmission Transmission { get; set; } = Transmission.Manual;
+
+        public DateOnly? Start { get; set; }
+
+        public DateOnly? End { get; set; }
+
+        public decimal? Price { get; set; }
+
+        public string Number { get; set; } = string.Empty;
+    }
+}

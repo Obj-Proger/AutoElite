@@ -37,6 +37,117 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Notifications, {0} unread</value>
   </data>
+  <data name="Conversion.Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Conversion.BackToLead" xml:space="preserve">
+    <value>Back to the lead</value>
+  </data>
+  <data name="Conversion.ChooseStudent" xml:space="preserve">
+    <value>Student for the contract</value>
+  </data>
+  <data name="Conversion.Course" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Conversion.Email" xml:space="preserve">
+    <value>E-mail for the invitation</value>
+  </data>
+  <data name="Conversion.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Conversion.EndBeforeStart" xml:space="preserve">
+    <value>The end must be later than the start.</value>
+  </data>
+  <data name="Conversion.ExistingStudent" xml:space="preserve">
+    <value>Already studies at the school</value>
+  </data>
+  <data name="Conversion.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Conversion.Hint" xml:space="preserve">
+    <value>The student gets an invitation by e-mail; the lead closes with the status Contract</value>
+  </data>
+  <data name="Conversion.History" xml:space="preserve">
+    <value>The whole story of the lead</value>
+  </data>
+  <data name="Conversion.Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Conversion.LastNote" xml:space="preserve">
+    <value>Last note</value>
+  </data>
+  <data name="Conversion.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Conversion.MissingCourse" xml:space="preserve">
+    <value>Choose the course.</value>
+  </data>
+  <data name="Conversion.MissingDates" xml:space="preserve">
+    <value>Fill in the start and the end of the training.</value>
+  </data>
+  <data name="Conversion.MissingEmail" xml:space="preserve">
+    <value>Fill in the e-mail: the invitation goes to it.</value>
+  </data>
+  <data name="Conversion.MissingNames" xml:space="preserve">
+    <value>Fill in the surname and the first name.</value>
+  </data>
+  <data name="Conversion.MissingStudent" xml:space="preserve">
+    <value>Choose the student.</value>
+  </data>
+  <data name="Conversion.NewStudent" xml:space="preserve">
+    <value>New student</value>
+  </data>
+  <data name="Conversion.NoCourse" xml:space="preserve">
+    <value>Choose a course</value>
+  </data>
+  <data name="Conversion.NoStudents" xml:space="preserve">
+    <value>No students found.</value>
+  </data>
+  <data name="Conversion.NotInProgress" xml:space="preserve">
+    <value>A contract is drawn up from a lead in progress.</value>
+  </data>
+  <data name="Conversion.Number" xml:space="preserve">
+    <value>Contract number</value>
+  </data>
+  <data name="Conversion.NumberHint" xml:space="preserve">
+    <value>Given automatically</value>
+  </data>
+  <data name="Conversion.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Conversion.PriceHint" xml:space="preserve">
+    <value>From the course; can be changed</value>
+  </data>
+  <data name="Conversion.PriceIn" xml:space="preserve">
+    <value>Price, {0}</value>
+  </data>
+  <data name="Conversion.Search" xml:space="preserve">
+    <value>Find the student</value>
+  </data>
+  <data name="Conversion.SearchHint" xml:space="preserve">
+    <value>Name, e-mail or phone</value>
+  </data>
+  <data name="Conversion.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Conversion.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Conversion.Submit" xml:space="preserve">
+    <value>Draw up the contract</value>
+  </data>
+  <data name="Conversion.Title" xml:space="preserve">
+    <value>Contract from the lead</value>
+  </data>
+  <data name="Conversion.Training" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="Conversion.Transmission" xml:space="preserve">
+    <value>Gearbox</value>
+  </data>
+  <data name="Dialog.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="EmailChange.Done" xml:space="preserve">
     <value>The address is changed. Sign in with the new one.</value>
   </data>
@@ -162,6 +273,129 @@
   </data>
   <data name="Lead.Website" xml:space="preserve">
     <value>Website</value>
+  </data>
+  <data name="LeadCard.AddNote" xml:space="preserve">
+    <value>Add the note</value>
+  </data>
+  <data name="LeadCard.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="LeadCard.Call" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="LeadCard.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="LeadCard.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="LeadCard.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="LeadCard.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="LeadCard.Contract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="LeadCard.ContractDrawnUp" xml:space="preserve">
+    <value>drawn up</value>
+  </data>
+  <data name="LeadCard.Created" xml:space="preserve">
+    <value>Lead received</value>
+  </data>
+  <data name="LeadCard.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="LeadCard.DeclineHint" xml:space="preserve">
+    <value>The reason goes into the statistics of declined leads.</value>
+  </data>
+  <data name="LeadCard.DeclineMissing" xml:space="preserve">
+    <value>Enter the reason.</value>
+  </data>
+  <data name="LeadCard.DeclineReason" xml:space="preserve">
+    <value>Why is the lead closed?</value>
+  </data>
+  <data name="LeadCard.DeclineSubmit" xml:space="preserve">
+    <value>Close the lead</value>
+  </data>
+  <data name="LeadCard.DeclineTitle" xml:space="preserve">
+    <value>Decline the lead</value>
+  </data>
+  <data name="LeadCard.Details" xml:space="preserve">
+    <value>Lead</value>
+  </data>
+  <data name="LeadCard.DrawUp" xml:space="preserve">
+    <value>Draw up the contract</value>
+  </data>
+  <data name="LeadCard.EditContact" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="LeadCard.EditContactTitle" xml:space="preserve">
+    <value>The contact of the lead</value>
+  </data>
+  <data name="LeadCard.Failed" xml:space="preserve">
+    <value>The lead could not be read. Try again later.</value>
+  </data>
+  <data name="LeadCard.Journal" xml:space="preserve">
+    <value>Journal</value>
+  </data>
+  <data name="LeadCard.LostReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="LeadCard.Manager" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="LeadCard.Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="LeadCard.NoBranch" xml:space="preserve">
+    <value>none, every manager sees it</value>
+  </data>
+  <data name="LeadCard.NoCategory" xml:space="preserve">
+    <value>not known</value>
+  </data>
+  <data name="LeadCard.NoManager" xml:space="preserve">
+    <value>not assigned</value>
+  </data>
+  <data name="LeadCard.NotFound" xml:space="preserve">
+    <value>There is no such lead, or it is not of your branch.</value>
+  </data>
+  <data name="LeadCard.Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="LeadCard.NotePlaceholder" xml:space="preserve">
+    <value>What you agreed on</value>
+  </data>
+  <data name="LeadCard.Reason" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="LeadCard.Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="LeadCard.Reopen" xml:space="preserve">
+    <value>Return to work</value>
+  </data>
+  <data name="LeadCard.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="LeadCard.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="LeadCard.StatusChanged" xml:space="preserve">
+    <value>Status «{0}»</value>
+  </data>
+  <data name="LeadCard.Take" xml:space="preserve">
+    <value>Take on</value>
+  </data>
+  <data name="LeadCard.Title" xml:space="preserve">
+    <value>Lead</value>
+  </data>
+  <data name="LeadCard.Workload" xml:space="preserve">
+    <value>You have {0} of {1} leads in progress.</value>
+  </data>
+  <data name="LeadCard.Write" xml:space="preserve">
+    <value>Write</value>
   </data>
   <data name="Leads.AllBranches" xml:space="preserve">
     <value>The leads of every branch</value>

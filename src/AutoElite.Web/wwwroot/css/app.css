@@ -1171,6 +1171,242 @@ button {
     border-top: 1px solid var(--color-border);
 }
 
+/* Text that only screen readers read, such as the label of a field whose placeholder shows its purpose. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+/* Text that people wrote, which keeps its lines and breaks a long word rather than leaving its box. */
+.prose {
+    margin: 0;
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* A button that reads as a link, for a small action beside a value, such as changing it. */
+.link-button {
+    padding: 0;
+    color: var(--color-accent-text);
+    font: inherit;
+    font-size: var(--font-size-label);
+    font-weight: 500;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    text-decoration: underline;
+}
+
+.appbar-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+}
+
+/*
+    The page of a record, such as a lead: the main column with its story and a side column with its facts, one under
+    the other when the page is narrow.
+*/
+.record {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-lg);
+    align-items: flex-start;
+}
+
+.record-main {
+    display: flex;
+    flex: 1 1 520px;
+    flex-direction: column;
+    gap: var(--space-lg);
+    min-width: 0;
+}
+
+.record-side {
+    display: flex;
+    flex: 1 1 300px;
+    flex-direction: column;
+    gap: var(--space-lg);
+    max-width: 380px;
+    min-width: 0;
+}
+
+.record .card {
+    gap: var(--space-md);
+    padding: 22px 24px;
+}
+
+.card-heading {
+    display: flex;
+    gap: var(--space-md);
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.contact-row {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+}
+
+.contact-value {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The facts of a record as names and values, two columns while there is room. */
+.facts {
+    display: grid;
+    grid-template-columns: minmax(96px, auto) minmax(0, 1fr);
+    gap: var(--space-sm) var(--space-md);
+    margin: 0;
+    font-size: 14px;
+}
+
+.facts dt {
+    color: var(--color-text-muted);
+}
+
+.facts dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.fact-value {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--space-sm);
+    align-items: baseline;
+}
+
+.fact-edit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.fact-edit .field {
+    width: 100%;
+    min-width: 0;
+}
+
+.fact-actions {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+/* The journal of a record: notes with their authors and the changes of its status as quieter lines. */
+.journal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: var(--space-sm) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.journal-entry {
+    display: flex;
+    gap: var(--space-md);
+    align-items: flex-start;
+}
+
+.journal-entry.event {
+    align-items: baseline;
+}
+
+.journal-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+}
+
+.journal-entry.event .journal-text {
+    display: block;
+    font-size: 14px;
+}
+
+.journal-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: 0 12px;
+    background: var(--color-text-muted);
+    border-radius: 50%;
+}
+
+.journal-entry.note strong {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+/* A dialog over the dimmed page, in the middle of a wide screen and at the bottom of a phone. */
+.dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    padding: var(--space-lg);
+    place-items: center;
+}
+
+.dialog-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.5);
+    border: 0;
+}
+
+.dialog {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100vh - 48px);
+    padding: 24px;
+    overflow-y: auto;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    outline: none;
+}
+
+.dialog-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    justify-content: flex-end;
+    margin-top: var(--space-sm);
+}
+
+.dialog .form .dialog-actions .button {
+    align-self: auto;
+    margin-top: 0;
+}
+
 /* The page while the application loads, and the bar of an unexpected error. */
 .loading {
     display: grid;
@@ -1254,6 +1490,11 @@ button {
 
     .appbar {
         padding: 12px 16px 12px 24px;
+    }
+
+    /* Under the main column the side column takes the whole width. */
+    .record-side {
+        max-width: none;
     }
 
     .page {
@@ -1345,6 +1586,16 @@ button {
         width: auto;
     }
 
+    .dialog-layer {
+        align-items: end;
+        padding: 0;
+    }
+
+    .dialog {
+        max-width: none;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
     .auth {
         align-items: flex-start;
         padding: 24px var(--space-page);
@@ -1363,4 +1614,51 @@ button {
     .site-menu {
         transition: none;
     }
+}
+
+/* A form in columns that wrap: two or three fields in a row where there is room, one under the other on a phone. */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--space-md);
+}
+
+.form-cell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    min-width: 0;
+}
+
+.form-cell.wide {
+    grid-column: 1 / -1;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+}
+
+.student-choice {
+    align-items: flex-start;
+    padding: var(--space-sm) 0;
+}
+
+.student-choice input {
+    margin-top: 2px;
+}
+
+/* Segments in a cell of a form fill it, as tall as the fields beside them, and keep their choices on one line. */
+.form-cell .segments {
+    display: flex;
+    flex-wrap: nowrap;
+    align-self: stretch;
+}
+
+.form-cell .segments button {
+    flex: 1 1 0;
+    min-height: 38px;
+    padding: 0 8px;
 }

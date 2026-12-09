@@ -1,0 +1,57 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A dialog over the page for a short task that needs an answer before it goes on, such as the reason a lead is
+    declined: the page dims behind it, and the scrim, the Escape key or the dialog's own cancel button closes it.
+*@
+@if (IsOpen)
+{
+    <div class="dialog-layer">
+        <button class="dialog-scrim" type="button" tabindex="-1" aria-label="@L["Dialog.Close"]" @onclick="CloseAsync"></button>
+        <section @ref="_dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="@_titleId" tabindex="-1"
+                 @onkeydown="OnKeyDownAsync">
+            <h2 id="@_titleId" class="dialog-title">@Title</h2>
+            @ChildContent
+        </section>
+    </div>
+}
+
+@code {
+    private readonly string _titleId = $"dialog-{Guid.NewGuid():N}";
+    private ElementReference _dialog;
+    private bool _wasOpen;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is shown.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the title of the dialog, which names it for screen readers.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the content of the dialog: its fields and buttons.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Gets or sets what happens when the user closes the dialog without its own buttons.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The dialog takes the focus when it opens, so that the keyboard and screen readers move into it.
+        if (IsOpen && !_wasOpen)
+            await _dialog.FocusAsync();
+
+        _wasOpen = IsOpen;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs key)
+    {
+        if (key.Key == "Escape")
+            await CloseAsync();
+    }
+}
