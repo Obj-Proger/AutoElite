@@ -38,6 +38,9 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
         if (filter.BranchId is { } branchId)
             leads = leads.Where(lead => lead.BranchId == branchId);
 
+        if (filter.Category is { } category)
+            leads = leads.Where(lead => lead.DesiredCategory == category);
+
         var ordered = Rows(leads).OrderByDescending(row => row.CreatedAtUtc).ThenByDescending(row => row.Id);
         var (rows, totalCount) = await ordered.ReadPageAsync(page, cancellationToken);
         LeadListItem[] items =
@@ -45,7 +48,8 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
             .. rows.Select(row => new LeadListItem(
                 row.Id, row.ContactName, row.Phone?.Value, row.Email?.Value, row.Source, row.DesiredCategory, row.Status,
                 row.BranchId, row.BranchName, row.ManagerId,
-                PersonNames.Format(row.ManagerLastName, row.ManagerFirstName, row.ManagerMiddleName), row.CreatedAtUtc))
+                PersonNames.Format(row.ManagerLastName, row.ManagerFirstName, row.ManagerMiddleName), row.CreatedAtUtc,
+                row.Comment))
         ];
 
         return new PagedList<LeadListItem>(items, page, totalCount);

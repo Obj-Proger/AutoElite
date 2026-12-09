@@ -45,6 +45,7 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
     /// <param name="source">Where the leads came from.</param>
     /// <param name="managerId">The responsible manager.</param>
     /// <param name="branchId">The branch.</param>
+    /// <param name="category">The licence category the leads want.</param>
     /// <param name="page">The page, from 1.</param>
     /// <param name="pageSize">The number of leads on a page.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
@@ -57,11 +58,12 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
         LeadSource? source,
         Guid? managerId,
         Guid? branchId,
+        LicenseCategory? category,
         int page = 1,
         int pageSize = PageRequest.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
         Respond(await dispatcher.Send(
-            new GetLeadsQuery(search, status, source, managerId, branchId, page, pageSize), cancellationToken));
+            new GetLeadsQuery(search, status, source, managerId, branchId, page, pageSize, category), cancellationToken));
 
     /// <summary>Reads a lead with its notes and the history of its status.</summary>
     /// <param name="leadId">The lead.</param>

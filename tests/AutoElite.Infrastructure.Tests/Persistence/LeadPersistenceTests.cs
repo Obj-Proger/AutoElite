@@ -23,10 +23,10 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
 
     private Lead NewLead(
         string name = "Анна", Guid? branchId = null, LeadSource source = LeadSource.Website, string? phone = "+79991112233",
-        string? email = null) =>
+        string? email = null, LicenseCategory category = LicenseCategory.B) =>
         Lead.Create(
                 $"{name} {_marker}", phone is null ? null : PhoneNumber.Create(phone).Value,
-                email is null ? null : Email.Create(email).Value, source, LicenseCategory.B, "Хочет учиться вечером",
+                email is null ? null : Email.Create(email).Value, source, category, "Хочет учиться вечером",
                 branchId, null, Now)
             .Value;
 
@@ -179,11 +179,12 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
 
         byMarker.Items.Select(item => item.Id).Should().Equal(newer.Id, older.Id);
         byMarker.Items[0].Email.Should().Be($"vera-{_marker}@example.com");
+        byMarker.Items[0].Comment.Should().Be("Хочет учиться вечером");
         byPhone.Items.Select(item => item.Id).Should().Contain(older.Id).And.NotContain(newer.Id);
     }
 
     [Fact]
-    public async Task GetList_FiltersByStatusSourceBranchAndScope()
+    public async Task GetList_FiltersByStatusSourceBranchCategoryAndScope()
     {
         var branch = Branch.Create($"Branch {_marker}", Address.Create("Екатеринбург", "ул. Мира, 2").Value, null, "Asia/Yekaterinburg")
             .Value;
@@ -191,7 +192,7 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
             .Value;
         var ofBranch = NewLead("Галина", branch.Id, LeadSource.PhoneCall);
         var withoutBranch = NewLead("Дмитрий");
-        var ofOtherBranch = NewLead("Елена", otherBranch.Id);
+        var ofOtherBranch = NewLead("Елена", otherBranch.Id, category: LicenseCategory.A);
         await SaveAsync(null, branch, otherBranch, ofBranch, withoutBranch, ofOtherBranch);
         await ChangeAsync(withoutBranch.Id, tracked => tracked.StartWork(null, Now).IsSuccess.Should().BeTrue());
         await using var context = database.CreateContext();
@@ -204,6 +205,7 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
         (await IdsAsync(Filter(_marker) with { Status = LeadStatus.InProgress })).Should().Equal(withoutBranch.Id);
         (await IdsAsync(Filter(_marker) with { Source = LeadSource.PhoneCall })).Should().Equal(ofBranch.Id);
         (await IdsAsync(Filter(_marker) with { BranchId = otherBranch.Id })).Should().Equal(ofOtherBranch.Id);
+        (await IdsAsync(Filter(_marker) with { Category = LicenseCategory.A })).Should().Equal(ofOtherBranch.Id);
         (await IdsAsync(Filter(_marker), DataScope.ForBranch(branch.Id))).Should().BeEquivalentTo(new[] { ofBranch.Id, withoutBranch.Id });
     }
 

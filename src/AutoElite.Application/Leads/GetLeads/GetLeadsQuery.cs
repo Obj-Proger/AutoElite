@@ -13,6 +13,7 @@ namespace AutoElite.Application.Leads.GetLeads;
 /// <param name="BranchId">Only leads of this branch.</param>
 /// <param name="Page">The page number, starting from 1.</param>
 /// <param name="PageSize">The number of leads per page.</param>
+/// <param name="Category">Only leads that want this licence category.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 public sealed record GetLeadsQuery(
     string? Search = null,
@@ -21,4 +22,5 @@ public sealed record GetLeadsQuery(
     Guid? ManagerId = null,
     Guid? BranchId = null,
     int Page = 1,
-    int PageSize = PageRequest.DefaultPageSize) : IQuery<PagedList<LeadListItem>>, IPagedQuery;
+    int PageSize = PageRequest.DefaultPageSize,
+    LicenseCategory? Category = null) : IQuery<PagedList<LeadListItem>>, IPagedQuery;

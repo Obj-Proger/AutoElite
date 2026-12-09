@@ -16,7 +16,7 @@ internal sealed class GetLeadsQueryHandler(ILeadQueries leadQueries, ICurrentUse
             return PagedList<LeadListItem>.Empty(page);
 
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        var filter = new LeadListFilter(search, query.Status, query.Source, query.ManagerId, query.BranchId);
+        var filter = new LeadListFilter(search, query.Status, query.Source, query.ManagerId, query.BranchId, query.Category);
 
         return await leadQueries.GetListAsync(filter, scope, page, cancellationToken);
     }

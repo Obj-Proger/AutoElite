@@ -19,6 +19,10 @@ internal sealed class GetLeadsQueryValidator : PagedQueryValidator<GetLeadsQuery
             .IsInEnum()
             .WithError(DomainErrors.Lead.SourceNotDefined);
 
+        RuleFor(query => query.Category)
+            .IsInEnum()
+            .WithError(DomainErrors.Lead.CategoryNotDefined);
+
         RuleFor(query => query.ManagerId)
             .NotEqual(Guid.Empty)
             .WithError(DomainErrors.Lead.ManagerIdEmpty);

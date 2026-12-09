@@ -6,7 +6,9 @@ namespace AutoElite.Application.Leads;
 /// <param name="Source">Only leads from this channel.</param>
 /// <param name="ManagerId">Only leads of this manager.</param>
 /// <param name="BranchId">Only leads of this branch.</param>
-public sealed record LeadListFilter(string? Search, LeadStatus? Status, LeadSource? Source, Guid? ManagerId, Guid? BranchId);
+/// <param name="Category">Only leads that want this licence category.</param>
+public sealed record LeadListFilter(
+    string? Search, LeadStatus? Status, LeadSource? Source, Guid? ManagerId, Guid? BranchId, LicenseCategory? Category = null);
 
 /// <summary>A row of the lead list.</summary>
 /// <param name="Id">The identifier of the lead.</param>
@@ -21,6 +23,7 @@ public sealed record LeadListFilter(string? Search, LeadStatus? Status, LeadSour
 /// <param name="ManagerId">The responsible manager, if any.</param>
 /// <param name="ManagerName">The full name of the manager, if any.</param>
 /// <param name="CreatedAtUtc">When the lead arrived.</param>
+/// <param name="Comment">What the person wrote, if anything, for a line under the name in the list.</param>
 public sealed record LeadListItem(
     Guid Id,
     string ContactName,
@@ -33,7 +36,8 @@ public sealed record LeadListItem(
     string? BranchName,
     Guid? ManagerId,
     string? ManagerName,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    string? Comment);
 
 /// <summary>A note of the lead journal.</summary>
 /// <param name="Id">The identifier of the note.</param>

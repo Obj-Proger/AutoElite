@@ -35,11 +35,11 @@ public class LeadQueryHandlerTests
         var managerId = Guid.CreateVersion7();
 
         await GetLeads(
-            new GetLeadsQuery(" anna ", LeadStatus.InProgress, LeadSource.Website, managerId, branchId, 3, 10),
+            new GetLeadsQuery(" anna ", LeadStatus.InProgress, LeadSource.Website, managerId, branchId, 3, 10, LicenseCategory.A),
             TestData.Manager(branchId));
 
         _queries.LastListCall.Should().Be((
-            new LeadListFilter("anna", LeadStatus.InProgress, LeadSource.Website, managerId, branchId),
+            new LeadListFilter("anna", LeadStatus.InProgress, LeadSource.Website, managerId, branchId, LicenseCategory.A),
             DataScope.ForBranch(branchId),
             new PageRequest(3, 10)));
     }
