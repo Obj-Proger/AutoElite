@@ -189,6 +189,21 @@ button {
     font-weight: 600;
 }
 
+/* The number of things that wait for the user in a section, such as the new leads. */
+.site-menu-count {
+    min-width: 22px;
+    height: 22px;
+    margin-left: auto;
+    padding: 0 6px;
+    color: var(--color-on-accent);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    background: var(--color-accent);
+    border-radius: var(--radius-pill);
+}
+
 .site-menu-heading {
     padding: 18px 14px 6px;
     color: var(--color-text-muted);
@@ -368,6 +383,12 @@ button {
 .avatar.self {
     color: var(--color-on-accent);
     background: var(--color-accent);
+}
+
+.avatar.small {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
 }
 
 .avatar.large {
@@ -609,6 +630,14 @@ button {
     border-radius: var(--radius-md);
 }
 
+/* A field of several lines, such as a comment. */
+.field.area {
+    min-height: 96px;
+    padding: 12px 14px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
 .field:focus {
     border-color: var(--color-accent);
     outline: none;
@@ -804,6 +833,39 @@ button {
     background: var(--frame-hover);
 }
 
+/* A person in a cell of a table: the avatar, the name and a line about them, cut short at the end of the column. */
+.cell-person {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+}
+
+.cell-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cell-title {
+    font-weight: 500;
+}
+
+.table .cell-line {
+    display: block;
+    max-width: 28ch;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    font-weight: 400;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
 /*
     A table narrower than its columns drops the columns that matter least instead of scrolling: those marked
     `data-priority="low"` first, then those marked `data-priority="medium"`. A cell may carry a `.cell-sub` line
@@ -820,6 +882,10 @@ button {
     .table [data-priority="low"] {
         display: none;
     }
+
+    .table .cell-line {
+        max-width: 16ch;
+    }
 }
 
 @container (max-width: 560px) {
@@ -829,6 +895,10 @@ button {
 
     .table .cell-sub {
         display: block;
+    }
+
+    .table .cell-line {
+        max-width: 16ch;
     }
 }
 
@@ -1155,6 +1225,23 @@ button {
         padding: 6px 2px;
         font-size: var(--font-size-caption);
         text-align: center;
+    }
+
+    /* On the rail the number stands at the corner of the icon. */
+    .site-menu-link {
+        position: relative;
+    }
+
+    .site-menu-count {
+        position: absolute;
+        top: 4px;
+        right: 18px;
+        min-width: 20px;
+        height: 20px;
+        margin: 0;
+        padding: 0 5px;
+        font-size: 11px;
+        line-height: 20px;
     }
 
     /* A caption may take two lines; a word longer than the rail is hyphenated rather than leaving it. */

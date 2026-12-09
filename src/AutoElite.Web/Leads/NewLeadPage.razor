@@ -1,0 +1,155 @@
+@page "/leads/new"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject NewLeads NewLeads
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Recording a lead that came by phone, in person or another way. A manager's lead goes to their branch, and they are
+    its manager, as the API decides; an administrator chooses the branch, or none, so that every manager sees the lead.
+    The page of the lead opens once it is recorded.
+*@
+<PageHeader Title="@L["NewLead.Title"]" ParentTitle="@L["Leads.Title"]" ParentHref="leads" />
+
+<section class="page narrow">
+    <p class="secondary">@L["NewLead.Lead"]</p>
+
+    <EditForm class="form" Model="_form" OnSubmit="CreateAsync">
+        <label class="label" for="name">@L["NewLead.Name"]</label>
+        <InputText id="name" class="field" autocomplete="off" @bind-Value="_form.Name" />
+        <label class="label" for="phone">@L["NewLead.Phone"]</label>
+        <InputText id="phone" class="field" type="tel" placeholder="+79991234567" autocomplete="off" @bind-Value="_form.Phone" />
+        <label class="label" for="email">@L["NewLead.Email"]</label>
+        <InputText id="email" class="field" type="email" autocomplete="off" @bind-Value="_form.Email" />
+
+        <label class="label" for="source">@L["NewLead.Source"]</label>
+        <InputSelect id="source" class="field" @bind-Value="_form.Source">
+            @foreach (var source in Enum.GetValues<LeadSource>())
+            {
+                <option value="@source">@L.SourceName(source)</option>
+            }
+        </InputSelect>
+
+        <label class="label" for="category">@L["NewLead.Category"]</label>
+        <InputSelect id="category" class="field" @bind-Value="_form.Category">
+            <option value="">@L["NewLead.NoCategory"]</option>
+            @foreach (var category in Enum.GetValues<LicenseCategory>())
+            {
+                <option value="@category">@category</option>
+            }
+        </InputSelect>
+
+        <label class="label" for="comment">@L["NewLead.Comment"]</label>
+        <InputTextArea id="comment" class="field area" rows="4" placeholder="@L["NewLead.CommentHint"]" @bind-Value="_form.Comment" />
+
+        @if (_isAdministrator)
+        {
+            <label class="label" for="branch">@L["NewLead.Branch"]</label>
+            <InputSelect id="branch" class="field" @bind-Value="_form.BranchId">
+                <option value="">@L["NewLead.NoBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </InputSelect>
+        }
+        else
+        {
+            <p class="caption">@L["NewLead.Own"]</p>
+        }
+
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["NewLead.Missing"]</p>
+        }
+        <Problems Failure="_failure" />
+        <button class="button" type="submit" disabled="@_isBusy">@L["NewLead.Submit"]</button>
+    </EditForm>
+</section>
+
+@code {
+    private readonly Draft _form = new();
+    private List<BranchItem> _branches = [];
+    private bool _isAdministrator;
+    private bool _isMissing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _isAdministrator = AuthenticationState is not null
+            && (await AuthenticationState).User.IsInRole(WebRoles.Administrator);
+        if (!_isAdministrator)
+            return;
+
+        try
+        {
+            _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        _isMissing = string.IsNullOrWhiteSpace(_form.Name)
+            || (string.IsNullOrWhiteSpace(_form.Phone) && string.IsNullOrWhiteSpace(_form.Email));
+        _failure = null;
+        if (_isMissing)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var created = await CreateApi().Api.V1.Leads.PostAsync(new CreateLeadCommand
+            {
+                ContactName = _form.Name.Trim(),
+                Phone = Optional(_form.Phone),
+                Email = Optional(_form.Email),
+                Source = _form.Source,
+                DesiredCategory = Enum.TryParse<LicenseCategory>(_form.Category, out var category) ? category : null,
+                Comment = Optional(_form.Comment),
+                BranchId = Guid.TryParse(_form.BranchId, out var branchId) ? branchId : null
+            });
+            await NewLeads.RefreshAsync();
+            Navigation.NavigateTo($"leads/{created?.Id}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string? Optional(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Phone { get; set; } = string.Empty;
+
+        public string Email { get; set; } = string.Empty;
+
+        public LeadSource Source { get; set; } = LeadSource.PhoneCall;
+
+        public string Category { get; set; } = string.Empty;
+
+        public string Comment { get; set; } = string.Empty;
+
+        public string BranchId { get; set; } = string.Empty;
+    }
+}

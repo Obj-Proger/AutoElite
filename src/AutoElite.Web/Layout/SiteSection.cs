@@ -8,9 +8,11 @@ namespace AutoElite.Web.Layout;
 /// <param name="Name">Gives the name of the section in the language of the user.</param>
 /// <param name="Group">The group of the menu that holds the section.</param>
 /// <param name="Roles">The roles that see the section; a user sees it with any of them.</param>
+/// <param name="Counter">The number that the menu shows by the section, if any.</param>
 public sealed record SiteSection(
     string Href,
     string Icon,
     Func<IStringLocalizer<WebTexts>, string> Name,
     SiteMenuGroup Group,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    SiteCounter Counter = SiteCounter.None);

@@ -13,6 +13,7 @@ public static class SiteSections
     /// <summary>Gets every section of the site.</summary>
     public static IReadOnlyList<SiteSection> All { get; } =
     [
+        new("leads", "inbox", L => L["Menu.Leads"], SiteMenuGroup.Work, _staff, SiteCounter.NewLeads),
         new("users", "users", L => L["Menu.Users"], SiteMenuGroup.School, _staff)
     ];
 

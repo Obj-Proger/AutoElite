@@ -130,6 +130,129 @@
   <data name="Layout.SignOutFailed" xml:space="preserve">
     <value>Не удалось выйти: сервер недоступен. Попробуйте ещё раз.</value>
   </data>
+  <data name="Lead.Advertising" xml:space="preserve">
+    <value>Реклама</value>
+  </data>
+  <data name="Lead.Converted" xml:space="preserve">
+    <value>Договор</value>
+  </data>
+  <data name="Lead.InProgress" xml:space="preserve">
+    <value>В работе</value>
+  </data>
+  <data name="Lead.Lost" xml:space="preserve">
+    <value>Отказ</value>
+  </data>
+  <data name="Lead.New" xml:space="preserve">
+    <value>Новая</value>
+  </data>
+  <data name="Lead.Other" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="Lead.PhoneCall" xml:space="preserve">
+    <value>Звонок</value>
+  </data>
+  <data name="Lead.Referral" xml:space="preserve">
+    <value>Рекомендация</value>
+  </data>
+  <data name="Lead.SocialMedia" xml:space="preserve">
+    <value>Соцсети</value>
+  </data>
+  <data name="Lead.WalkIn" xml:space="preserve">
+    <value>Визит</value>
+  </data>
+  <data name="Lead.Website" xml:space="preserve">
+    <value>Сайт</value>
+  </data>
+  <data name="Leads.AllBranches" xml:space="preserve">
+    <value>Заявки всех филиалов</value>
+  </data>
+  <data name="Leads.AllManagers" xml:space="preserve">
+    <value>Все менеджеры</value>
+  </data>
+  <data name="Leads.AnyBranch" xml:space="preserve">
+    <value>Любой филиал</value>
+  </data>
+  <data name="Leads.AnyCategory" xml:space="preserve">
+    <value>Любая категория</value>
+  </data>
+  <data name="Leads.AnySource" xml:space="preserve">
+    <value>Любой источник</value>
+  </data>
+  <data name="Leads.BranchLine" xml:space="preserve">
+    <value>Филиал «{0}»</value>
+  </data>
+  <data name="Leads.Category" xml:space="preserve">
+    <value>Категория</value>
+  </data>
+  <data name="Leads.CategoryOf" xml:space="preserve">
+    <value>Категория {0}</value>
+  </data>
+  <data name="Leads.Contacts" xml:space="preserve">
+    <value>Контакты</value>
+  </data>
+  <data name="Leads.Create" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="Leads.Empty" xml:space="preserve">
+    <value>Заявок с такими условиями нет.</value>
+  </data>
+  <data name="Leads.Failed" xml:space="preserve">
+    <value>Не удалось загрузить заявки. Попробуйте позже.</value>
+  </data>
+  <data name="Leads.Find" xml:space="preserve">
+    <value>Найти</value>
+  </data>
+  <data name="Leads.Manager" xml:space="preserve">
+    <value>Менеджер</value>
+  </data>
+  <data name="Leads.Mine" xml:space="preserve">
+    <value>Мои</value>
+  </data>
+  <data name="Leads.Name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="Leads.NoManager" xml:space="preserve">
+    <value>не назначен</value>
+  </data>
+  <data name="Leads.Range" xml:space="preserve">
+    <value>{0}–{1} из {2}</value>
+  </data>
+  <data name="Leads.Received" xml:space="preserve">
+    <value>Поступила</value>
+  </data>
+  <data name="Leads.Responsible" xml:space="preserve">
+    <value>Ответственный</value>
+  </data>
+  <data name="Leads.Search" xml:space="preserve">
+    <value>Имя, телефон или почта</value>
+  </data>
+  <data name="Leads.Source" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="Leads.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Leads.StatusAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="Leads.StatusConverted" xml:space="preserve">
+    <value>Договор</value>
+  </data>
+  <data name="Leads.StatusInProgress" xml:space="preserve">
+    <value>В работе</value>
+  </data>
+  <data name="Leads.StatusLost" xml:space="preserve">
+    <value>Отказ</value>
+  </data>
+  <data name="Leads.StatusNew" xml:space="preserve">
+    <value>Новые</value>
+  </data>
+  <data name="Leads.Title" xml:space="preserve">
+    <value>Заявки</value>
+  </data>
+  <data name="Leads.Workload" xml:space="preserve">
+    <value>у вас в работе {0} из {1}</value>
+  </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
@@ -142,6 +265,9 @@
   <data name="Menu.Label" xml:space="preserve">
     <value>Разделы</value>
   </data>
+  <data name="Menu.Leads" xml:space="preserve">
+    <value>Заявки</value>
+  </data>
   <data name="Menu.Open" xml:space="preserve">
     <value>Открыть меню</value>
   </data>
@@ -150,6 +276,57 @@
   </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Пользователи</value>
+  </data>
+  <data name="Moments.Today" xml:space="preserve">
+    <value>сегодня, {0}</value>
+  </data>
+  <data name="Moments.Yesterday" xml:space="preserve">
+    <value>вчера, {0}</value>
+  </data>
+  <data name="NewLead.Branch" xml:space="preserve">
+    <value>Филиал</value>
+  </data>
+  <data name="NewLead.Category" xml:space="preserve">
+    <value>Категория</value>
+  </data>
+  <data name="NewLead.Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="NewLead.CommentHint" xml:space="preserve">
+    <value>Что хочет человек, когда перезвонить</value>
+  </data>
+  <data name="NewLead.Email" xml:space="preserve">
+    <value>Почта</value>
+  </data>
+  <data name="NewLead.Lead" xml:space="preserve">
+    <value>Запишите заявку, пришедшую по телефону, лично или другим путём. Чтобы связаться с человеком, достаточно телефона или почты.</value>
+  </data>
+  <data name="NewLead.Missing" xml:space="preserve">
+    <value>Укажите имя и телефон или почту.</value>
+  </data>
+  <data name="NewLead.Name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="NewLead.NoBranch" xml:space="preserve">
+    <value>Без филиала — видят все менеджеры</value>
+  </data>
+  <data name="NewLead.NoCategory" xml:space="preserve">
+    <value>Пока неизвестна</value>
+  </data>
+  <data name="NewLead.Own" xml:space="preserve">
+    <value>Заявка попадёт в ваш филиал, ответственный — вы.</value>
+  </data>
+  <data name="NewLead.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="NewLead.Source" xml:space="preserve">
+    <value>Источник</value>
+  </data>
+  <data name="NewLead.Submit" xml:space="preserve">
+    <value>Создать заявку</value>
+  </data>
+  <data name="NewLead.Title" xml:space="preserve">
+    <value>Новая заявка</value>
   </data>
   <data name="NotFound.Home" xml:space="preserve">
     <value>На главную</value>

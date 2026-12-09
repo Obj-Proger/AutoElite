@@ -2,6 +2,7 @@
 @using AutoElite.Client.Authentication
 @inject BrowserSession Session
 @inject UnreadNotifications Unread
+@inject NewLeads NewLeads
 @inject ThemeChoice Themes
 @inject NavigationManager Navigation
 @inject IStringLocalizer<WebTexts> L
@@ -115,6 +116,7 @@
             await Session.SignOutAsync(CancellationToken.None);
             _isOpen = false;
             await Unread.StopAsync();
+            NewLeads.Reset();
             Navigation.NavigateTo("sign-in");
         }
         catch (HttpRequestException)

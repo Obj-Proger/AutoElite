@@ -1,8 +1,13 @@
+@using System.Globalization
+@implements IDisposable
+@inject NewLeads NewLeads
+@inject NavigationManager Navigation
 @inject IStringLocalizer<WebTexts> L
 
 @*
     The menu of the sections that the roles of the signed-in user may open, grouped as the menu of the site groups
-    them: the daily work at the top, then the catalogs and the school under their headings.
+    them: the daily work at the top, then the catalogs and the school under their headings. A section may show a number
+    of things that wait for the user, such as the new leads, read again as the user moves between pages.
 *@
 <nav id="@Id" class="site-menu" aria-label="@L["Menu.Label"]">
     <a class="site-brand" href="">
@@ -21,6 +26,10 @@
                 <NavLink class="site-menu-link" href="@item.Href" title="@item.Name(L)">
                     <Icon Name="@item.Icon" />
                     <span class="site-menu-caption">@item.Name(L)</span>
+                    @if (CountOf(item.Counter) is > 0 and var count)
+                    {
+                        <span class="site-menu-count">@(count > 99 ? "99+" : count.ToString(CultureInfo.CurrentCulture))</span>
+                    }
                 </NavLink>
             }
         }
@@ -31,6 +40,46 @@
     /// <summary>Gets or sets the identifier of the menu, which the button that opens it on a narrow screen names.</summary>
     [Parameter, EditorRequired]
     public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        NewLeads.Changed -= OnCountChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        NewLeads.Changed += OnCountChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        await FollowAsync();
+    }
+
+    private int CountOf(SiteCounter counter) => counter switch
+    {
+        SiteCounter.NewLeads => NewLeads.Count,
+        _ => 0
+    };
+
+    // Reads the numbers of the sections that the user sees, at most every 20 seconds.
+    private async Task FollowAsync()
+    {
+        if (AuthenticationState is null)
+            return;
+
+        var user = (await AuthenticationState).User;
+        if (SiteSections.Of(user.IsInRole).Any(item => item.Counter == SiteCounter.NewLeads))
+            await NewLeads.FollowAsync();
+    }
+
+    private void OnCountChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e) => await FollowAsync();
 
     // The heading of a group of the menu; the daily work has none.
     private string? HeadingOf(SiteMenuGroup group) => group switch

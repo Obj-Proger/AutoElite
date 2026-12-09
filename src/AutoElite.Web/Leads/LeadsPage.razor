@@ -1,0 +1,348 @@
+@page "/leads"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The leads that the user can see, newest first, a page at a time: a manager sees the leads of their branch and those
+    without a branch, an administrator those of every branch, as the API decides. The status, the manager, the category,
+    the source, the branch and the text that the user looks for are kept in the address of the page, so that going back
+    from a lead returns to the same list.
+*@
+<PageHeader Title="@L["Leads.Title"]" Subtitle="@_subtitle">
+    <a class="button" href="leads/new">
+        <Icon Name="plus" Class="small" />
+        @L["Leads.Create"]
+    </a>
+</PageHeader>
+
+<section class="page">
+
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Leads.Status"]">
+            @foreach (var choice in _statusChoices)
+            {
+                <button type="button" aria-pressed="@(choice == StatusChoice ? "true" : "false")"
+                        @onclick="() => Open(status: choice)">
+                    @StatusChoiceName(choice)
+                </button>
+            }
+        </div>
+        @if (_isManager)
+        {
+            <div class="segments" role="group" aria-label="@L["Leads.Responsible"]">
+                <button type="button" aria-pressed="@(Mine ? "true" : "false")" @onclick="() => Open(mine: true)">
+                    @L["Leads.Mine"]
+                </button>
+                <button type="button" aria-pressed="@(Mine ? "false" : "true")" @onclick="() => Open(mine: false)">
+                    @L["Leads.AllManagers"]
+                </button>
+            </div>
+        }
+    </div>
+
+    <form class="filters" @onsubmit="Find">
+        <input class="field grow" type="search" placeholder="@L["Leads.Search"]" aria-label="@L["Leads.Search"]"
+               @bind="_search" />
+        <select class="field" aria-label="@L["Leads.Category"]" value="@Category"
+                @onchange="change => Open(category: change.Value as string ?? string.Empty)">
+            <option value="">@L["Leads.AnyCategory"]</option>
+            @foreach (var category in Enum.GetValues<LicenseCategory>())
+            {
+                <option value="@category">@string.Format(CultureInfo.CurrentCulture, L["Leads.CategoryOf"], category)</option>
+            }
+        </select>
+        <select class="field" aria-label="@L["Leads.Source"]" value="@Source"
+                @onchange="change => Open(source: change.Value as string ?? string.Empty)">
+            <option value="">@L["Leads.AnySource"]</option>
+            @foreach (var source in Enum.GetValues<LeadSource>())
+            {
+                <option value="@source">@L.SourceName(source)</option>
+            }
+        </select>
+        @if (!_isManager && _branches.Count > 0)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+        <button class="button secondary" type="submit" disabled="@_isLoading">@L["Leads.Find"]</button>
+    </form>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Leads.Failed"]</p>
+    }
+    else if (_leads is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_leads.Items is not { Count: > 0 } items)
+    {
+        <p class="secondary">@L["Leads.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Leads.Name"]</th>
+                        <th data-priority="medium">@L["Leads.Contacts"]</th>
+                        <th data-priority="low">@L["Leads.Category"]</th>
+                        <th data-priority="low">@L["Leads.Source"]</th>
+                        <th>@L["Leads.Status"]</th>
+                        <th data-priority="low">@L["Leads.Manager"]</th>
+                        <th data-priority="medium">@L["Leads.Received"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var lead in items)
+                    {
+                        <tr>
+                            <td>
+                                <a class="cell-person" href="leads/@lead.Id">
+                                    <Avatar Name="@(lead.ContactName ?? string.Empty)" Size="small" />
+                                    <span class="cell-text">
+                                        <span class="cell-title">@lead.ContactName</span>
+                                        @if (!string.IsNullOrWhiteSpace(lead.Comment))
+                                        {
+                                            <span class="cell-line">@lead.Comment</span>
+                                        }
+                                        <span class="cell-sub">@ContactOf(lead)</span>
+                                    </span>
+                                </a>
+                            </td>
+                            <td data-priority="medium">
+                                @if (!string.IsNullOrEmpty(lead.Phone))
+                                {
+                                    <span class="nowrap">@Phones.Format(lead.Phone)</span>
+                                }
+                                @if (!string.IsNullOrEmpty(lead.Email))
+                                {
+                                    @* Under a phone the email address is a second line; alone it is the contact. *@
+                                    <span class="@(string.IsNullOrEmpty(lead.Phone) ? null : "cell-line")">@lead.Email</span>
+                                }
+                            </td>
+                            <td data-priority="low">@lead.DesiredCategory</td>
+                            <td data-priority="low"><span class="badge muted">@L.SourceName(lead.Source)</span></td>
+                            <td><span class="badge @LeadTexts.ToneOf(lead.Status)">@L.StatusName(lead.Status)</span></td>
+                            <td data-priority="low">
+                                @if (string.IsNullOrEmpty(lead.ManagerName))
+                                {
+                                    <span class="secondary">@L["Leads.NoManager"]</span>
+                                }
+                                else
+                                {
+                                    @lead.ManagerName
+                                }
+                            </td>
+                            <td data-priority="medium" class="nowrap">
+                                @(lead.CreatedAtUtc is { } received ? Moments.Short(L, received, Time) : null)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <span class="caption">@RangeText(items.Count)</span>
+            <button class="button secondary small" type="button" disabled="@(_isLoading || CurrentPage <= 1)"
+                    @onclick="() => Open(page: CurrentPage - 1)">
+                @L["Users.Previous"]
+            </button>
+            <button class="button secondary small" type="button" disabled="@(_isLoading || _leads.HasNextPage != true)"
+                    @onclick="() => Open(page: CurrentPage + 1)">
+                @L["Users.Next"]
+            </button>
+        </div>
+    }
+</section>
+
+@code {
+    private const int PageSize = 20;
+    private const string AllStatuses = "All";
+
+    // The choices of the status, in the order of the funnel; All shows every status.
+    private static readonly string[] _statusChoices =
+        [nameof(LeadStatus.New), nameof(LeadStatus.InProgress), nameof(LeadStatus.Converted), nameof(LeadStatus.Lost), AllStatuses];
+
+    private PagedListOfLeadListItem? _leads;
+    private List<BranchItem> _branches = [];
+    private int? _newCount;
+    private int? _inProgressCount;
+    private string? _subtitle;
+    private string _search = string.Empty;
+    private Guid? _userId;
+    private bool _isManager;
+    private bool _isLoading;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the status of the leads, the name of a <see cref="LeadStatus"/> or All; new leads by default.</summary>
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a manager sees only the leads they are responsible for.</summary>
+    [SupplyParameterFromQuery(Name = "mine")]
+    public bool Mine { get; set; }
+
+    /// <summary>Gets or sets the licence category the leads want, the name of a <see cref="LicenseCategory"/>.</summary>
+    [SupplyParameterFromQuery(Name = "category")]
+    public string? Category { get; set; }
+
+    /// <summary>Gets or sets where the leads came from, the name of a <see cref="LeadSource"/>.</summary>
+    [SupplyParameterFromQuery(Name = "source")]
+    public string? Source { get; set; }
+
+    /// <summary>Gets or sets the branch of the leads, for an administrator.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the text to find in the name, the phone or the email address.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    /// <summary>Gets or sets the page, from 1.</summary>
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string StatusChoice => Status is { } status && _statusChoices.Contains(status) ? status : nameof(LeadStatus.New);
+
+    private int CurrentPage => Page is > 0 and var page ? page : 1;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isManager = user.IsInRole(WebRoles.Manager) && !user.IsInRole(WebRoles.Administrator);
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        _subtitle = L["Leads.AllBranches"];
+
+        try
+        {
+            if (_isManager)
+            {
+                var workload = await CreateApi().Api.V1.Me.LeadWorkload.GetAsync();
+                var branch = user.FindFirst(WebClaims.BranchName)?.Value;
+                var parts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(branch))
+                    parts.Add(string.Format(CultureInfo.CurrentCulture, L["Leads.BranchLine"], branch));
+                if (workload is { InProgress: { } inProgress, Limit: { } limit })
+                    parts.Add(string.Format(CultureInfo.CurrentCulture, L["Leads.Workload"], inProgress, limit));
+                _subtitle = string.Join(" · ", parts);
+            }
+            else
+            {
+                _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The line under the title and the branches are not needed to work with the list.
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = Search ?? string.Empty;
+        _isLoading = true;
+        _hasFailed = false;
+        try
+        {
+            var list = ReadAsync(StatusFilter(StatusChoice), CurrentPage, PageSize);
+            var news = ReadAsync(LeadStatus.New, 1, 1);
+            var inProgress = ReadAsync(LeadStatus.InProgress, 1, 1);
+            _leads = await list;
+            _newCount = (await news)?.TotalCount;
+            _inProgressCount = (await inProgress)?.TotalCount;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // Reads a page of the leads in a status with the other conditions of the page.
+    private Task<PagedListOfLeadListItem?> ReadAsync(LeadStatus? status, int page, int pageSize) =>
+        CreateApi().Api.V1.Leads.GetAsync(request =>
+        {
+            request.QueryParameters.Status = status;
+            request.QueryParameters.ManagerId = _isManager && Mine ? _userId : null;
+            request.QueryParameters.Category = Enum.TryParse<LicenseCategory>(Category, out var category) ? category : null;
+            request.QueryParameters.Source = Enum.TryParse<LeadSource>(Source, out var source) ? source : null;
+            request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
+            request.QueryParameters.Search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+            request.QueryParameters.Page = page;
+            request.QueryParameters.PageSize = pageSize;
+        });
+
+    private static LeadStatus? StatusFilter(string choice) =>
+        Enum.TryParse<LeadStatus>(choice, out var status) ? status : null;
+
+    // The name of a choice of the status, with the number of the leads that wait for work.
+    private string StatusChoiceName(string choice) => choice switch
+    {
+        nameof(LeadStatus.New) => WithCount(L["Leads.StatusNew"], _newCount),
+        nameof(LeadStatus.InProgress) => WithCount(L["Leads.StatusInProgress"], _inProgressCount),
+        nameof(LeadStatus.Converted) => L["Leads.StatusConverted"],
+        nameof(LeadStatus.Lost) => L["Leads.StatusLost"],
+        _ => L["Leads.StatusAll"]
+    };
+
+    private static string WithCount(string name, int? count) =>
+        count is > 0 ? string.Create(CultureInfo.CurrentCulture, $"{name} · {count}") : name;
+
+    // The contact of a lead under its name, for a narrow table that drops the column of the contacts.
+    private static string ContactOf(LeadListItem lead) =>
+        string.IsNullOrEmpty(lead.Phone) ? lead.Email ?? string.Empty : Phones.Format(lead.Phone);
+
+    private string RangeText(int count)
+    {
+        var first = ((CurrentPage - 1) * PageSize) + 1;
+
+        return string.Format(CultureInfo.CurrentCulture, L["Leads.Range"], first, first + count - 1, _leads?.TotalCount ?? count);
+    }
+
+    private void Find() => Open(search: _search.Trim());
+
+    // Opens the list with a condition changed, from the first page unless the page is what changes.
+    private void Open(
+        string? status = null, bool? mine = null, string? category = null, string? source = null, string? branch = null,
+        string? search = null, int? page = null)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["status"] = status ?? Status,
+            ["mine"] = (mine ?? Mine) ? true : null,
+            ["category"] = Blank(category ?? Category),
+            ["source"] = Blank(source ?? Source),
+            ["branch"] = Blank(branch ?? Branch),
+            ["q"] = Blank(search ?? Search),
+            ["page"] = page is > 1 ? page : null
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}
