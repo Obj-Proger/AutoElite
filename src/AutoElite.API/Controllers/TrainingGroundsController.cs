@@ -42,6 +42,7 @@ public sealed class TrainingGroundsController(IDispatcher dispatcher) : ApiContr
     [HttpPost]
     [ProducesResponseType<CreatedResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> CreateTrainingGround(CreateTrainingGroundCommand command, CancellationToken cancellationToken) =>
         RespondCreated(await dispatcher.Send(command, cancellationToken), nameof(GetTrainingGround), "groundId");
 
@@ -52,6 +53,7 @@ public sealed class TrainingGroundsController(IDispatcher dispatcher) : ApiContr
     [HttpPut("{groundId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdateTrainingGround(
         Guid groundId, UpdateTrainingGroundCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { GroundId = groundId }, cancellationToken));

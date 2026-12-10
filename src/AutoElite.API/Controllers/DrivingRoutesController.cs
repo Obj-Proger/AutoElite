@@ -47,6 +47,7 @@ public sealed class DrivingRoutesController(IDispatcher dispatcher) : ApiControl
     [HttpPost]
     [ProducesResponseType<CreatedResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> CreateDrivingRoute(CreateDrivingRouteCommand command, CancellationToken cancellationToken) =>
         RespondCreated(await dispatcher.Send(command, cancellationToken), nameof(GetDrivingRoute), "routeId");
 
@@ -57,6 +58,7 @@ public sealed class DrivingRoutesController(IDispatcher dispatcher) : ApiControl
     [HttpPut("{routeId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdateDrivingRoute(
         Guid routeId, UpdateDrivingRouteCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { RouteId = routeId }, cancellationToken));

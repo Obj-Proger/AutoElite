@@ -91,6 +91,7 @@ public sealed class CoursesController(IDispatcher dispatcher) : ApiControllerBas
     [HttpPost("{courseId:guid}/topics")]
     [ProducesResponseType<CreatedResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> AddTopic(Guid courseId, AddCourseTopicCommand command, CancellationToken cancellationToken) =>
         RespondCreatedIn(
             await dispatcher.Send(command with { CourseId = courseId }, cancellationToken), nameof(GetCourse), new { courseId });
@@ -103,6 +104,7 @@ public sealed class CoursesController(IDispatcher dispatcher) : ApiControllerBas
     [HttpPut("{courseId:guid}/topics/{topicId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdateTopic(
         Guid courseId, Guid topicId, UpdateCourseTopicCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { CourseId = courseId, TopicId = topicId }, cancellationToken));
@@ -115,6 +117,7 @@ public sealed class CoursesController(IDispatcher dispatcher) : ApiControllerBas
     [HttpPut("{courseId:guid}/topics/{topicId:guid}/position")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> MoveTopic(
         Guid courseId, Guid topicId, MoveCourseTopicCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { CourseId = courseId, TopicId = topicId }, cancellationToken));
