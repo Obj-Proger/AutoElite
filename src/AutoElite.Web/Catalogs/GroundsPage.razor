@@ -1,0 +1,162 @@
+@page "/grounds"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The training grounds of the school, those in use first: where each one is, which branch it serves and how many
+    routes the driving instructors have laid from it. A ground opens on its own page with its routes; a new one is
+    added here.
+*@
+<PageHeader Title="@L["Grounds.Title"]">
+    <button class="button" type="button" @onclick="() => _isCreating = true">
+        <Icon Name="plus" Class="small" />
+        @L["Grounds.Create"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Groups.State"]">
+            @foreach (var choice in CatalogStates.Choices)
+            {
+                <button type="button" aria-pressed="@(choice == StateChoice ? "true" : "false")" @onclick="() => Open(state: choice)">
+                    @StateName(choice)
+                </button>
+            }
+        </div>
+        @if (_branches.Count > 1)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Grounds.Failed"]</p>
+    }
+    else if (_grounds is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@L["Grounds.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Grounds.Ground"]</th>
+                        <th data-priority="medium">@L["NewLead.Branch"]</th>
+                        <th data-priority="low" class="number">@L["Grounds.Routes"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ground in Shown)
+                    {
+                        <tr>
+                            <td>
+                                <a class="cell-text" href="grounds/@ground.Id">
+                                    <span class="cell-title">@ground.Name</span>
+                                    <span class="caption">@AddressLine(ground)</span>
+                                </a>
+                            </td>
+                            <td data-priority="medium">@ground.BranchName</td>
+                            <td data-priority="low" class="number">@RouteCount(ground)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<GroundDialog IsOpen="_isCreating" Branches="_branches" OnClose="() => _isCreating = false" OnSaved="OpenGround" />
+
+@code {
+    private List<TrainingGroundItem>? _grounds;
+    private List<DrivingRouteItem> _routes = [];
+    private List<BranchItem> _branches = [];
+    private bool _isCreating;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the grounds are in use: Active, Closed or All.</summary>
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    /// <summary>Gets or sets the branch of the grounds.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    private string StateChoice => CatalogStates.Of(State);
+
+    private List<TrainingGroundItem> Shown => (_grounds ?? [])
+        .Where(ground => CatalogStates.Shows(StateChoice, ground.IsActive))
+        .Where(ground => !Guid.TryParse(Branch, out var branchId) || ground.BranchId == branchId)
+        .OrderBy(ground => ground.BranchName, StringComparer.CurrentCulture)
+        .ThenBy(ground => ground.Name, StringComparer.CurrentCulture)
+        .ToList();
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var grounds = api.TrainingGrounds.GetAsync();
+            var routes = api.DrivingRoutes.GetAsync(request => request.QueryParameters.IsActive = true);
+            var branches = api.Branches.GetAsync();
+            _grounds = await grounds ?? [];
+            _routes = await routes ?? [];
+            _branches = (await branches ?? []).OrderBy(branch => branch.Name, StringComparer.CurrentCulture).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private int RouteCount(TrainingGroundItem ground) => _routes.Count(route => route.TrainingGroundId == ground.Id);
+
+    private string AddressLine(TrainingGroundItem ground)
+    {
+        var address = string.Join(", ", new[] { ground.City, ground.Street }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return ground.IsActive == false ? string.Join(" · ", address, L["Grounds.Closed"]) : address;
+    }
+
+    private string StateName(string choice)
+    {
+        var active = _grounds?.Count(ground => ground.IsActive != false) ?? 0;
+
+        return choice switch
+        {
+            CatalogStates.Active => active > 0 ? string.Create(CultureInfo.CurrentCulture, $"{L["Grounds.StateActive"]} · {active}") : L["Grounds.StateActive"],
+            CatalogStates.Closed => L["Grounds.StateClosed"],
+            _ => L["Leads.StatusAll"]
+        };
+    }
+
+    private void OpenGround(Guid id) => Navigation.NavigateTo($"grounds/{id}");
+
+    private void Open(string? state = null, string? branch = null) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["state"] = CatalogStates.InAddress(CatalogStates.Of(state ?? State)),
+            ["branch"] = string.IsNullOrEmpty(branch ?? Branch) ? null : branch ?? Branch
+        }));
+}

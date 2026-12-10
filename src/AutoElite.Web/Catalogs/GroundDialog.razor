@@ -1,0 +1,167 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Adding a training ground, or changing one: its name, the branch it serves, its address and what there is on it,
+    such as an overpass or a garage for parking in reverse.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Ground is null ? L["Grounds.NewTitle"] : L["Grounds.EditTitle"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="ground-name">@L["Grounds.Name"]</label>
+        <InputText id="ground-name" class="field" autocomplete="off" placeholder="@L["Grounds.NameHint"]" @bind-Value="_draft.Name" />
+
+        <label class="label" for="ground-branch">@L["NewLead.Branch"]</label>
+        <select id="ground-branch" class="field" value="@_draft.BranchId" @onchange="change => _draft.BranchId = GuidOf(change)">
+            <option value="">@L["Groups.ChooseBranch"]</option>
+            @foreach (var branch in Branches.Where(branch => branch.IsActive != false || branch.Id == _draft.BranchId))
+            {
+                <option value="@branch.Id">@branch.Name</option>
+            }
+        </select>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="ground-city">@L["Branches.City"]</label>
+                <InputText id="ground-city" class="field" autocomplete="address-level2" @bind-Value="_draft.City" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="ground-street">@L["Branches.Street"]</label>
+                <InputText id="ground-street" class="field" autocomplete="street-address" @bind-Value="_draft.Street" />
+            </div>
+        </div>
+
+        <label class="label" for="ground-description">@L["Courses.Description"]</label>
+        <InputTextArea id="ground-description" class="field" rows="3" placeholder="@L["Grounds.DescriptionHint"]" @bind-Value="_draft.Description" />
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Ground is null ? L["Grounds.CreateSubmit"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the ground to change, or <see langword="null"/> to add a new one.</summary>
+    [Parameter]
+    public TrainingGroundItem? Ground { get; set; }
+
+    /// <summary>Gets or sets the branches of the school, for the choice of the branch of the ground.</summary>
+    [Parameter]
+    public IReadOnlyList<BranchItem> Branches { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the ground is saved, with its identifier.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the ground as it stands, or from a clean form in the city of the only branch.
+        if (IsOpen && !_wasOpen)
+        {
+            _missing = null;
+            _failure = null;
+            var active = Branches.Where(branch => branch.IsActive != false).ToList();
+            var only = active.Count == 1 ? active[0] : null;
+            _draft.Name = Ground?.Name ?? string.Empty;
+            _draft.BranchId = Ground?.BranchId ?? only?.Id;
+            _draft.City = Ground?.City ?? only?.City ?? string.Empty;
+            _draft.Street = Ground?.Street ?? string.Empty;
+            _draft.Description = Ground?.Description ?? string.Empty;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Grounds.MissingName"].Value
+            : _draft.BranchId is null ? L["Groups.MissingBranch"].Value
+            : string.IsNullOrWhiteSpace(_draft.City) || string.IsNullOrWhiteSpace(_draft.Street) ? L["Branches.MissingAddress"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var grounds = CreateApi().Api.V1.TrainingGrounds;
+            var description = string.IsNullOrWhiteSpace(_draft.Description) ? null : _draft.Description.Trim();
+            Guid id;
+            if (Ground?.Id is { } groundId)
+            {
+                await grounds[groundId].PutAsync(new UpdateTrainingGroundCommand
+                {
+                    GroundId = groundId,
+                    Name = _draft.Name.Trim(),
+                    BranchId = _draft.BranchId,
+                    City = _draft.City.Trim(),
+                    Street = _draft.Street.Trim(),
+                    Description = description
+                });
+                id = groundId;
+            }
+            else
+            {
+                var created = await grounds.PostAsync(new CreateTrainingGroundCommand
+                {
+                    Name = _draft.Name.Trim(),
+                    BranchId = _draft.BranchId,
+                    City = _draft.City.Trim(),
+                    Street = _draft.Street.Trim(),
+                    Description = description
+                });
+                id = created?.Id ?? Guid.Empty;
+            }
+
+            await OnSaved.InvokeAsync(id);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private static Guid? GuidOf(ChangeEventArgs change) => Guid.TryParse(change.Value?.ToString(), out var id) ? id : null;
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public Guid? BranchId { get; set; }
+
+        public string City { get; set; } = string.Empty;
+
+        public string Street { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+    }
+}

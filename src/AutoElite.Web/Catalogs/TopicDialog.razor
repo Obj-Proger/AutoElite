@@ -1,0 +1,142 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A topic of the programme of a course: a new one goes to the end of the programme, an existing one is renamed,
+    described or taken out of the programme, after a question. The topics after a removed one move up a place.
+*@
+<Dialog IsOpen="IsOpen" Title="@TitleText" OnClose="CloseAsync">
+    @if (_isRemoving)
+    {
+        <p>@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Courses.RemoveTopicText"], Topic?.Title)</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="() => _isRemoving = false">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="RemoveAsync">@L["Courses.RemoveTopic"]</button>
+        </div>
+    }
+    else
+    {
+        <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+            <label class="label" for="topic-title">@L["Courses.TopicTitle"]</label>
+            <InputText id="topic-title" class="field" autocomplete="off" @bind-Value="_draft.Title" />
+
+            <label class="label" for="topic-description">@L["Courses.Description"]</label>
+            <InputTextArea id="topic-description" class="field" rows="4" placeholder="@L["Courses.TopicDescriptionHint"]" @bind-Value="_draft.Description" />
+
+            @if (_isTitleMissing)
+            {
+                <p class="error" role="alert">@L["Courses.MissingTopicTitle"]</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                @if (Topic is not null)
+                {
+                    <button class="link-button danger dialog-aside" type="button" @onclick="() => { _isRemoving = true; _failure = null; }">
+                        @L["Courses.RemoveTopic"]
+                    </button>
+                }
+                <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                <button class="button" type="submit" disabled="@_isBusy">@(Topic is null ? L["Courses.AddTopicSubmit"] : L["LeadCard.Save"])</button>
+            </div>
+        </EditForm>
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private bool _wasOpen;
+    private bool _isBusy;
+    private bool _isRemoving;
+    private bool _isTitleMissing;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the course of the topic.</summary>
+    [Parameter]
+    public Guid CourseId { get; set; }
+
+    /// <summary>Gets or sets the topic to change, or <see langword="null"/> to add a new one.</summary>
+    [Parameter]
+    public CourseTopicItem? Topic { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the programme has changed, with the identifier of the course.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    private string TitleText => _isRemoving ? L["Courses.RemoveTopicTitle"]
+        : Topic is null ? L["Courses.NewTopicTitle"]
+        : L["Courses.EditTopicTitle"];
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the topic as it stands, or from a clean form.
+        if (IsOpen && !_wasOpen)
+        {
+            _isRemoving = false;
+            _isTitleMissing = false;
+            _failure = null;
+            _draft.Title = Topic?.Title ?? string.Empty;
+            _draft.Description = Topic?.Description ?? string.Empty;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private Task SaveAsync()
+    {
+        _isTitleMissing = string.IsNullOrWhiteSpace(_draft.Title);
+        if (_isTitleMissing)
+            return Task.CompletedTask;
+
+        var topics = CreateApi().Api.V1.Courses[CourseId].Topics;
+        var title = _draft.Title.Trim();
+        var description = string.IsNullOrWhiteSpace(_draft.Description) ? null : _draft.Description.Trim();
+
+        return RunAsync(() => Topic?.Id is { } topicId
+            ? topics[topicId].PutAsync(new UpdateCourseTopicCommand { CourseId = CourseId, TopicId = topicId, Title = title, Description = description })
+            : topics.PostAsync(new AddCourseTopicCommand { CourseId = CourseId, Title = title, Description = description }));
+    }
+
+    private Task RemoveAsync() => Topic?.Id is { } topicId
+        ? RunAsync(() => CreateApi().Api.V1.Courses[CourseId].Topics[topicId].DeleteAsync())
+        : Task.CompletedTask;
+
+    private async Task RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await OnSaved.InvokeAsync(CourseId);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Title { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+    }
+}

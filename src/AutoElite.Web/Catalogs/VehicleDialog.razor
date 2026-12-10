@@ -1,0 +1,262 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A car of the school: its plate, make, model and year, the licence category and the gearbox it teaches, and the
+    branch it serves. A car is taken out of work, after a question, when it is sold or under repair; its driving slots
+    stay as they were. A car out of work is shown as it is and only returned to work, after which it may be changed.
+*@
+<Dialog IsOpen="IsOpen" Title="@TitleText" OnClose="CloseAsync">
+    @if (_confirming)
+    {
+        <p>@L["Vehicles.RetireText"]</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="() => _confirming = false">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="SwitchAsync">@L["Vehicles.Retire"]</button>
+        </div>
+    }
+    else
+    {
+        <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+            <fieldset class="form-fields" disabled="@IsRetired">
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="vehicle-plate">@L["Vehicles.Plate"]</label>
+                        <InputText id="vehicle-plate" class="field" autocomplete="off" placeholder="@L["Vehicles.PlateHint"]" @bind-Value="_draft.Plate" />
+                    </div>
+                    <div class="form-cell">
+                        <label class="label" for="vehicle-year">@L["Vehicles.Year"]</label>
+                        <InputNumber id="vehicle-year" class="field" min="1950" max="@(ThisYear + 1)" @bind-Value="_draft.Year" />
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="vehicle-make">@L["Vehicles.Make"]</label>
+                        <InputText id="vehicle-make" class="field" autocomplete="off" @bind-Value="_draft.Make" />
+                    </div>
+                    <div class="form-cell">
+                        <label class="label" for="vehicle-model">@L["Vehicles.Model"]</label>
+                        <InputText id="vehicle-model" class="field" autocomplete="off" @bind-Value="_draft.Model" />
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="vehicle-category">@L["Courses.Category"]</label>
+                        <select id="vehicle-category" class="field" value="@_draft.Category" @onchange="change => _draft.Category = CategoryOf(change)">
+                            <option value="">@L["Courses.ChooseCategory"]</option>
+                            @foreach (var category in CatalogStates.Categories)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-cell">
+                        <span class="label" id="vehicle-transmission">@L["Conversion.Transmission"]</span>
+                        <div class="segments" role="group" aria-labelledby="vehicle-transmission">
+                            <button type="button" aria-pressed="@(_draft.Transmission == Transmission.Manual ? "true" : "false")"
+                                    @onclick="() => _draft.Transmission = Transmission.Manual">@L["Conversion.Manual"]</button>
+                            <button type="button" aria-pressed="@(_draft.Transmission == Transmission.Automatic ? "true" : "false")"
+                                    @onclick="() => _draft.Transmission = Transmission.Automatic">@L["Conversion.Automatic"]</button>
+                        </div>
+                    </div>
+                </div>
+
+                <label class="label" for="vehicle-branch">@L["NewLead.Branch"]</label>
+                <select id="vehicle-branch" class="field" value="@_draft.BranchId" @onchange="change => _draft.BranchId = GuidOf(change)">
+                    <option value="">@L["Groups.ChooseBranch"]</option>
+                    @foreach (var branch in Branches.Where(branch => branch.IsActive != false || branch.Id == _draft.BranchId))
+                    {
+                        <option value="@branch.Id">@branch.Name</option>
+                    }
+                </select>
+            </fieldset>
+
+            @if (IsRetired)
+            {
+                <p class="caption">@L["Vehicles.RetiredNote"]</p>
+            }
+            @if (_missing is not null)
+            {
+                <p class="error" role="alert">@_missing</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                @if (IsRetired)
+                {
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="SwitchAsync">@L["Vehicles.Return"]</button>
+                }
+                else
+                {
+                    @if (Vehicle is not null)
+                    {
+                    <button class="link-button danger dialog-aside" type="button" @onclick="() => { _confirming = true; _failure = null; }">
+                        @L["Vehicles.Retire"]
+                    </button>
+                    }
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="submit" disabled="@_isBusy">@(Vehicle is null ? L["Vehicles.CreateSubmit"] : L["LeadCard.Save"])</button>
+                }
+            </div>
+        </EditForm>
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private bool _confirming;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the car to change, or <see langword="null"/> to register a new one.</summary>
+    [Parameter]
+    public VehicleItem? Vehicle { get; set; }
+
+    /// <summary>Gets or sets the branches of the school, for the choice of the branch of the car.</summary>
+    [Parameter]
+    public IReadOnlyList<BranchItem> Branches { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the car is saved, taken out of work or returned to it.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private int ThisYear => Time.GetLocalNow().Year;
+
+    private bool IsRetired => Vehicle?.IsActive == false;
+
+    private string TitleText => _confirming
+        ? L["Vehicles.RetireTitle"]
+        : Vehicle is null ? L["Vehicles.NewTitle"] : L["Vehicles.EditTitle"];
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the car as it stands, or from a clean form; one branch is chosen for the user.
+        if (IsOpen && !_wasOpen)
+        {
+            _confirming = false;
+            _missing = null;
+            _failure = null;
+            _draft.Plate = Vehicle?.Plate ?? string.Empty;
+            _draft.Make = Vehicle?.Make ?? string.Empty;
+            _draft.Model = Vehicle?.Model ?? string.Empty;
+            _draft.Year = Vehicle?.Year;
+            _draft.Category = Vehicle?.Category ?? LicenseCategory.B;
+            _draft.Transmission = Vehicle?.Transmission ?? Transmission.Manual;
+            var active = Branches.Where(branch => branch.IsActive != false).ToList();
+            _draft.BranchId = Vehicle?.BranchId ?? (active.Count == 1 ? active[0].Id : null);
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Plate) ? L["Vehicles.MissingPlate"].Value
+            : string.IsNullOrWhiteSpace(_draft.Make) ? L["Vehicles.MissingMake"].Value
+            : _draft.Year is not { } year || year < 1950 || year > ThisYear + 1 ? L["Vehicles.YearRange"].Value
+            : _draft.Category is null ? L["Courses.MissingCategory"].Value
+            : _draft.BranchId is null ? L["Groups.MissingBranch"].Value
+            : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var vehicles = CreateApi().Api.V1.Vehicles;
+        var plate = _draft.Plate.Trim();
+        var make = _draft.Make.Trim();
+        var model = string.IsNullOrWhiteSpace(_draft.Model) ? null : _draft.Model.Trim();
+
+        return RunAsync(() => Vehicle?.Id is { } vehicleId
+            ? vehicles[vehicleId].PutAsync(new UpdateVehicleCommand
+            {
+                VehicleId = vehicleId,
+                Plate = plate,
+                Make = make,
+                Model = model,
+                Year = _draft.Year,
+                Category = _draft.Category,
+                Transmission = _draft.Transmission,
+                BranchId = _draft.BranchId
+            })
+            : vehicles.PostAsync(new RegisterVehicleCommand
+            {
+                Plate = plate,
+                Make = make,
+                Model = model,
+                Year = _draft.Year,
+                Category = _draft.Category,
+                Transmission = _draft.Transmission,
+                BranchId = _draft.BranchId
+            }));
+    }
+
+    private Task SwitchAsync()
+    {
+        if (Vehicle?.Id is not { } vehicleId)
+            return Task.CompletedTask;
+
+        var vehicle = CreateApi().Api.V1.Vehicles[vehicleId];
+
+        return RunAsync(() => Vehicle.IsActive == false ? vehicle.Reactivate.PostAsync() : vehicle.Deactivate.PostAsync());
+    }
+
+    private async Task RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private static Guid? GuidOf(ChangeEventArgs change) => Guid.TryParse(change.Value?.ToString(), out var id) ? id : null;
+
+    private static LicenseCategory? CategoryOf(ChangeEventArgs change) =>
+        Enum.TryParse<LicenseCategory>(change.Value?.ToString(), out var category) ? category : null;
+
+    private sealed class Draft
+    {
+        public string Plate { get; set; } = string.Empty;
+
+        public string Make { get; set; } = string.Empty;
+
+        public string Model { get; set; } = string.Empty;
+
+        public int? Year { get; set; }
+
+        public LicenseCategory? Category { get; set; }
+
+        public Transmission Transmission { get; set; }
+
+        public Guid? BranchId { get; set; }
+    }
+}

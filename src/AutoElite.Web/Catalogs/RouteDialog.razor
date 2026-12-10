@@ -1,0 +1,161 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A driving route that an instructor laid from a training ground: its name and its way, street by street. An
+    administrator corrects it or takes it out of use after a question; a route out of use is shown as it is and only
+    returned to use. Routes are laid by the driving instructors themselves.
+*@
+<Dialog IsOpen="Route is not null" Title="@TitleText" OnClose="CloseAsync">
+    @if (_confirming)
+    {
+        <p>@L["Routes.RetireText"]</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="() => _confirming = false">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="SwitchAsync">@L["Routes.Retire"]</button>
+        </div>
+    }
+    else
+    {
+        <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+            <fieldset class="form-fields" disabled="@IsRetired">
+                <p class="caption">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Routes.LaidBy"], Route?.AuthorName)</p>
+
+                <label class="label" for="route-name">@L["Routes.Name"]</label>
+                <InputText id="route-name" class="field" autocomplete="off" @bind-Value="_draft.Name" />
+
+                <label class="label" for="route-description">@L["Routes.Way"]</label>
+                <InputTextArea id="route-description" class="field" rows="5" @bind-Value="_draft.Description" />
+            </fieldset>
+
+            @if (IsRetired)
+            {
+                <p class="caption">@L["Routes.RetiredNote"]</p>
+            }
+            @if (_missing is not null)
+            {
+                <p class="error" role="alert">@_missing</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                @if (IsRetired)
+                {
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="SwitchAsync">@L["Routes.Return"]</button>
+                }
+                else
+                {
+                    <button class="link-button danger dialog-aside" type="button" @onclick="() => { _confirming = true; _failure = null; }">
+                        @L["Routes.Retire"]
+                    </button>
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+                }
+            </div>
+        </EditForm>
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private DrivingRouteItem? _shown;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _confirming;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the route to change, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public DrivingRouteItem? Route { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the route is saved, taken out of use or returned to it.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsRetired => Route?.IsActive == false;
+
+    private string TitleText => _confirming
+        ? L["Routes.RetireTitle"]
+        : L["Routes.EditTitle"];
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every route that opens starts from the route as it stands.
+        if (Route is not null && !ReferenceEquals(Route, _shown))
+        {
+            _confirming = false;
+            _missing = null;
+            _failure = null;
+            _draft.Name = Route.Name ?? string.Empty;
+            _draft.Description = Route.Description ?? string.Empty;
+        }
+
+        _shown = Route;
+    }
+
+    private Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Routes.MissingName"].Value
+            : string.IsNullOrWhiteSpace(_draft.Description) ? L["Routes.MissingWay"].Value
+            : null;
+        if (_missing is not null || Route?.Id is not { } routeId)
+            return Task.CompletedTask;
+
+        var command = new UpdateDrivingRouteCommand
+        {
+            RouteId = routeId,
+            Name = _draft.Name.Trim(),
+            Description = _draft.Description.Trim(),
+            TrainingGroundId = Route.TrainingGroundId
+        };
+
+        return RunAsync(() => CreateApi().Api.V1.DrivingRoutes[routeId].PutAsync(command));
+    }
+
+    private Task SwitchAsync()
+    {
+        if (Route?.Id is not { } routeId)
+            return Task.CompletedTask;
+
+        var route = CreateApi().Api.V1.DrivingRoutes[routeId];
+
+        return RunAsync(() => Route.IsActive == false ? route.Reactivate.PostAsync() : route.Deactivate.PostAsync());
+    }
+
+    private async Task RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,165 @@
+@page "/courses"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The courses the school sells: the licence category, the hours of theory and of driving, the price and the topics
+    of the programme. A course opens on its own page with its programme; a new one is made here. A closed course is not
+    sold any more, while the contracts and groups made for it stay.
+*@
+<PageHeader Title="@L["Courses.Title"]">
+    <button class="button" type="button" @onclick="() => _isCreating = true">
+        <Icon Name="plus" Class="small" />
+        @L["Courses.Create"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Groups.State"]">
+            @foreach (var choice in CatalogStates.Choices)
+            {
+                <button type="button" aria-pressed="@(choice == StateChoice ? "true" : "false")" @onclick="() => Open(state: choice)">
+                    @StateName(choice)
+                </button>
+            }
+        </div>
+        <select class="field" aria-label="@L["Courses.Category"]" value="@Category"
+                @onchange="change => Open(category: change.Value as string ?? string.Empty)">
+            <option value="">@L["Courses.AnyCategory"]</option>
+            @foreach (var category in CatalogStates.Categories)
+            {
+                <option value="@category">@category</option>
+            }
+        </select>
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Courses.Failed"]</p>
+    }
+    else if (_courses is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@L["Courses.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Courses.Course"]</th>
+                        <th data-priority="medium" class="number">@L["Courses.TheoryHours"]</th>
+                        <th data-priority="medium" class="number">@L["Courses.PracticeHours"]</th>
+                        <th data-priority="low" class="number">@L["Courses.Topics"]</th>
+                        <th class="number">@L["Courses.Price"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var course in Shown)
+                    {
+                        <tr>
+                            <td>
+                                <a class="cell-text" href="courses/@course.Id">
+                                    <span class="cell-title">@course.Name</span>
+                                    @if (CourseLine(course) is { Length: > 0 } line)
+                                    {
+                                        <span class="caption">@line</span>
+                                    }
+                                </a>
+                            </td>
+                            <td data-priority="medium" class="number">@course.TheoryHours</td>
+                            <td data-priority="medium" class="number">@course.PracticeHours</td>
+                            <td data-priority="low" class="number">@course.TopicCount</td>
+                            <td class="number nowrap">@ContractTexts.Sum(course.PriceAmount, course.PriceCurrency)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<CourseDialog IsOpen="_isCreating" OnClose="() => _isCreating = false" OnSaved="OpenCourse" />
+
+@code {
+    private List<CourseListItem>? _courses;
+    private bool _isCreating;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the courses are sold: Active, Closed or All.</summary>
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    /// <summary>Gets or sets the licence category of the courses.</summary>
+    [SupplyParameterFromQuery(Name = "category")]
+    public string? Category { get; set; }
+
+    private string StateChoice => CatalogStates.Of(State);
+
+    // The courses of the choice and the category, by category and then by name.
+    private List<CourseListItem> Shown => (_courses ?? [])
+        .Where(course => CatalogStates.Shows(StateChoice, course.IsActive))
+        .Where(course => string.IsNullOrEmpty(Category) || course.Category?.ToString() == Category)
+        .OrderBy(course => course.Category)
+        .ThenBy(course => course.Name, StringComparer.CurrentCulture)
+        .ToList();
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _courses = await CreateApi().Api.V1.Courses.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // The category when the name of the course does not say it, and whether the course is off sale.
+    private string CourseLine(CourseListItem course)
+    {
+        var category = course.Category?.ToString();
+        var saysCategory = category is null
+            || (course.Name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(category, StringComparer.Ordinal);
+        var parts = new List<string>();
+        if (!saysCategory)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["Courses.CategoryOf"], category));
+        if (course.IsActive == false)
+            parts.Add(L["Courses.Closed"]);
+
+        return string.Join(" · ", parts);
+    }
+
+    private string StateName(string choice)
+    {
+        var active = _courses?.Count(course => course.IsActive != false) ?? 0;
+
+        return choice switch
+        {
+            CatalogStates.Active => active > 0 ? string.Create(CultureInfo.CurrentCulture, $"{L["Courses.StateActive"]} · {active}") : L["Courses.StateActive"],
+            CatalogStates.Closed => L["Courses.StateClosed"],
+            _ => L["Leads.StatusAll"]
+        };
+    }
+
+    private void OpenCourse(Guid id) => Navigation.NavigateTo($"courses/{id}");
+
+    private void Open(string? state = null, string? category = null) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["state"] = CatalogStates.InAddress(CatalogStates.Of(state ?? State)),
+            ["category"] = string.IsNullOrEmpty(category ?? Category) ? null : category ?? Category
+        }));
+}

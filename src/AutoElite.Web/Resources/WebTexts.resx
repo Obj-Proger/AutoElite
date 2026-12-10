@@ -37,6 +37,81 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Notifications, {0} unread</value>
   </data>
+  <data name="Branches.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Branches.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Branches.CloseBranch" xml:space="preserve">
+    <value>Close the branch</value>
+  </data>
+  <data name="Branches.CloseText" xml:space="preserve">
+    <value>The branch will not be offered for new leads, staff, cars and groups. Its staff, cars, groups and contracts stay with it.</value>
+  </data>
+  <data name="Branches.CloseTitle" xml:space="preserve">
+    <value>Close the branch?</value>
+  </data>
+  <data name="Branches.Closed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="Branches.ClosedNote" xml:space="preserve">
+    <value>The branch is closed. Open it again to change it.</value>
+  </data>
+  <data name="Branches.Create" xml:space="preserve">
+    <value>New branch</value>
+  </data>
+  <data name="Branches.CreateSubmit" xml:space="preserve">
+    <value>Open the branch</value>
+  </data>
+  <data name="Branches.EditTitle" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Branches.Empty" xml:space="preserve">
+    <value>There are no branches here.</value>
+  </data>
+  <data name="Branches.Failed" xml:space="preserve">
+    <value>Could not load the branches. Try again later.</value>
+  </data>
+  <data name="Branches.MissingAddress" xml:space="preserve">
+    <value>Enter the city and the street.</value>
+  </data>
+  <data name="Branches.MissingName" xml:space="preserve">
+    <value>Enter the name of the branch.</value>
+  </data>
+  <data name="Branches.MissingTimeZone" xml:space="preserve">
+    <value>Choose the time zone.</value>
+  </data>
+  <data name="Branches.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Branches.NameHint" xml:space="preserve">
+    <value>For example, Northern</value>
+  </data>
+  <data name="Branches.NewTitle" xml:space="preserve">
+    <value>New branch</value>
+  </data>
+  <data name="Branches.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Branches.PhoneHint" xml:space="preserve">
+    <value>+7 495 000-00-00</value>
+  </data>
+  <data name="Branches.StateActive" xml:space="preserve">
+    <value>Working</value>
+  </data>
+  <data name="Branches.StateClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Branches.Street" xml:space="preserve">
+    <value>Street and building</value>
+  </data>
+  <data name="Branches.TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="Branches.Title" xml:space="preserve">
+    <value>Branches</value>
+  </data>
   <data name="Contract.Active" xml:space="preserve">
     <value>Studying</value>
   </data>
@@ -157,6 +232,162 @@
   <data name="Conversion.Transmission" xml:space="preserve">
     <value>Gearbox</value>
   </data>
+  <data name="Courses.About" xml:space="preserve">
+    <value>About the course</value>
+  </data>
+  <data name="Courses.Active" xml:space="preserve">
+    <value>On sale</value>
+  </data>
+  <data name="Courses.AddTopic" xml:space="preserve">
+    <value>Add a topic</value>
+  </data>
+  <data name="Courses.AddTopicSubmit" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Courses.AnyCategory" xml:space="preserve">
+    <value>Any category</value>
+  </data>
+  <data name="Courses.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Courses.CategoryOf" xml:space="preserve">
+    <value>Category {0}</value>
+  </data>
+  <data name="Courses.ChooseCategory" xml:space="preserve">
+    <value>Choose a category</value>
+  </data>
+  <data name="Courses.CloseCourse" xml:space="preserve">
+    <value>Stop selling</value>
+  </data>
+  <data name="Courses.CloseText" xml:space="preserve">
+    <value>No new contracts or groups can be made for the course. Its contracts and groups go on as they are.</value>
+  </data>
+  <data name="Courses.CloseTitle" xml:space="preserve">
+    <value>Stop selling the course?</value>
+  </data>
+  <data name="Courses.Closed" xml:space="preserve">
+    <value>not on sale</value>
+  </data>
+  <data name="Courses.ClosedNote" xml:space="preserve">
+    <value>The course is not on sale; its programme and price cannot be changed until it is back on sale.</value>
+  </data>
+  <data name="Courses.Course" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Courses.CourseFailed" xml:space="preserve">
+    <value>Could not load the course. Try again later.</value>
+  </data>
+  <data name="Courses.Create" xml:space="preserve">
+    <value>New course</value>
+  </data>
+  <data name="Courses.CreateSubmit" xml:space="preserve">
+    <value>Create the course</value>
+  </data>
+  <data name="Courses.Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Courses.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Courses.DescriptionHint" xml:space="preserve">
+    <value>What the course gives and whom it is for</value>
+  </data>
+  <data name="Courses.EditTitle" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Courses.EditTopicTitle" xml:space="preserve">
+    <value>Topic</value>
+  </data>
+  <data name="Courses.Empty" xml:space="preserve">
+    <value>There are no courses here.</value>
+  </data>
+  <data name="Courses.Failed" xml:space="preserve">
+    <value>Could not load the courses. Try again later.</value>
+  </data>
+  <data name="Courses.HoursRange" xml:space="preserve">
+    <value>Hours are from 0 to 1000.</value>
+  </data>
+  <data name="Courses.MissingCategory" xml:space="preserve">
+    <value>Choose the licence category.</value>
+  </data>
+  <data name="Courses.MissingName" xml:space="preserve">
+    <value>Enter the name of the course.</value>
+  </data>
+  <data name="Courses.MissingPrice" xml:space="preserve">
+    <value>Enter a price above zero.</value>
+  </data>
+  <data name="Courses.MissingTopicTitle" xml:space="preserve">
+    <value>Enter the title of the topic.</value>
+  </data>
+  <data name="Courses.MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Courses.MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Courses.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Courses.NameHint" xml:space="preserve">
+    <value>For example, Category B</value>
+  </data>
+  <data name="Courses.NewTitle" xml:space="preserve">
+    <value>New course</value>
+  </data>
+  <data name="Courses.NewTopicTitle" xml:space="preserve">
+    <value>New topic</value>
+  </data>
+  <data name="Courses.NoHours" xml:space="preserve">
+    <value>A course has hours of theory, of driving or both.</value>
+  </data>
+  <data name="Courses.NoTopics" xml:space="preserve">
+    <value>The programme has no topics yet.</value>
+  </data>
+  <data name="Courses.PracticeHours" xml:space="preserve">
+    <value>Driving, h</value>
+  </data>
+  <data name="Courses.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Courses.ProgrammeTitle" xml:space="preserve">
+    <value>Programme · {0}</value>
+  </data>
+  <data name="Courses.RemoveTopic" xml:space="preserve">
+    <value>Remove the topic</value>
+  </data>
+  <data name="Courses.RemoveTopicText" xml:space="preserve">
+    <value>The topic «{0}» leaves the programme; the topics after it move up a place.</value>
+  </data>
+  <data name="Courses.RemoveTopicTitle" xml:space="preserve">
+    <value>Remove the topic?</value>
+  </data>
+  <data name="Courses.ReopenText" xml:space="preserve">
+    <value>The course can be sold again: new contracts and groups can be made for it.</value>
+  </data>
+  <data name="Courses.ReopenTitle" xml:space="preserve">
+    <value>Put the course back on sale?</value>
+  </data>
+  <data name="Courses.StateActive" xml:space="preserve">
+    <value>On sale</value>
+  </data>
+  <data name="Courses.StateClosed" xml:space="preserve">
+    <value>Not on sale</value>
+  </data>
+  <data name="Courses.TheoryHours" xml:space="preserve">
+    <value>Theory, h</value>
+  </data>
+  <data name="Courses.Title" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Courses.TopicDescriptionHint" xml:space="preserve">
+    <value>What the lesson on the topic covers</value>
+  </data>
+  <data name="Courses.TopicTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Courses.Topics" xml:space="preserve">
+    <value>Topics</value>
+  </data>
   <data name="Dialog.Close" xml:space="preserve">
     <value>Close</value>
   </data>
@@ -228,6 +459,90 @@
   </data>
   <data name="Forgot.Title" xml:space="preserve">
     <value>Reset the password</value>
+  </data>
+  <data name="Grounds.About" xml:space="preserve">
+    <value>About the ground</value>
+  </data>
+  <data name="Grounds.Active" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Grounds.Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Grounds.CloseGround" xml:space="preserve">
+    <value>Close the ground</value>
+  </data>
+  <data name="Grounds.CloseText" xml:space="preserve">
+    <value>The ground will not be offered for new routes. Its routes stay as they are.</value>
+  </data>
+  <data name="Grounds.CloseTitle" xml:space="preserve">
+    <value>Close the ground?</value>
+  </data>
+  <data name="Grounds.Closed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="Grounds.Create" xml:space="preserve">
+    <value>New ground</value>
+  </data>
+  <data name="Grounds.CreateSubmit" xml:space="preserve">
+    <value>Add the ground</value>
+  </data>
+  <data name="Grounds.DescriptionHint" xml:space="preserve">
+    <value>For example, an overpass and a garage for parking in reverse</value>
+  </data>
+  <data name="Grounds.EditTitle" xml:space="preserve">
+    <value>Training ground</value>
+  </data>
+  <data name="Grounds.Empty" xml:space="preserve">
+    <value>There are no training grounds here.</value>
+  </data>
+  <data name="Grounds.Failed" xml:space="preserve">
+    <value>Could not load the training grounds. Try again later.</value>
+  </data>
+  <data name="Grounds.Ground" xml:space="preserve">
+    <value>Training ground</value>
+  </data>
+  <data name="Grounds.GroundFailed" xml:space="preserve">
+    <value>Could not load the training ground. Try again later.</value>
+  </data>
+  <data name="Grounds.MissingName" xml:space="preserve">
+    <value>Enter the name of the ground.</value>
+  </data>
+  <data name="Grounds.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Grounds.NameHint" xml:space="preserve">
+    <value>For example, Southern training ground</value>
+  </data>
+  <data name="Grounds.NewTitle" xml:space="preserve">
+    <value>New training ground</value>
+  </data>
+  <data name="Grounds.NoRoutes" xml:space="preserve">
+    <value>No routes have been laid from the ground yet.</value>
+  </data>
+  <data name="Grounds.ReopenText" xml:space="preserve">
+    <value>The ground will be offered again for new routes.</value>
+  </data>
+  <data name="Grounds.ReopenTitle" xml:space="preserve">
+    <value>Open the ground again?</value>
+  </data>
+  <data name="Grounds.RetiredRoutes" xml:space="preserve">
+    <value>Out of use</value>
+  </data>
+  <data name="Grounds.Routes" xml:space="preserve">
+    <value>Routes</value>
+  </data>
+  <data name="Grounds.RoutesNote" xml:space="preserve">
+    <value>Driving instructors lay the routes in their app.</value>
+  </data>
+  <data name="Grounds.StateActive" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Grounds.StateClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Grounds.Title" xml:space="preserve">
+    <value>Training grounds</value>
   </data>
   <data name="Groups.About" xml:space="preserve">
     <value>The group</value>
@@ -697,11 +1012,20 @@
   <data name="Links.Broken" xml:space="preserve">
     <value>The link is incomplete. Open it from the email again, or ask the school for a new one.</value>
   </data>
+  <data name="Menu.Branches" xml:space="preserve">
+    <value>Branches</value>
+  </data>
   <data name="Menu.Catalogs" xml:space="preserve">
     <value>Catalogs</value>
   </data>
   <data name="Menu.Close" xml:space="preserve">
     <value>Close the menu</value>
+  </data>
+  <data name="Menu.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Menu.Grounds" xml:space="preserve">
+    <value>Training grounds</value>
   </data>
   <data name="Menu.Groups" xml:space="preserve">
     <value>Groups</value>
@@ -729,6 +1053,9 @@
   </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Users</value>
+  </data>
+  <data name="Menu.Vehicles" xml:space="preserve">
+    <value>Cars</value>
   </data>
   <data name="Moments.Today" xml:space="preserve">
     <value>today, {0}</value>
@@ -1077,6 +1404,42 @@
   </data>
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Theory instructor</value>
+  </data>
+  <data name="Routes.EditTitle" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Routes.LaidBy" xml:space="preserve">
+    <value>Author: {0}</value>
+  </data>
+  <data name="Routes.MissingName" xml:space="preserve">
+    <value>Enter the name of the route.</value>
+  </data>
+  <data name="Routes.MissingWay" xml:space="preserve">
+    <value>Describe the way of the route.</value>
+  </data>
+  <data name="Routes.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Routes.Retire" xml:space="preserve">
+    <value>Take out of use</value>
+  </data>
+  <data name="Routes.RetireText" xml:space="preserve">
+    <value>Instructors will not offer the route any more. It can be returned to use later.</value>
+  </data>
+  <data name="Routes.RetireTitle" xml:space="preserve">
+    <value>Take the route out of use?</value>
+  </data>
+  <data name="Routes.Retired" xml:space="preserve">
+    <value>out of use</value>
+  </data>
+  <data name="Routes.RetiredNote" xml:space="preserve">
+    <value>The route is out of use. Return it to use to change it.</value>
+  </data>
+  <data name="Routes.Return" xml:space="preserve">
+    <value>Return to use</value>
+  </data>
+  <data name="Routes.Way" xml:space="preserve">
+    <value>Way</value>
   </data>
   <data name="Schedule.Absent" xml:space="preserve">
     <value>Absent</value>
@@ -1641,5 +2004,77 @@
   </data>
   <data name="Users.Title" xml:space="preserve">
     <value>Users</value>
+  </data>
+  <data name="Vehicles.Create" xml:space="preserve">
+    <value>New car</value>
+  </data>
+  <data name="Vehicles.CreateSubmit" xml:space="preserve">
+    <value>Add the car</value>
+  </data>
+  <data name="Vehicles.EditTitle" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="Vehicles.Empty" xml:space="preserve">
+    <value>There are no cars here.</value>
+  </data>
+  <data name="Vehicles.Failed" xml:space="preserve">
+    <value>Could not load the cars. Try again later.</value>
+  </data>
+  <data name="Vehicles.Make" xml:space="preserve">
+    <value>Make</value>
+  </data>
+  <data name="Vehicles.MissingMake" xml:space="preserve">
+    <value>Enter the make of the car.</value>
+  </data>
+  <data name="Vehicles.MissingPlate" xml:space="preserve">
+    <value>Enter the licence plate.</value>
+  </data>
+  <data name="Vehicles.Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Vehicles.NewTitle" xml:space="preserve">
+    <value>New car</value>
+  </data>
+  <data name="Vehicles.Plate" xml:space="preserve">
+    <value>Licence plate</value>
+  </data>
+  <data name="Vehicles.PlateHint" xml:space="preserve">
+    <value>А100АА799</value>
+  </data>
+  <data name="Vehicles.Retire" xml:space="preserve">
+    <value>Take out of work</value>
+  </data>
+  <data name="Vehicles.RetireText" xml:space="preserve">
+    <value>The car cannot be chosen for new driving slots. Slots already offered on it stay in the schedule.</value>
+  </data>
+  <data name="Vehicles.RetireTitle" xml:space="preserve">
+    <value>Take the car out of work?</value>
+  </data>
+  <data name="Vehicles.Retired" xml:space="preserve">
+    <value>out of work</value>
+  </data>
+  <data name="Vehicles.RetiredNote" xml:space="preserve">
+    <value>The car is out of work. Return it to work to change it.</value>
+  </data>
+  <data name="Vehicles.Return" xml:space="preserve">
+    <value>Return to work</value>
+  </data>
+  <data name="Vehicles.StateActive" xml:space="preserve">
+    <value>In work</value>
+  </data>
+  <data name="Vehicles.StateClosed" xml:space="preserve">
+    <value>Out of work</value>
+  </data>
+  <data name="Vehicles.Title" xml:space="preserve">
+    <value>Cars</value>
+  </data>
+  <data name="Vehicles.Vehicle" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="Vehicles.Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Vehicles.YearRange" xml:space="preserve">
+    <value>Enter the year of the car, from 1950 to next year.</value>
   </data>
 </root>

@@ -1,0 +1,213 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A branch of the school: its name, its address, its phone and the time zone its schedule is kept in. A branch is
+    closed, after a question, when the school leaves it; its staff, its cars, its groups and its contracts stay with it.
+    A closed branch is shown as it is and only opened again, after which it may be changed.
+*@
+<Dialog IsOpen="IsOpen" Title="@TitleText" OnClose="CloseAsync">
+    @if (_confirming)
+    {
+        <p>@L["Branches.CloseText"]</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="() => _confirming = false">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="SwitchAsync">@L["Branches.CloseBranch"]</button>
+        </div>
+    }
+    else
+    {
+        <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+            <fieldset class="form-fields" disabled="@IsRetired">
+                <label class="label" for="branch-name">@L["Branches.Name"]</label>
+                <InputText id="branch-name" class="field" autocomplete="off" placeholder="@L["Branches.NameHint"]" @bind-Value="_draft.Name" />
+
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="branch-city">@L["Branches.City"]</label>
+                        <InputText id="branch-city" class="field" autocomplete="address-level2" @bind-Value="_draft.City" />
+                    </div>
+                    <div class="form-cell">
+                        <label class="label" for="branch-street">@L["Branches.Street"]</label>
+                        <InputText id="branch-street" class="field" autocomplete="street-address" @bind-Value="_draft.Street" />
+                    </div>
+                </div>
+
+                <label class="label" for="branch-phone">@L["Branches.Phone"]</label>
+                <InputText id="branch-phone" type="tel" class="field" autocomplete="tel" placeholder="@L["Branches.PhoneHint"]" @bind-Value="_draft.Phone" />
+
+                <label class="label" for="branch-zone">@L["Branches.TimeZone"]</label>
+                <select id="branch-zone" class="field" @bind="_draft.TimeZoneId">
+                    @foreach (var zone in _zones)
+                    {
+                        <option value="@zone.Id">@zone.Text</option>
+                    }
+                </select>
+            </fieldset>
+
+            @if (IsRetired)
+            {
+                <p class="caption">@L["Branches.ClosedNote"]</p>
+            }
+            @if (_missing is not null)
+            {
+                <p class="error" role="alert">@_missing</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                @if (IsRetired)
+                {
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="SwitchAsync">@L["Groups.Reopen"]</button>
+                }
+                else
+                {
+                    @if (Branch is not null)
+                    {
+                    <button class="link-button danger dialog-aside" type="button" @onclick="() => { _confirming = true; _failure = null; }">
+                        @L["Branches.CloseBranch"]
+                    </button>
+                    }
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="submit" disabled="@_isBusy">@(Branch is null ? L["Branches.CreateSubmit"] : L["LeadCard.Save"])</button>
+                }
+            </div>
+        </EditForm>
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private IReadOnlyList<TimeZones.Choice> _zones = [];
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private bool _confirming;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the branch to change, or <see langword="null"/> to open a new one.</summary>
+    [Parameter]
+    public BranchItem? Branch { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the branch is saved, closed or opened again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsRetired => Branch?.IsActive == false;
+
+    private string TitleText => _confirming
+        ? L["Branches.CloseTitle"]
+        : Branch is null ? L["Branches.NewTitle"] : L["Branches.EditTitle"];
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the branch as it stands, or from a clean form in the time zone of the user.
+        if (IsOpen && !_wasOpen)
+        {
+            _confirming = false;
+            _missing = null;
+            _failure = null;
+            _draft.Name = Branch?.Name ?? string.Empty;
+            _draft.City = Branch?.City ?? string.Empty;
+            _draft.Street = Branch?.Street ?? string.Empty;
+            _draft.Phone = Phones.Format(Branch?.Phone);
+            _draft.TimeZoneId = Branch?.TimeZoneId ?? Time.LocalTimeZone.Id;
+            _zones = TimeZones.Of(_draft.TimeZoneId);
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Branches.MissingName"].Value
+            : string.IsNullOrWhiteSpace(_draft.City) || string.IsNullOrWhiteSpace(_draft.Street) ? L["Branches.MissingAddress"].Value
+            : string.IsNullOrWhiteSpace(_draft.TimeZoneId) ? L["Branches.MissingTimeZone"].Value
+            : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var branches = CreateApi().Api.V1.Branches;
+        var name = _draft.Name.Trim();
+        var city = _draft.City.Trim();
+        var street = _draft.Street.Trim();
+        var phone = string.IsNullOrWhiteSpace(_draft.Phone) ? null : _draft.Phone.Trim();
+
+        return RunAsync(() => Branch?.Id is { } branchId
+            ? branches[branchId].PutAsync(new UpdateBranchCommand
+            {
+                BranchId = branchId,
+                Name = name,
+                City = city,
+                Street = street,
+                Phone = phone,
+                TimeZoneId = _draft.TimeZoneId
+            })
+            : branches.PostAsync(new CreateBranchCommand
+            {
+                Name = name,
+                City = city,
+                Street = street,
+                Phone = phone,
+                TimeZoneId = _draft.TimeZoneId
+            }));
+    }
+
+    private Task SwitchAsync()
+    {
+        if (Branch?.Id is not { } branchId)
+            return Task.CompletedTask;
+
+        var branch = CreateApi().Api.V1.Branches[branchId];
+
+        return RunAsync(() => Branch.IsActive == false ? branch.Reactivate.PostAsync() : branch.Deactivate.PostAsync());
+    }
+
+    private async Task RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string City { get; set; } = string.Empty;
+
+        public string Street { get; set; } = string.Empty;
+
+        public string Phone { get; set; } = string.Empty;
+
+        public string TimeZoneId { get; set; } = string.Empty;
+    }
+}

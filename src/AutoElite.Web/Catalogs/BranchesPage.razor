@@ -1,0 +1,149 @@
+@page "/branches"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The branches of the school, those working first: where each one is, its phone and the time zone of its schedule.
+    A branch opens in a dialog to be changed, closed or opened again; a new one is opened here.
+*@
+<PageHeader Title="@L["Branches.Title"]">
+    <button class="button" type="button" @onclick="() => Edit(null)">
+        <Icon Name="plus" Class="small" />
+        @L["Branches.Create"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Groups.State"]">
+            @foreach (var choice in CatalogStates.Choices)
+            {
+                <button type="button" aria-pressed="@(choice == StateChoice ? "true" : "false")" @onclick="() => Open(choice)">
+                    @StateName(choice)
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Branches.Failed"]</p>
+    }
+    else if (_branches is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@L["Branches.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Branches.Branch"]</th>
+                        <th data-priority="medium">@L["Branches.Phone"]</th>
+                        <th data-priority="low">@L["Branches.TimeZone"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var branch in Shown)
+                    {
+                        <tr>
+                            <td>
+                                <button class="row-button cell-text" type="button" @onclick="() => Edit(branch)">
+                                    <span class="cell-title">@branch.Name</span>
+                                    <span class="caption">@AddressLine(branch)</span>
+                                </button>
+                            </td>
+                            <td data-priority="medium" class="nowrap">@Phones.Format(branch.Phone)</td>
+                            <td data-priority="low">@branch.TimeZoneId</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<BranchDialog IsOpen="_isEditing" Branch="_branch" OnClose="Stop" OnSaved="SavedAsync" />
+
+@code {
+    private List<BranchItem>? _branches;
+    private BranchItem? _branch;
+    private bool _isEditing;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the branches work: Active, Closed or All.</summary>
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    private string StateChoice => CatalogStates.Of(State);
+
+    private List<BranchItem> Shown => (_branches ?? [])
+        .Where(branch => CatalogStates.Shows(StateChoice, branch.IsActive))
+        .OrderBy(branch => branch.Name, StringComparer.CurrentCulture)
+        .ToList();
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _branches = await CreateApi().Api.V1.Branches.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private string AddressLine(BranchItem branch)
+    {
+        var address = string.Join(", ", new[] { branch.City, branch.Street }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return branch.IsActive == false ? string.Join(" · ", address, L["Branches.Closed"]) : address;
+    }
+
+    private string StateName(string choice)
+    {
+        var active = _branches?.Count(branch => branch.IsActive != false) ?? 0;
+
+        return choice switch
+        {
+            CatalogStates.Active => active > 0 ? string.Create(CultureInfo.CurrentCulture, $"{L["Branches.StateActive"]} · {active}") : L["Branches.StateActive"],
+            CatalogStates.Closed => L["Branches.StateClosed"],
+            _ => L["Leads.StatusAll"]
+        };
+    }
+
+    private void Edit(BranchItem? branch)
+    {
+        _branch = branch;
+        _isEditing = true;
+    }
+
+    private void Stop()
+    {
+        _isEditing = false;
+        _branch = null;
+    }
+
+    private async Task SavedAsync()
+    {
+        Stop();
+        await ReadAsync();
+    }
+
+    private void Open(string state) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("state", CatalogStates.InAddress(state)));
+}

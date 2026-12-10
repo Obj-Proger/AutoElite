@@ -37,6 +37,81 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Уведомления, непрочитанных: {0}</value>
   </data>
+  <data name="Branches.Branch" xml:space="preserve">
+    <value>Филиал</value>
+  </data>
+  <data name="Branches.City" xml:space="preserve">
+    <value>Город</value>
+  </data>
+  <data name="Branches.CloseBranch" xml:space="preserve">
+    <value>Закрыть филиал</value>
+  </data>
+  <data name="Branches.CloseText" xml:space="preserve">
+    <value>Филиал перестанет предлагаться для новых заявок, сотрудников, машин и групп. Его сотрудники, машины, группы и договоры останутся за ним.</value>
+  </data>
+  <data name="Branches.CloseTitle" xml:space="preserve">
+    <value>Закрыть филиал?</value>
+  </data>
+  <data name="Branches.Closed" xml:space="preserve">
+    <value>закрыт</value>
+  </data>
+  <data name="Branches.ClosedNote" xml:space="preserve">
+    <value>Филиал закрыт. Чтобы изменить его, сначала откройте его снова.</value>
+  </data>
+  <data name="Branches.Create" xml:space="preserve">
+    <value>Новый филиал</value>
+  </data>
+  <data name="Branches.CreateSubmit" xml:space="preserve">
+    <value>Открыть филиал</value>
+  </data>
+  <data name="Branches.EditTitle" xml:space="preserve">
+    <value>Филиал</value>
+  </data>
+  <data name="Branches.Empty" xml:space="preserve">
+    <value>Здесь нет филиалов.</value>
+  </data>
+  <data name="Branches.Failed" xml:space="preserve">
+    <value>Не удалось загрузить филиалы. Попробуйте позже.</value>
+  </data>
+  <data name="Branches.MissingAddress" xml:space="preserve">
+    <value>Укажите город и улицу.</value>
+  </data>
+  <data name="Branches.MissingName" xml:space="preserve">
+    <value>Укажите название филиала.</value>
+  </data>
+  <data name="Branches.MissingTimeZone" xml:space="preserve">
+    <value>Выберите часовой пояс.</value>
+  </data>
+  <data name="Branches.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Branches.NameHint" xml:space="preserve">
+    <value>Например, Северный</value>
+  </data>
+  <data name="Branches.NewTitle" xml:space="preserve">
+    <value>Новый филиал</value>
+  </data>
+  <data name="Branches.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="Branches.PhoneHint" xml:space="preserve">
+    <value>+7 495 000-00-00</value>
+  </data>
+  <data name="Branches.StateActive" xml:space="preserve">
+    <value>Работают</value>
+  </data>
+  <data name="Branches.StateClosed" xml:space="preserve">
+    <value>Закрытые</value>
+  </data>
+  <data name="Branches.Street" xml:space="preserve">
+    <value>Улица и дом</value>
+  </data>
+  <data name="Branches.TimeZone" xml:space="preserve">
+    <value>Часовой пояс</value>
+  </data>
+  <data name="Branches.Title" xml:space="preserve">
+    <value>Филиалы</value>
+  </data>
   <data name="Contract.Active" xml:space="preserve">
     <value>Учится</value>
   </data>
@@ -157,6 +232,162 @@
   <data name="Conversion.Transmission" xml:space="preserve">
     <value>Коробка передач</value>
   </data>
+  <data name="Courses.About" xml:space="preserve">
+    <value>О курсе</value>
+  </data>
+  <data name="Courses.Active" xml:space="preserve">
+    <value>В продаже</value>
+  </data>
+  <data name="Courses.AddTopic" xml:space="preserve">
+    <value>Добавить тему</value>
+  </data>
+  <data name="Courses.AddTopicSubmit" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Courses.AnyCategory" xml:space="preserve">
+    <value>Любая категория</value>
+  </data>
+  <data name="Courses.Category" xml:space="preserve">
+    <value>Категория</value>
+  </data>
+  <data name="Courses.CategoryOf" xml:space="preserve">
+    <value>Категория {0}</value>
+  </data>
+  <data name="Courses.ChooseCategory" xml:space="preserve">
+    <value>Выберите категорию</value>
+  </data>
+  <data name="Courses.CloseCourse" xml:space="preserve">
+    <value>Снять с продажи</value>
+  </data>
+  <data name="Courses.CloseText" xml:space="preserve">
+    <value>По курсу нельзя будет заключать новые договоры и набирать группы. Действующие договоры и группы продолжатся как есть.</value>
+  </data>
+  <data name="Courses.CloseTitle" xml:space="preserve">
+    <value>Снять курс с продажи?</value>
+  </data>
+  <data name="Courses.Closed" xml:space="preserve">
+    <value>снят с продажи</value>
+  </data>
+  <data name="Courses.ClosedNote" xml:space="preserve">
+    <value>Курс снят с продажи: программу и цену можно менять, только вернув его в продажу.</value>
+  </data>
+  <data name="Courses.Course" xml:space="preserve">
+    <value>Курс</value>
+  </data>
+  <data name="Courses.CourseFailed" xml:space="preserve">
+    <value>Не удалось загрузить курс. Попробуйте позже.</value>
+  </data>
+  <data name="Courses.Create" xml:space="preserve">
+    <value>Новый курс</value>
+  </data>
+  <data name="Courses.CreateSubmit" xml:space="preserve">
+    <value>Создать курс</value>
+  </data>
+  <data name="Courses.Currency" xml:space="preserve">
+    <value>Валюта</value>
+  </data>
+  <data name="Courses.Description" xml:space="preserve">
+    <value>Описание</value>
+  </data>
+  <data name="Courses.DescriptionHint" xml:space="preserve">
+    <value>Что даёт курс и кому подходит</value>
+  </data>
+  <data name="Courses.EditTitle" xml:space="preserve">
+    <value>Курс</value>
+  </data>
+  <data name="Courses.EditTopicTitle" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Courses.Empty" xml:space="preserve">
+    <value>Здесь нет курсов.</value>
+  </data>
+  <data name="Courses.Failed" xml:space="preserve">
+    <value>Не удалось загрузить курсы. Попробуйте позже.</value>
+  </data>
+  <data name="Courses.HoursRange" xml:space="preserve">
+    <value>Часы — от 0 до 1000.</value>
+  </data>
+  <data name="Courses.MissingCategory" xml:space="preserve">
+    <value>Выберите категорию прав.</value>
+  </data>
+  <data name="Courses.MissingName" xml:space="preserve">
+    <value>Укажите название курса.</value>
+  </data>
+  <data name="Courses.MissingPrice" xml:space="preserve">
+    <value>Укажите цену больше нуля.</value>
+  </data>
+  <data name="Courses.MissingTopicTitle" xml:space="preserve">
+    <value>Укажите название темы.</value>
+  </data>
+  <data name="Courses.MoveDown" xml:space="preserve">
+    <value>Ниже</value>
+  </data>
+  <data name="Courses.MoveUp" xml:space="preserve">
+    <value>Выше</value>
+  </data>
+  <data name="Courses.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Courses.NameHint" xml:space="preserve">
+    <value>Например, Категория B</value>
+  </data>
+  <data name="Courses.NewTitle" xml:space="preserve">
+    <value>Новый курс</value>
+  </data>
+  <data name="Courses.NewTopicTitle" xml:space="preserve">
+    <value>Новая тема</value>
+  </data>
+  <data name="Courses.NoHours" xml:space="preserve">
+    <value>В курсе должны быть часы теории, вождения или и то и другое.</value>
+  </data>
+  <data name="Courses.NoTopics" xml:space="preserve">
+    <value>В программе пока нет тем.</value>
+  </data>
+  <data name="Courses.PracticeHours" xml:space="preserve">
+    <value>Вождение, ч</value>
+  </data>
+  <data name="Courses.Price" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="Courses.ProgrammeTitle" xml:space="preserve">
+    <value>Программа · {0}</value>
+  </data>
+  <data name="Courses.RemoveTopic" xml:space="preserve">
+    <value>Убрать тему</value>
+  </data>
+  <data name="Courses.RemoveTopicText" xml:space="preserve">
+    <value>Тема «{0}» уйдёт из программы, следующие темы сдвинутся на место выше.</value>
+  </data>
+  <data name="Courses.RemoveTopicTitle" xml:space="preserve">
+    <value>Убрать тему?</value>
+  </data>
+  <data name="Courses.ReopenText" xml:space="preserve">
+    <value>Курс снова можно будет продавать: заключать по нему договоры и набирать группы.</value>
+  </data>
+  <data name="Courses.ReopenTitle" xml:space="preserve">
+    <value>Вернуть курс в продажу?</value>
+  </data>
+  <data name="Courses.StateActive" xml:space="preserve">
+    <value>В продаже</value>
+  </data>
+  <data name="Courses.StateClosed" xml:space="preserve">
+    <value>Сняты с продажи</value>
+  </data>
+  <data name="Courses.TheoryHours" xml:space="preserve">
+    <value>Теория, ч</value>
+  </data>
+  <data name="Courses.Title" xml:space="preserve">
+    <value>Курсы</value>
+  </data>
+  <data name="Courses.TopicDescriptionHint" xml:space="preserve">
+    <value>Что разбирают на занятии по теме</value>
+  </data>
+  <data name="Courses.TopicTitle" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Courses.Topics" xml:space="preserve">
+    <value>Тем</value>
+  </data>
   <data name="Dialog.Close" xml:space="preserve">
     <value>Закрыть</value>
   </data>
@@ -228,6 +459,90 @@
   </data>
   <data name="Forgot.Title" xml:space="preserve">
     <value>Сброс пароля</value>
+  </data>
+  <data name="Grounds.About" xml:space="preserve">
+    <value>О площадке</value>
+  </data>
+  <data name="Grounds.Active" xml:space="preserve">
+    <value>Используется</value>
+  </data>
+  <data name="Grounds.Address" xml:space="preserve">
+    <value>Адрес</value>
+  </data>
+  <data name="Grounds.CloseGround" xml:space="preserve">
+    <value>Закрыть площадку</value>
+  </data>
+  <data name="Grounds.CloseText" xml:space="preserve">
+    <value>Площадка перестанет предлагаться для новых маршрутов. Её маршруты останутся как есть.</value>
+  </data>
+  <data name="Grounds.CloseTitle" xml:space="preserve">
+    <value>Закрыть площадку?</value>
+  </data>
+  <data name="Grounds.Closed" xml:space="preserve">
+    <value>закрыта</value>
+  </data>
+  <data name="Grounds.Create" xml:space="preserve">
+    <value>Новая площадка</value>
+  </data>
+  <data name="Grounds.CreateSubmit" xml:space="preserve">
+    <value>Добавить площадку</value>
+  </data>
+  <data name="Grounds.DescriptionHint" xml:space="preserve">
+    <value>Например, эстакада и гараж для парковки задним ходом</value>
+  </data>
+  <data name="Grounds.EditTitle" xml:space="preserve">
+    <value>Площадка</value>
+  </data>
+  <data name="Grounds.Empty" xml:space="preserve">
+    <value>Здесь нет площадок.</value>
+  </data>
+  <data name="Grounds.Failed" xml:space="preserve">
+    <value>Не удалось загрузить площадки. Попробуйте позже.</value>
+  </data>
+  <data name="Grounds.Ground" xml:space="preserve">
+    <value>Площадка</value>
+  </data>
+  <data name="Grounds.GroundFailed" xml:space="preserve">
+    <value>Не удалось загрузить площадку. Попробуйте позже.</value>
+  </data>
+  <data name="Grounds.MissingName" xml:space="preserve">
+    <value>Укажите название площадки.</value>
+  </data>
+  <data name="Grounds.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Grounds.NameHint" xml:space="preserve">
+    <value>Например, Автодром «Юг»</value>
+  </data>
+  <data name="Grounds.NewTitle" xml:space="preserve">
+    <value>Новая площадка</value>
+  </data>
+  <data name="Grounds.NoRoutes" xml:space="preserve">
+    <value>От площадки пока не проложено маршрутов.</value>
+  </data>
+  <data name="Grounds.ReopenText" xml:space="preserve">
+    <value>Площадка снова будет предлагаться для новых маршрутов.</value>
+  </data>
+  <data name="Grounds.ReopenTitle" xml:space="preserve">
+    <value>Открыть площадку снова?</value>
+  </data>
+  <data name="Grounds.RetiredRoutes" xml:space="preserve">
+    <value>Не используются</value>
+  </data>
+  <data name="Grounds.Routes" xml:space="preserve">
+    <value>Маршруты</value>
+  </data>
+  <data name="Grounds.RoutesNote" xml:space="preserve">
+    <value>Маршруты прокладывают инструкторы по вождению в своём приложении.</value>
+  </data>
+  <data name="Grounds.StateActive" xml:space="preserve">
+    <value>Используются</value>
+  </data>
+  <data name="Grounds.StateClosed" xml:space="preserve">
+    <value>Закрытые</value>
+  </data>
+  <data name="Grounds.Title" xml:space="preserve">
+    <value>Площадки</value>
   </data>
   <data name="Groups.About" xml:space="preserve">
     <value>О группе</value>
@@ -697,11 +1012,20 @@
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
+  <data name="Menu.Branches" xml:space="preserve">
+    <value>Филиалы</value>
+  </data>
   <data name="Menu.Catalogs" xml:space="preserve">
     <value>Справочники</value>
   </data>
   <data name="Menu.Close" xml:space="preserve">
     <value>Закрыть меню</value>
+  </data>
+  <data name="Menu.Courses" xml:space="preserve">
+    <value>Курсы</value>
+  </data>
+  <data name="Menu.Grounds" xml:space="preserve">
+    <value>Площадки</value>
   </data>
   <data name="Menu.Groups" xml:space="preserve">
     <value>Группы</value>
@@ -729,6 +1053,9 @@
   </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Пользователи</value>
+  </data>
+  <data name="Menu.Vehicles" xml:space="preserve">
+    <value>Машины</value>
   </data>
   <data name="Moments.Today" xml:space="preserve">
     <value>сегодня, {0}</value>
@@ -1077,6 +1404,42 @@
   </data>
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Преподаватель теории</value>
+  </data>
+  <data name="Routes.EditTitle" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="Routes.LaidBy" xml:space="preserve">
+    <value>Автор: {0}</value>
+  </data>
+  <data name="Routes.MissingName" xml:space="preserve">
+    <value>Укажите название маршрута.</value>
+  </data>
+  <data name="Routes.MissingWay" xml:space="preserve">
+    <value>Опишите, как идёт маршрут.</value>
+  </data>
+  <data name="Routes.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Routes.Retire" xml:space="preserve">
+    <value>Убрать из работы</value>
+  </data>
+  <data name="Routes.RetireText" xml:space="preserve">
+    <value>Инструкторы перестанут предлагать маршрут. Позже его можно вернуть.</value>
+  </data>
+  <data name="Routes.RetireTitle" xml:space="preserve">
+    <value>Убрать маршрут из работы?</value>
+  </data>
+  <data name="Routes.Retired" xml:space="preserve">
+    <value>не используется</value>
+  </data>
+  <data name="Routes.RetiredNote" xml:space="preserve">
+    <value>Маршрут не используется. Чтобы изменить его, сначала верните его в работу.</value>
+  </data>
+  <data name="Routes.Return" xml:space="preserve">
+    <value>Вернуть в работу</value>
+  </data>
+  <data name="Routes.Way" xml:space="preserve">
+    <value>Как идёт маршрут</value>
   </data>
   <data name="Schedule.Absent" xml:space="preserve">
     <value>Не был</value>
@@ -1641,5 +2004,77 @@
   </data>
   <data name="Users.Title" xml:space="preserve">
     <value>Пользователи</value>
+  </data>
+  <data name="Vehicles.Create" xml:space="preserve">
+    <value>Добавить машину</value>
+  </data>
+  <data name="Vehicles.CreateSubmit" xml:space="preserve">
+    <value>Добавить машину</value>
+  </data>
+  <data name="Vehicles.EditTitle" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="Vehicles.Empty" xml:space="preserve">
+    <value>Здесь нет машин.</value>
+  </data>
+  <data name="Vehicles.Failed" xml:space="preserve">
+    <value>Не удалось загрузить машины. Попробуйте позже.</value>
+  </data>
+  <data name="Vehicles.Make" xml:space="preserve">
+    <value>Марка</value>
+  </data>
+  <data name="Vehicles.MissingMake" xml:space="preserve">
+    <value>Укажите марку машины.</value>
+  </data>
+  <data name="Vehicles.MissingPlate" xml:space="preserve">
+    <value>Укажите госномер.</value>
+  </data>
+  <data name="Vehicles.Model" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="Vehicles.NewTitle" xml:space="preserve">
+    <value>Новая машина</value>
+  </data>
+  <data name="Vehicles.Plate" xml:space="preserve">
+    <value>Госномер</value>
+  </data>
+  <data name="Vehicles.PlateHint" xml:space="preserve">
+    <value>А100АА799</value>
+  </data>
+  <data name="Vehicles.Retire" xml:space="preserve">
+    <value>Вывести из работы</value>
+  </data>
+  <data name="Vehicles.RetireText" xml:space="preserve">
+    <value>Машину нельзя будет выбрать для новых вождений. Уже открытые на ней вождения останутся в расписании.</value>
+  </data>
+  <data name="Vehicles.RetireTitle" xml:space="preserve">
+    <value>Вывести машину из работы?</value>
+  </data>
+  <data name="Vehicles.Retired" xml:space="preserve">
+    <value>выведена из работы</value>
+  </data>
+  <data name="Vehicles.RetiredNote" xml:space="preserve">
+    <value>Машина выведена из работы. Чтобы изменить её, сначала верните её в работу.</value>
+  </data>
+  <data name="Vehicles.Return" xml:space="preserve">
+    <value>Вернуть в работу</value>
+  </data>
+  <data name="Vehicles.StateActive" xml:space="preserve">
+    <value>В работе</value>
+  </data>
+  <data name="Vehicles.StateClosed" xml:space="preserve">
+    <value>Выведены</value>
+  </data>
+  <data name="Vehicles.Title" xml:space="preserve">
+    <value>Машины</value>
+  </data>
+  <data name="Vehicles.Vehicle" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="Vehicles.Year" xml:space="preserve">
+    <value>Год</value>
+  </data>
+  <data name="Vehicles.YearRange" xml:space="preserve">
+    <value>Укажите год выпуска — от 1950 до следующего года.</value>
   </data>
 </root>

@@ -1,0 +1,210 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Making a course, or changing one: its name, its licence category, the hours of theory and of driving, its price and
+    a description for the clients. A new course is priced in the default currency of the school. A new price applies to
+    the contracts made after it; those made before keep theirs.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Course is null ? L["Courses.NewTitle"] : L["Courses.EditTitle"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="course-name">@L["Courses.Name"]</label>
+        <InputText id="course-name" class="field" autocomplete="off" placeholder="@L["Courses.NameHint"]" @bind-Value="_draft.Name" />
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="course-category">@L["Courses.Category"]</label>
+                <select id="course-category" class="field" value="@_draft.Category" @onchange="change => _draft.Category = CategoryOf(change)">
+                    <option value="">@L["Courses.ChooseCategory"]</option>
+                    @foreach (var category in CatalogStates.Categories)
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </select>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="course-theory">@L["Courses.TheoryHours"]</label>
+                <InputNumber id="course-theory" class="field" min="0" max="1000" @bind-Value="_draft.TheoryHours" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="course-practice">@L["Courses.PracticeHours"]</label>
+                <InputNumber id="course-practice" class="field" min="0" max="1000" @bind-Value="_draft.PracticeHours" />
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="course-price">@L["Courses.Price"]</label>
+                <InputNumber id="course-price" class="field" min="0" step="any" @bind-Value="_draft.Price" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="course-currency">@L["Courses.Currency"]</label>
+                <select id="course-currency" class="field" @bind="_draft.Currency">
+                    @foreach (var currency in Money.Codes)
+                    {
+                        <option value="@currency">@currency</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <label class="label" for="course-description">@L["Courses.Description"]</label>
+        <InputTextArea id="course-description" class="field" rows="4" placeholder="@L["Courses.DescriptionHint"]" @bind-Value="_draft.Description" />
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Course is null ? L["Courses.CreateSubmit"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the course to change, or <see langword="null"/> to make a new one.</summary>
+    [Parameter]
+    public CourseDetails? Course { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the course is saved, with its identifier.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // Every opening starts from the course as it stands, or from a clean form in the currency of the school.
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _missing = null;
+            _failure = null;
+            _draft.Name = Course?.Name ?? string.Empty;
+            _draft.Category = Course?.Category;
+            _draft.TheoryHours = Course?.TheoryHours;
+            _draft.PracticeHours = Course?.PracticeHours;
+            _draft.Price = Course?.PriceAmount is { } price ? (decimal)price : null;
+            _draft.Currency = Course?.PriceCurrency ?? Money.Codes[0];
+            _draft.Description = Course?.Description ?? string.Empty;
+            if (Course is null)
+                await ReadCurrencyAsync();
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task ReadCurrencyAsync()
+    {
+        try
+        {
+            var settings = await CreateApi().Api.V1.Settings.GetAsync();
+            if (settings?.DefaultCurrency is { Length: > 0 } currency && Money.Codes.Contains(currency))
+                _draft.Currency = currency;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The first currency of the list stays; the administrator may choose another.
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Courses.MissingName"].Value
+            : _draft.Category is null ? L["Courses.MissingCategory"].Value
+            : _draft.TheoryHours is not (>= 0 and <= 1000) || _draft.PracticeHours is not (>= 0 and <= 1000) ? L["Courses.HoursRange"].Value
+            : _draft.TheoryHours + _draft.PracticeHours == 0 ? L["Courses.NoHours"].Value
+            : _draft.Price is not > 0 ? L["Courses.MissingPrice"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var courses = CreateApi().Api.V1.Courses;
+            var description = string.IsNullOrWhiteSpace(_draft.Description) ? null : _draft.Description.Trim();
+            Guid id;
+            if (Course?.Id is { } courseId)
+            {
+                await courses[courseId].PutAsync(new UpdateCourseCommand
+                {
+                    CourseId = courseId,
+                    Name = _draft.Name.Trim(),
+                    Category = _draft.Category,
+                    TheoryHours = _draft.TheoryHours,
+                    PracticeHours = _draft.PracticeHours,
+                    PriceAmount = (double?)_draft.Price,
+                    PriceCurrency = _draft.Currency,
+                    Description = description
+                });
+                id = courseId;
+            }
+            else
+            {
+                var created = await courses.PostAsync(new CreateCourseCommand
+                {
+                    Name = _draft.Name.Trim(),
+                    Category = _draft.Category,
+                    TheoryHours = _draft.TheoryHours,
+                    PracticeHours = _draft.PracticeHours,
+                    PriceAmount = (double?)_draft.Price,
+                    PriceCurrency = _draft.Currency,
+                    Description = description
+                });
+                id = created?.Id ?? Guid.Empty;
+            }
+
+            await OnSaved.InvokeAsync(id);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private static LicenseCategory? CategoryOf(ChangeEventArgs change) =>
+        Enum.TryParse<LicenseCategory>(change.Value?.ToString(), out var category) ? category : null;
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public LicenseCategory? Category { get; set; }
+
+        public int? TheoryHours { get; set; }
+
+        public int? PracticeHours { get; set; }
+
+        public decimal? Price { get; set; }
+
+        public string Currency { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+    }
+}

@@ -10,6 +10,8 @@ public static class SiteSections
 {
     private static readonly string[] _staff = [WebRoles.Administrator, WebRoles.Manager];
 
+    private static readonly string[] _administrators = [WebRoles.Administrator];
+
     /// <summary>Gets every section of the site.</summary>
     public static IReadOnlyList<SiteSection> All { get; } =
     [
@@ -18,6 +20,10 @@ public static class SiteSections
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),
         new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staff),
         new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staff),
+        new("courses", "file-text", L => L["Menu.Courses"], SiteMenuGroup.Catalogs, _administrators),
+        new("vehicles", "car", L => L["Menu.Vehicles"], SiteMenuGroup.Catalogs, _administrators),
+        new("grounds", "navigation", L => L["Menu.Grounds"], SiteMenuGroup.Catalogs, _administrators),
+        new("branches", "map-pin", L => L["Menu.Branches"], SiteMenuGroup.Catalogs, _administrators),
         new("users", "users", L => L["Menu.Users"], SiteMenuGroup.School, _staff)
     ];
 

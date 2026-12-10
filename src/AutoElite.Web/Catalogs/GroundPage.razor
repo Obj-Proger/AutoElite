@@ -1,0 +1,229 @@
+@page "/grounds/{GroundId:guid}"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One training ground: the routes laid from it on the left, those in use and then those taken out of use, and what the
+    ground is on the right. The driving instructors lay the routes; an administrator corrects them and takes them out of
+    use. The ground is changed and closed from its facts, and opened again once closed.
+*@
+<PageHeader Title="@(_ground?.Name ?? L["Grounds.Title"])" ParentTitle="@L["Grounds.Title"]" ParentHref="grounds">
+    <TitleExtra>
+        @if (_ground is not null)
+        {
+            <span class="badge @(IsActive ? "success" : "muted")">@(IsActive ? L["Grounds.Active"] : L["Grounds.Closed"])</span>
+        }
+    </TitleExtra>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Grounds.GroundFailed"]</p>
+    }
+    else if (_ground is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["Grounds.Routes"]</h2>
+                    @if (InUse.Count == 0)
+                    {
+                        <p class="secondary">@L["Grounds.NoRoutes"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var route in InUse)
+                            {
+                                <li>
+                                    <button class="row-button cell-text" type="button" @onclick="() => _route = route">
+                                        <span class="cell-title">@route.Name</span>
+                                        <span class="caption">@route.Description</span>
+                                        <span class="caption">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Routes.LaidBy"], route.AuthorName)</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (Retired.Count > 0)
+                    {
+                        <h3 class="label">@L["Grounds.RetiredRoutes"]</h3>
+                        <ul class="plain-list">
+                            @foreach (var route in Retired)
+                            {
+                                <li>
+                                    <button class="row-button line-item" type="button" @onclick="() => _route = route">
+                                        <span class="line-main">@route.Name</span>
+                                        <span class="badge muted">@L["Routes.Retired"]</span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <p class="caption">@L["Grounds.RoutesNote"]</p>
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Grounds.About"]</h2>
+                    <dl class="facts">
+                        <dt>@L["NewLead.Branch"]</dt>
+                        <dd>@_ground.BranchName</dd>
+
+                        <dt>@L["Grounds.Address"]</dt>
+                        <dd>@string.Join(", ", new[] { _ground.City, _ground.Street }.Where(part => !string.IsNullOrWhiteSpace(part)))</dd>
+                    </dl>
+                    @if (!string.IsNullOrWhiteSpace(_ground.Description))
+                    {
+                        <p class="prose secondary">@_ground.Description</p>
+                    }
+                    <div class="fact-actions">
+                        @if (IsActive)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _editing = Editing.Ground">@L["LeadCard.Change"]</button>
+                            <button class="link-button danger" type="button" @onclick="() => _editing = Editing.Close">@L["Grounds.CloseGround"]</button>
+                        }
+                        else
+                        {
+                            <button class="link-button" type="button" @onclick="() => _editing = Editing.Reopen">@L["Groups.Reopen"]</button>
+                        }
+                    </div>
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<GroundDialog IsOpen="_editing == Editing.Ground" Ground="_ground" Branches="_branches" OnClose="Stop" OnSaved="SavedAsync" />
+
+<RouteDialog Route="_route" OnClose="() => _route = null" OnSaved="RouteSavedAsync" />
+
+<Dialog IsOpen="_editing is Editing.Close or Editing.Reopen" Title="@(_editing == Editing.Close ? L["Grounds.CloseTitle"] : L["Grounds.ReopenTitle"])" OnClose="Stop">
+    <p>@(_editing == Editing.Close ? L["Grounds.CloseText"] : L["Grounds.ReopenText"])</p>
+    <Problems Failure="_failure" />
+    <div class="dialog-actions">
+        <button class="button secondary" type="button" @onclick="Stop">@L["LeadCard.Cancel"]</button>
+        <button class="button" type="button" disabled="@_isBusy" @onclick="ConfirmAsync">
+            @(_editing == Editing.Close ? L["Grounds.CloseGround"] : L["Groups.Reopen"])
+        </button>
+    </div>
+</Dialog>
+
+@code {
+    private TrainingGroundItem? _ground;
+    private List<DrivingRouteItem> _routes = [];
+    private List<BranchItem> _branches = [];
+    private DrivingRouteItem? _route;
+    private Editing _editing;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private enum Editing
+    {
+        None,
+        Ground,
+        Close,
+        Reopen
+    }
+
+    /// <summary>Gets or sets the ground shown.</summary>
+    [Parameter]
+    public Guid GroundId { get; set; }
+
+    private bool IsActive => _ground?.IsActive == true;
+
+    private List<DrivingRouteItem> InUse => _routes
+        .Where(route => route.IsActive != false)
+        .OrderBy(route => route.Name, StringComparer.CurrentCulture)
+        .ToList();
+
+    private List<DrivingRouteItem> Retired => _routes
+        .Where(route => route.IsActive == false)
+        .OrderBy(route => route.Name, StringComparer.CurrentCulture)
+        .ToList();
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _ground = null;
+        await ReadAsync();
+        try
+        {
+            _branches = await CreateApi().Api.V1.Branches.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The branches are only offered when the ground changes; the dialog tells if they are missing.
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var ground = api.TrainingGrounds[GroundId].GetAsync();
+            var routes = api.DrivingRoutes.GetAsync(request => request.QueryParameters.TrainingGroundId = GroundId);
+            _ground = await ground;
+            _routes = await routes ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Stop()
+    {
+        _editing = Editing.None;
+        _failure = null;
+    }
+
+    private async Task SavedAsync(Guid id)
+    {
+        Stop();
+        await ReadAsync();
+    }
+
+    private async Task RouteSavedAsync()
+    {
+        _route = null;
+        await ReadAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var ground = CreateApi().Api.V1.TrainingGrounds[GroundId];
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            if (_editing == Editing.Close)
+                await ground.Deactivate.PostAsync();
+            else
+                await ground.Reactivate.PostAsync();
+
+            Stop();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

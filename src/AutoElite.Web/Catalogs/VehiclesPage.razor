@@ -1,0 +1,186 @@
+@page "/vehicles"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The cars of the school, those in work first: what each one is, the category and the gearbox it teaches, and the
+    branch it serves. A car opens in a dialog to be changed, taken out of work or returned to it; a new one is
+    registered here.
+*@
+<PageHeader Title="@L["Vehicles.Title"]">
+    <button class="button" type="button" @onclick="() => Edit(null)">
+        <Icon Name="plus" Class="small" />
+        @L["Vehicles.Create"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Groups.State"]">
+            @foreach (var choice in CatalogStates.Choices)
+            {
+                <button type="button" aria-pressed="@(choice == StateChoice ? "true" : "false")" @onclick="() => Open(state: choice)">
+                    @StateName(choice)
+                </button>
+            }
+        </div>
+        @if (_branches.Count > 1)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Vehicles.Failed"]</p>
+    }
+    else if (_vehicles is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@L["Vehicles.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Vehicles.Vehicle"]</th>
+                        <th data-priority="low" class="number">@L["Vehicles.Year"]</th>
+                        <th data-priority="medium">@L["NewLead.Branch"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vehicle in Shown)
+                    {
+                        <tr>
+                            <td>
+                                <button class="row-button cell-text" type="button" @onclick="() => Edit(vehicle)">
+                                    <span class="cell-title">@NameOf(vehicle)</span>
+                                    <span class="caption">@PlateLine(vehicle)</span>
+                                </button>
+                            </td>
+                            <td data-priority="low" class="number">@vehicle.Year</td>
+                            <td data-priority="medium">@vehicle.BranchName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<VehicleDialog IsOpen="_isEditing" Vehicle="_vehicle" Branches="_branches" OnClose="Stop" OnSaved="SavedAsync" />
+
+@code {
+    private List<VehicleItem>? _vehicles;
+    private List<BranchItem> _branches = [];
+    private VehicleItem? _vehicle;
+    private bool _isEditing;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the cars are in work: Active, Closed or All.</summary>
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    /// <summary>Gets or sets the branch of the cars.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    private string StateChoice => CatalogStates.Of(State);
+
+    // The cars of the choice and the branch, by branch and then by make and model.
+    private List<VehicleItem> Shown => (_vehicles ?? [])
+        .Where(vehicle => CatalogStates.Shows(StateChoice, vehicle.IsActive))
+        .Where(vehicle => !Guid.TryParse(Branch, out var branchId) || vehicle.BranchId == branchId)
+        .OrderBy(vehicle => vehicle.BranchName, StringComparer.CurrentCulture)
+        .ThenBy(NameOf, StringComparer.CurrentCulture)
+        .ToList();
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var branches = api.Branches.GetAsync();
+            await ReadAsync();
+            _branches = (await branches ?? []).OrderBy(branch => branch.Name, StringComparer.CurrentCulture).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private async Task ReadAsync() => _vehicles = await CreateApi().Api.V1.Vehicles.GetAsync() ?? [];
+
+    private static string NameOf(VehicleItem vehicle) => string.Join(' ', new[] { vehicle.Make, vehicle.Model }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    // The plate, the category and the gearbox the car teaches, and whether it is out of work.
+    private string PlateLine(VehicleItem vehicle)
+    {
+        var line = string.Join(" · ", vehicle.Plate, vehicle.Category, L.TransmissionName(vehicle.Transmission));
+
+        return vehicle.IsActive == false ? string.Join(" · ", line, L["Vehicles.Retired"]) : line;
+    }
+
+    private string StateName(string choice)
+    {
+        var active = _vehicles?.Count(vehicle => vehicle.IsActive != false) ?? 0;
+
+        return choice switch
+        {
+            CatalogStates.Active => active > 0 ? string.Create(CultureInfo.CurrentCulture, $"{L["Vehicles.StateActive"]} · {active}") : L["Vehicles.StateActive"],
+            CatalogStates.Closed => L["Vehicles.StateClosed"],
+            _ => L["Leads.StatusAll"]
+        };
+    }
+
+    private void Edit(VehicleItem? vehicle)
+    {
+        _vehicle = vehicle;
+        _isEditing = true;
+    }
+
+    private void Stop()
+    {
+        _isEditing = false;
+        _vehicle = null;
+    }
+
+    private async Task SavedAsync()
+    {
+        Stop();
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Open(string? state = null, string? branch = null) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["state"] = CatalogStates.InAddress(CatalogStates.Of(state ?? State)),
+            ["branch"] = string.IsNullOrEmpty(branch ?? Branch) ? null : branch ?? Branch
+        }));
+}

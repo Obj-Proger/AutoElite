@@ -1997,3 +1997,56 @@ button {
         display: block;
     }
 }
+
+/* Numbers in a table, such as hours and prices, line up on the right. */
+.table .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A rarer action of a dialog, such as taking a record out of use, keeps to the left of its buttons. */
+.dialog-actions .dialog-aside {
+    margin-right: auto;
+}
+
+/* The programme of a course: each topic with its number and the buttons that move it up and down. */
+.topics .line-item {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+}
+
+.topic-number {
+    flex: 0 0 24px;
+    padding-top: 2px;
+    font-variant-numeric: tabular-nums;
+}
+
+.topic-moves {
+    display: inline-flex;
+    flex: none;
+}
+
+.icon-button.compact {
+    width: 32px;
+    height: 32px;
+}
+
+.icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.icon.flip {
+    transform: rotate(180deg);
+}
+
+/* The fields of a form, shown but not changed while the record they describe is out of use. */
+.form-fields {
+    display: contents;
+}
+
+.form-fields:disabled .field,
+.form-fields:disabled .segments {
+    opacity: 0.6;
+    cursor: default;
+}

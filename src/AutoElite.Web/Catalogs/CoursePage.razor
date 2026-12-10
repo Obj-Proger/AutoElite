@@ -1,0 +1,265 @@
+@page "/courses/{CourseId:guid}"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One course: its programme on the left, topic by topic in the order they are taught, and what the course is on the
+    right. The programme and the course change while it is sold; a closed course keeps them as they were and is opened
+    again from its facts.
+*@
+<PageHeader Title="@(_course?.Name ?? L["Courses.Title"])" ParentTitle="@L["Courses.Title"]" ParentHref="courses">
+    <TitleExtra>
+        @if (_course is not null)
+        {
+            <span class="badge @(IsActive ? "success" : "muted")">@(IsActive ? L["Courses.Active"] : L["Courses.Closed"])</span>
+        }
+    </TitleExtra>
+    <ChildContent>
+        @if (IsActive)
+        {
+            <button class="button" type="button" @onclick="() => OpenTopic(null)">
+                <Icon Name="plus" Class="small" />
+                @L["Courses.AddTopic"]
+            </button>
+        }
+    </ChildContent>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Courses.CourseFailed"]</p>
+    }
+    else if (_course is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["Courses.ProgrammeTitle"], Topics.Count)</h2>
+                    @if (Topics.Count == 0)
+                    {
+                        <p class="secondary">@L["Courses.NoTopics"]</p>
+                    }
+                    else
+                    {
+                        <ol class="plain-list topics">
+                            @foreach (var topic in Topics)
+                            {
+                                <li class="line-item">
+                                    <span class="topic-number caption">@topic.Position</span>
+                                    @if (IsActive)
+                                    {
+                                        <button class="row-button line-main cell-text" type="button" @onclick="() => OpenTopic(topic)">
+                                            <span class="cell-title">@topic.Title</span>
+                                            @if (!string.IsNullOrWhiteSpace(topic.Description))
+                                            {
+                                                <span class="caption">@topic.Description</span>
+                                            }
+                                        </button>
+                                        <span class="topic-moves">
+                                            <button class="icon-button compact" type="button" title="@L["Courses.MoveUp"]" aria-label="@L["Courses.MoveUp"]"
+                                                    disabled="@(_isBusy || topic.Position <= 1)" @onclick="() => MoveAsync(topic, -1)">
+                                                <Icon Name="chevron-down" Class="small flip" />
+                                            </button>
+                                            <button class="icon-button compact" type="button" title="@L["Courses.MoveDown"]" aria-label="@L["Courses.MoveDown"]"
+                                                    disabled="@(_isBusy || topic.Position >= Topics.Count)" @onclick="() => MoveAsync(topic, 1)">
+                                                <Icon Name="chevron-down" Class="small" />
+                                            </button>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="line-main cell-text">
+                                            <span class="cell-title">@topic.Title</span>
+                                            @if (!string.IsNullOrWhiteSpace(topic.Description))
+                                            {
+                                                <span class="caption">@topic.Description</span>
+                                            }
+                                        </span>
+                                    }
+                                </li>
+                            }
+                        </ol>
+                    }
+                    <Problems Failure="_moveFailure" />
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Courses.About"]</h2>
+                    <dl class="facts">
+                        <dt>@L["Courses.Category"]</dt>
+                        <dd>@_course.Category</dd>
+
+                        <dt>@L["Courses.TheoryHours"]</dt>
+                        <dd>@_course.TheoryHours</dd>
+
+                        <dt>@L["Courses.PracticeHours"]</dt>
+                        <dd>@_course.PracticeHours</dd>
+
+                        <dt>@L["Courses.Price"]</dt>
+                        <dd>@ContractTexts.Sum(_course.PriceAmount, _course.PriceCurrency)</dd>
+                    </dl>
+                    @if (!string.IsNullOrWhiteSpace(_course.Description))
+                    {
+                        <p class="prose secondary">@_course.Description</p>
+                    }
+                    <div class="fact-actions">
+                        @if (IsActive)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _editing = Editing.Course">@L["LeadCard.Change"]</button>
+                            <button class="link-button danger" type="button" @onclick="() => _editing = Editing.Close">@L["Courses.CloseCourse"]</button>
+                        }
+                        else
+                        {
+                            <button class="link-button" type="button" @onclick="() => _editing = Editing.Reopen">@L["Groups.Reopen"]</button>
+                        }
+                    </div>
+                    @if (!IsActive)
+                    {
+                        <p class="caption">@L["Courses.ClosedNote"]</p>
+                    }
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<CourseDialog IsOpen="_editing == Editing.Course" Course="_course" OnClose="Stop" OnSaved="SavedAsync" />
+
+<TopicDialog IsOpen="_editing == Editing.Topic" CourseId="CourseId" Topic="_topic" OnClose="Stop" OnSaved="SavedAsync" />
+
+<Dialog IsOpen="_editing is Editing.Close or Editing.Reopen" Title="@(_editing == Editing.Close ? L["Courses.CloseTitle"] : L["Courses.ReopenTitle"])" OnClose="Stop">
+    <p>@(_editing == Editing.Close ? L["Courses.CloseText"] : L["Courses.ReopenText"])</p>
+    <Problems Failure="_failure" />
+    <div class="dialog-actions">
+        <button class="button secondary" type="button" @onclick="Stop">@L["LeadCard.Cancel"]</button>
+        <button class="button" type="button" disabled="@_isBusy" @onclick="ConfirmAsync">
+            @(_editing == Editing.Close ? L["Courses.CloseCourse"] : L["Groups.Reopen"])
+        </button>
+    </div>
+</Dialog>
+
+@code {
+    private CourseDetails? _course;
+    private CourseTopicItem? _topic;
+    private Editing _editing;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+    private Exception? _moveFailure;
+
+    private enum Editing
+    {
+        None,
+        Course,
+        Topic,
+        Close,
+        Reopen
+    }
+
+    /// <summary>Gets or sets the course shown.</summary>
+    [Parameter]
+    public Guid CourseId { get; set; }
+
+    private bool IsActive => _course?.IsActive == true;
+
+    private List<CourseTopicItem> Topics => (_course?.Topics ?? []).OrderBy(topic => topic.Position).ToList();
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _course = null;
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            _course = await CreateApi().Api.V1.Courses[CourseId].GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void OpenTopic(CourseTopicItem? topic)
+    {
+        _topic = topic;
+        _editing = Editing.Topic;
+    }
+
+    private void Stop()
+    {
+        _editing = Editing.None;
+        _topic = null;
+        _failure = null;
+    }
+
+    private async Task SavedAsync(Guid id)
+    {
+        Stop();
+        await ReadAsync();
+    }
+
+    // Moves a topic one place up or down the programme; the programme is read again to show the new order.
+    private async Task MoveAsync(CourseTopicItem topic, int step)
+    {
+        if (topic.Id is not { } topicId || topic.Position is not { } position)
+            return;
+
+        _isBusy = true;
+        _moveFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.Courses[CourseId].Topics[topicId].Position.PutAsync(
+                new MoveCourseTopicCommand { CourseId = CourseId, TopicId = topicId, NewPosition = position + step });
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _moveFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var course = CreateApi().Api.V1.Courses[CourseId];
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            if (_editing == Editing.Close)
+                await course.Deactivate.PostAsync();
+            else
+                await course.Reactivate.PostAsync();
+
+            Stop();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}
