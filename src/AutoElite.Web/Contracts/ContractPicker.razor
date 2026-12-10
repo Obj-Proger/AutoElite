@@ -1,0 +1,102 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Finding an active contract by the name of its student or by its number, and choosing one of those found. Where only
+    some contracts fit, such as those of the licence category of a car, the others are left out of the choice.
+*@
+<label class="label" for="contract-search">@Label</label>
+<div class="inline">
+    <input id="contract-search" class="field grow" type="search" autocomplete="off" placeholder="@L["Students.Search"]"
+           @bind="_search" @bind:event="oninput" @onkeydown="SearchOnEnterAsync" @onkeydown:preventDefault="_isEnter" />
+    <button class="button secondary" type="button" disabled="@_isBusy" @onclick="FindAsync">@L["Conversion.Find"]</button>
+</div>
+@if (_hasFailed)
+{
+    <p class="error" role="alert">@L["Students.Failed"]</p>
+}
+else if (_found is { Count: 0 })
+{
+    <p class="secondary">@(Fits is null ? L["Students.Empty"] : L["ContractPicker.NoneFits"])</p>
+}
+else if (_found is not null)
+{
+    <fieldset class="choices">
+        <legend class="visually-hidden">@Label</legend>
+        @foreach (var contract in _found)
+        {
+            <label class="choice student-choice">
+                <input type="radio" name="contract" checked="@(Selected?.Id == contract.Id)" @onchange="() => ChooseAsync(contract)" />
+                <span class="cell-text">
+                    <span class="cell-title">@contract.StudentName</span>
+                    <span class="caption">@Line(contract)</span>
+                </span>
+            </label>
+        }
+    </fieldset>
+}
+
+@code {
+    private List<ContractListItem>? _found;
+    private string _search = string.Empty;
+    private bool _isBusy;
+    private bool _isEnter;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the label of the search.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the contract chosen, if any.</summary>
+    [Parameter]
+    public ContractListItem? Selected { get; set; }
+
+    /// <summary>Gets or sets what is told when another contract is chosen.</summary>
+    [Parameter]
+    public EventCallback<ContractListItem?> SelectedChanged { get; set; }
+
+    /// <summary>Gets or sets which contracts may be chosen; every active contract when not set.</summary>
+    [Parameter]
+    public Func<ContractListItem, bool>? Fits { get; set; }
+
+    /// <summary>Gets or sets the line shown under the name of the student of a contract.</summary>
+    [Parameter, EditorRequired]
+    public Func<ContractListItem, string> Line { get; set; } = _ => string.Empty;
+
+    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
+    {
+        _isEnter = key.Key == "Enter";
+        if (_isEnter)
+            await FindAsync();
+    }
+
+    private async Task FindAsync()
+    {
+        _hasFailed = false;
+        _isBusy = true;
+        try
+        {
+            var page = await CreateApi().Api.V1.Contracts.GetAsync(request =>
+            {
+                request.QueryParameters.Status = ContractStatus.Active;
+                request.QueryParameters.Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
+                request.QueryParameters.PageSize = 20;
+            });
+            _found = (page?.Items ?? []).Where(contract => Fits?.Invoke(contract) ?? true).ToList();
+            if (_found.All(contract => contract.Id != Selected?.Id))
+                await SelectedChanged.InvokeAsync(null);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task ChooseAsync(ContractListItem contract) => SelectedChanged.InvokeAsync(contract);
+}

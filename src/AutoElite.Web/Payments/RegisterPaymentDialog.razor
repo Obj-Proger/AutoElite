@@ -13,32 +13,7 @@
     <EditForm class="form" Model="_draft" OnSubmit="RegisterAsync">
         @if (Contract is null)
         {
-            <label class="label" for="contract-search">@L["Payments.Contract"]</label>
-            <div class="inline">
-                <input id="contract-search" class="field grow" type="search" autocomplete="off" placeholder="@L["Students.Search"]"
-                       @bind="_search" @bind:event="oninput" @onkeydown="SearchOnEnterAsync" @onkeydown:preventDefault="_isEnter" />
-                <button class="button secondary" type="button" disabled="@_isBusy" @onclick="FindAsync">@L["Conversion.Find"]</button>
-            </div>
-            @if (_found is { Count: 0 })
-            {
-                <p class="secondary">@L["Students.Empty"]</p>
-            }
-            else if (_found is not null)
-            {
-                <fieldset class="choices">
-                    <legend class="visually-hidden">@L["Payments.Contract"]</legend>
-                    @foreach (var contract in _found)
-                    {
-                        <label class="choice student-choice">
-                            <input type="radio" name="contract" checked="@(_chosen?.Id == contract.Id)" @onchange="() => Choose(contract)" />
-                            <span class="cell-text">
-                                <span class="cell-title">@contract.StudentName</span>
-                                <span class="caption">@ContractLine(contract)</span>
-                            </span>
-                        </label>
-                    }
-                </fieldset>
-            }
+            <ContractPicker Label="@L["Payments.Contract"]" Selected="_chosen" SelectedChanged="Choose" Line="ContractLine" />
         }
         else
         {
@@ -94,13 +69,10 @@
     private static readonly PaymentMethod[] _methods = [PaymentMethod.Cash, PaymentMethod.BankCard, PaymentMethod.BankTransfer];
 
     private readonly Draft _draft = new();
-    private List<ContractListItem>? _found;
     private ContractListItem? _chosen;
-    private string _search = string.Empty;
     private string? _missing;
     private bool _wasOpen;
     private bool _isBusy;
-    private bool _isEnter;
     private Exception? _failure;
 
     /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
@@ -131,9 +103,7 @@
         // Every opening starts from a clean form, with the debt of the given contract as the sum.
         if (IsOpen && !_wasOpen)
         {
-            _found = null;
             _chosen = null;
-            _search = string.Empty;
             _missing = null;
             _failure = null;
             _draft.Method = PaymentMethod.Cash;
@@ -146,7 +116,7 @@
         _wasOpen = IsOpen;
     }
 
-    private void Choose(ContractListItem contract)
+    private void Choose(ContractListItem? contract)
     {
         _chosen = contract;
         _draft.Amount = DebtOf(contract);
@@ -156,39 +126,6 @@
     {
         _draft.Method = Enum.TryParse<PaymentMethod>(change.Value?.ToString(), out var method) ? method : PaymentMethod.Cash;
         _draft.ConfirmNow = _draft.Method != PaymentMethod.BankTransfer;
-    }
-
-    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
-    {
-        _isEnter = key.Key == "Enter";
-        if (_isEnter)
-            await FindAsync();
-    }
-
-    private async Task FindAsync()
-    {
-        _failure = null;
-        _isBusy = true;
-        try
-        {
-            var page = await CreateApi().Api.V1.Contracts.GetAsync(request =>
-            {
-                request.QueryParameters.Status = ContractStatus.Active;
-                request.QueryParameters.Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
-                request.QueryParameters.PageSize = 20;
-            });
-            _found = page?.Items ?? [];
-            if (_found.All(contract => contract.Id != _chosen?.Id))
-                _chosen = null;
-        }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
-        {
-            _failure = exception;
-        }
-        finally
-        {
-            _isBusy = false;
-        }
     }
 
     private async Task RegisterAsync()

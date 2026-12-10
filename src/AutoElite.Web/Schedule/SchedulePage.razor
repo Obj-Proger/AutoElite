@@ -1,0 +1,378 @@
+@page "/schedule"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The week of the school at a glance: theory lessons, driving slots and exams by day and hour, as a calendar lays them
+    out, and by day as a list on a narrow screen. Entries at the same time stand side by side. An entry opens in a dialog
+    with all it holds; a free driving slot is booked for a student there, and a booking is cancelled. Lessons and exams
+    are planned by their instructors. The week, the kind of entries, the instructor and the branch are kept in the
+    address of the page.
+*@
+<PageHeader Title="@L["Schedule.Title"]" />
+
+<section class="page">
+
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Schedule.Kind"]">
+            @foreach (var choice in _kindChoices)
+            {
+                <button type="button" aria-pressed="@(choice == KindChoice ? "true" : "false")" @onclick="() => Open(kind: choice)">
+                    @KindChoiceName(choice)
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="filters">
+        <div class="week-nav">
+            <button class="icon-button" type="button" aria-label="@L["Schedule.PreviousWeek"]" @onclick="() => Open(week: Monday.AddDays(-7))">
+                <Icon Name="chevron-left" />
+            </button>
+            <button class="button secondary" type="button" disabled="@IsThisWeek" @onclick="() => Open(week: MondayOf(_today))">@L["Schedule.Today"]</button>
+            <button class="icon-button" type="button" aria-label="@L["Schedule.NextWeek"]" @onclick="() => Open(week: Monday.AddDays(7))">
+                <Icon Name="chevron-right" />
+            </button>
+            <h2 class="title week-title">@WeekText</h2>
+        </div>
+        <select class="field" aria-label="@L["Schedule.Instructor"]" value="@Instructor"
+                @onchange="change => Open(instructor: change.Value as string ?? string.Empty)">
+            <option value="">@L["Schedule.AnyInstructor"]</option>
+            @foreach (var instructor in _instructors)
+            {
+                <option value="@instructor.Id">@ScheduleTexts.ShortName($"{instructor.LastName} {instructor.FirstName} {instructor.MiddleName}")</option>
+            }
+        </select>
+        @if (_isAdministrator && _branches.Count > 0)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Schedule.Failed"]</p>
+    }
+    else if (_events is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        var shown = Shown.ToList();
+        @if (shown.Count == 0)
+        {
+            <p class="secondary">@L["Schedule.Empty"]</p>
+        }
+
+        @* The week as a calendar: a column a day, an hour a row. *@
+        <div class="week" style="--week-hours: @Hours(shown)">
+            <div class="week-head">
+                <span></span>
+                @foreach (var day in Days)
+                {
+                    <span class="week-day-name @(day == _today ? "today" : null)">
+                        <span class="caption">@day.ToString("ddd", CultureInfo.CurrentCulture)</span>
+                        <strong>@day.Day</strong>
+                    </span>
+                }
+            </div>
+            <div class="week-body">
+                <div class="week-hours" aria-hidden="true">
+                    @for (var hour = FirstHour(shown); hour < LastHour(shown); hour++)
+                    {
+                        <span class="caption">@HourText(hour)</span>
+                    }
+                </div>
+                @foreach (var day in Days)
+                {
+                    <div class="week-day @(day == _today ? "today" : null)">
+                        @foreach (var placed in ScheduleLayout.Place(shown.Where(entry => entry.Day == day)))
+                        {
+                            <button type="button" class="event @KindClass(placed.Event.Kind) @StateClass(placed.Event.State)"
+                                    style="@Position(placed, shown)" title="@Tooltip(placed.Event)" @onclick="() => _open = placed.Event">
+                                @* The hour stands on the side of the calendar; the time is in the tooltip and in the dialog. *@
+                                <span class="event-title">@placed.Event.Title</span>
+                                <span class="event-line">@placed.Event.Line</span>
+                            </button>
+                        }
+                        @if (day == _today && NowOffset(shown) is { } now)
+                        {
+                            <span class="week-now" style="top: @Percent(now)%" aria-hidden="true"></span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* The same week as a list by day, for a narrow screen. *@
+        <div class="agenda">
+            @foreach (var day in Days.Where(day => shown.Any(entry => entry.Day == day)))
+            {
+                <section class="agenda-day">
+                    <h3 class="label @(day == _today ? "today" : null)">@day.ToString("dddd, d MMMM", CultureInfo.CurrentCulture)</h3>
+                    <ul class="plain-list">
+                        @foreach (var entry in shown.Where(entry => entry.Day == day).OrderBy(entry => entry.Start))
+                        {
+                            <li>
+                                <button type="button" class="row-button agenda-item @KindClass(entry.Kind) @StateClass(entry.State)"
+                                        @onclick="() => _open = entry">
+                                    <span class="caption nowrap">@ScheduleTexts.Hours(entry.Start, entry.End)</span>
+                                    <span class="cell-text">
+                                        <span class="cell-title">@entry.Title</span>
+                                        <span class="caption">@entry.Line</span>
+                                    </span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    }
+</section>
+
+<DrivingSlotDialog SlotId="@(_open is { Kind: ScheduleKind.Driving } slot ? slot.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
+<TheoryLessonDialog LessonId="@(_open is { Kind: ScheduleKind.Theory } lesson ? lesson.Id : null)" OnClose="Close" />
+<ExamDialog ExamId="@(_open is { Kind: ScheduleKind.Exam } exam ? exam.Id : null)" OnClose="Close" />
+
+@code {
+    // The day the calendar shows by default starts and ends here, and stretches to take in earlier or later entries.
+    private const int DefaultFirstHour = 8;
+    private const int DefaultLastHour = 20;
+
+    private static readonly string[] _kindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Driving), nameof(ScheduleKind.Exam)];
+
+    private List<ScheduleEvent>? _events;
+    private List<UserListItem> _instructors = [];
+    private List<BranchItem> _branches = [];
+    private ScheduleEvent? _open;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets a day of the week shown, yyyy-MM-dd; the current week by default.</summary>
+    [SupplyParameterFromQuery(Name = "week")]
+    public string? Week { get; set; }
+
+    /// <summary>Gets or sets the kind of entries shown, the name of a <see cref="ScheduleKind"/> or All.</summary>
+    [SupplyParameterFromQuery(Name = "kind")]
+    public string? Kind { get; set; }
+
+    /// <summary>Gets or sets the instructor whose entries are shown.</summary>
+    [SupplyParameterFromQuery(Name = "instructor")]
+    public string? Instructor { get; set; }
+
+    /// <summary>Gets or sets the branch whose entries are shown, for an administrator.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string KindChoice => Kind is { } kind && _kindChoices.Contains(kind) ? kind : "All";
+
+    private DateOnly Monday => MondayOf(DateOnly.TryParseExact(Week, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+        ? day
+        : _today);
+
+    private IEnumerable<DateOnly> Days => Enumerable.Range(0, 7).Select(Monday.AddDays);
+
+    private bool IsThisWeek => Monday == MondayOf(_today);
+
+    // The entries of the week that the conditions of the page let through.
+    private IEnumerable<ScheduleEvent> Shown => (_events ?? [])
+        .Where(entry => KindChoice == "All" || entry.Kind.ToString() == KindChoice)
+        .Where(entry => !Guid.TryParse(Instructor, out var instructorId) || entry.InstructorId == instructorId)
+        .Where(entry => !Guid.TryParse(Branch, out var branchId) || entry.BranchId == branchId);
+
+    private string WeekText
+    {
+        get
+        {
+            var sunday = Monday.AddDays(6);
+            var first = Monday.ToString(Monday.Year == sunday.Year ? (Monday.Month == sunday.Month ? "%d" : "d MMMM") : "d MMMM yyyy", CultureInfo.CurrentCulture);
+
+            return $"{first} – {sunday.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)}";
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+        try
+        {
+            var driving = ReadInstructorsAsync(UserRole.DrivingInstructor);
+            var theory = ReadInstructorsAsync(UserRole.TheoryInstructor);
+            _instructors = (await driving).Concat(await theory)
+                .DistinctBy(instructor => instructor.Id)
+                .OrderBy(instructor => instructor.LastName, StringComparer.CurrentCulture)
+                .ThenBy(instructor => instructor.FirstName, StringComparer.CurrentCulture)
+                .ToList();
+            if (_isAdministrator)
+                _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The instructors and the branches only narrow the week; it works without them.
+        }
+    }
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    // Reads the whole week at once; the conditions of the page then narrow it without asking the API again.
+    private async Task LoadAsync()
+    {
+        _hasFailed = false;
+        var zone = Time.LocalTimeZone;
+        var from = new DateTimeOffset(Monday.ToDateTime(TimeOnly.MinValue), zone.GetUtcOffset(Monday.ToDateTime(TimeOnly.MinValue)));
+        var to = from.AddDays(7);
+        var now = Time.GetUtcNow();
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var driving = api.DrivingSlots.GetAsync(request =>
+            {
+                request.QueryParameters.FromUtc = from;
+                request.QueryParameters.ToUtc = to;
+            });
+            var theory = api.TheoryLessons.GetAsync(request =>
+            {
+                request.QueryParameters.FromUtc = from;
+                request.QueryParameters.ToUtc = to;
+            });
+            var exams = api.Exams.GetAsync(request =>
+            {
+                request.QueryParameters.FromUtc = from;
+                request.QueryParameters.ToUtc = to;
+            });
+
+            _events = (await driving ?? []).Select(item => ScheduleTexts.FromDriving(L, item, zone, now))
+                .Concat((await theory ?? []).Select(item => ScheduleTexts.FromTheory(item, zone)))
+                .Concat((await exams ?? []).Select(item => ScheduleTexts.FromExam(L, item, zone)))
+                .OfType<ScheduleEvent>()
+                .ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private async Task<List<UserListItem>> ReadInstructorsAsync(UserRole role)
+    {
+        var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+        {
+            request.QueryParameters.Role = role;
+            request.QueryParameters.IsActive = true;
+            request.QueryParameters.PageSize = 100;
+        });
+
+        return page?.Items ?? [];
+    }
+
+    private string KindChoiceName(string choice) => choice switch
+    {
+        nameof(ScheduleKind.Theory) => L["Schedule.KindTheory"],
+        nameof(ScheduleKind.Driving) => L["Schedule.KindDriving"],
+        nameof(ScheduleKind.Exam) => L["Schedule.KindExams"],
+        _ => L["Leads.StatusAll"]
+    };
+
+    private static string KindClass(ScheduleKind kind) => kind switch
+    {
+        ScheduleKind.Theory => "kind-theory",
+        ScheduleKind.Exam => "kind-exam",
+        _ => "kind-driving"
+    };
+
+    private static string StateClass(ScheduleState state) => state switch
+    {
+        ScheduleState.Free => "free",
+        ScheduleState.Done => "done",
+        ScheduleState.Off => "off",
+        _ => "planned"
+    };
+
+    // The hours the calendar shows: the usual working day, stretched to take in every entry of the week.
+    private static int FirstHour(List<ScheduleEvent> shown) =>
+        Math.Min(DefaultFirstHour, shown.Count == 0 ? DefaultFirstHour : shown.Min(entry => entry.Start.Hour));
+
+    private static int LastHour(List<ScheduleEvent> shown) =>
+        Math.Max(DefaultLastHour, shown.Count == 0 ? DefaultLastHour : shown.Max(entry => EndHour(entry)));
+
+    private static int Hours(List<ScheduleEvent> shown) => LastHour(shown) - FirstHour(shown);
+
+    // An entry that runs past midnight is shown to the end of its day.
+    private static int EndHour(ScheduleEvent entry) =>
+        entry.End.Date > entry.Start.Date ? 24 : (int)Math.Ceiling(entry.End.TimeOfDay.TotalHours);
+
+    // Where an entry stands in the column of its day, as shares of the column.
+    private static string Position(PlacedEvent placed, List<ScheduleEvent> shown)
+    {
+        var first = FirstHour(shown) * 60.0;
+        var total = Hours(shown) * 60.0;
+        var start = placed.Event.Start.TimeOfDay.TotalMinutes;
+        var end = placed.Event.End.Date > placed.Event.Start.Date ? 24 * 60.0 : placed.Event.End.TimeOfDay.TotalMinutes;
+        var width = 100.0 / placed.Lanes;
+
+        return string.Create(CultureInfo.InvariantCulture,
+            $"top: {Percent((start - first) / total)}%; height: {Percent((end - start) / total)}%; left: {placed.Lane * width:0.##}%; width: {width:0.##}%");
+    }
+
+    private double? NowOffset(List<ScheduleEvent> shown)
+    {
+        var now = Time.GetLocalNow().TimeOfDay.TotalMinutes;
+        var first = FirstHour(shown) * 60.0;
+        var last = LastHour(shown) * 60.0;
+
+        return now < first || now > last ? null : (now - first) / (last - first);
+    }
+
+    private static string Tooltip(ScheduleEvent entry) =>
+        $"{ScheduleTexts.Hours(entry.Start, entry.End)} · {entry.Title}{(entry.Line.Length > 0 ? $" · {entry.Line}" : null)}";
+
+    private static string HourText(int hour) => new TimeOnly(hour, 0).ToString("t", CultureInfo.CurrentCulture);
+
+    private static string Percent(double share) => (share * 100).ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+    private void Close() => _open = null;
+
+    // Opens the week with a condition changed.
+    private void Open(DateOnly? week = null, string? kind = null, string? instructor = null, string? branch = null)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["week"] = (week ?? Monday) == MondayOf(_today) ? null : (week ?? Monday).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["kind"] = Blank(kind ?? Kind) is "All" ? null : Blank(kind ?? Kind),
+            ["instructor"] = Blank(instructor ?? Instructor),
+            ["branch"] = Blank(branch ?? Branch)
+        };
+
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}

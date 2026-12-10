@@ -1,0 +1,304 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One driving slot in a dialog: the instructor, the car and the place, the student who holds it and how the lesson went,
+    and the bookings cancelled before. A free slot that has not started is booked here for a student whose contract
+    is of the licence category and the gearbox of the car; a booking is cancelled with the reason until the lesson starts.
+*@
+<Dialog IsOpen="SlotId is not null" Title="@Title" OnClose="CloseAsync">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Schedule.SlotFailed"]</p>
+    }
+    else if (_details?.Slot is not { } slot)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <dl class="facts">
+            <dt>@L["Payments.Status"]</dt>
+            <dd><span class="badge @SlotTone(slot.Status)">@L.SlotStatusName(slot.Status)</span></dd>
+
+            <dt>@L["Schedule.Instructor"]</dt>
+            <dd>@slot.InstructorName</dd>
+
+            <dt>@L["Schedule.Vehicle"]</dt>
+            <dd>@Join(slot.VehicleName, slot.VehiclePlate, $"{slot.Category} · {L.TransmissionName(slot.Transmission)}")</dd>
+
+            @if (!string.IsNullOrWhiteSpace(slot.TrainingGroundName))
+            {
+                <dt>@L["Schedule.Ground"]</dt>
+                <dd>@Join(slot.TrainingGroundName, slot.TrainingGroundAddress)</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(slot.RouteName))
+            {
+                <dt>@L["Schedule.Route"]</dt>
+                <dd>@slot.RouteName</dd>
+            }
+
+            @if (Booking is { } booking)
+            {
+                <dt>@L["Students.Student"]</dt>
+                <dd>
+                    <a href="students/@booking.StudentId?contract=@booking.ContractId">@booking.StudentName</a>
+                    <span class="secondary nowrap"> · @string.Format(CultureInfo.CurrentCulture, L["Students.Number"], booking.ContractNumber)</span>
+                </dd>
+
+                <dt>@L["Schedule.Booked"]</dt>
+                <dd>@WhenOf(booking.BookedAtUtc)</dd>
+
+                @if (booking.Status is DrivingBookingStatus.Completed or DrivingBookingStatus.NoShow)
+                {
+                    <dt>@L["Schedule.Outcome"]</dt>
+                    <dd>@L.BookingStatusName(booking.Status)@(booking.ActualHours is { } hours ? $" · {string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], hours)}" : null)</dd>
+                }
+                @if (booking.AverageGrade is { } grade)
+                {
+                    <dt>@L["Schedule.Grade"]</dt>
+                    <dd>@grade.ToString("0.#", CultureInfo.CurrentCulture)</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(booking.InstructorNote))
+                {
+                    <dt>@L["Schedule.InstructorNote"]</dt>
+                    <dd><span class="prose">@booking.InstructorNote</span></dd>
+                }
+                @if (booking.StudentRating is { } rating)
+                {
+                    <dt>@L["Schedule.StudentRating"]</dt>
+                    <dd>@string.Format(CultureInfo.CurrentCulture, L["Schedule.RatingOf"], rating)@(string.IsNullOrWhiteSpace(booking.StudentComment) ? null : $" · {booking.StudentComment}")</dd>
+                }
+            }
+        </dl>
+
+        @if (CancelledBookings.Count > 0)
+        {
+            <h3 class="label">@L["Schedule.CancelledBookings"]</h3>
+            <ul class="plain-list">
+                @foreach (var cancelled in CancelledBookings)
+                {
+                    <li class="line-item">
+                        <span class="caption nowrap">@WhenOf(cancelled.CancelledAtUtc)</span>
+                        <span class="line-main">@Join(cancelled.StudentName, cancelled.CancellationReason)</span>
+                    </li>
+                }
+            </ul>
+        }
+
+        @switch (_step)
+        {
+            case Step.Book:
+                <div class="form">
+                    <ContractPicker Label="@L["Schedule.BookFor"]" @bind-Selected="_contract" Fits="Fits" Line="ContractLine" />
+                    @if (_isContractMissing)
+                    {
+                        <p class="error" role="alert">@L["Payments.MissingContract"]</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="BookAsync">@L["Schedule.BookSubmit"]</button>
+                    </div>
+                </div>
+                break;
+            case Step.Cancel:
+                <EditForm class="form" Model="_draft" OnSubmit="CancelBookingAsync">
+                    <label class="label" for="booking-reason">@L["StudentCard.TerminateReason"]</label>
+                    <InputTextArea id="booking-reason" class="field area" rows="3" @bind-Value="_draft.Reason" />
+                    @if (_isReasonMissing)
+                    {
+                        <p class="error" role="alert">@L["StudentCard.MissingReason"]</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CancelBookingSubmit"]</button>
+                    </div>
+                </EditForm>
+                break;
+            default:
+                <div class="dialog-actions">
+                    @if (IsAhead && slot.Status == DrivingSlotStatus.Available)
+                    {
+                        <button class="button" type="button" @onclick="() => Go(Step.Book)">@L["Schedule.Book"]</button>
+                    }
+                    else if (IsAhead && slot.Status == DrivingSlotStatus.Booked)
+                    {
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.Cancel)">@L["Schedule.CancelBooking"]</button>
+                    }
+                    else
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    }
+                </div>
+                break;
+        }
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private DrivingSlotDetails? _details;
+    private ContractListItem? _contract;
+    private Guid? _shown;
+    private Step _step;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private bool _isReasonMissing;
+    private bool _isContractMissing;
+    private Exception? _failure;
+
+    private enum Step
+    {
+        None,
+        Book,
+        Cancel
+    }
+
+    /// <summary>Gets or sets the slot shown, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public Guid? SlotId { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told when the slot has changed, so that the week is read again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string Title => _details?.Slot is { StartUtc: { } start, EndUtc: { } end }
+        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.DrivingTitle"], When(start, end))
+        : L["Schedule.KindDriving"];
+
+    // The booking that holds the slot or held it to the end: the one that is not cancelled.
+    private DrivingBookingItem? Booking => _details?.Bookings?.FirstOrDefault(booking => booking.Status != DrivingBookingStatus.Cancelled);
+
+    private List<DrivingBookingItem> CancelledBookings => (_details?.Bookings ?? [])
+        .Where(booking => booking.Status == DrivingBookingStatus.Cancelled)
+        .OrderByDescending(booking => booking.CancelledAtUtc)
+        .ToList();
+
+    // Whether the lesson is still to start, the last moment a booking is made or cancelled by the school.
+    private bool IsAhead => _details?.Slot?.StartUtc is { } start && start > Time.GetUtcNow();
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (SlotId == _shown)
+            return;
+
+        _shown = SlotId;
+        _details = null;
+        _hasFailed = false;
+        Go(Step.None);
+        if (SlotId is { } id)
+            await ReadAsync(id);
+    }
+
+    private async Task ReadAsync(Guid id)
+    {
+        try
+        {
+            _details = await CreateApi().Api.V1.DrivingSlots[id].GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Go(Step step)
+    {
+        _step = step;
+        _contract = null;
+        _draft.Reason = string.Empty;
+        _isReasonMissing = false;
+        _isContractMissing = false;
+        _failure = null;
+    }
+
+    // Only a contract of the licence category and the gearbox of the car may hold the slot.
+    private bool Fits(ContractListItem contract) =>
+        contract.Category == _details?.Slot?.Category && contract.Transmission == _details?.Slot?.Transmission;
+
+    private string ContractLine(ContractListItem contract) => Join(
+        string.Format(CultureInfo.CurrentCulture, L["Students.Number"], contract.Number), contract.CourseName);
+
+    private Task BookAsync()
+    {
+        _isContractMissing = _contract?.Id is null;
+        if (_contract?.Id is not { } contractId)
+            return Task.CompletedTask;
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].Book.PostAsync(new BookDrivingSlotCommand { SlotId = id, ContractId = contractId }));
+    }
+
+    private Task CancelBookingAsync()
+    {
+        _isReasonMissing = string.IsNullOrWhiteSpace(_draft.Reason);
+        if (_isReasonMissing)
+            return Task.CompletedTask;
+
+        var reason = _draft.Reason.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].CancelBooking.PostAsync(new CancelDrivingBookingCommand { SlotId = id, Reason = reason }));
+    }
+
+    // Sends a change of the slot; once it is done the week is read again and the slot is shown as it now stands.
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (SlotId is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(id);
+            Go(Step.None);
+            await ReadAsync(id);
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private static string SlotTone(DrivingSlotStatus? status) => status switch
+    {
+        DrivingSlotStatus.Available => "accent",
+        DrivingSlotStatus.Completed => "success",
+        DrivingSlotStatus.Withdrawn => "muted",
+        _ => string.Empty
+    };
+
+    private string When(DateTimeOffset start, DateTimeOffset end)
+    {
+        var zone = Time.LocalTimeZone;
+        var from = TimeZoneInfo.ConvertTime(start, zone).DateTime;
+
+        return $"{from.ToString("d MMM", CultureInfo.CurrentCulture)}, {ScheduleTexts.Hours(from, TimeZoneInfo.ConvertTime(end, zone).DateTime)}";
+    }
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private static string Join(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private sealed class Draft
+    {
+        public string Reason { get; set; } = string.Empty;
+    }
+}

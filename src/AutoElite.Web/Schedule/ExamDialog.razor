@@ -1,0 +1,133 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One exam in a dialog: its kind, its group and its test, and how each student of the group did. The instructors plan
+    exams and record their results; here a manager sees who passed and who is still without a result.
+*@
+<Dialog IsOpen="ExamId is not null" Title="@Title" OnClose="CloseAsync">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Schedule.ExamFailed"]</p>
+    }
+    else if (_details?.Exam is not { } exam)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <dl class="facts">
+            <dt>@L["Payments.Status"]</dt>
+            <dd>
+                @if (exam.Status == ExamStatus.Cancelled)
+                {
+                    <span class="badge muted">@L["ExamStatus.Cancelled"]</span>
+                }
+                else if (exam.ResultCount is > 0)
+                {
+                    <span class="badge success">@L["ExamStatus.Held"]</span>
+                }
+                else
+                {
+                    <span class="badge">@L["ExamStatus.Scheduled"]</span>
+                }
+            </dd>
+
+            <dt>@L["Schedule.Group"]</dt>
+            <dd>@exam.GroupName</dd>
+
+            @if (!string.IsNullOrWhiteSpace(exam.TestTemplateName))
+            {
+                <dt>@L["Schedule.Test"]</dt>
+                <dd>@exam.TestTemplateName</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(exam.CancellationReason))
+            {
+                <dt>@L["StudentCard.Reason"]</dt>
+                <dd><span class="prose">@exam.CancellationReason</span></dd>
+            }
+        </dl>
+
+        @if (exam.Status != ExamStatus.Cancelled)
+        {
+            <h3 class="label">@string.Format(CultureInfo.CurrentCulture, L["Schedule.Passed"], Passed, _details.Members?.Count ?? 0)</h3>
+            <ul class="plain-list">
+                @foreach (var member in _details.Members ?? [])
+                {
+                    var result = _details.Results?.FirstOrDefault(result => result.ContractId == member.ContractId);
+                    <li class="line-item">
+                        <span class="line-main">
+                            <a href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                            @if (result?.Score is { } score)
+                            {
+                                <span class="caption"> · @string.Format(CultureInfo.CurrentCulture, L["Schedule.ScoreOf"], score)</span>
+                            }
+                        </span>
+                        <span class="badge @(result?.Passed switch { true => "success", false => "danger", _ => "muted" })">
+                            @(result?.Passed switch { true => L["StudentCard.Passed"], false => L["StudentCard.NotPassed"], _ => L["Schedule.NoResult"] })
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+        </div>
+    }
+</Dialog>
+
+@code {
+    private ExamDetails? _details;
+    private Guid? _shown;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the exam shown, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public Guid? ExamId { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private int Passed => _details?.Results?.Count(result => result.Passed == true) ?? 0;
+
+    private string Title => _details?.Exam is { ScheduledAtUtc: { } start } exam
+        ? $"{L.ExamName(exam.Kind)}, {When(start)}"
+        : L["Schedule.KindExams"];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ExamId == _shown)
+            return;
+
+        _shown = ExamId;
+        _details = null;
+        _hasFailed = false;
+        if (ExamId is not { } id)
+            return;
+
+        try
+        {
+            _details = await CreateApi().Api.V1.Exams[id].GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private string When(DateTimeOffset start)
+    {
+        var local = TimeZoneInfo.ConvertTime(start, Time.LocalTimeZone).DateTime;
+
+        return $"{local.ToString("d MMM", CultureInfo.CurrentCulture)}, {local.ToString("t", CultureInfo.CurrentCulture)}";
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

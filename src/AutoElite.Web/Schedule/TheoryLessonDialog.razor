@@ -1,0 +1,139 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One theory lesson in a dialog: its topic, its group and who gives it, and who of the group came. The instructors plan,
+    move and cancel lessons and mark attendance; here a manager sees how it stands, and a lesson that is over but not
+    yet marked says so.
+*@
+<Dialog IsOpen="LessonId is not null" Title="@Title" OnClose="CloseAsync">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Schedule.LessonFailed"]</p>
+    }
+    else if (_lesson is not { } lesson)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <dl class="facts">
+            <dt>@L["Payments.Status"]</dt>
+            <dd><span class="badge @Tone(lesson.Status)">@L.LessonStatusName(lesson.Status)</span></dd>
+
+            <dt>@L["Schedule.Topic"]</dt>
+            <dd>@lesson.TopicTitle</dd>
+
+            <dt>@L["Schedule.Group"]</dt>
+            <dd>@lesson.GroupName</dd>
+
+            <dt>@L["Schedule.Instructor"]</dt>
+            <dd>@lesson.InstructorName</dd>
+
+            @if (!string.IsNullOrWhiteSpace(lesson.CancellationReason))
+            {
+                <dt>@L["StudentCard.Reason"]</dt>
+                <dd><span class="prose">@lesson.CancellationReason</span></dd>
+            }
+        </dl>
+
+        @if (lesson.Status != TheoryLessonStatus.Cancelled)
+        {
+            <h3 class="label">@string.Format(CultureInfo.CurrentCulture, L["Schedule.Attendance"], Present(lesson), lesson.Participants?.Count ?? 0)</h3>
+            @if (IsUnmarked(lesson))
+            {
+                <p class="caption">@L["Schedule.NotMarked"]</p>
+            }
+            <ul class="plain-list">
+                @foreach (var participant in lesson.Participants ?? [])
+                {
+                    <li class="line-item">
+                        <span class="line-main">
+                            <a href="students/@participant.StudentId?contract=@participant.ContractId">@participant.StudentName</a>
+                            @if (!string.IsNullOrWhiteSpace(participant.Comment))
+                            {
+                                <span class="caption"> · @participant.Comment</span>
+                            }
+                        </span>
+                        <span class="badge @(participant.IsPresent switch { true => "success", false => "danger", _ => "muted" })">
+                            @(participant.IsPresent switch { true => L["Schedule.Present"], false => L["Schedule.Absent"], _ => L["Schedule.Unmarked"] })
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+        </div>
+    }
+</Dialog>
+
+@code {
+    private TheoryLessonDetails? _lesson;
+    private Guid? _shown;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the lesson shown, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public Guid? LessonId { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private string Title => _lesson is { StartUtc: { } start, EndUtc: { } end }
+        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.TheoryTitle"], When(start, end))
+        : L["Schedule.KindTheory"];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (LessonId == _shown)
+            return;
+
+        _shown = LessonId;
+        _lesson = null;
+        _hasFailed = false;
+        if (LessonId is not { } id)
+            return;
+
+        try
+        {
+            _lesson = await CreateApi().Api.V1.TheoryLessons[id].GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private static int Present(TheoryLessonDetails lesson) => lesson.Participants?.Count(participant => participant.IsPresent == true) ?? 0;
+
+    // A lesson that is over with students still unmarked waits for its instructor to mark who came.
+    private bool IsUnmarked(TheoryLessonDetails lesson) =>
+        lesson.Status == TheoryLessonStatus.Scheduled
+        && lesson.EndUtc is { } end && end <= Time.GetUtcNow()
+        && (lesson.Participants ?? []).Any(participant => participant.IsPresent is null);
+
+    private static string Tone(TheoryLessonStatus? status) => status switch
+    {
+        TheoryLessonStatus.Completed => "success",
+        TheoryLessonStatus.Cancelled => "muted",
+        _ => string.Empty
+    };
+
+    private string When(DateTimeOffset start, DateTimeOffset end)
+    {
+        var zone = Time.LocalTimeZone;
+        var from = TimeZoneInfo.ConvertTime(start, zone).DateTime;
+
+        return $"{from.ToString("d MMM", CultureInfo.CurrentCulture)}, {ScheduleTexts.Hours(from, TimeZoneInfo.ConvertTime(end, zone).DateTime)}";
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

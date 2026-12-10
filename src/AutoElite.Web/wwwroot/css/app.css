@@ -1778,3 +1778,205 @@ button {
 .narrow-form {
     max-width: 760px;
 }
+
+/*
+    The schedule: the week as a calendar, a column a day and an hour a row, with each entry placed by its time. Entries
+    at the same time share the width of the day. A narrow screen gets the same week as a list by day instead.
+*/
+.week-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: center;
+    margin-right: auto;
+}
+
+.week-title {
+    margin-left: var(--space-sm);
+}
+
+.week {
+    --week-hour: 52px;
+    overflow: hidden;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.week-head,
+.week-body {
+    display: grid;
+    grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+}
+
+.week-head {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.week-day-name {
+    display: flex;
+    gap: var(--space-xs);
+    align-items: baseline;
+    justify-content: center;
+    padding: var(--space-sm) var(--space-xs);
+    border-left: 1px solid var(--color-border);
+}
+
+.week-day-name.today strong {
+    color: var(--color-accent-text);
+}
+
+.week-hours {
+    display: grid;
+    grid-template-rows: repeat(var(--week-hours), var(--week-hour));
+}
+
+.week-hours span {
+    padding: 2px var(--space-sm) 0 0;
+    text-align: right;
+}
+
+.week-day {
+    position: relative;
+    height: calc(var(--week-hours) * var(--week-hour));
+    background-image: linear-gradient(to bottom, var(--color-border) 1px, transparent 1px);
+    background-size: 100% var(--week-hour);
+    border-left: 1px solid var(--color-border);
+}
+
+.week-day.today {
+    background-color: color-mix(in srgb, var(--color-highlight) 55%, transparent);
+}
+
+.week-now {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    height: 2px;
+    background: var(--color-danger);
+    pointer-events: none;
+}
+
+/* An entry of the week: the stripe on its left says what it is, its fill and border say where it stands. */
+.event {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 22px;
+    padding: 3px 6px 3px 8px;
+    overflow: hidden;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    line-height: 1.25;
+    text-align: left;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--event-stripe);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--color-surface);
+    cursor: pointer;
+}
+
+.event:hover {
+    z-index: 1;
+    border-color: var(--event-stripe);
+}
+
+.event span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.event-title {
+    font-weight: 600;
+}
+
+.event-line {
+    color: var(--color-text-secondary);
+}
+
+.kind-theory {
+    --event-stripe: var(--color-accent);
+}
+
+.kind-driving {
+    --event-stripe: var(--color-text-secondary);
+}
+
+.kind-exam {
+    --event-stripe: var(--color-warning);
+}
+
+.event.free {
+    background: transparent;
+    border-style: dashed;
+    border-left-style: solid;
+}
+
+.event.done {
+    background: var(--color-surface);
+}
+
+.event.off {
+    background: transparent;
+    border-left-color: var(--color-border);
+}
+
+.event.off .event-title {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+}
+
+.agenda {
+    display: none;
+}
+
+.agenda-day + .agenda-day {
+    margin-top: var(--space-xl);
+}
+
+.agenda-day h3 {
+    margin: 0 0 var(--space-sm);
+}
+
+.agenda-day h3.today {
+    color: var(--color-accent-text);
+}
+
+.agenda-item {
+    gap: var(--space-md);
+    align-items: flex-start;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--event-stripe);
+}
+
+.agenda-item.free {
+    border-style: dashed;
+    border-left-style: solid;
+}
+
+.agenda-item.off .cell-title {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+}
+
+.agenda-item .caption.nowrap {
+    min-width: 84px;
+    padding-top: 2px;
+}
+
+@media (max-width: 999px) {
+    .week {
+        display: none;
+    }
+
+    .agenda {
+        display: block;
+    }
+}

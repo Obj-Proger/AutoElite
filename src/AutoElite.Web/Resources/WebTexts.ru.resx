@@ -46,6 +46,9 @@
   <data name="Contract.Terminated" xml:space="preserve">
     <value>Расторгнут</value>
   </data>
+  <data name="ContractPicker.NoneFits" xml:space="preserve">
+    <value>Не найдено действующих договоров, подходящих к этой машине: категория и коробка должны совпадать.</value>
+  </data>
   <data name="Conversion.Automatic" xml:space="preserve">
     <value>Автомат</value>
   </data>
@@ -157,6 +160,30 @@
   <data name="Dialog.Close" xml:space="preserve">
     <value>Закрыть</value>
   </data>
+  <data name="DrivingBookingStatus.Active" xml:space="preserve">
+    <value>Записан</value>
+  </data>
+  <data name="DrivingBookingStatus.Cancelled" xml:space="preserve">
+    <value>Отменена</value>
+  </data>
+  <data name="DrivingBookingStatus.Completed" xml:space="preserve">
+    <value>Состоялось</value>
+  </data>
+  <data name="DrivingBookingStatus.NoShow" xml:space="preserve">
+    <value>Неявка</value>
+  </data>
+  <data name="DrivingSlotStatus.Available" xml:space="preserve">
+    <value>Свободен</value>
+  </data>
+  <data name="DrivingSlotStatus.Booked" xml:space="preserve">
+    <value>Занят</value>
+  </data>
+  <data name="DrivingSlotStatus.Completed" xml:space="preserve">
+    <value>Проведён</value>
+  </data>
+  <data name="DrivingSlotStatus.Withdrawn" xml:space="preserve">
+    <value>Снят</value>
+  </data>
   <data name="EmailChange.Done" xml:space="preserve">
     <value>Адрес изменён. Войдите по новому адресу.</value>
   </data>
@@ -168,6 +195,15 @@
   </data>
   <data name="EmailChange.Title" xml:space="preserve">
     <value>Новый адрес почты</value>
+  </data>
+  <data name="ExamStatus.Cancelled" xml:space="preserve">
+    <value>Отменён</value>
+  </data>
+  <data name="ExamStatus.Held" xml:space="preserve">
+    <value>Проведён</value>
+  </data>
+  <data name="ExamStatus.Scheduled" xml:space="preserve">
+    <value>Запланирован</value>
   </data>
   <data name="Forbidden.Text" xml:space="preserve">
     <value>Эта страница недоступна вашей учётной записи.</value>
@@ -519,6 +555,9 @@
   </data>
   <data name="Menu.Payments" xml:space="preserve">
     <value>Платежи</value>
+  </data>
+  <data name="Menu.Schedule" xml:space="preserve">
+    <value>Расписание</value>
   </data>
   <data name="Menu.School" xml:space="preserve">
     <value>Школа</value>
@@ -877,6 +916,153 @@
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Преподаватель теории</value>
   </data>
+  <data name="Schedule.Absent" xml:space="preserve">
+    <value>Не был</value>
+  </data>
+  <data name="Schedule.AnyInstructor" xml:space="preserve">
+    <value>Любой инструктор</value>
+  </data>
+  <data name="Schedule.Attendance" xml:space="preserve">
+    <value>Пришли: {0} из {1}</value>
+  </data>
+  <data name="Schedule.Book" xml:space="preserve">
+    <value>Записать ученика</value>
+  </data>
+  <data name="Schedule.BookFor" xml:space="preserve">
+    <value>Договор ученика</value>
+  </data>
+  <data name="Schedule.BookSubmit" xml:space="preserve">
+    <value>Записать</value>
+  </data>
+  <data name="Schedule.Booked" xml:space="preserve">
+    <value>Записан</value>
+  </data>
+  <data name="Schedule.CancelBooking" xml:space="preserve">
+    <value>Отменить запись</value>
+  </data>
+  <data name="Schedule.CancelBookingSubmit" xml:space="preserve">
+    <value>Отменить запись</value>
+  </data>
+  <data name="Schedule.CancelledBookings" xml:space="preserve">
+    <value>Отменённые записи</value>
+  </data>
+  <data name="Schedule.DrivingTitle" xml:space="preserve">
+    <value>Вождение, {0}</value>
+  </data>
+  <data name="Schedule.Empty" xml:space="preserve">
+    <value>На этой неделе ничего нет.</value>
+  </data>
+  <data name="Schedule.ExamFailed" xml:space="preserve">
+    <value>Не удалось загрузить экзамен.</value>
+  </data>
+  <data name="Schedule.ExamPractice" xml:space="preserve">
+    <value>Экзамен по вождению</value>
+  </data>
+  <data name="Schedule.ExamTheory" xml:space="preserve">
+    <value>Экзамен по теории</value>
+  </data>
+  <data name="Schedule.Failed" xml:space="preserve">
+    <value>Не удалось загрузить расписание.</value>
+  </data>
+  <data name="Schedule.Free" xml:space="preserve">
+    <value>Свободно</value>
+  </data>
+  <data name="Schedule.Grade" xml:space="preserve">
+    <value>Средняя оценка</value>
+  </data>
+  <data name="Schedule.Ground" xml:space="preserve">
+    <value>Площадка</value>
+  </data>
+  <data name="Schedule.Group" xml:space="preserve">
+    <value>Группа</value>
+  </data>
+  <data name="Schedule.HoursOf" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="Schedule.Instructor" xml:space="preserve">
+    <value>Инструктор</value>
+  </data>
+  <data name="Schedule.InstructorNote" xml:space="preserve">
+    <value>Заметка инструктора</value>
+  </data>
+  <data name="Schedule.Kind" xml:space="preserve">
+    <value>Что показать</value>
+  </data>
+  <data name="Schedule.KindDriving" xml:space="preserve">
+    <value>Вождение</value>
+  </data>
+  <data name="Schedule.KindExams" xml:space="preserve">
+    <value>Экзамены</value>
+  </data>
+  <data name="Schedule.KindTheory" xml:space="preserve">
+    <value>Теория</value>
+  </data>
+  <data name="Schedule.LessonFailed" xml:space="preserve">
+    <value>Не удалось загрузить занятие.</value>
+  </data>
+  <data name="Schedule.NextWeek" xml:space="preserve">
+    <value>Следующая неделя</value>
+  </data>
+  <data name="Schedule.NoResult" xml:space="preserve">
+    <value>Нет результата</value>
+  </data>
+  <data name="Schedule.NoShowOf" xml:space="preserve">
+    <value>{0}: неявка</value>
+  </data>
+  <data name="Schedule.NotMarked" xml:space="preserve">
+    <value>Занятие прошло, но преподаватель ещё не отметил посещаемость.</value>
+  </data>
+  <data name="Schedule.Outcome" xml:space="preserve">
+    <value>Итог</value>
+  </data>
+  <data name="Schedule.Passed" xml:space="preserve">
+    <value>Сдали: {0} из {1}</value>
+  </data>
+  <data name="Schedule.Present" xml:space="preserve">
+    <value>Был</value>
+  </data>
+  <data name="Schedule.PreviousWeek" xml:space="preserve">
+    <value>Предыдущая неделя</value>
+  </data>
+  <data name="Schedule.RatingOf" xml:space="preserve">
+    <value>{0} из 5</value>
+  </data>
+  <data name="Schedule.Route" xml:space="preserve">
+    <value>Маршрут</value>
+  </data>
+  <data name="Schedule.ScoreOf" xml:space="preserve">
+    <value>Баллы: {0}</value>
+  </data>
+  <data name="Schedule.SlotFailed" xml:space="preserve">
+    <value>Не удалось загрузить слот.</value>
+  </data>
+  <data name="Schedule.StudentRating" xml:space="preserve">
+    <value>Оценка ученика</value>
+  </data>
+  <data name="Schedule.Test" xml:space="preserve">
+    <value>Тест</value>
+  </data>
+  <data name="Schedule.TheoryTitle" xml:space="preserve">
+    <value>Теория, {0}</value>
+  </data>
+  <data name="Schedule.Title" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="Schedule.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="Schedule.Topic" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Schedule.Unmarked" xml:space="preserve">
+    <value>Не отмечен</value>
+  </data>
+  <data name="Schedule.Vehicle" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="Schedule.Withdrawn" xml:space="preserve">
+    <value>Снят</value>
+  </data>
   <data name="SignIn.Access" xml:space="preserve">
     <value>Учётную запись создаёт автошкола. Если приглашения нет, напишите или позвоните менеджеру.</value>
   </data>
@@ -1152,6 +1338,15 @@
   </data>
   <data name="Theme.Title" xml:space="preserve">
     <value>Тема</value>
+  </data>
+  <data name="TheoryLessonStatus.Cancelled" xml:space="preserve">
+    <value>Отменено</value>
+  </data>
+  <data name="TheoryLessonStatus.Completed" xml:space="preserve">
+    <value>Проведено</value>
+  </data>
+  <data name="TheoryLessonStatus.Scheduled" xml:space="preserve">
+    <value>Запланировано</value>
   </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Доступ</value>
