@@ -37,6 +37,15 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Уведомления, непрочитанных: {0}</value>
   </data>
+  <data name="Contract.Active" xml:space="preserve">
+    <value>Учится</value>
+  </data>
+  <data name="Contract.Completed" xml:space="preserve">
+    <value>Завершён</value>
+  </data>
+  <data name="Contract.Terminated" xml:space="preserve">
+    <value>Расторгнут</value>
+  </data>
   <data name="Conversion.Automatic" xml:space="preserve">
     <value>Автомат</value>
   </data>
@@ -367,6 +376,9 @@
   <data name="LeadCard.NotePlaceholder" xml:space="preserve">
     <value>О чём договорились</value>
   </data>
+  <data name="LeadCard.OpenContract" xml:space="preserve">
+    <value>Открыть договор</value>
+  </data>
   <data name="LeadCard.Reason" xml:space="preserve">
     <value>Причина: {0}</value>
   </data>
@@ -508,6 +520,9 @@
   <data name="Menu.School" xml:space="preserve">
     <value>Школа</value>
   </data>
+  <data name="Menu.Students" xml:space="preserve">
+    <value>Ученики</value>
+  </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Пользователи</value>
   </data>
@@ -516,6 +531,15 @@
   </data>
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>вчера, {0}</value>
+  </data>
+  <data name="NewContract.Invite" xml:space="preserve">
+    <value>Пригласить ученика</value>
+  </data>
+  <data name="NewContract.NoAccount" xml:space="preserve">
+    <value>Ещё нет учётной записи в школе?</value>
+  </data>
+  <data name="NewContract.Title" xml:space="preserve">
+    <value>Новый договор</value>
   </data>
   <data name="NewLead.Branch" xml:space="preserve">
     <value>Филиал</value>
@@ -634,6 +658,21 @@
   <data name="Password.Rules" xml:space="preserve">
     <value>От 8 до 128 символов, хотя бы одна буква и одна цифра.</value>
   </data>
+  <data name="Payment.BankCard" xml:space="preserve">
+    <value>карта</value>
+  </data>
+  <data name="Payment.BankTransfer" xml:space="preserve">
+    <value>перевод</value>
+  </data>
+  <data name="Payment.Cash" xml:space="preserve">
+    <value>наличные</value>
+  </data>
+  <data name="Payment.Online" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
+  <data name="Payment.Refunded" xml:space="preserve">
+    <value>возвращён</value>
+  </data>
   <data name="Person.Branch" xml:space="preserve">
     <value>Филиал</value>
   </data>
@@ -726,6 +765,219 @@
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Неверный адрес почты или пароль.</value>
+  </data>
+  <data name="StudentCard.Cancelled" xml:space="preserve">
+    <value>Отменён</value>
+  </data>
+  <data name="StudentCard.Closed" xml:space="preserve">
+    <value>Закрыт</value>
+  </data>
+  <data name="StudentCard.ClosedOn" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="StudentCard.ClosesFrom" xml:space="preserve">
+    <value>Завершить или расторгнуть договор можно с даты начала — {0}.</value>
+  </data>
+  <data name="StudentCard.Complete" xml:space="preserve">
+    <value>Завершить</value>
+  </data>
+  <data name="StudentCard.CompleteHint" xml:space="preserve">
+    <value>Ученик прошёл обучение, договор закроется.</value>
+  </data>
+  <data name="StudentCard.CompleteTitle" xml:space="preserve">
+    <value>Завершить договор</value>
+  </data>
+  <data name="StudentCard.ContractChoice" xml:space="preserve">
+    <value>№ {0} · {1}</value>
+  </data>
+  <data name="StudentCard.ContractTitle" xml:space="preserve">
+    <value>Договор № {0}</value>
+  </data>
+  <data name="StudentCard.Contracts" xml:space="preserve">
+    <value>Договоры</value>
+  </data>
+  <data name="StudentCard.DebtOf" xml:space="preserve">
+    <value>Долг {0}</value>
+  </data>
+  <data name="StudentCard.DrawnUp" xml:space="preserve">
+    <value>Оформлен</value>
+  </data>
+  <data name="StudentCard.Driving" xml:space="preserve">
+    <value>Вождение</value>
+  </data>
+  <data name="StudentCard.EditGearbox" xml:space="preserve">
+    <value>Коробка передач</value>
+  </data>
+  <data name="StudentCard.EditPrice" xml:space="preserve">
+    <value>Цена договора</value>
+  </data>
+  <data name="StudentCard.EditTerm" xml:space="preserve">
+    <value>Срок обучения</value>
+  </data>
+  <data name="StudentCard.Exams" xml:space="preserve">
+    <value>Экзамены</value>
+  </data>
+  <data name="StudentCard.Failed" xml:space="preserve">
+    <value>Не удалось загрузить ученика.</value>
+  </data>
+  <data name="StudentCard.Gearbox" xml:space="preserve">
+    <value>Коробка</value>
+  </data>
+  <data name="StudentCard.Inactive" xml:space="preserve">
+    <value>Учётная запись ученика заблокирована.</value>
+  </data>
+  <data name="StudentCard.LastTest" xml:space="preserve">
+    <value>Последний: «{0}», ошибок: {1}, {2}</value>
+  </data>
+  <data name="StudentCard.Missed" xml:space="preserve">
+    <value>Пропущено: {0}</value>
+  </data>
+  <data name="StudentCard.MissingClosedOn" xml:space="preserve">
+    <value>Укажите дату.</value>
+  </data>
+  <data name="StudentCard.MissingPrice" xml:space="preserve">
+    <value>Укажите цену больше нуля.</value>
+  </data>
+  <data name="StudentCard.MissingReason" xml:space="preserve">
+    <value>Укажите причину.</value>
+  </data>
+  <data name="StudentCard.NoContracts" xml:space="preserve">
+    <value>У ученика пока нет договоров.</value>
+  </data>
+  <data name="StudentCard.NoExams" xml:space="preserve">
+    <value>Экзаменов пока нет.</value>
+  </data>
+  <data name="StudentCard.NoGroup" xml:space="preserve">
+    <value>Пока не в группе</value>
+  </data>
+  <data name="StudentCard.NoPayments" xml:space="preserve">
+    <value>Платежей пока нет.</value>
+  </data>
+  <data name="StudentCard.NoShows" xml:space="preserve">
+    <value>неявок: {0}</value>
+  </data>
+  <data name="StudentCard.NoTests" xml:space="preserve">
+    <value>Тестов пока не было</value>
+  </data>
+  <data name="StudentCard.NotFound" xml:space="preserve">
+    <value>Такого ученика нет, или он не из вашего филиала.</value>
+  </data>
+  <data name="StudentCard.NotPassed" xml:space="preserve">
+    <value>Не сдан</value>
+  </data>
+  <data name="StudentCard.OfAttempts" xml:space="preserve">
+    <value>из {0} попыток сдано</value>
+  </data>
+  <data name="StudentCard.OfHours" xml:space="preserve">
+    <value>из {0} ч</value>
+  </data>
+  <data name="StudentCard.OfLessons" xml:space="preserve">
+    <value>из {0} занятий</value>
+  </data>
+  <data name="StudentCard.OfPrice" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="StudentCard.Passed" xml:space="preserve">
+    <value>Сдан</value>
+  </data>
+  <data name="StudentCard.Payment" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="StudentCard.PracticeExam" xml:space="preserve">
+    <value>Внутренний экзамен · вождение</value>
+  </data>
+  <data name="StudentCard.Rating" xml:space="preserve">
+    <value>средняя оценка {0}</value>
+  </data>
+  <data name="StudentCard.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="StudentCard.Scheduled" xml:space="preserve">
+    <value>Назначен</value>
+  </data>
+  <data name="StudentCard.Terminate" xml:space="preserve">
+    <value>Расторгнуть</value>
+  </data>
+  <data name="StudentCard.TerminateReason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="StudentCard.TerminateTitle" xml:space="preserve">
+    <value>Расторгнуть договор</value>
+  </data>
+  <data name="StudentCard.Tests" xml:space="preserve">
+    <value>Тесты</value>
+  </data>
+  <data name="StudentCard.Theory" xml:space="preserve">
+    <value>Теория</value>
+  </data>
+  <data name="StudentCard.TheoryExam" xml:space="preserve">
+    <value>Внутренний экзамен · теория</value>
+  </data>
+  <data name="StudentCard.TheoryIn" xml:space="preserve">
+    <value>Теория · группа {0}</value>
+  </data>
+  <data name="StudentCard.Title" xml:space="preserve">
+    <value>Ученик</value>
+  </data>
+  <data name="StudentCard.Training" xml:space="preserve">
+    <value>Обучение</value>
+  </data>
+  <data name="StudentCard.Upcoming" xml:space="preserve">
+    <value>Запланировано: {0}</value>
+  </data>
+  <data name="Students.AnyCourse" xml:space="preserve">
+    <value>Все курсы</value>
+  </data>
+  <data name="Students.Create" xml:space="preserve">
+    <value>Новый договор</value>
+  </data>
+  <data name="Students.Debt" xml:space="preserve">
+    <value>Долг</value>
+  </data>
+  <data name="Students.DebtColumn" xml:space="preserve">
+    <value>Долг</value>
+  </data>
+  <data name="Students.Empty" xml:space="preserve">
+    <value>Договоров с такими условиями нет.</value>
+  </data>
+  <data name="Students.Failed" xml:space="preserve">
+    <value>Не удалось загрузить учеников.</value>
+  </data>
+  <data name="Students.Number" xml:space="preserve">
+    <value>№ {0}</value>
+  </data>
+  <data name="Students.Paid" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="Students.PaidOf" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="Students.Search" xml:space="preserve">
+    <value>Имя, e-mail или номер договора</value>
+  </data>
+  <data name="Students.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Students.StatusActive" xml:space="preserve">
+    <value>Учатся</value>
+  </data>
+  <data name="Students.StatusCompleted" xml:space="preserve">
+    <value>Завершили</value>
+  </data>
+  <data name="Students.StatusTerminated" xml:space="preserve">
+    <value>Расторгнуты</value>
+  </data>
+  <data name="Students.Student" xml:space="preserve">
+    <value>Ученик</value>
+  </data>
+  <data name="Students.Term" xml:space="preserve">
+    <value>Срок</value>
+  </data>
+  <data name="Students.Title" xml:space="preserve">
+    <value>Ученики</value>
+  </data>
+  <data name="Students.WithDebt" xml:space="preserve">
+    <value>С долгом</value>
   </data>
   <data name="Theme.Dark" xml:space="preserve">
     <value>Тёмная</value>

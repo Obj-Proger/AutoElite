@@ -1303,7 +1303,8 @@ button {
 
 .fact-actions {
     display: flex;
-    gap: var(--space-sm);
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
 }
 
 /* The journal of a record: notes with their authors and the changes of its status as quieter lines. */
@@ -1661,4 +1662,81 @@ button {
     flex: 1 1 0;
     min-height: 38px;
     padding: 0 8px;
+}
+
+/* A share done of a whole, such as the price paid or the hours driven: a thin bar under its numbers. */
+.meter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.meter-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.bar {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    background: var(--color-border);
+    border-radius: 3px;
+}
+
+.bar > span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+    border-radius: 3px;
+}
+
+.paid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 120px;
+}
+
+.debt {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+.sum {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.link-button.danger {
+    color: var(--color-danger);
+}
+
+/* A list of short records, each on one line: what it is, when, and its state. */
+.plain-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.line-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+}
+
+.line-main {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.narrow-form {
+    max-width: 760px;
 }

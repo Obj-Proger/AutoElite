@@ -37,6 +37,15 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Notifications, {0} unread</value>
   </data>
+  <data name="Contract.Active" xml:space="preserve">
+    <value>Studying</value>
+  </data>
+  <data name="Contract.Completed" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="Contract.Terminated" xml:space="preserve">
+    <value>Terminated</value>
+  </data>
   <data name="Conversion.Automatic" xml:space="preserve">
     <value>Automatic</value>
   </data>
@@ -367,6 +376,9 @@
   <data name="LeadCard.NotePlaceholder" xml:space="preserve">
     <value>What you agreed on</value>
   </data>
+  <data name="LeadCard.OpenContract" xml:space="preserve">
+    <value>Open the contract</value>
+  </data>
   <data name="LeadCard.Reason" xml:space="preserve">
     <value>Reason: {0}</value>
   </data>
@@ -508,6 +520,9 @@
   <data name="Menu.School" xml:space="preserve">
     <value>School</value>
   </data>
+  <data name="Menu.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Users</value>
   </data>
@@ -516,6 +531,15 @@
   </data>
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>yesterday, {0}</value>
+  </data>
+  <data name="NewContract.Invite" xml:space="preserve">
+    <value>Invite the student</value>
+  </data>
+  <data name="NewContract.NoAccount" xml:space="preserve">
+    <value>No account at the school yet?</value>
+  </data>
+  <data name="NewContract.Title" xml:space="preserve">
+    <value>New contract</value>
   </data>
   <data name="NewLead.Branch" xml:space="preserve">
     <value>Branch</value>
@@ -634,6 +658,21 @@
   <data name="Password.Rules" xml:space="preserve">
     <value>From 8 to 128 characters, with at least one letter and one digit.</value>
   </data>
+  <data name="Payment.BankCard" xml:space="preserve">
+    <value>card</value>
+  </data>
+  <data name="Payment.BankTransfer" xml:space="preserve">
+    <value>transfer</value>
+  </data>
+  <data name="Payment.Cash" xml:space="preserve">
+    <value>cash</value>
+  </data>
+  <data name="Payment.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="Payment.Refunded" xml:space="preserve">
+    <value>refunded</value>
+  </data>
   <data name="Person.Branch" xml:space="preserve">
     <value>Branch</value>
   </data>
@@ -726,6 +765,219 @@
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>The email address or the password is wrong.</value>
+  </data>
+  <data name="StudentCard.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="StudentCard.Closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="StudentCard.ClosedOn" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="StudentCard.ClosesFrom" xml:space="preserve">
+    <value>The contract can be completed or terminated from its start, {0}.</value>
+  </data>
+  <data name="StudentCard.Complete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="StudentCard.CompleteHint" xml:space="preserve">
+    <value>The student has finished the training; the contract closes.</value>
+  </data>
+  <data name="StudentCard.CompleteTitle" xml:space="preserve">
+    <value>Complete the contract</value>
+  </data>
+  <data name="StudentCard.ContractChoice" xml:space="preserve">
+    <value>No. {0} · {1}</value>
+  </data>
+  <data name="StudentCard.ContractTitle" xml:space="preserve">
+    <value>Contract No. {0}</value>
+  </data>
+  <data name="StudentCard.Contracts" xml:space="preserve">
+    <value>Contracts</value>
+  </data>
+  <data name="StudentCard.DebtOf" xml:space="preserve">
+    <value>Debt {0}</value>
+  </data>
+  <data name="StudentCard.DrawnUp" xml:space="preserve">
+    <value>Drawn up</value>
+  </data>
+  <data name="StudentCard.Driving" xml:space="preserve">
+    <value>Driving</value>
+  </data>
+  <data name="StudentCard.EditGearbox" xml:space="preserve">
+    <value>Gearbox</value>
+  </data>
+  <data name="StudentCard.EditPrice" xml:space="preserve">
+    <value>Price of the contract</value>
+  </data>
+  <data name="StudentCard.EditTerm" xml:space="preserve">
+    <value>Term of the training</value>
+  </data>
+  <data name="StudentCard.Exams" xml:space="preserve">
+    <value>Exams</value>
+  </data>
+  <data name="StudentCard.Failed" xml:space="preserve">
+    <value>Could not load the student.</value>
+  </data>
+  <data name="StudentCard.Gearbox" xml:space="preserve">
+    <value>Gearbox</value>
+  </data>
+  <data name="StudentCard.Inactive" xml:space="preserve">
+    <value>The account of the student is blocked.</value>
+  </data>
+  <data name="StudentCard.LastTest" xml:space="preserve">
+    <value>Last: «{0}», mistakes: {1}, {2}</value>
+  </data>
+  <data name="StudentCard.Missed" xml:space="preserve">
+    <value>Missed: {0}</value>
+  </data>
+  <data name="StudentCard.MissingClosedOn" xml:space="preserve">
+    <value>Fill in the day.</value>
+  </data>
+  <data name="StudentCard.MissingPrice" xml:space="preserve">
+    <value>Fill in a price above zero.</value>
+  </data>
+  <data name="StudentCard.MissingReason" xml:space="preserve">
+    <value>Fill in the reason.</value>
+  </data>
+  <data name="StudentCard.NoContracts" xml:space="preserve">
+    <value>The student has no contracts yet.</value>
+  </data>
+  <data name="StudentCard.NoExams" xml:space="preserve">
+    <value>No exams yet.</value>
+  </data>
+  <data name="StudentCard.NoGroup" xml:space="preserve">
+    <value>Not in a group yet</value>
+  </data>
+  <data name="StudentCard.NoPayments" xml:space="preserve">
+    <value>No payments yet.</value>
+  </data>
+  <data name="StudentCard.NoShows" xml:space="preserve">
+    <value>no-shows: {0}</value>
+  </data>
+  <data name="StudentCard.NoTests" xml:space="preserve">
+    <value>No tests taken yet</value>
+  </data>
+  <data name="StudentCard.NotFound" xml:space="preserve">
+    <value>There is no such student, or they are not of your branch.</value>
+  </data>
+  <data name="StudentCard.NotPassed" xml:space="preserve">
+    <value>Not passed</value>
+  </data>
+  <data name="StudentCard.OfAttempts" xml:space="preserve">
+    <value>of {0} attempts passed</value>
+  </data>
+  <data name="StudentCard.OfHours" xml:space="preserve">
+    <value>of {0} hours</value>
+  </data>
+  <data name="StudentCard.OfLessons" xml:space="preserve">
+    <value>of {0} lessons</value>
+  </data>
+  <data name="StudentCard.OfPrice" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="StudentCard.Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="StudentCard.Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="StudentCard.PracticeExam" xml:space="preserve">
+    <value>Internal exam · driving</value>
+  </data>
+  <data name="StudentCard.Rating" xml:space="preserve">
+    <value>average mark {0}</value>
+  </data>
+  <data name="StudentCard.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="StudentCard.Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="StudentCard.Terminate" xml:space="preserve">
+    <value>Terminate</value>
+  </data>
+  <data name="StudentCard.TerminateReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="StudentCard.TerminateTitle" xml:space="preserve">
+    <value>Terminate the contract</value>
+  </data>
+  <data name="StudentCard.Tests" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="StudentCard.Theory" xml:space="preserve">
+    <value>Theory</value>
+  </data>
+  <data name="StudentCard.TheoryExam" xml:space="preserve">
+    <value>Internal exam · theory</value>
+  </data>
+  <data name="StudentCard.TheoryIn" xml:space="preserve">
+    <value>Theory · group {0}</value>
+  </data>
+  <data name="StudentCard.Title" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="StudentCard.Training" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="StudentCard.Upcoming" xml:space="preserve">
+    <value>Planned: {0}</value>
+  </data>
+  <data name="Students.AnyCourse" xml:space="preserve">
+    <value>All courses</value>
+  </data>
+  <data name="Students.Create" xml:space="preserve">
+    <value>New contract</value>
+  </data>
+  <data name="Students.Debt" xml:space="preserve">
+    <value>Debt</value>
+  </data>
+  <data name="Students.DebtColumn" xml:space="preserve">
+    <value>Debt</value>
+  </data>
+  <data name="Students.Empty" xml:space="preserve">
+    <value>No contracts match.</value>
+  </data>
+  <data name="Students.Failed" xml:space="preserve">
+    <value>Could not load the students.</value>
+  </data>
+  <data name="Students.Number" xml:space="preserve">
+    <value>No. {0}</value>
+  </data>
+  <data name="Students.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Students.PaidOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Students.Search" xml:space="preserve">
+    <value>Name, e-mail or contract number</value>
+  </data>
+  <data name="Students.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Students.StatusActive" xml:space="preserve">
+    <value>Studying</value>
+  </data>
+  <data name="Students.StatusCompleted" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="Students.StatusTerminated" xml:space="preserve">
+    <value>Terminated</value>
+  </data>
+  <data name="Students.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Students.Term" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="Students.Title" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Students.WithDebt" xml:space="preserve">
+    <value>With a debt</value>
   </data>
   <data name="Theme.Dark" xml:space="preserve">
     <value>Dark</value>

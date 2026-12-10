@@ -1,0 +1,609 @@
+@page "/students/{StudentId:guid}"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.Kiota.Abstractions
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The card of a student, one contract at a time: how the training goes, theory, driving and tests, and the exams, beside
+    the money paid on the contract, its terms and how to reach the student. While the student studies, the price, the
+    gearbox and the term are changed here, and the contract is completed or terminated, each in a dialog.
+*@
+<PageHeader Title="@(_card is null ? L["StudentCard.Title"] : FullName)" ParentTitle="@L["Students.Title"]" ParentHref="students">
+    <TitleExtra>
+        @if (_contract is not null)
+        {
+            <span class="badge @ContractTexts.ToneOf(_contract.Status)">@L.StatusName(_contract.Status)</span>
+        }
+    </TitleExtra>
+</PageHeader>
+
+<section class="page">
+    @if (_card is null)
+    {
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["StudentCard.NotFound"]</p>
+        }
+        else if (_hasFailed)
+        {
+            <p class="error" role="alert">@L["StudentCard.Failed"]</p>
+        }
+        else
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+    }
+    else
+    {
+        @if (Contracts.Count > 1)
+        {
+            <div class="segments" role="group" aria-label="@L["StudentCard.Contracts"]">
+                @foreach (var item in Contracts)
+                {
+                    <button type="button" aria-pressed="@(item.Contract?.Id == _contract?.Id ? "true" : "false")"
+                            @onclick="() => Choose(item.Contract?.Id)">
+                        @string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractChoice"], item.Contract?.Number, item.Contract?.Category)
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="record">
+            <div class="record-main">
+                @if (_current is null || _contract is null)
+                {
+                    <section class="card">
+                        <p class="secondary">@L["StudentCard.NoContracts"]</p>
+                    </section>
+                }
+                else
+                {
+                    <section class="card">
+                        <h2 class="title">@L["StudentCard.Training"]</h2>
+                        <div class="meter">
+                            <div class="meter-top">
+                                <span>@TheoryTitle</span>
+                                @if (_current.Group is { } group)
+                                {
+                                    <span class="nowrap">
+                                        <strong>@group.LessonsAttended</strong>
+                                        <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfLessons"], group.LessonsHeld)</span>
+                                    </span>
+                                }
+                            </div>
+                            @if (_current.Group is { } held)
+                            {
+                                <span class="bar" aria-hidden="true"><span style="width: @Share(held.LessonsAttended, held.LessonsHeld)%"></span></span>
+                                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.Missed"], held.LessonsMissed ?? 0)</span>
+                            }
+                            else
+                            {
+                                <span class="caption">@L["StudentCard.NoGroup"]</span>
+                            }
+                        </div>
+
+                        <div class="meter">
+                            <div class="meter-top">
+                                <span>@L["StudentCard.Driving"]</span>
+                                <span class="nowrap">
+                                    <strong>@Hours(_contract.CompletedPracticeHours)</strong>
+                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfHours"], _contract.CoursePracticeHours)</span>
+                                </span>
+                            </div>
+                            <span class="bar" aria-hidden="true">
+                                <span style="width: @Share(_contract.CompletedPracticeHours, _contract.CoursePracticeHours)%"></span>
+                            </span>
+                            <span class="caption">@DrivingLine</span>
+                        </div>
+
+                        <div class="meter">
+                            <div class="meter-top">
+                                <span>@L["StudentCard.Tests"]</span>
+                                <span class="nowrap">
+                                    <strong>@(_current.Tests?.Passed ?? 0)</strong>
+                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfAttempts"], _current.Tests?.Attempts ?? 0)</span>
+                                </span>
+                            </div>
+                            <span class="bar" aria-hidden="true"><span style="width: @Share(_current.Tests?.Passed, _current.Tests?.Attempts)%"></span></span>
+                            <span class="caption">@TestsLine</span>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <h2 class="title">@L["StudentCard.Exams"]</h2>
+                        @if (_current.Exams is not { Count: > 0 } exams)
+                        {
+                            <p class="secondary">@L["StudentCard.NoExams"]</p>
+                        }
+                        else
+                        {
+                            <ul class="plain-list">
+                                @foreach (var exam in exams.OrderByDescending(item => item.Exam?.ScheduledAtUtc))
+                                {
+                                    <li class="line-item">
+                                        <span class="line-main">@ExamName(exam.Exam)</span>
+                                        <span class="caption nowrap">@WhenOf(exam.Exam?.ScheduledAtUtc)</span>
+                                        <span class="badge @ExamTone(exam)">@ExamState(exam)</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+            </div>
+
+            <aside class="record-side">
+                @if (_contract is not null)
+                {
+                    <section class="card">
+                        <h2 class="title">@L["StudentCard.Payment"]</h2>
+                        <div class="meter">
+                            <div class="meter-top">
+                                <span class="nowrap">
+                                    <strong class="sum">@ContractTexts.Sum(_contract.PaidAmount, null)</strong>
+                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfPrice"], ContractTexts.Sum(_contract.PriceAmount, _contract.Currency))</span>
+                                </span>
+                                @if (_contract.DebtAmount is > 0)
+                                {
+                                    <span class="badge @(IsActive ? "danger" : "muted")">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.DebtOf"], ContractTexts.Sum(_contract.DebtAmount, _contract.Currency))</span>
+                                }
+                            </div>
+                            <span class="bar" aria-hidden="true">
+                                <span style="width: @(ContractTexts.PaidShare(_contract.PaidAmount, _contract.PriceAmount))%"></span>
+                            </span>
+                        </div>
+                        @if (_payments.Count == 0)
+                        {
+                            <p class="caption">@L["StudentCard.NoPayments"]</p>
+                        }
+                        else
+                        {
+                            <dl class="facts">
+                                @foreach (var payment in _payments.Take(5))
+                                {
+                                    <dt>@WhenOf(payment.RegisteredAtUtc)</dt>
+                                    <dd><span class="fact-value">@PaymentLine(payment)</span></dd>
+                                }
+                            </dl>
+                        }
+                    </section>
+
+                    <section class="card">
+                        <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractTitle"], _contract.Number)</h2>
+                        <dl class="facts">
+                            <dt>@L["Conversion.Course"]</dt>
+                            <dd><span class="fact-value">@_contract.CourseName</span></dd>
+
+                            <dt>@L["StudentCard.Gearbox"]</dt>
+                            <dd>
+                                <span class="fact-value">
+                                    @L.TransmissionName(_contract.Transmission)
+                                    @if (IsActive)
+                                    {
+                                        <button class="link-button" type="button" @onclick="() => Edit(Editing.Transmission)">@L["LeadCard.Change"]</button>
+                                    }
+                                </span>
+                            </dd>
+
+                            <dt>@L["Students.Term"]</dt>
+                            <dd>
+                                <span class="fact-value">
+                                    @ContractTexts.Term(_contract.StartDate, _contract.EndDate, _today)
+                                    @if (IsActive)
+                                    {
+                                        <button class="link-button" type="button" @onclick="() => Edit(Editing.Dates)">@L["LeadCard.Change"]</button>
+                                    }
+                                </span>
+                            </dd>
+
+                            <dt>@L["Conversion.Price"]</dt>
+                            <dd>
+                                <span class="fact-value">
+                                    @ContractTexts.Sum(_contract.PriceAmount, _contract.Currency)
+                                    @if (IsActive)
+                                    {
+                                        <button class="link-button" type="button" @onclick="() => Edit(Editing.Price)">@L["LeadCard.Change"]</button>
+                                    }
+                                </span>
+                            </dd>
+
+                            <dt>@L["NewLead.Branch"]</dt>
+                            <dd><span class="fact-value">@(_contract.BranchName ?? L["LeadCard.NoBranch"])</span></dd>
+
+                            @if (_contract.CreatedAtUtc is { } created)
+                            {
+                                <dt>@L["StudentCard.DrawnUp"]</dt>
+                                <dd><span class="fact-value">@WhenOf(created)</span></dd>
+                            }
+                            @if (_contract.ClosedOn is { } closed)
+                            {
+                                <dt>@L["StudentCard.Closed"]</dt>
+                                <dd><span class="fact-value">@ContractTexts.Day(closed, _today)</span></dd>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(_contract.TerminationReason))
+                            {
+                                <dt>@L["StudentCard.Reason"]</dt>
+                                <dd><span class="fact-value">@_contract.TerminationReason</span></dd>
+                            }
+                        </dl>
+                        @if (IsActive && !HasStarted)
+                        {
+                            <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.ClosesFrom"], ContractTexts.Day(_contract.StartDate, _today))</p>
+                        }
+                        else if (IsActive)
+                        {
+                            <div class="fact-actions">
+                                <button class="link-button" type="button" @onclick="() => Edit(Editing.Complete)">@L["StudentCard.Complete"]</button>
+                                <button class="link-button danger" type="button" @onclick="() => Edit(Editing.Terminate)">@L["StudentCard.Terminate"]</button>
+                            </div>
+                        }
+                    </section>
+                }
+
+                <section class="card">
+                    <h2 class="title">@L["LeadCard.Contacts"]</h2>
+                    @if (!string.IsNullOrEmpty(_card.Phone))
+                    {
+                        <div class="contact-row">
+                            <span class="contact-value nowrap">@Phones.Format(_card.Phone)</span>
+                            <a class="button secondary small" href="tel:@_card.Phone">
+                                <Icon Name="phone" Class="small" />
+                                @L["LeadCard.Call"]
+                            </a>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(_card.Email))
+                    {
+                        <div class="contact-row">
+                            <span class="contact-value"><EmailText Value="@_card.Email" /></span>
+                            <a class="button secondary small" href="mailto:@_card.Email">
+                                <Icon Name="mail" Class="small" />
+                                @L["LeadCard.Write"]
+                            </a>
+                        </div>
+                    }
+                    @if (_card.IsActive == false)
+                    {
+                        <p class="caption">@L["StudentCard.Inactive"]</p>
+                    }
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<Dialog IsOpen="_editing != Editing.None" Title="@DialogTitle" OnClose="CloseDialog">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        @switch (_editing)
+        {
+            case Editing.Price:
+                <label class="label" for="new-price">@PriceLabel</label>
+                <InputNumber id="new-price" class="field" @bind-Value="_draft.Price" />
+                break;
+            case Editing.Transmission:
+                <div class="segments" role="group" aria-label="@L["StudentCard.Gearbox"]">
+                    <button type="button" aria-pressed="@(_draft.Transmission == Transmission.Manual ? "true" : "false")"
+                            @onclick="() => _draft.Transmission = Transmission.Manual">
+                        @L["Conversion.Manual"]
+                    </button>
+                    <button type="button" aria-pressed="@(_draft.Transmission == Transmission.Automatic ? "true" : "false")"
+                            @onclick="() => _draft.Transmission = Transmission.Automatic">
+                        @L["Conversion.Automatic"]
+                    </button>
+                </div>
+                break;
+            case Editing.Dates:
+                <label class="label" for="new-start">@L["Conversion.Start"]</label>
+                <InputDate id="new-start" class="field" @bind-Value="_draft.Start" />
+                <label class="label" for="new-end">@L["Conversion.End"]</label>
+                <InputDate id="new-end" class="field" @bind-Value="_draft.End" />
+                break;
+            case Editing.Complete:
+                <p class="secondary">@L["StudentCard.CompleteHint"]</p>
+                <label class="label" for="closed-on">@L["StudentCard.ClosedOn"]</label>
+                <InputDate id="closed-on" class="field" @bind-Value="_draft.ClosedOn" />
+                break;
+            case Editing.Terminate:
+                <label class="label" for="reason">@L["StudentCard.TerminateReason"]</label>
+                <InputTextArea id="reason" class="field area" rows="3" @bind-Value="_draft.Reason" />
+                <label class="label" for="closed-on">@L["StudentCard.ClosedOn"]</label>
+                <InputDate id="closed-on" class="field" @bind-Value="_draft.ClosedOn" />
+                break;
+        }
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_dialogFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseDialog">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@SubmitText</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private StudentCard? _card;
+    private StudentCardContract? _current;
+    private ContractDetails? _contract;
+    private List<PaymentItem> _payments = [];
+    private Editing _editing;
+    private DateOnly _today;
+    private string? _missing;
+    private bool _isMissing;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _dialogFailure;
+
+    private enum Editing
+    {
+        None,
+        Price,
+        Transmission,
+        Dates,
+        Complete,
+        Terminate
+    }
+
+    /// <summary>Gets or sets the identifier of the student.</summary>
+    [Parameter]
+    public Guid StudentId { get; set; }
+
+    /// <summary>Gets or sets the contract shown; the one the student studies on, or the latest, by default.</summary>
+    [SupplyParameterFromQuery(Name = "contract")]
+    public Guid? ContractId { get; set; }
+
+    private IReadOnlyList<StudentCardContract> Contracts => _card?.Contracts ?? [];
+
+    private bool IsActive => _contract?.Status == ContractStatus.Active;
+
+    // A contract is closed no earlier than the day it starts, and no later than today, as the API decides.
+    private bool HasStarted => DayOf(_contract?.StartDate) is not { } start || start <= _today;
+
+    private string FullName => string.Join(' ',
+        new[] { _card?.LastName, _card?.FirstName, _card?.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private string TheoryTitle => _current?.Group?.GroupName is { Length: > 0 } name
+        ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.TheoryIn"], name)
+        : L["StudentCard.Theory"];
+
+    private string DrivingLine
+    {
+        get
+        {
+            var driving = _current?.Driving;
+            var parts = new List<string>
+            {
+                string.Format(CultureInfo.CurrentCulture, L["StudentCard.Upcoming"], driving?.Upcoming ?? 0),
+                string.Format(CultureInfo.CurrentCulture, L["StudentCard.NoShows"], driving?.NoShows ?? 0)
+            };
+            if (driving?.AverageRating is { } rating)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["StudentCard.Rating"], rating.ToString("0.0", CultureInfo.CurrentCulture)));
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private string TestsLine => _current?.Tests?.LastAttempt is { } last
+        ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.LastTest"],
+            last.TemplateName, last.MistakeCount ?? 0, WhenOf(last.FinishedAtUtc ?? last.StartedAtUtc))
+        : L["StudentCard.NoTests"];
+
+    private string PriceLabel => _contract?.Currency is { Length: > 0 } currency
+        ? string.Format(CultureInfo.CurrentCulture, L["Conversion.PriceIn"], Money.Symbol(currency))
+        : L["Conversion.Price"];
+
+    private string DialogTitle => _editing switch
+    {
+        Editing.Price => L["StudentCard.EditPrice"],
+        Editing.Transmission => L["StudentCard.EditGearbox"],
+        Editing.Dates => L["StudentCard.EditTerm"],
+        Editing.Complete => L["StudentCard.CompleteTitle"],
+        Editing.Terminate => L["StudentCard.TerminateTitle"],
+        _ => string.Empty
+    };
+
+    private string SubmitText => _editing switch
+    {
+        Editing.Complete => L["StudentCard.Complete"],
+        Editing.Terminate => L["StudentCard.Terminate"],
+        _ => L["LeadCard.Save"]
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isMissing = false;
+        _hasFailed = false;
+        try
+        {
+            _card = await CreateApi().Api.V1.Students[StudentId].Card.GetAsync();
+            _current = Contracts.FirstOrDefault(item => item.Contract?.Id == ContractId)
+                ?? Contracts.FirstOrDefault(item => item.Contract?.Status == ContractStatus.Active)
+                ?? Contracts.OrderByDescending(item => item.Contract?.StartDate?.DateTime).FirstOrDefault();
+            _contract = _current?.Contract;
+            _payments = _contract?.Id is { } contractId
+                ? await CreateApi().Api.V1.Contracts[contractId].Payments.GetAsync() ?? []
+                : [];
+            _payments = _payments
+                .Where(payment => payment.Status != PaymentStatus.Cancelled)
+                .OrderByDescending(payment => payment.RegisteredAtUtc)
+                .ToList();
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode is 403 or 404)
+        {
+            _isMissing = true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Choose(Guid? contractId) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("contract", contractId), replace: true);
+
+    private void Edit(Editing editing)
+    {
+        if (_contract is null)
+            return;
+
+        _draft.Price = (decimal?)_contract.PriceAmount;
+        _draft.Transmission = _contract.Transmission ?? Transmission.Manual;
+        _draft.Start = DayOf(_contract.StartDate);
+        _draft.End = DayOf(_contract.EndDate);
+        _draft.ClosedOn = _today;
+        _draft.Reason = string.Empty;
+        _missing = null;
+        _dialogFailure = null;
+        _editing = editing;
+    }
+
+    private void CloseDialog() => _editing = Editing.None;
+
+    private async Task SaveAsync()
+    {
+        if (_contract?.Id is not { } id)
+            return;
+
+        _missing = MissingText();
+        if (_missing is not null)
+            return;
+
+        var contract = CreateApi().Api.V1.Contracts[id];
+        Func<Task> change = _editing switch
+        {
+            Editing.Price => () => contract.Price.PutAsync(new ChangeContractPriceCommand
+            {
+                ContractId = id,
+                PriceAmount = (double?)_draft.Price
+            }),
+            Editing.Transmission => () => contract.Transmission.PutAsync(new ChangeContractTransmissionCommand
+            {
+                ContractId = id,
+                Transmission = _draft.Transmission
+            }),
+            Editing.Dates => () => contract.Dates.PutAsync(new RescheduleContractCommand
+            {
+                ContractId = id,
+                StartDate = DateOf(_draft.Start),
+                EndDate = DateOf(_draft.End)
+            }),
+            Editing.Complete => () => contract.Complete.PostAsync(new CompleteContractCommand
+            {
+                ContractId = id,
+                CompletedOn = DateOf(_draft.ClosedOn)
+            }),
+            Editing.Terminate => () => contract.Terminate.PostAsync(new TerminateContractCommand
+            {
+                ContractId = id,
+                Reason = _draft.Reason.Trim(),
+                TerminatedOn = DateOf(_draft.ClosedOn)
+            }),
+            _ => () => Task.CompletedTask
+        };
+
+        _isBusy = true;
+        _dialogFailure = null;
+        try
+        {
+            await change();
+            CloseDialog();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // What the dialog still needs before it is sent, or null when it is complete.
+    private string? MissingText() => _editing switch
+    {
+        Editing.Price when _draft.Price is not > 0 => L["StudentCard.MissingPrice"].Value,
+        Editing.Dates when _draft.Start is null || _draft.End is null => L["Conversion.MissingDates"].Value,
+        Editing.Dates when _draft.End <= _draft.Start => L["Conversion.EndBeforeStart"].Value,
+        Editing.Terminate when string.IsNullOrWhiteSpace(_draft.Reason) => L["StudentCard.MissingReason"].Value,
+        Editing.Complete or Editing.Terminate when _draft.ClosedOn is null => L["StudentCard.MissingClosedOn"].Value,
+        _ => null
+    };
+
+    private string ExamName(ExamItem? exam) => exam?.Kind == ExamKind.Practice
+        ? L["StudentCard.PracticeExam"]
+        : L["StudentCard.TheoryExam"];
+
+    private string ExamState(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
+    {
+        (true, _) => L["StudentCard.Passed"],
+        (false, _) => L["StudentCard.NotPassed"],
+        (_, ExamStatus.Cancelled) => L["StudentCard.Cancelled"],
+        _ => L["StudentCard.Scheduled"]
+    };
+
+    private static string ExamTone(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
+    {
+        (true, _) => "success",
+        (false, _) => "danger",
+        (_, ExamStatus.Cancelled) => "muted",
+        _ => string.Empty
+    };
+
+    private string PaymentLine(PaymentItem payment)
+    {
+        var method = payment.Method switch
+        {
+            PaymentMethod.Cash => L["Payment.Cash"],
+            PaymentMethod.BankCard => L["Payment.BankCard"],
+            PaymentMethod.BankTransfer => L["Payment.BankTransfer"],
+            _ => L["Payment.Online"]
+        };
+        var line = $"{ContractTexts.Sum(payment.Amount, payment.Currency)} · {method}";
+
+        return payment.Status == PaymentStatus.Refunded ? $"{line} · {L["Payment.Refunded"]}" : line;
+    }
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private static string Hours(double? hours) => (hours ?? 0).ToString("0.#", CultureInfo.CurrentCulture);
+
+    private static int Share(double? done, double? total) =>
+        total is > 0 ? (int)Math.Clamp(Math.Round((done ?? 0) * 100 / total.Value), 0, 100) : 0;
+
+    private static int Share(int? done, int? total) => Share((double?)done, (double?)total);
+
+    private static DateOnly? DayOf(Date? day) => day is { } value ? new DateOnly(value.Year, value.Month, value.Day) : null;
+
+    private static Date? DateOf(DateOnly? day) => day is { } value ? new Date(value.Year, value.Month, value.Day) : null;
+
+    private sealed class Draft
+    {
+        public decimal? Price { get; set; }
+
+        public Transmission Transmission { get; set; }
+
+        public DateOnly? Start { get; set; }
+
+        public DateOnly? End { get; set; }
+
+        public DateOnly? ClosedOn { get; set; }
+
+        public string Reason { get; set; } = string.Empty;
+    }
+}

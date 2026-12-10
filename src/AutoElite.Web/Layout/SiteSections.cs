@@ -14,6 +14,7 @@ public static class SiteSections
     public static IReadOnlyList<SiteSection> All { get; } =
     [
         new("leads", "inbox", L => L["Menu.Leads"], SiteMenuGroup.Work, _staff, SiteCounter.NewLeads),
+        new("students", "graduation-cap", L => L["Menu.Students"], SiteMenuGroup.Work, _staff),
         new("users", "users", L => L["Menu.Users"], SiteMenuGroup.School, _staff)
     ];
 

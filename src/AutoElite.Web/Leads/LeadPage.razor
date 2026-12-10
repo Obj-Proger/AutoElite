@@ -43,6 +43,9 @@
                 case LeadStatus.Lost:
                     <button class="button" type="button" disabled="@_isBusy" @onclick="ReopenAsync">@L["LeadCard.Reopen"]</button>
                     break;
+                case LeadStatus.Converted when _contractHref is not null:
+                    <a class="button" href="@_contractHref">@L["LeadCard.OpenContract"]</a>
+                    break;
             }
         }
     </ChildContent>
@@ -140,7 +143,7 @@
                     @if (!string.IsNullOrEmpty(_lead.Email))
                     {
                         <div class="contact-row">
-                            <span class="contact-value">@_lead.Email</span>
+                            <span class="contact-value"><EmailText Value="@_lead.Email" /></span>
                             <a class="button secondary small" href="mailto:@_lead.Email">
                                 <Icon Name="mail" Class="small" />
                                 @L["LeadCard.Write"]
@@ -294,6 +297,7 @@
     private readonly ContactDraft _contact = new();
     private LeadDetails? _lead;
     private LeadWorkload? _workload;
+    private string? _contractHref;
     private List<BranchItem> _branches = [];
     private List<UserListItem> _managers = [];
     private Editing _editing;
@@ -347,6 +351,7 @@
         {
             _lead = await CreateApi().Api.V1.Leads[LeadId].GetAsync();
             _workload = _lead?.Status == LeadStatus.New && _isManager ? await CreateApi().Api.V1.Me.LeadWorkload.GetAsync() : null;
+            _contractHref = await ContractHrefAsync(_lead);
         }
         catch (ApiException exception) when (exception.ResponseStatusCode is 403 or 404)
         {
@@ -356,6 +361,17 @@
         {
             _hasFailed = true;
         }
+    }
+
+    // The card of the student on the contract drawn up from the lead, or null while the lead has none.
+    private async Task<string?> ContractHrefAsync(LeadDetails? lead)
+    {
+        if (lead?.ContractId is not { } contractId)
+            return null;
+
+        var contract = await CreateApi().Api.V1.Contracts[contractId].GetAsync();
+
+        return contract?.StudentId is { } studentId ? $"students/{studentId}?contract={contractId}" : null;
     }
 
     // The notes and the changes of the status in one journal, newest first.

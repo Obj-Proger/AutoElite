@@ -1,0 +1,86 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The fields of the terms of a contract: the course, whose price fills in the price, which may be changed; the gearbox,
+    the dates and the number, which the school gives when it is left empty.
+*@
+<div class="form-grid">
+    <div class="form-cell wide">
+        <label class="label" for="course">@L["Conversion.Course"]</label>
+        <select id="course" class="field" value="@Terms.CourseId" @onchange="ChooseCourse">
+            <option value="">@L["Conversion.NoCourse"]</option>
+            @foreach (var course in Courses)
+            {
+                <option value="@course.Id">@CourseName(course)</option>
+            }
+        </select>
+    </div>
+    <div class="form-cell">
+        <span class="label" id="transmission">@L["Conversion.Transmission"]</span>
+        <div class="segments" role="group" aria-labelledby="transmission">
+            <button type="button" aria-pressed="@(Terms.Transmission == Transmission.Manual ? "true" : "false")"
+                    @onclick="() => Terms.Transmission = Transmission.Manual">
+                @L["Conversion.Manual"]
+            </button>
+            <button type="button" aria-pressed="@(Terms.Transmission == Transmission.Automatic ? "true" : "false")"
+                    @onclick="() => Terms.Transmission = Transmission.Automatic">
+                @L["Conversion.Automatic"]
+            </button>
+        </div>
+    </div>
+    <div class="form-cell">
+        <label class="label" for="start">@L["Conversion.Start"]</label>
+        <InputDate id="start" class="field" @bind-Value="Terms.Start" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="end">@L["Conversion.End"]</label>
+        <InputDate id="end" class="field" @bind-Value="Terms.End" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="price">@PriceLabel</label>
+        <InputNumber id="price" class="field" @bind-Value="Terms.Price" />
+        @if (Course is not null)
+        {
+            <span class="caption">@L["Conversion.PriceHint"]</span>
+        }
+    </div>
+    <div class="form-cell">
+        <label class="label" for="number">@L["Conversion.Number"]</label>
+        <InputText id="number" class="field" autocomplete="off" placeholder="@L["Conversion.NumberHint"]"
+                   @bind-Value="Terms.Number" />
+    </div>
+</div>
+
+@code {
+    /// <summary>Gets or sets the terms that the fields fill in.</summary>
+    [Parameter, EditorRequired]
+    public ContractTerms Terms { get; set; } = new();
+
+    /// <summary>Gets or sets the courses to choose from.</summary>
+    [Parameter]
+    public IReadOnlyList<CourseListItem> Courses { get; set; } = [];
+
+    private CourseListItem? Course => Courses.FirstOrDefault(course => course.Id == Terms.Course);
+
+    private string PriceLabel => Course?.PriceCurrency is { Length: > 0 } currency
+        ? string.Format(CultureInfo.CurrentCulture, L["Conversion.PriceIn"], Money.Symbol(currency))
+        : L["Conversion.Price"];
+
+    /// <summary>Gives the name of a course, with its category when the name does not already say it.</summary>
+    /// <param name="course">The course.</param>
+    /// <returns>The name to show.</returns>
+    public static string CourseName(CourseListItem course)
+    {
+        var name = course.Name ?? string.Empty;
+        var category = course.Category?.ToString();
+        var saysCategory = category is null
+            || name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(category, StringComparer.Ordinal);
+
+        return saysCategory ? name : $"{name} · {category}";
+    }
+
+    private void ChooseCourse(ChangeEventArgs change) =>
+        Terms.Choose(Courses.FirstOrDefault(course => course.Id?.ToString() == change.Value?.ToString()));
+}

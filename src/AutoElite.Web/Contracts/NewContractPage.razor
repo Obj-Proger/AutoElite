@@ -1,0 +1,95 @@
+@page "/contracts/new"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A contract drawn up without a lead, for a student who already has an account at the school: one who came for another
+    category, or whom the school invited from the list of users. It goes to the branch of the student, and the card of the
+    student opens on it once it is drawn up.
+*@
+<PageHeader Title="@L["NewContract.Title"]" ParentTitle="@L["Students.Title"]" ParentHref="students" />
+
+<section class="page">
+    <EditForm class="record-main narrow-form" Model="_terms" OnSubmit="DrawUpAsync">
+        <section class="card">
+            <h2 class="title">@L["Conversion.Student"]</h2>
+            <StudentPicker @bind-SelectedId="_studentId" />
+            <p class="caption">@L["NewContract.NoAccount"] <a href="users/new">@L["NewContract.Invite"]</a></p>
+        </section>
+
+        <section class="card">
+            <h2 class="title">@L["Conversion.Training"]</h2>
+            <ContractTermsFields Terms="_terms" Courses="_courses" />
+        </section>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="form-actions">
+            <button class="button" type="submit" disabled="@_isBusy">@L["Conversion.Submit"]</button>
+            <a class="button secondary" href="students">@L["LeadCard.Cancel"]</a>
+        </div>
+    </EditForm>
+</section>
+
+@code {
+    private readonly ContractTerms _terms = new();
+    private List<CourseListItem> _courses = [];
+    private Guid? _studentId;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _terms.Start = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        try
+        {
+            _courses = (await CreateApi().Api.V1.Courses.GetAsync() ?? []).Where(course => course.IsActive == true).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task DrawUpAsync()
+    {
+        _failure = null;
+        _missing = _studentId is null ? L["Conversion.MissingStudent"] : _terms.Missing(L);
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var created = await CreateApi().Api.V1.Contracts.PostAsync(new DrawUpContractCommand
+            {
+                StudentId = _studentId,
+                CourseId = _terms.Course,
+                Transmission = _terms.Transmission,
+                StartDate = _terms.StartDate,
+                EndDate = _terms.EndDate,
+                PriceAmount = (double?)_terms.Price,
+                Number = _terms.NumberOrNext
+            });
+            Navigation.NavigateTo($"students/{_studentId}?contract={created?.Id}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

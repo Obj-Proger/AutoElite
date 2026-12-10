@@ -1,9 +1,7 @@
 @page "/leads/{LeadId:guid}/contract"
 @attribute [Authorize(Roles = WebRoles.Staff)]
-@using System.Globalization
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
-@using Microsoft.Kiota.Abstractions
 @inject Func<AutoEliteApiClient> CreateApi
 @inject NavigationManager Navigation
 @inject TimeProvider Time
@@ -57,40 +55,7 @@
 
                     @if (_form.IsExisting)
                     {
-                        <div class="form-grid">
-                            <div class="form-cell wide">
-                                <label class="label" for="search">@L["Conversion.Search"]</label>
-                                <div class="inline">
-                                    <input id="search" class="field grow" type="search" autocomplete="off"
-                                           placeholder="@L["Conversion.SearchHint"]" @bind="_search"
-                                           @onkeydown="SearchOnEnterAsync" @onkeydown:preventDefault="_isEnter" />
-                                    <button class="button secondary" type="button" disabled="@_isBusy" @onclick="FindStudentsAsync">
-                                        @L["Conversion.Find"]
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        @if (_students is { Count: 0 })
-                        {
-                            <p class="secondary">@L["Conversion.NoStudents"]</p>
-                        }
-                        else if (_students is not null)
-                        {
-                            <fieldset class="choices">
-                                <legend class="visually-hidden">@L["Conversion.ChooseStudent"]</legend>
-                                @foreach (var student in _students)
-                                {
-                                    <label class="choice student-choice">
-                                        <input type="radio" name="student" checked="@(_form.StudentId == student.Id)"
-                                               @onchange="() => _form.StudentId = student.Id" />
-                                        <span class="cell-text">
-                                            <span class="cell-title">@FullName(student)</span>
-                                            <span class="caption">@Details(student)</span>
-                                        </span>
-                                    </label>
-                                }
-                            </fieldset>
-                        }
+                        <StudentPicker @bind-SelectedId="_form.StudentId" />
                     }
                     else
                     {
@@ -128,52 +93,7 @@
 
                 <section class="card">
                     <h2 class="title">@L["Conversion.Training"]</h2>
-                    <div class="form-grid">
-                        <div class="form-cell wide">
-                            <label class="label" for="course">@L["Conversion.Course"]</label>
-                            <select id="course" class="field" value="@_form.CourseId" @onchange="ChooseCourse">
-                                <option value="">@L["Conversion.NoCourse"]</option>
-                                @foreach (var course in _courses)
-                                {
-                                    <option value="@course.Id">@CourseName(course)</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="form-cell">
-                            <span class="label" id="transmission">@L["Conversion.Transmission"]</span>
-                            <div class="segments" role="group" aria-labelledby="transmission">
-                                <button type="button" aria-pressed="@(_form.Transmission == Transmission.Manual ? "true" : "false")"
-                                        @onclick="() => _form.Transmission = Transmission.Manual">
-                                    @L["Conversion.Manual"]
-                                </button>
-                                <button type="button" aria-pressed="@(_form.Transmission == Transmission.Automatic ? "true" : "false")"
-                                        @onclick="() => _form.Transmission = Transmission.Automatic">
-                                    @L["Conversion.Automatic"]
-                                </button>
-                            </div>
-                        </div>
-                        <div class="form-cell">
-                            <label class="label" for="start">@L["Conversion.Start"]</label>
-                            <InputDate id="start" class="field" @bind-Value="_form.Start" />
-                        </div>
-                        <div class="form-cell">
-                            <label class="label" for="end">@L["Conversion.End"]</label>
-                            <InputDate id="end" class="field" @bind-Value="_form.End" />
-                        </div>
-                        <div class="form-cell">
-                            <label class="label" for="price">@PriceLabel</label>
-                            <InputNumber id="price" class="field" @bind-Value="_form.Price" />
-                            @if (Course is not null)
-                            {
-                                <span class="caption">@L["Conversion.PriceHint"]</span>
-                            }
-                        </div>
-                        <div class="form-cell">
-                            <label class="label" for="number">@L["Conversion.Number"]</label>
-                            <InputText id="number" class="field" autocomplete="off" placeholder="@L["Conversion.NumberHint"]"
-                                       @bind-Value="_form.Number" />
-                        </div>
-                    </div>
+                    <ContractTermsFields Terms="_form.Terms" Courses="_courses" />
                 </section>
 
                 @if (_missing is not null)
@@ -222,13 +142,10 @@
     private readonly Draft _form = new();
     private LeadDetails? _lead;
     private List<CourseListItem> _courses = [];
-    private List<UserListItem>? _students;
-    private string _search = string.Empty;
     private string? _missing;
     private bool _isMissing;
     private bool _hasFailed;
     private bool _isBusy;
-    private bool _isEnter;
     private Exception? _failure;
 
     /// <summary>Gets or sets the identifier of the lead the contract is drawn up from.</summary>
@@ -236,12 +153,6 @@
     public Guid LeadId { get; set; }
 
     private string LeadHref => $"leads/{LeadId}";
-
-    private CourseListItem? Course => _courses.FirstOrDefault(course => course.Id?.ToString() == _form.CourseId);
-
-    private string PriceLabel => Course?.PriceCurrency is { Length: > 0 } currency
-        ? string.Format(CultureInfo.CurrentCulture, L["Conversion.PriceIn"], Money.Symbol(currency))
-        : L["Conversion.Price"];
 
     private LeadNoteItem? LastNote => _lead?.Notes?.OrderByDescending(note => note.WrittenAtUtc).FirstOrDefault();
 
@@ -285,54 +196,11 @@
         _form.MiddleName = string.Join(' ', words.Skip(2));
         _form.Phone = lead.Phone ?? string.Empty;
         _form.Email = lead.Email ?? string.Empty;
-        _form.Start = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        _form.Terms.Start = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
 
         var wanted = _courses.Where(course => course.Category == lead.DesiredCategory).ToList();
         if (lead.DesiredCategory is not null && wanted.Count == 1)
-        {
-            _form.CourseId = wanted[0].Id?.ToString() ?? string.Empty;
-            _form.Price = (decimal?)wanted[0].PriceAmount;
-        }
-    }
-
-    private void ChooseCourse(ChangeEventArgs change)
-    {
-        _form.CourseId = change.Value?.ToString() ?? string.Empty;
-        _form.Price = (decimal?)Course?.PriceAmount;
-    }
-
-    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
-    {
-        _isEnter = key.Key == "Enter";
-        if (_isEnter)
-            await FindStudentsAsync();
-    }
-
-    private async Task FindStudentsAsync()
-    {
-        _failure = null;
-        _isBusy = true;
-        try
-        {
-            var page = await CreateApi().Api.V1.Users.GetAsync(request =>
-            {
-                request.QueryParameters.Role = UserRole.Student;
-                request.QueryParameters.IsActive = true;
-                request.QueryParameters.Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
-                request.QueryParameters.PageSize = 20;
-            });
-            _students = page?.Items ?? [];
-            if (_students.All(student => student.Id != _form.StudentId))
-                _form.StudentId = null;
-        }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
-        {
-            _failure = exception;
-        }
-        finally
-        {
-            _isBusy = false;
-        }
+            _form.Terms.Choose(wanted[0]);
     }
 
     private async Task DrawUpAsync()
@@ -356,12 +224,12 @@
                 Phone = isNew ? _form.Phone.Trim() : string.Empty,
                 Email = isNew ? _form.Email.Trim() : string.Empty,
                 PreferredLanguage = _form.Language,
-                CourseId = Guid.Parse(_form.CourseId),
-                Transmission = _form.Transmission,
-                StartDate = DateOf(_form.Start!.Value),
-                EndDate = DateOf(_form.End!.Value),
-                PriceAmount = (double?)_form.Price,
-                Number = string.IsNullOrWhiteSpace(_form.Number) ? null : _form.Number.Trim()
+                CourseId = _form.Terms.Course,
+                Transmission = _form.Terms.Transmission,
+                StartDate = _form.Terms.StartDate,
+                EndDate = _form.Terms.EndDate,
+                PriceAmount = (double?)_form.Terms.Price,
+                Number = _form.Terms.NumberOrNext
             });
             Navigation.NavigateTo(LeadHref);
         }
@@ -384,34 +252,9 @@
             return L["Conversion.MissingNames"];
         if (!_form.IsExisting && string.IsNullOrWhiteSpace(_form.Email))
             return L["Conversion.MissingEmail"];
-        if (!Guid.TryParse(_form.CourseId, out _))
-            return L["Conversion.MissingCourse"];
-        if (_form.Start is null || _form.End is null)
-            return L["Conversion.MissingDates"];
-        if (_form.End <= _form.Start)
-            return L["Conversion.EndBeforeStart"];
 
-        return null;
+        return _form.Terms.Missing(L);
     }
-
-    // The name of a course, with its category when the name does not already say it, as "Категория B" does.
-    private static string CourseName(CourseListItem course)
-    {
-        var name = course.Name ?? string.Empty;
-        var category = course.Category?.ToString();
-        var saysCategory = category is null
-            || name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(category, StringComparer.Ordinal);
-
-        return saysCategory ? name : $"{name} · {category}";
-    }
-
-    private static Date DateOf(DateOnly day) => new(day.Year, day.Month, day.Day);
-
-    private static string FullName(UserListItem user) =>
-        string.Join(' ', new[] { user.LastName, user.FirstName, user.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
-
-    private static string Details(UserListItem user) =>
-        string.Join(" · ", new[] { user.Email, Phones.Format(user.Phone), user.BranchName }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
     private sealed class Draft
     {
@@ -431,16 +274,6 @@
 
         public Language Language { get; set; } = Language.Russian;
 
-        public string CourseId { get; set; } = string.Empty;
-
-        public Transmission Transmission { get; set; } = Transmission.Manual;
-
-        public DateOnly? Start { get; set; }
-
-        public DateOnly? End { get; set; }
-
-        public decimal? Price { get; set; }
-
-        public string Number { get; set; } = string.Empty;
+        public ContractTerms Terms { get; } = new();
     }
 }

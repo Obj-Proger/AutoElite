@@ -1,0 +1,102 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Finding a student who already studies at the school, by the name, the e-mail or the phone, and choosing one of them.
+    Enter in the search field finds without sending the form around it.
+*@
+<div class="form-grid">
+    <div class="form-cell wide">
+        <label class="label" for="search">@L["Conversion.Search"]</label>
+        <div class="inline">
+            <input id="search" class="field grow" type="search" autocomplete="off" placeholder="@L["Conversion.SearchHint"]"
+                   @bind="_search" @bind:event="oninput" @onkeydown="SearchOnEnterAsync" @onkeydown:preventDefault="_isEnter" />
+            <button class="button secondary" type="button" disabled="@_isBusy" @onclick="FindAsync">@L["Conversion.Find"]</button>
+        </div>
+    </div>
+</div>
+@if (_students is { Count: 0 })
+{
+    <p class="secondary">@L["Conversion.NoStudents"]</p>
+}
+else if (_students is not null)
+{
+    <fieldset class="choices">
+        <legend class="visually-hidden">@L["Conversion.ChooseStudent"]</legend>
+        @foreach (var student in _students)
+        {
+            <label class="choice student-choice">
+                <input type="radio" name="student" checked="@(SelectedId == student.Id)" @onchange="() => ChooseAsync(student.Id)" />
+                <span class="cell-text">
+                    <span class="cell-title">@FullName(student)</span>
+                    <span class="caption">@Details(student)</span>
+                </span>
+            </label>
+        }
+    </fieldset>
+}
+<Problems Failure="_failure" />
+
+@code {
+    private List<UserListItem>? _students;
+    private string _search = string.Empty;
+    private bool _isBusy;
+    private bool _isEnter;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the identifier of the chosen student.</summary>
+    [Parameter]
+    public Guid? SelectedId { get; set; }
+
+    /// <summary>Gets or sets what is told when a student is chosen, or the choice is cleared by a new search.</summary>
+    [Parameter]
+    public EventCallback<Guid?> SelectedIdChanged { get; set; }
+
+    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
+    {
+        _isEnter = key.Key == "Enter";
+        if (_isEnter)
+            await FindAsync();
+    }
+
+    private async Task FindAsync()
+    {
+        _failure = null;
+        _isBusy = true;
+        try
+        {
+            var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+            {
+                request.QueryParameters.Role = UserRole.Student;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
+                request.QueryParameters.PageSize = 20;
+            });
+            _students = page?.Items ?? [];
+            if (_students.All(student => student.Id != SelectedId))
+                await ChooseAsync(null);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task ChooseAsync(Guid? id)
+    {
+        SelectedId = id;
+        return SelectedIdChanged.InvokeAsync(id);
+    }
+
+    private static string FullName(UserListItem user) =>
+        string.Join(' ', new[] { user.LastName, user.FirstName, user.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private static string Details(UserListItem user) =>
+        string.Join(" · ", new[] { user.Email, Phones.Format(user.Phone), user.BranchName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+}
