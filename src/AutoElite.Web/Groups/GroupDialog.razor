@@ -1,0 +1,239 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.Kiota.Abstractions
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Forming a study group, or changing one. A new group is for a course, which stays with it; its name, its theory
+    instructor, its dates and the number of places may change while it is active. An administrator puts a new group in
+    a branch; a manager's group goes to the manager's branch.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Group is null ? L["Groups.NewTitle"] : L["Groups.EditTitle"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="group-name">@L["Groups.Name"]</label>
+        <InputText id="group-name" class="field" autocomplete="off" placeholder="@L["Groups.NameHint"]" @bind-Value="_draft.Name" />
+
+        @if (Group is null)
+        {
+            <label class="label" for="group-course">@L["Conversion.Course"]</label>
+            <select id="group-course" class="field" value="@_draft.CourseId" @onchange="change => _draft.CourseId = GuidOf(change)">
+                <option value="">@L["Groups.ChooseCourse"]</option>
+                @foreach (var course in _courses.Where(course => course.IsActive != false))
+                {
+                    <option value="@course.Id">@ContractTermsFields.CourseName(course)</option>
+                }
+            </select>
+
+            @if (IsAdministrator && _branches.Count > 0)
+            {
+                <label class="label" for="group-branch">@L["NewLead.Branch"]</label>
+                <select id="group-branch" class="field" value="@_draft.BranchId" @onchange="change => _draft.BranchId = GuidOf(change)">
+                    <option value="">@L["Groups.ChooseBranch"]</option>
+                    @foreach (var branch in _branches)
+                    {
+                        <option value="@branch.Id">@branch.Name</option>
+                    }
+                </select>
+            }
+        }
+
+        <label class="label" for="group-instructor">@L["Groups.Instructor"]</label>
+        <select id="group-instructor" class="field" value="@_draft.InstructorId" @onchange="change => _draft.InstructorId = GuidOf(change)">
+            <option value="">@L["Groups.ChooseInstructor"]</option>
+            @foreach (var instructor in _instructors)
+            {
+                <option value="@instructor.Id">@string.Join(' ', new[] { instructor.LastName, instructor.FirstName, instructor.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)))</option>
+            }
+        </select>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="group-start">@L["Conversion.Start"]</label>
+                <InputDate id="group-start" class="field" @bind-Value="_draft.Start" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="group-end">@L["Conversion.End"]</label>
+                <InputDate id="group-end" class="field" @bind-Value="_draft.End" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="group-capacity">@L["Groups.Capacity"]</label>
+                <InputNumber id="group-capacity" class="field" min="1" max="100" @bind-Value="_draft.Capacity" />
+            </div>
+        </div>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Group is null ? L["Groups.CreateSubmit"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private List<CourseListItem> _courses = [];
+    private List<BranchItem> _branches = [];
+    private List<UserListItem> _instructors = [];
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the group to change, or <see langword="null"/> to form a new one.</summary>
+    [Parameter]
+    public StudyGroupDetails? Group { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user is an administrator, who chooses the branch.</summary>
+    [Parameter]
+    public bool IsAdministrator { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the group is saved, with its identifier.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // Every opening starts from the group as it stands, or from a clean form.
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _missing = null;
+            _failure = null;
+            _draft.Name = Group?.Name ?? string.Empty;
+            _draft.CourseId = Group?.CourseId;
+            _draft.BranchId = Group?.BranchId;
+            _draft.InstructorId = Group?.TheoryInstructorId;
+            _draft.Start = DayOf(Group?.StartDate);
+            _draft.End = DayOf(Group?.EndDate);
+            _draft.Capacity = Group?.Capacity ?? 20;
+            await ReadChoicesAsync();
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    // The courses, the branches and the theory instructors to choose from, read once.
+    private async Task ReadChoicesAsync()
+    {
+        if (_instructors.Count > 0)
+            return;
+
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var instructors = await api.Users.GetAsync(request =>
+            {
+                request.QueryParameters.Role = UserRole.TheoryInstructor;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.PageSize = 100;
+            });
+            _instructors = (instructors?.Items ?? []).OrderBy(user => user.LastName, StringComparer.CurrentCulture).ToList();
+            _courses = await api.Courses.GetAsync() ?? [];
+            if (IsAdministrator)
+                _branches = await api.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Groups.MissingName"].Value
+            : Group is null && _draft.CourseId is null ? L["Groups.MissingCourse"].Value
+            : Group is null && IsAdministrator && _branches.Count > 0 && _draft.BranchId is null ? L["Groups.MissingBranch"].Value
+            : _draft.InstructorId is null ? L["Groups.MissingInstructor"].Value
+            : _draft.Start is null || _draft.End is null ? L["Groups.MissingDates"].Value
+            : _draft.End <= _draft.Start ? L["Groups.EndBeforeStart"].Value
+            : _draft.Capacity is not (>= 1 and <= 100) ? L["Groups.CapacityRange"].Value
+            : null;
+        if (_missing is not null || _draft.Start is not { } start || _draft.End is not { } end)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var groups = CreateApi().Api.V1.StudyGroups;
+            Guid id;
+            if (Group?.Id is { } groupId)
+            {
+                await groups[groupId].PutAsync(new UpdateStudyGroupCommand
+                {
+                    GroupId = groupId,
+                    Name = _draft.Name.Trim(),
+                    TheoryInstructorId = _draft.InstructorId,
+                    StartDate = DateOf(start),
+                    EndDate = DateOf(end),
+                    Capacity = _draft.Capacity
+                });
+                id = groupId;
+            }
+            else
+            {
+                var created = await groups.PostAsync(new CreateStudyGroupCommand
+                {
+                    Name = _draft.Name.Trim(),
+                    CourseId = _draft.CourseId,
+                    BranchId = _draft.BranchId,
+                    TheoryInstructorId = _draft.InstructorId,
+                    StartDate = DateOf(start),
+                    EndDate = DateOf(end),
+                    Capacity = _draft.Capacity
+                });
+                id = created?.Id ?? Guid.Empty;
+            }
+
+            await OnSaved.InvokeAsync(id);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private static Guid? GuidOf(ChangeEventArgs change) => Guid.TryParse(change.Value?.ToString(), out var id) ? id : null;
+
+    private static DateOnly? DayOf(Date? day) => day is { } value ? DateOnly.FromDateTime(value.DateTime) : null;
+
+    private static Date DateOf(DateOnly day) => new(day.Year, day.Month, day.Day);
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public Guid? CourseId { get; set; }
+
+        public Guid? BranchId { get; set; }
+
+        public Guid? InstructorId { get; set; }
+
+        public DateOnly? Start { get; set; }
+
+        public DateOnly? End { get; set; }
+
+        public int? Capacity { get; set; }
+    }
+}

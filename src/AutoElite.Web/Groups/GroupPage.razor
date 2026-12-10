@@ -1,0 +1,419 @@
+@page "/groups/{GroupId:guid}"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One study group: its students, its theory lessons and its exams on the left, what it is on the right. A student whose
+    contract is of the course and the branch of the group is enrolled while it has places; a student is withdrawn at
+    any time. The group is changed and closed from its facts, and opened again once closed. Lessons and exams open in
+    the dialogs of the schedule; their instructors plan them.
+*@
+<PageHeader Title="@(_group?.Name ?? L["Groups.Title"])" ParentTitle="@L["Groups.Title"]" ParentHref="groups">
+    <TitleExtra>
+        @if (_group is not null)
+        {
+            <span class="badge @(IsActive ? "success" : "muted")">@(IsActive ? L["Groups.Active"] : L["Groups.Closed"])</span>
+        }
+    </TitleExtra>
+    <ChildContent>
+        @if (IsActive && FreePlaces > 0)
+        {
+            <button class="button" type="button" @onclick="() => _editing = Editing.Enroll">
+                <Icon Name="plus" Class="small" />
+                @L["Groups.Enroll"]
+            </button>
+        }
+    </ChildContent>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Groups.GroupFailed"]</p>
+    }
+    else if (_group is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["Groups.MembersTitle"], Members.Count, _group.Capacity ?? 0)</h2>
+                    @if (Members.Count == 0)
+                    {
+                        <p class="secondary">@L["Groups.NoMembers"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var member in Members)
+                            {
+                                <li class="line-item">
+                                    <span class="line-main cell-text">
+                                        <a class="cell-title" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                        <span class="caption">@MemberLine(member)</span>
+                                    </span>
+                                    <button class="link-button danger" type="button" @onclick="() => Withdraw(member)">@L["Groups.Withdraw"]</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (IsActive && FreePlaces == 0)
+                    {
+                        <p class="caption">@L["Groups.Full"]</p>
+                    }
+                    @if (Former.Count > 0)
+                    {
+                        <h3 class="label">@L["Groups.Former"]</h3>
+                        <ul class="plain-list">
+                            @foreach (var member in Former)
+                            {
+                                <li class="line-item">
+                                    <a class="line-main" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                    <span class="caption nowrap">@string.Format(CultureInfo.CurrentCulture, L["Groups.WithdrawnOn"], DayOf(member.WithdrawnAtUtc))</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@L["Groups.Lessons"]</h2>
+                    @if (_lessons is null)
+                    {
+                        <p class="secondary">@L["Layout.Loading"]</p>
+                    }
+                    else if (_lessons.Count == 0)
+                    {
+                        <p class="secondary">@L["Groups.NoLessons"]</p>
+                    }
+                    else
+                    {
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Groups.LessonsHeld"], _lessons.Count(lesson => lesson.Status == TheoryLessonStatus.Completed), _lessons.Count(lesson => lesson.Status != TheoryLessonStatus.Cancelled))</p>
+                        <ul class="plain-list">
+                            @foreach (var lesson in _lessons)
+                            {
+                                <li>
+                                    <button class="row-button line-item" type="button" @onclick="() => _openLesson = lesson.Id">
+                                        <span class="caption nowrap">@WhenOf(lesson.StartUtc)</span>
+                                        <span class="line-main">@lesson.TopicTitle</span>
+                                        @if (lesson.Status != TheoryLessonStatus.Scheduled)
+                                        {
+                                            <span class="badge @(lesson.Status == TheoryLessonStatus.Completed ? "success" : "muted")">@L.LessonStatusName(lesson.Status)</span>
+                                        }
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@L["StudentCard.Exams"]</h2>
+                    @if (_exams is null)
+                    {
+                        <p class="secondary">@L["Layout.Loading"]</p>
+                    }
+                    else if (_exams.Count == 0)
+                    {
+                        <p class="secondary">@L["StudentCard.NoExams"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var exam in _exams)
+                            {
+                                <li>
+                                    <button class="row-button line-item" type="button" @onclick="() => _openExam = exam.Id">
+                                        <span class="caption nowrap">@WhenOf(exam.ScheduledAtUtc)</span>
+                                        <span class="line-main">@L.ExamName(exam.Kind)</span>
+                                        @if (exam.Status == ExamStatus.Cancelled)
+                                        {
+                                            <span class="badge muted">@L["ExamStatus.Cancelled"]</span>
+                                        }
+                                        else if (exam.ResultCount is > 0)
+                                        {
+                                            <span class="badge success">@L["ExamStatus.Held"]</span>
+                                        }
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Groups.About"]</h2>
+                    <dl class="facts">
+                        <dt>@L["Conversion.Course"]</dt>
+                        <dd>@_group.CourseName</dd>
+
+                        <dt>@L["Groups.Instructor"]</dt>
+                        <dd>@_group.TheoryInstructorName</dd>
+
+                        <dt>@L["Students.Term"]</dt>
+                        <dd>@ContractTexts.Term(_group.StartDate, _group.EndDate, _today)</dd>
+
+                        <dt>@L["Groups.Capacity"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Groups.PlacesLeft"], _group.Capacity ?? 0, FreePlaces)</dd>
+
+                        @if (!string.IsNullOrWhiteSpace(_group.BranchName))
+                        {
+                            <dt>@L["NewLead.Branch"]</dt>
+                            <dd>@_group.BranchName</dd>
+                        }
+                    </dl>
+                    <div class="fact-actions">
+                        @if (IsActive)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _editing = Editing.Group">@L["LeadCard.Change"]</button>
+                            <button class="link-button danger" type="button" @onclick="() => _editing = Editing.Close">@L["Groups.CloseGroup"]</button>
+                        }
+                        else
+                        {
+                            <button class="link-button" type="button" @onclick="() => _editing = Editing.Reopen">@L["Groups.Reopen"]</button>
+                        }
+                    </div>
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<GroupDialog IsOpen="_editing == Editing.Group" Group="_group" IsAdministrator="_isAdministrator" OnClose="Stop" OnSaved="SavedAsync" />
+
+<Dialog IsOpen="_editing == Editing.Enroll" Title="@L["Groups.Enroll"]" OnClose="Stop">
+    <div class="form">
+        <ContractPicker Label="@L["Schedule.BookFor"]" @bind-Selected="_contract" Fits="Fits" Line="ContractLine" />
+        @if (_isContractMissing)
+        {
+            <p class="error" role="alert">@L["Payments.MissingContract"]</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="Stop">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="EnrollAsync">@L["Groups.EnrollSubmit"]</button>
+        </div>
+    </div>
+</Dialog>
+
+<Dialog IsOpen="_editing is Editing.Withdraw or Editing.Close or Editing.Reopen" Title="@ConfirmTitle" OnClose="Stop">
+    <p>@ConfirmText</p>
+    <Problems Failure="_failure" />
+    <div class="dialog-actions">
+        <button class="button secondary" type="button" @onclick="Stop">@L["LeadCard.Cancel"]</button>
+        <button class="button" type="button" disabled="@_isBusy" @onclick="ConfirmAsync">@ConfirmSubmit</button>
+    </div>
+</Dialog>
+
+<TheoryLessonDialog LessonId="_openLesson" OnClose="() => _openLesson = null" />
+<ExamDialog ExamId="_openExam" OnClose="() => _openExam = null" />
+
+@code {
+    private StudyGroupDetails? _group;
+    private List<TheoryLessonItem>? _lessons;
+    private List<ExamItem>? _exams;
+    private StudyGroupMemberItem? _leaving;
+    private ContractListItem? _contract;
+    private Guid? _openLesson;
+    private Guid? _openExam;
+    private Editing _editing;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private bool _isContractMissing;
+    private Exception? _failure;
+
+    private enum Editing
+    {
+        None,
+        Group,
+        Enroll,
+        Withdraw,
+        Close,
+        Reopen
+    }
+
+    /// <summary>Gets or sets the group shown.</summary>
+    [Parameter]
+    public Guid GroupId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool IsActive => _group?.IsActive == true;
+
+    // The students of the group now, and those withdrawn from it, the latest first.
+    private List<StudyGroupMemberItem> Members => (_group?.Enrollments ?? [])
+        .Where(member => member.WithdrawnAtUtc is null)
+        .OrderBy(member => member.StudentName, StringComparer.CurrentCulture)
+        .ToList();
+
+    private List<StudyGroupMemberItem> Former => (_group?.Enrollments ?? [])
+        .Where(member => member.WithdrawnAtUtc is not null && Members.All(current => current.ContractId != member.ContractId))
+        .OrderByDescending(member => member.WithdrawnAtUtc)
+        .ToList();
+
+    private int FreePlaces => Math.Max(0, (_group?.Capacity ?? 0) - Members.Count);
+
+    private string ConfirmTitle => _editing switch
+    {
+        Editing.Withdraw => L["Groups.WithdrawTitle"],
+        Editing.Close => L["Groups.CloseTitle"],
+        _ => L["Groups.ReopenTitle"]
+    };
+
+    private string ConfirmText => _editing switch
+    {
+        Editing.Withdraw => string.Format(CultureInfo.CurrentCulture, L["Groups.WithdrawText"], _leaving?.StudentName, _group?.Name),
+        Editing.Close => L["Groups.CloseText"],
+        _ => L["Groups.ReopenText"]
+    };
+
+    private string ConfirmSubmit => _editing switch
+    {
+        Editing.Withdraw => L["Groups.Withdraw"],
+        Editing.Close => L["Groups.CloseGroup"],
+        _ => L["Groups.Reopen"]
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _group = null;
+        _lessons = null;
+        _exams = null;
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            var group = CreateApi().Api.V1.StudyGroups[GroupId];
+            var details = group.GetAsync();
+            var lessons = group.TheoryLessons.GetAsync();
+            var exams = group.Exams.GetAsync();
+            _group = await details;
+            _lessons = await lessons ?? [];
+            _exams = (await exams ?? []).OrderBy(exam => exam.ScheduledAtUtc).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Withdraw(StudyGroupMemberItem member)
+    {
+        _leaving = member;
+        _editing = Editing.Withdraw;
+    }
+
+    private void Stop()
+    {
+        _editing = Editing.None;
+        _leaving = null;
+        _contract = null;
+        _isContractMissing = false;
+        _failure = null;
+    }
+
+    private async Task SavedAsync(Guid id)
+    {
+        Stop();
+        await ReadAsync();
+    }
+
+    // Only an active contract of the course and the branch of the group, not in it already, may join it.
+    private bool Fits(ContractListItem contract) =>
+        contract.CourseId == _group?.CourseId
+        && contract.BranchId == _group?.BranchId
+        && Members.All(member => member.ContractId != contract.Id);
+
+    private string ContractLine(ContractListItem contract) => string.Join(" · ",
+        string.Format(CultureInfo.CurrentCulture, L["Students.Number"], contract.Number),
+        ContractTexts.Term(contract.StartDate, contract.EndDate, _today));
+
+    private Task EnrollAsync()
+    {
+        _isContractMissing = _contract?.Id is null;
+        if (_contract?.Id is not { } contractId)
+            return Task.CompletedTask;
+
+        return RunAsync(() => CreateApi().Api.V1.StudyGroups[GroupId].Members.PostAsync(
+            new EnrollInStudyGroupCommand { GroupId = GroupId, ContractId = contractId }));
+    }
+
+    private Task ConfirmAsync()
+    {
+        var group = CreateApi().Api.V1.StudyGroups[GroupId];
+
+        return _editing switch
+        {
+            Editing.Withdraw when _leaving?.ContractId is { } contractId => RunAsync(() => group.Members[contractId].DeleteAsync()),
+            Editing.Close => RunAsync(() => group.Deactivate.PostAsync()),
+            Editing.Reopen => RunAsync(() => group.Reactivate.PostAsync()),
+            _ => Task.CompletedTask
+        };
+    }
+
+    // Sends a change of the group; once it is done the group is read again and the dialog closes.
+    private async Task RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            Stop();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string MemberLine(StudyGroupMemberItem member) => string.Join(" · ",
+        string.Format(CultureInfo.CurrentCulture, L["Students.Number"], member.ContractNumber),
+        string.Format(CultureInfo.CurrentCulture, L["Groups.EnrolledOn"], DayOf(member.EnrolledAtUtc)));
+
+    // The day of a moment in the time zone of the user, with the year only when it is not this year.
+    private string DayOf(DateTimeOffset? moment)
+    {
+        if (moment is not { } value)
+            return string.Empty;
+
+        var day = TimeZoneInfo.ConvertTime(value, Time.LocalTimeZone).DateTime;
+
+        return day.ToString(day.Year == _today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture);
+    }
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+}

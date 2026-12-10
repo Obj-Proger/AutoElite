@@ -17,6 +17,7 @@ public static class SiteSections
         new("students", "graduation-cap", L => L["Menu.Students"], SiteMenuGroup.Work, _staff),
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),
         new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staff),
+        new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staff),
         new("users", "users", L => L["Menu.Users"], SiteMenuGroup.School, _staff)
     ];
 

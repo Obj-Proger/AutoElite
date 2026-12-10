@@ -229,6 +229,165 @@
   <data name="Forgot.Title" xml:space="preserve">
     <value>Reset the password</value>
   </data>
+  <data name="Groups.About" xml:space="preserve">
+    <value>The group</value>
+  </data>
+  <data name="Groups.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Groups.Capacity" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="Groups.CapacityRange" xml:space="preserve">
+    <value>A group has from 1 to 100 places.</value>
+  </data>
+  <data name="Groups.ChooseBranch" xml:space="preserve">
+    <value>Choose a branch</value>
+  </data>
+  <data name="Groups.ChooseCourse" xml:space="preserve">
+    <value>Choose a course</value>
+  </data>
+  <data name="Groups.ChooseInstructor" xml:space="preserve">
+    <value>Choose a theory instructor</value>
+  </data>
+  <data name="Groups.CloseGroup" xml:space="preserve">
+    <value>Close the group</value>
+  </data>
+  <data name="Groups.CloseText" xml:space="preserve">
+    <value>Close a group whose training is over or called off. It can no longer be changed or take students, but can be opened again.</value>
+  </data>
+  <data name="Groups.CloseTitle" xml:space="preserve">
+    <value>Close the group</value>
+  </data>
+  <data name="Groups.Closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Groups.Create" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Groups.CreateSubmit" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Groups.EditTitle" xml:space="preserve">
+    <value>Change the group</value>
+  </data>
+  <data name="Groups.Empty" xml:space="preserve">
+    <value>No groups match these filters.</value>
+  </data>
+  <data name="Groups.EndBeforeStart" xml:space="preserve">
+    <value>The end must come after the start.</value>
+  </data>
+  <data name="Groups.Enroll" xml:space="preserve">
+    <value>Enroll a student</value>
+  </data>
+  <data name="Groups.EnrollSubmit" xml:space="preserve">
+    <value>Enroll</value>
+  </data>
+  <data name="Groups.EnrolledOn" xml:space="preserve">
+    <value>in the group since {0}</value>
+  </data>
+  <data name="Groups.Failed" xml:space="preserve">
+    <value>Could not load the groups.</value>
+  </data>
+  <data name="Groups.Former" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="Groups.Full" xml:space="preserve">
+    <value>The group is full.</value>
+  </data>
+  <data name="Groups.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Groups.GroupFailed" xml:space="preserve">
+    <value>Could not load the group.</value>
+  </data>
+  <data name="Groups.Instructor" xml:space="preserve">
+    <value>Theory instructor</value>
+  </data>
+  <data name="Groups.Lessons" xml:space="preserve">
+    <value>Theory lessons</value>
+  </data>
+  <data name="Groups.LessonsHeld" xml:space="preserve">
+    <value>Held {0} of {1}</value>
+  </data>
+  <data name="Groups.Members" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Groups.MembersOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Groups.MembersTitle" xml:space="preserve">
+    <value>Students: {0} of {1}</value>
+  </data>
+  <data name="Groups.MissingBranch" xml:space="preserve">
+    <value>Choose the branch.</value>
+  </data>
+  <data name="Groups.MissingCourse" xml:space="preserve">
+    <value>Choose the course.</value>
+  </data>
+  <data name="Groups.MissingDates" xml:space="preserve">
+    <value>Enter the start and the end of the training.</value>
+  </data>
+  <data name="Groups.MissingInstructor" xml:space="preserve">
+    <value>Choose the theory instructor.</value>
+  </data>
+  <data name="Groups.MissingName" xml:space="preserve">
+    <value>Enter the name of the group.</value>
+  </data>
+  <data name="Groups.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Groups.NameHint" xml:space="preserve">
+    <value>Such as B-2 evening</value>
+  </data>
+  <data name="Groups.NewTitle" xml:space="preserve">
+    <value>New study group</value>
+  </data>
+  <data name="Groups.NoLessons" xml:space="preserve">
+    <value>No lessons planned yet.</value>
+  </data>
+  <data name="Groups.NoMembers" xml:space="preserve">
+    <value>Nobody is in the group yet.</value>
+  </data>
+  <data name="Groups.PlacesLeft" xml:space="preserve">
+    <value>{0}, free: {1}</value>
+  </data>
+  <data name="Groups.Reopen" xml:space="preserve">
+    <value>Open again</value>
+  </data>
+  <data name="Groups.ReopenText" xml:space="preserve">
+    <value>The group becomes active: it can take students and be changed again.</value>
+  </data>
+  <data name="Groups.ReopenTitle" xml:space="preserve">
+    <value>Open the group again</value>
+  </data>
+  <data name="Groups.Search" xml:space="preserve">
+    <value>Group name</value>
+  </data>
+  <data name="Groups.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Groups.StateActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Groups.StateClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Groups.Title" xml:space="preserve">
+    <value>Study groups</value>
+  </data>
+  <data name="Groups.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="Groups.WithdrawText" xml:space="preserve">
+    <value>{0} will leave {1}. The contract stays as it is.</value>
+  </data>
+  <data name="Groups.WithdrawTitle" xml:space="preserve">
+    <value>Withdraw from the group</value>
+  </data>
+  <data name="Groups.WithdrawnOn" xml:space="preserve">
+    <value>left {0}</value>
+  </data>
   <data name="Invitation.Done" xml:space="preserve">
     <value>The password is set. Sign in with your email address and the new password.</value>
   </data>
@@ -543,6 +702,9 @@
   </data>
   <data name="Menu.Close" xml:space="preserve">
     <value>Close the menu</value>
+  </data>
+  <data name="Menu.Groups" xml:space="preserve">
+    <value>Groups</value>
   </data>
   <data name="Menu.Label" xml:space="preserve">
     <value>Sections</value>

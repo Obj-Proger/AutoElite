@@ -229,6 +229,165 @@
   <data name="Forgot.Title" xml:space="preserve">
     <value>Сброс пароля</value>
   </data>
+  <data name="Groups.About" xml:space="preserve">
+    <value>О группе</value>
+  </data>
+  <data name="Groups.Active" xml:space="preserve">
+    <value>Действует</value>
+  </data>
+  <data name="Groups.Capacity" xml:space="preserve">
+    <value>Мест</value>
+  </data>
+  <data name="Groups.CapacityRange" xml:space="preserve">
+    <value>В группе может быть от 1 до 100 мест.</value>
+  </data>
+  <data name="Groups.ChooseBranch" xml:space="preserve">
+    <value>Выберите филиал</value>
+  </data>
+  <data name="Groups.ChooseCourse" xml:space="preserve">
+    <value>Выберите курс</value>
+  </data>
+  <data name="Groups.ChooseInstructor" xml:space="preserve">
+    <value>Выберите преподавателя теории</value>
+  </data>
+  <data name="Groups.CloseGroup" xml:space="preserve">
+    <value>Закрыть группу</value>
+  </data>
+  <data name="Groups.CloseText" xml:space="preserve">
+    <value>Закройте группу, если обучение закончилось или отменено. В неё нельзя будет зачислять учеников и вносить изменения, но её можно открыть снова.</value>
+  </data>
+  <data name="Groups.CloseTitle" xml:space="preserve">
+    <value>Закрыть группу</value>
+  </data>
+  <data name="Groups.Closed" xml:space="preserve">
+    <value>Закрыта</value>
+  </data>
+  <data name="Groups.Create" xml:space="preserve">
+    <value>Новая группа</value>
+  </data>
+  <data name="Groups.CreateSubmit" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="Groups.EditTitle" xml:space="preserve">
+    <value>Изменить группу</value>
+  </data>
+  <data name="Groups.Empty" xml:space="preserve">
+    <value>Нет групп по этим фильтрам.</value>
+  </data>
+  <data name="Groups.EndBeforeStart" xml:space="preserve">
+    <value>Окончание должно быть позже начала.</value>
+  </data>
+  <data name="Groups.Enroll" xml:space="preserve">
+    <value>Зачислить ученика</value>
+  </data>
+  <data name="Groups.EnrollSubmit" xml:space="preserve">
+    <value>Зачислить</value>
+  </data>
+  <data name="Groups.EnrolledOn" xml:space="preserve">
+    <value>в группе с {0}</value>
+  </data>
+  <data name="Groups.Failed" xml:space="preserve">
+    <value>Не удалось загрузить группы.</value>
+  </data>
+  <data name="Groups.Former" xml:space="preserve">
+    <value>Выбыли</value>
+  </data>
+  <data name="Groups.Full" xml:space="preserve">
+    <value>Мест в группе не осталось.</value>
+  </data>
+  <data name="Groups.Group" xml:space="preserve">
+    <value>Группа</value>
+  </data>
+  <data name="Groups.GroupFailed" xml:space="preserve">
+    <value>Не удалось загрузить группу.</value>
+  </data>
+  <data name="Groups.Instructor" xml:space="preserve">
+    <value>Преподаватель</value>
+  </data>
+  <data name="Groups.Lessons" xml:space="preserve">
+    <value>Занятия по теории</value>
+  </data>
+  <data name="Groups.LessonsHeld" xml:space="preserve">
+    <value>Проведено {0} из {1}</value>
+  </data>
+  <data name="Groups.Members" xml:space="preserve">
+    <value>Ученики</value>
+  </data>
+  <data name="Groups.MembersOf" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="Groups.MembersTitle" xml:space="preserve">
+    <value>Ученики: {0} из {1}</value>
+  </data>
+  <data name="Groups.MissingBranch" xml:space="preserve">
+    <value>Выберите филиал.</value>
+  </data>
+  <data name="Groups.MissingCourse" xml:space="preserve">
+    <value>Выберите курс.</value>
+  </data>
+  <data name="Groups.MissingDates" xml:space="preserve">
+    <value>Укажите даты начала и окончания обучения.</value>
+  </data>
+  <data name="Groups.MissingInstructor" xml:space="preserve">
+    <value>Выберите преподавателя.</value>
+  </data>
+  <data name="Groups.MissingName" xml:space="preserve">
+    <value>Укажите название группы.</value>
+  </data>
+  <data name="Groups.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Groups.NameHint" xml:space="preserve">
+    <value>Например, B-2 вечерняя</value>
+  </data>
+  <data name="Groups.NewTitle" xml:space="preserve">
+    <value>Новая учебная группа</value>
+  </data>
+  <data name="Groups.NoLessons" xml:space="preserve">
+    <value>Занятия пока не запланированы.</value>
+  </data>
+  <data name="Groups.NoMembers" xml:space="preserve">
+    <value>В группе пока никого.</value>
+  </data>
+  <data name="Groups.PlacesLeft" xml:space="preserve">
+    <value>{0}, свободно {1}</value>
+  </data>
+  <data name="Groups.Reopen" xml:space="preserve">
+    <value>Открыть снова</value>
+  </data>
+  <data name="Groups.ReopenText" xml:space="preserve">
+    <value>Группа снова станет действующей: в неё можно будет зачислять учеников и вносить изменения.</value>
+  </data>
+  <data name="Groups.ReopenTitle" xml:space="preserve">
+    <value>Открыть группу снова</value>
+  </data>
+  <data name="Groups.Search" xml:space="preserve">
+    <value>Название группы</value>
+  </data>
+  <data name="Groups.State" xml:space="preserve">
+    <value>Состояние</value>
+  </data>
+  <data name="Groups.StateActive" xml:space="preserve">
+    <value>Действующие</value>
+  </data>
+  <data name="Groups.StateClosed" xml:space="preserve">
+    <value>Закрытые</value>
+  </data>
+  <data name="Groups.Title" xml:space="preserve">
+    <value>Учебные группы</value>
+  </data>
+  <data name="Groups.Withdraw" xml:space="preserve">
+    <value>Отчислить</value>
+  </data>
+  <data name="Groups.WithdrawText" xml:space="preserve">
+    <value>{0} выйдет из группы {1}. Договор останется как есть.</value>
+  </data>
+  <data name="Groups.WithdrawTitle" xml:space="preserve">
+    <value>Отчислить из группы</value>
+  </data>
+  <data name="Groups.WithdrawnOn" xml:space="preserve">
+    <value>выбытие: {0}</value>
+  </data>
   <data name="Invitation.Done" xml:space="preserve">
     <value>Пароль сохранён. Войдите по адресу почты и новому паролю.</value>
   </data>
@@ -543,6 +702,9 @@
   </data>
   <data name="Menu.Close" xml:space="preserve">
     <value>Закрыть меню</value>
+  </data>
+  <data name="Menu.Groups" xml:space="preserve">
+    <value>Группы</value>
   </data>
   <data name="Menu.Label" xml:space="preserve">
     <value>Разделы</value>

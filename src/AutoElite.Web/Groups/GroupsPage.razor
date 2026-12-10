@@ -1,0 +1,267 @@
+@page "/groups"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The study groups, the latest start first, a page at a time: who teaches them, when, and how full they are. A manager
+    sees the groups of their branch, an administrator those of every branch. A group opens on its own page; a new one
+    is formed here. The conditions are kept in the address of the page.
+*@
+<PageHeader Title="@L["Groups.Title"]">
+    <button class="button" type="button" @onclick="() => _isCreating = true">
+        <Icon Name="plus" Class="small" />
+        @L["Groups.Create"]
+    </button>
+</PageHeader>
+
+<section class="page">
+
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Groups.State"]">
+            @foreach (var choice in _stateChoices)
+            {
+                <button type="button" aria-pressed="@(choice == StateChoice ? "true" : "false")" @onclick="() => Open(state: choice)">
+                    @StateChoiceName(choice)
+                </button>
+            }
+        </div>
+    </div>
+
+    <form class="filters" @onsubmit="Find">
+        <input class="field grow" type="search" placeholder="@L["Groups.Search"]" aria-label="@L["Groups.Search"]"
+               @bind="_search" @bind:event="oninput" />
+        <select class="field" aria-label="@L["Conversion.Course"]" value="@Course"
+                @onchange="change => Open(course: change.Value as string ?? string.Empty)">
+            <option value="">@L["Students.AnyCourse"]</option>
+            @foreach (var course in _courses)
+            {
+                <option value="@course.Id">@ContractTermsFields.CourseName(course)</option>
+            }
+        </select>
+        @if (_isAdministrator && _branches.Count > 0)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+        <button class="button secondary" type="submit" disabled="@_isLoading">@L["Leads.Find"]</button>
+    </form>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Groups.Failed"]</p>
+    }
+    else if (_groups is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_groups.Items is not { Count: > 0 } items)
+    {
+        <p class="secondary">@L["Groups.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Groups.Group"]</th>
+                        <th data-priority="medium">@L["Groups.Instructor"]</th>
+                        <th data-priority="low">@L["Students.Term"]</th>
+                        <th>@L["Groups.Members"]</th>
+                        @if (_isAdministrator)
+                        {
+                            <th data-priority="low">@L["NewLead.Branch"]</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var group in items)
+                    {
+                        <tr>
+                            <td>
+                                <a class="cell-text" href="groups/@group.Id">
+                                    <span class="cell-title">@group.Name</span>
+                                    <span class="caption">@group.CourseName</span>
+                                </a>
+                            </td>
+                            <td data-priority="medium">@group.TheoryInstructorName</td>
+                            <td data-priority="low" class="nowrap">@ContractTexts.Term(group.StartDate, group.EndDate, _today)</td>
+                            <td>
+                                <div class="paid">
+                                    <span class="caption nowrap">@string.Format(CultureInfo.CurrentCulture, L["Groups.MembersOf"], group.CurrentMemberCount ?? 0, group.Capacity ?? 0)</span>
+                                    <span class="bar" aria-hidden="true">
+                                        <span style="width: @GroupTexts.FillShare(group.CurrentMemberCount, group.Capacity)%"></span>
+                                    </span>
+                                </div>
+                            </td>
+                            @if (_isAdministrator)
+                            {
+                                <td data-priority="low">@group.BranchName</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <span class="caption">@RangeText(items.Count)</span>
+            <button class="button secondary small" type="button" disabled="@(_isLoading || CurrentPage <= 1)"
+                    @onclick="() => Open(page: CurrentPage - 1)">
+                @L["Users.Previous"]
+            </button>
+            <button class="button secondary small" type="button" disabled="@(_isLoading || _groups.HasNextPage != true)"
+                    @onclick="() => Open(page: CurrentPage + 1)">
+                @L["Users.Next"]
+            </button>
+        </div>
+    }
+</section>
+
+<GroupDialog IsOpen="_isCreating" IsAdministrator="_isAdministrator" OnClose="() => _isCreating = false" OnSaved="OpenGroup" />
+
+@code {
+    private const int PageSize = 20;
+
+    private static readonly string[] _stateChoices = ["Active", "Closed", "All"];
+
+    private PagedListOfStudyGroupListItem? _groups;
+    private List<CourseListItem> _courses = [];
+    private List<BranchItem> _branches = [];
+    private int? _activeCount;
+    private string _search = string.Empty;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _isCreating;
+    private bool _isLoading;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the groups are active: Active, Closed or All.</summary>
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    /// <summary>Gets or sets the course of the groups.</summary>
+    [SupplyParameterFromQuery(Name = "course")]
+    public string? Course { get; set; }
+
+    /// <summary>Gets or sets the branch of the groups, for an administrator.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the text to find in the name of the group.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    /// <summary>Gets or sets the page, from 1.</summary>
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string StateChoice => State is { } state && _stateChoices.Contains(state) ? state : "Active";
+
+    private int CurrentPage => Page is > 0 and var page ? page : 1;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+        try
+        {
+            var api = CreateApi();
+            _courses = await api.Api.V1.Courses.GetAsync() ?? [];
+            if (_isAdministrator)
+                _branches = await api.Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The courses and the branches only narrow the list; it works without them.
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _search = Search ?? string.Empty;
+        _isLoading = true;
+        _hasFailed = false;
+        try
+        {
+            var list = ReadAsync(StateChoice switch { "Active" => true, "Closed" => false, _ => null }, CurrentPage, PageSize);
+            var active = ReadAsync(true, 1, 1);
+            _groups = await list;
+            _activeCount = (await active)?.TotalCount;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task<PagedListOfStudyGroupListItem?> ReadAsync(bool? isActive, int page, int pageSize) =>
+        CreateApi().Api.V1.StudyGroups.GetAsync(request =>
+        {
+            request.QueryParameters.IsActive = isActive;
+            request.QueryParameters.CourseId = Guid.TryParse(Course, out var courseId) ? courseId : null;
+            request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
+            request.QueryParameters.Search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+            request.QueryParameters.Page = page;
+            request.QueryParameters.PageSize = pageSize;
+        });
+
+    private string StateChoiceName(string choice) => choice switch
+    {
+        "Active" => _activeCount is > 0 ? string.Create(CultureInfo.CurrentCulture, $"{L["Groups.StateActive"]} · {_activeCount}") : L["Groups.StateActive"],
+        "Closed" => L["Groups.StateClosed"],
+        _ => L["Leads.StatusAll"]
+    };
+
+    private string RangeText(int count)
+    {
+        var first = ((CurrentPage - 1) * PageSize) + 1;
+
+        return string.Format(CultureInfo.CurrentCulture, L["Leads.Range"], first, first + count - 1, _groups?.TotalCount ?? count);
+    }
+
+    private void OpenGroup(Guid id) => Navigation.NavigateTo($"groups/{id}");
+
+    private void Find() => Open(search: _search.Trim());
+
+    // Opens the list with a condition changed, from the first page unless the page is what changes.
+    private void Open(string? state = null, string? course = null, string? branch = null, string? search = null, int? page = null)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["state"] = (state ?? State) is "Active" or null ? null : state ?? State,
+            ["course"] = Blank(course ?? Course),
+            ["branch"] = Blank(branch ?? Branch),
+            ["q"] = Blank(search ?? Search),
+            ["page"] = page is > 1 ? page : null
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}
