@@ -931,9 +931,6 @@
   <data name="StudentCard.ClosedOn" xml:space="preserve">
     <value>Day</value>
   </data>
-  <data name="StudentCard.ClosesFrom" xml:space="preserve">
-    <value>The contract can be completed or terminated from its start, {0}.</value>
-  </data>
   <data name="StudentCard.Complete" xml:space="preserve">
     <value>Complete</value>
   </data>
@@ -942,6 +939,9 @@
   </data>
   <data name="StudentCard.CompleteTitle" xml:space="preserve">
     <value>Complete the contract</value>
+  </data>
+  <data name="StudentCard.CompletesFrom" xml:space="preserve">
+    <value>The contract can be completed from its start, {0}.</value>
   </data>
   <data name="StudentCard.ContractChoice" xml:space="preserve">
     <value>No. {0} · {1}</value>
@@ -1062,6 +1062,9 @@
   </data>
   <data name="StudentCard.TerminateTitle" xml:space="preserve">
     <value>Terminate the contract</value>
+  </data>
+  <data name="StudentCard.TerminatesToday" xml:space="preserve">
+    <value>The training has not started yet, so the contract is terminated as of today.</value>
   </data>
   <data name="StudentCard.Tests" xml:space="preserve">
     <value>Tests</value>

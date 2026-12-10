@@ -620,14 +620,50 @@ public class ContractTests
     }
 
     [Fact]
-    public void Terminate_BeforeStart_ReturnsClosedBeforeStartError()
+    public void Terminate_BeforeStartAsOfToday_TerminatesContract()
+    {
+        var contract = CreateContract();
+        var today = DateOnly.FromDateTime(_now);
+
+        var result = contract.Terminate("Changed mind", today, _now);
+
+        result.IsSuccess.Should().BeTrue();
+        contract.Status.Should().Be(ContractStatus.Terminated);
+        contract.ClosedOn.Should().Be(today);
+    }
+
+    [Fact]
+    public void Terminate_BeforeStartOnPreviousDay_TerminatesContract()
     {
         var contract = CreateContract();
 
-        var result = contract.Terminate("Changed mind", _start.AddDays(-1), _now);
+        var result = contract.Terminate("Changed mind", DateOnly.FromDateTime(_now).AddDays(-1), _now);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Terminate_BeforeStartInPast_ReturnsTerminatedInPastBeforeStartError()
+    {
+        var contract = CreateContract();
+
+        var result = contract.Terminate("Changed mind", DateOnly.FromDateTime(_now).AddDays(-2), _now);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(DomainErrors.Contract.ClosedBeforeStart);
+        result.Error.Should().Be(DomainErrors.Contract.TerminatedInPastBeforeStart);
+        contract.Status.Should().Be(ContractStatus.Active);
+    }
+
+    [Fact]
+    public void Terminate_BeforeStartOnceStarted_ReturnsTerminatedInPastBeforeStartError()
+    {
+        var contract = CreateContract();
+        var later = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        var result = contract.Terminate("Moved", _start.AddDays(-1), later);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().Be(DomainErrors.Contract.TerminatedInPastBeforeStart);
     }
 
     [Fact]

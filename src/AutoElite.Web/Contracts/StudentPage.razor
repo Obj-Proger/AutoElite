@@ -255,16 +255,20 @@
                                 <dd><span class="fact-value">@_contract.TerminationReason</span></dd>
                             }
                         </dl>
-                        @if (IsActive && !HasStarted)
+                        @if (IsActive)
                         {
-                            <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.ClosesFrom"], ContractTexts.Day(_contract.StartDate, _today))</p>
-                        }
-                        else if (IsActive)
-                        {
+                            @* Training that has not begun cannot be completed, but the student may still change their mind. *@
                             <div class="fact-actions">
-                                <button class="link-button" type="button" @onclick="() => Edit(Editing.Complete)">@L["StudentCard.Complete"]</button>
+                                @if (HasStarted)
+                                {
+                                    <button class="link-button" type="button" @onclick="() => Edit(Editing.Complete)">@L["StudentCard.Complete"]</button>
+                                }
                                 <button class="link-button danger" type="button" @onclick="() => Edit(Editing.Terminate)">@L["StudentCard.Terminate"]</button>
                             </div>
+                            @if (!HasStarted)
+                            {
+                                <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.CompletesFrom"], ContractTexts.Day(_contract.StartDate, _today))</p>
+                            }
                         }
                     </section>
                 }
@@ -338,8 +342,16 @@
             case Editing.Terminate:
                 <label class="label" for="reason">@L["StudentCard.TerminateReason"]</label>
                 <InputTextArea id="reason" class="field area" rows="3" @bind-Value="_draft.Reason" />
-                <label class="label" for="closed-on">@L["StudentCard.ClosedOn"]</label>
-                <InputDate id="closed-on" class="field" @bind-Value="_draft.ClosedOn" />
+                @* Before the start the contract is terminated only as of today, as the API decides. *@
+                @if (HasStarted)
+                {
+                    <label class="label" for="closed-on">@L["StudentCard.ClosedOn"]</label>
+                    <InputDate id="closed-on" class="field" @bind-Value="_draft.ClosedOn" />
+                }
+                else
+                {
+                    <p class="secondary">@L["StudentCard.TerminatesToday"]</p>
+                }
                 break;
         }
         @if (_missing is not null)

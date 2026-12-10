@@ -250,6 +250,9 @@
   <data name="Contract.ClosedBeforeStart" xml:space="preserve">
     <value>Договор нельзя закрыть до даты его начала.</value>
   </data>
+  <data name="Contract.TerminatedInPastBeforeStart" xml:space="preserve">
+    <value>До даты начала договор можно расторгнуть только сегодняшним днём.</value>
+  </data>
   <data name="Contract.ClosedInFuture" xml:space="preserve">
     <value>Договор нельзя закрыть будущей датой.</value>
   </data>

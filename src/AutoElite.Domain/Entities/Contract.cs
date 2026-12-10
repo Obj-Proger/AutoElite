@@ -362,9 +362,15 @@ public sealed class Contract : AuditableEntity
 
     /// <summary>Terminates the contract early and raises <see cref="ContractClosedDomainEvent"/>.</summary>
     /// <param name="reason">Why the contract was terminated. Required.</param>
-    /// <param name="terminatedOn">The day of termination; not earlier than the start.</param>
-    /// <param name="utcNow">The current UTC time, used as the event timestamp.</param>
-    /// <returns>A failure if the contract is not active, the reason is invalid, or the date is before the start.</returns>
+    /// <param name="terminatedOn">
+    /// The day of termination. Once the contract has started it may be any day from the start; before the start
+    /// the contract is terminated only as of the current day, so that it is never closed in the past before it began.
+    /// </param>
+    /// <param name="utcNow">The current UTC time, used as the event timestamp and as the current day.</param>
+    /// <returns>
+    /// A failure if the contract is not active, the reason is invalid, or the date is before the start and is not
+    /// the current day.
+    /// </returns>
     public Result Terminate(string? reason, DateOnly terminatedOn, DateTime utcNow)
     {
         if (Status != ContractStatus.Active)
@@ -375,8 +381,10 @@ public sealed class Contract : AuditableEntity
         if (reasonResult.IsFailure)
             return Result.Failure(reasonResult.Error);
 
-        if (terminatedOn < StartDate)
-            return Result.Failure(DomainErrors.Contract.ClosedBeforeStart);
+        // One day of slack either way, since the current day of the school may differ from the UTC day.
+        var today = DateOnly.FromDateTime(utcNow);
+        if (terminatedOn < StartDate && terminatedOn < today.AddDays(-1))
+            return Result.Failure(DomainErrors.Contract.TerminatedInPastBeforeStart);
 
         Close(ContractStatus.Terminated, terminatedOn, reasonResult.Value, utcNow);
 

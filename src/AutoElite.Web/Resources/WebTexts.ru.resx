@@ -931,9 +931,6 @@
   <data name="StudentCard.ClosedOn" xml:space="preserve">
     <value>Дата</value>
   </data>
-  <data name="StudentCard.ClosesFrom" xml:space="preserve">
-    <value>Завершить или расторгнуть договор можно с даты начала — {0}.</value>
-  </data>
   <data name="StudentCard.Complete" xml:space="preserve">
     <value>Завершить</value>
   </data>
@@ -942,6 +939,9 @@
   </data>
   <data name="StudentCard.CompleteTitle" xml:space="preserve">
     <value>Завершить договор</value>
+  </data>
+  <data name="StudentCard.CompletesFrom" xml:space="preserve">
+    <value>Завершить договор можно с даты начала — {0}.</value>
   </data>
   <data name="StudentCard.ContractChoice" xml:space="preserve">
     <value>№ {0} · {1}</value>
@@ -1062,6 +1062,9 @@
   </data>
   <data name="StudentCard.TerminateTitle" xml:space="preserve">
     <value>Расторгнуть договор</value>
+  </data>
+  <data name="StudentCard.TerminatesToday" xml:space="preserve">
+    <value>Обучение ещё не началось, поэтому договор будет расторгнут сегодняшним днём.</value>
   </data>
   <data name="StudentCard.Tests" xml:space="preserve">
     <value>Тесты</value>

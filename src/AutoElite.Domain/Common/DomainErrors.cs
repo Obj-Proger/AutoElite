@@ -169,8 +169,14 @@ public static class DomainErrors
         /// <summary>The termination reason exceeds the maximum allowed length.</summary>
         public static readonly Error TerminationReasonTooLong = new("Contract.TerminationReasonTooLong", "Termination reason exceeds the maximum allowed length.", ErrorType.Validation);
 
-        /// <summary>The completion or termination date is earlier than the start date.</summary>
+        /// <summary>The completion date is earlier than the start date.</summary>
         public static readonly Error ClosedBeforeStart = new("Contract.ClosedBeforeStart", "A contract cannot be closed before its start date.", ErrorType.Validation);
+
+        /// <summary>A contract that has not started is terminated with a past date rather than as of the current day.</summary>
+        public static readonly Error TerminatedInPastBeforeStart = new(
+            "Contract.TerminatedInPastBeforeStart",
+            "Before its start date, a contract can be terminated only as of the current day.",
+            ErrorType.Validation);
 
         /// <summary>The contract cannot be completed while money is owed.</summary>
         public static readonly Error OutstandingDebt = new("Contract.OutstandingDebt", "A contract with an outstanding debt cannot be completed.", ErrorType.Conflict);
