@@ -1,0 +1,227 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One payment in a dialog: what it is and what happened to it, and what may still be done with it. A payment that
+    waits is confirmed once the money is in, or cancelled with the reason, and gets the identifier of the bank; a confirmed
+    one is refunded with the reason. The cancellation and the refund ask for the reason in the same dialog.
+*@
+<Dialog IsOpen="Payment is not null" Title="@Title" OnClose="CloseAsync">
+    @if (Payment is { } payment)
+    {
+        <dl class="facts">
+            <dt>@L["Payments.Status"]</dt>
+            <dd><span class="badge @PaymentTexts.ToneOf(payment.Status)">@L.StatusName(payment.Status)</span></dd>
+
+            <dt>@L["Students.Student"]</dt>
+            <dd>
+                <a href="students/@payment.StudentId?contract=@payment.ContractId">@payment.StudentName</a>
+                <span class="secondary"> · @string.Format(CultureInfo.CurrentCulture, L["Students.Number"], payment.ContractNumber)</span>
+            </dd>
+
+            <dt>@L["Payments.Method"]</dt>
+            <dd>@L.MethodName(payment.Method)</dd>
+
+            <dt>@L["Payments.Purpose"]</dt>
+            <dd>@payment.Purpose</dd>
+
+            <dt>@L["Payments.Registered"]</dt>
+            <dd>@WhenOf(payment.RegisteredAtUtc)@(string.IsNullOrEmpty(payment.RegisteredByName) ? null : $" · {payment.RegisteredByName}")</dd>
+
+            @if (payment.ConfirmedAtUtc is { } confirmed)
+            {
+                <dt>@L["Payments.Confirmed"]</dt>
+                <dd>@WhenOf(confirmed)</dd>
+            }
+            @if (payment.RefundedAtUtc is { } refunded)
+            {
+                <dt>@L["Payments.RefundedAt"]</dt>
+                <dd>@WhenOf(refunded)</dd>
+            }
+            @if (payment.CancelledAtUtc is { } cancelled)
+            {
+                <dt>@L["Payments.CancelledAt"]</dt>
+                <dd>@WhenOf(cancelled)</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(payment.Reason))
+            {
+                <dt>@L["StudentCard.Reason"]</dt>
+                <dd>@payment.Reason</dd>
+            }
+
+            <dt>@L["Payments.Reference"]</dt>
+            <dd>
+                <span class="fact-value">
+                    @(string.IsNullOrWhiteSpace(payment.ExternalReference) ? L["Payments.NoReference"] : payment.ExternalReference)
+                    @if (payment.Status == PaymentStatus.Registered && _step != Step.Reference)
+                    {
+                        <button class="link-button" type="button" @onclick="() => Go(Step.Reference)">@L["LeadCard.Change"]</button>
+                    }
+                </span>
+            </dd>
+        </dl>
+
+        @switch (_step)
+        {
+            case Step.Reference:
+                <EditForm class="form" Model="_draft" OnSubmit="SaveReferenceAsync">
+                    <label class="label" for="reference">@L["Payments.Reference"]</label>
+                    <InputText id="reference" class="field" autocomplete="off" @bind-Value="_draft.Reference" />
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+                    </div>
+                </EditForm>
+                break;
+            case Step.Cancel or Step.Refund:
+                <EditForm class="form" Model="_draft" OnSubmit="SendReasonAsync">
+                    <label class="label" for="payment-reason">@L["StudentCard.TerminateReason"]</label>
+                    <InputTextArea id="payment-reason" class="field area" rows="3" @bind-Value="_draft.Reason" />
+                    @if (_isReasonMissing)
+                    {
+                        <p class="error" role="alert">@L["StudentCard.MissingReason"]</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">
+                            @(_step == Step.Cancel ? L["Payments.CancelSubmit"] : L["Payments.RefundSubmit"])
+                        </button>
+                    </div>
+                </EditForm>
+                break;
+            default:
+                <Problems Failure="_failure" />
+                <div class="dialog-actions">
+                    @if (payment.Status == PaymentStatus.Registered)
+                    {
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.Cancel)">@L["Payments.Cancel"]</button>
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="ConfirmAsync">@L["Payments.Confirm"]</button>
+                    }
+                    else if (payment.Status == PaymentStatus.Confirmed)
+                    {
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.Refund)">@L["Payments.Refund"]</button>
+                    }
+                    else
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    }
+                </div>
+                break;
+        }
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private Step _step;
+    private PaymentItem? _shown;
+    private bool _isBusy;
+    private bool _isReasonMissing;
+    private Exception? _failure;
+
+    private enum Step
+    {
+        None,
+        Reference,
+        Cancel,
+        Refund
+    }
+
+    /// <summary>Gets or sets the payment shown, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public PaymentItem? Payment { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told when the payment has changed, so that the page reads it again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string Title => Payment is { } payment
+        ? string.Format(CultureInfo.CurrentCulture, L["Payments.DialogTitle"], ContractTexts.Sum(payment.Amount, payment.Currency))
+        : string.Empty;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Payment, _shown))
+            return;
+
+        _shown = Payment;
+        _step = Step.None;
+        _failure = null;
+    }
+
+    private void Go(Step step)
+    {
+        _step = step;
+        _draft.Reference = Payment?.ExternalReference ?? string.Empty;
+        _draft.Reason = string.Empty;
+        _isReasonMissing = false;
+        _failure = null;
+    }
+
+    private Task ConfirmAsync() => RunAsync(id => CreateApi().Api.V1.Payments[id].Confirm.PostAsync());
+
+    private Task SaveReferenceAsync() => RunAsync(id => CreateApi().Api.V1.Payments[id].Reference.PutAsync(new SetPaymentReferenceCommand
+    {
+        PaymentId = id,
+        ExternalReference = _draft.Reference.Trim()
+    }));
+
+    private Task SendReasonAsync()
+    {
+        _isReasonMissing = string.IsNullOrWhiteSpace(_draft.Reason);
+        if (_isReasonMissing)
+            return Task.CompletedTask;
+
+        var reason = _draft.Reason.Trim();
+
+        return _step == Step.Cancel
+            ? RunAsync(id => CreateApi().Api.V1.Payments[id].Cancel.PostAsync(new CancelPaymentCommand { PaymentId = id, Reason = reason }))
+            : RunAsync(id => CreateApi().Api.V1.Payments[id].Refund.PostAsync(new RefundPaymentCommand { PaymentId = id, Reason = reason }));
+    }
+
+    // Sends a change of the payment; once it is done the page reads the payments again and the dialog closes.
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (Payment?.Id is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(id);
+            await OnChanged.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private sealed class Draft
+    {
+        public string Reference { get; set; } = string.Empty;
+
+        public string Reason { get; set; } = string.Empty;
+    }
+}

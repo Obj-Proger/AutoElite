@@ -1737,6 +1737,44 @@ button {
     min-width: 0;
 }
 
+/* A row of a table or a list that opens a record when pressed: reads as the row, not as a button. */
+.row-button {
+    display: flex;
+    width: 100%;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.row-button:hover .cell-title,
+.row-button:hover .line-main {
+    text-decoration: underline;
+}
+
+/* A payment on the card of a student keeps its state on the same line, however narrow the column. */
+.payments-list .line-item {
+    flex-wrap: nowrap;
+}
+
+.payments-list .line-main {
+    flex: 1 1 auto;
+}
+
+.payments-list .badge {
+    flex-shrink: 0;
+}
+
+/* An amount that did not stay with the school: a cancelled or refunded payment. */
+.struck {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+}
+
 .narrow-form {
     max-width: 760px;
 }

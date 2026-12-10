@@ -21,6 +21,12 @@
             <span class="badge @ContractTexts.ToneOf(_contract.Status)">@L.StatusName(_contract.Status)</span>
         }
     </TitleExtra>
+    <ChildContent>
+        @if (IsActive)
+        {
+            <button class="button" type="button" @onclick="() => _isTaking = true">@L["Payments.Take"]</button>
+        }
+    </ChildContent>
 </PageHeader>
 
 <section class="page">
@@ -153,6 +159,11 @@
                                 {
                                     <span class="badge @(IsActive ? "danger" : "muted")">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.DebtOf"], ContractTexts.Sum(_contract.DebtAmount, _contract.Currency))</span>
                                 }
+                                else if (Overpaid is { } overpaid)
+                                {
+                                    @* More than the price may come in; the school then refunds it or counts it towards later services. *@
+                                    <span class="badge accent">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OverpaidBy"], ContractTexts.Sum(overpaid, _contract.Currency))</span>
+                                }
                             </div>
                             <span class="bar" aria-hidden="true">
                                 <span style="width: @(ContractTexts.PaidShare(_contract.PaidAmount, _contract.PriceAmount))%"></span>
@@ -164,13 +175,25 @@
                         }
                         else
                         {
-                            <dl class="facts">
+                            <ul class="plain-list payments-list">
                                 @foreach (var payment in _payments.Take(5))
                                 {
-                                    <dt>@WhenOf(payment.RegisteredAtUtc)</dt>
-                                    <dd><span class="fact-value">@PaymentLine(payment)</span></dd>
+                                    <li>
+                                        <button class="row-button line-item" type="button" @onclick="() => _openPayment = payment">
+                                            <span class="caption nowrap">@WhenOf(payment.RegisteredAtUtc)</span>
+                                            <span class="line-main">@PaymentLine(payment)</span>
+                                            @if (payment.Status != PaymentStatus.Confirmed)
+                                            {
+                                                <span class="badge @PaymentTexts.ToneOf(payment.Status)">@L.StatusName(payment.Status)</span>
+                                            }
+                                        </button>
+                                    </li>
                                 }
-                            </dl>
+                            </ul>
+                            @if (_payments.Count > 5)
+                            {
+                                <a href="@PaymentsHref">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.AllPayments"], _payments.Count)</a>
+                            }
                         }
                     </section>
 
@@ -278,6 +301,9 @@
     }
 </section>
 
+<PaymentDialog Payment="_openPayment" OnClose="() => _openPayment = null" OnChanged="LoadAsync" />
+<RegisterPaymentDialog IsOpen="_isTaking" Contract="ContractItem" OnClose="() => _isTaking = false" OnRegistered="LoadAsync" />
+
 <Dialog IsOpen="_editing != Editing.None" Title="@DialogTitle" OnClose="CloseDialog">
     <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
         @switch (_editing)
@@ -335,6 +361,8 @@
     private ContractDetails? _contract;
     private List<PaymentItem> _payments = [];
     private Editing _editing;
+    private PaymentItem? _openPayment;
+    private bool _isTaking;
     private DateOnly _today;
     private string? _missing;
     private bool _isMissing;
@@ -363,6 +391,31 @@
     private IReadOnlyList<StudentCardContract> Contracts => _card?.Contracts ?? [];
 
     private bool IsActive => _contract?.Status == ContractStatus.Active;
+
+    // The contract as the dialog of a payment takes it.
+    private ContractListItem? ContractItem => _contract is null ? null : new ContractListItem
+    {
+        Id = _contract.Id,
+        Number = _contract.Number,
+        CourseName = _contract.CourseName,
+        StudentName = _contract.StudentName,
+        DebtAmount = _contract.DebtAmount,
+        Currency = _contract.Currency
+    };
+
+    // The list of payments with those of this contract, from the day the contract was drawn up,
+    // since a payment may come before the contract starts.
+    private string PaymentsHref => _contract is null
+        ? "payments"
+        : Navigation.GetUriWithQueryParameters("payments", new Dictionary<string, object?>
+        {
+            ["status"] = "All",
+            ["q"] = _contract.Number,
+            ["from"] = _contract.CreatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+        });
+
+    // How much more than the price has been paid, if more has.
+    private double? Overpaid => _contract?.PaidAmount - _contract?.PriceAmount is double over and > 0 ? over : null;
 
     // A contract is closed no earlier than the day it starts, and no later than today, as the API decides.
     private bool HasStarted => DayOf(_contract?.StartDate) is not { } start || start <= _today;
@@ -574,9 +627,8 @@
             PaymentMethod.BankTransfer => L["Payment.BankTransfer"],
             _ => L["Payment.Online"]
         };
-        var line = $"{ContractTexts.Sum(payment.Amount, payment.Currency)} · {method}";
-
-        return payment.Status == PaymentStatus.Refunded ? $"{line} · {L["Payment.Refunded"]}" : line;
+        // The state of a payment that is not confirmed stands in a badge beside the line.
+        return $"{ContractTexts.Sum(payment.Amount, payment.Currency)} · {method}";
     }
 
     private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;

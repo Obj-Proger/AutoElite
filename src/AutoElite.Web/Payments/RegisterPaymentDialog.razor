@@ -1,0 +1,253 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Taking a payment on a contract. On the card of a student the contract is given; on the list of payments it is found
+    by the name of the student or its number among the contracts the students study on. The sum starts as the debt, and
+    a payment whose money is already in, such as cash, is confirmed at once; a bank transfer waits to be confirmed.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Payments.Take"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="RegisterAsync">
+        @if (Contract is null)
+        {
+            <label class="label" for="contract-search">@L["Payments.Contract"]</label>
+            <div class="inline">
+                <input id="contract-search" class="field grow" type="search" autocomplete="off" placeholder="@L["Students.Search"]"
+                       @bind="_search" @bind:event="oninput" @onkeydown="SearchOnEnterAsync" @onkeydown:preventDefault="_isEnter" />
+                <button class="button secondary" type="button" disabled="@_isBusy" @onclick="FindAsync">@L["Conversion.Find"]</button>
+            </div>
+            @if (_found is { Count: 0 })
+            {
+                <p class="secondary">@L["Students.Empty"]</p>
+            }
+            else if (_found is not null)
+            {
+                <fieldset class="choices">
+                    <legend class="visually-hidden">@L["Payments.Contract"]</legend>
+                    @foreach (var contract in _found)
+                    {
+                        <label class="choice student-choice">
+                            <input type="radio" name="contract" checked="@(_chosen?.Id == contract.Id)" @onchange="() => Choose(contract)" />
+                            <span class="cell-text">
+                                <span class="cell-title">@contract.StudentName</span>
+                                <span class="caption">@ContractLine(contract)</span>
+                            </span>
+                        </label>
+                    }
+                </fieldset>
+            }
+        }
+        else
+        {
+            <p class="secondary">@ContractLine(Contract)</p>
+        }
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="amount">@AmountLabel</label>
+                <InputNumber id="amount" class="field" @bind-Value="_draft.Amount" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="method">@L["Payments.Method"]</label>
+                <select id="method" class="field" value="@_draft.Method" @onchange="ChooseMethod">
+                    @foreach (var method in _methods)
+                    {
+                        <option value="@method">@L.MethodName(method)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-cell wide">
+                <label class="label" for="purpose">@L["Payments.Purpose"]</label>
+                <InputText id="purpose" class="field" autocomplete="off" @bind-Value="_draft.Purpose" />
+            </div>
+            @if (_draft.Method != PaymentMethod.Cash)
+            {
+                <div class="form-cell wide">
+                    <label class="label" for="new-reference">@L["Payments.Reference"]</label>
+                    <InputText id="new-reference" class="field" autocomplete="off" placeholder="@L["Payments.ReferenceHint"]"
+                               @bind-Value="_draft.Reference" />
+                </div>
+            }
+        </div>
+        <label class="choice">
+            <InputCheckbox @bind-Value="_draft.ConfirmNow" />
+            <span>@L["Payments.ConfirmNow"]</span>
+        </label>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Payments.TakeSubmit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    // The ways a staff member takes money; online payments come from a gateway, not from this form.
+    private static readonly PaymentMethod[] _methods = [PaymentMethod.Cash, PaymentMethod.BankCard, PaymentMethod.BankTransfer];
+
+    private readonly Draft _draft = new();
+    private List<ContractListItem>? _found;
+    private ContractListItem? _chosen;
+    private string _search = string.Empty;
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private bool _isEnter;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the contract the payment is for, or <see langword="null"/> to find it in the dialog.</summary>
+    [Parameter]
+    public ContractListItem? Contract { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the payment is taken.</summary>
+    [Parameter]
+    public EventCallback OnRegistered { get; set; }
+
+    private ContractListItem? Target => Contract ?? _chosen;
+
+    private string AmountLabel => Target?.Currency is { Length: > 0 } currency
+        ? string.Format(CultureInfo.CurrentCulture, L["Payments.AmountIn"], Money.Symbol(currency))
+        : L["Payments.Amount"];
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from a clean form, with the debt of the given contract as the sum.
+        if (IsOpen && !_wasOpen)
+        {
+            _found = null;
+            _chosen = null;
+            _search = string.Empty;
+            _missing = null;
+            _failure = null;
+            _draft.Method = PaymentMethod.Cash;
+            _draft.ConfirmNow = true;
+            _draft.Reference = string.Empty;
+            _draft.Purpose = L["Payments.DefaultPurpose"];
+            _draft.Amount = DebtOf(Contract);
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private void Choose(ContractListItem contract)
+    {
+        _chosen = contract;
+        _draft.Amount = DebtOf(contract);
+    }
+
+    private void ChooseMethod(ChangeEventArgs change)
+    {
+        _draft.Method = Enum.TryParse<PaymentMethod>(change.Value?.ToString(), out var method) ? method : PaymentMethod.Cash;
+        _draft.ConfirmNow = _draft.Method != PaymentMethod.BankTransfer;
+    }
+
+    private async Task SearchOnEnterAsync(KeyboardEventArgs key)
+    {
+        _isEnter = key.Key == "Enter";
+        if (_isEnter)
+            await FindAsync();
+    }
+
+    private async Task FindAsync()
+    {
+        _failure = null;
+        _isBusy = true;
+        try
+        {
+            var page = await CreateApi().Api.V1.Contracts.GetAsync(request =>
+            {
+                request.QueryParameters.Status = ContractStatus.Active;
+                request.QueryParameters.Search = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim();
+                request.QueryParameters.PageSize = 20;
+            });
+            _found = page?.Items ?? [];
+            if (_found.All(contract => contract.Id != _chosen?.Id))
+                _chosen = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RegisterAsync()
+    {
+        _failure = null;
+        _missing = Target?.Id is null ? L["Payments.MissingContract"].Value
+            : _draft.Amount is not > 0 ? L["Payments.MissingAmount"].Value
+            : string.IsNullOrWhiteSpace(_draft.Purpose) ? L["Payments.MissingPurpose"].Value
+            : null;
+        if (_missing is not null || Target?.Id is not { } contractId)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[contractId].Payments.PostAsync(new RegisterPaymentCommand
+            {
+                ContractId = contractId,
+                Amount = (double?)_draft.Amount,
+                Method = _draft.Method,
+                Purpose = _draft.Purpose.Trim(),
+                ExternalReference = _draft.Method == PaymentMethod.Cash || string.IsNullOrWhiteSpace(_draft.Reference)
+                    ? null
+                    : _draft.Reference.Trim(),
+                ConfirmNow = _draft.ConfirmNow
+            });
+            await OnRegistered.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private string ContractLine(ContractListItem contract) => string.Join(" · ",
+        string.Format(CultureInfo.CurrentCulture, L["Students.Number"], contract.Number),
+        contract.CourseName,
+        string.Format(CultureInfo.CurrentCulture, L["StudentCard.DebtOf"], ContractTexts.Sum(contract.DebtAmount, contract.Currency)));
+
+    private static decimal? DebtOf(ContractListItem? contract) =>
+        contract?.DebtAmount is double debt and > 0 ? (decimal)debt : null;
+
+    private sealed class Draft
+    {
+        public decimal? Amount { get; set; }
+
+        public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
+
+        public string Purpose { get; set; } = string.Empty;
+
+        public string Reference { get; set; } = string.Empty;
+
+        public bool ConfirmNow { get; set; } = true;
+    }
+}

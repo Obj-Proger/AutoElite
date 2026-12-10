@@ -517,6 +517,9 @@
   <data name="Menu.Open" xml:space="preserve">
     <value>Открыть меню</value>
   </data>
+  <data name="Menu.Payments" xml:space="preserve">
+    <value>Платежи</value>
+  </data>
   <data name="Menu.School" xml:space="preserve">
     <value>Школа</value>
   </data>
@@ -670,8 +673,158 @@
   <data name="Payment.Online" xml:space="preserve">
     <value>онлайн</value>
   </data>
-  <data name="Payment.Refunded" xml:space="preserve">
-    <value>возвращён</value>
+  <data name="PaymentMethod.BankCard" xml:space="preserve">
+    <value>Банковская карта</value>
+  </data>
+  <data name="PaymentMethod.BankTransfer" xml:space="preserve">
+    <value>Банковский перевод</value>
+  </data>
+  <data name="PaymentMethod.Cash" xml:space="preserve">
+    <value>Наличные</value>
+  </data>
+  <data name="PaymentMethod.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="PaymentStatus.Cancelled" xml:space="preserve">
+    <value>Отменён</value>
+  </data>
+  <data name="PaymentStatus.Confirmed" xml:space="preserve">
+    <value>Подтверждён</value>
+  </data>
+  <data name="PaymentStatus.Refunded" xml:space="preserve">
+    <value>Возвращён</value>
+  </data>
+  <data name="PaymentStatus.Registered" xml:space="preserve">
+    <value>Ждёт подтверждения</value>
+  </data>
+  <data name="Payments.Amount" xml:space="preserve">
+    <value>Сумма</value>
+  </data>
+  <data name="Payments.AmountIn" xml:space="preserve">
+    <value>Сумма, {0}</value>
+  </data>
+  <data name="Payments.AnyMethod" xml:space="preserve">
+    <value>Любой способ</value>
+  </data>
+  <data name="Payments.Cancel" xml:space="preserve">
+    <value>Отменить платёж</value>
+  </data>
+  <data name="Payments.CancelSubmit" xml:space="preserve">
+    <value>Отменить платёж</value>
+  </data>
+  <data name="Payments.CancelledAt" xml:space="preserve">
+    <value>Отменён</value>
+  </data>
+  <data name="Payments.Confirm" xml:space="preserve">
+    <value>Подтвердить</value>
+  </data>
+  <data name="Payments.ConfirmNow" xml:space="preserve">
+    <value>Деньги поступили — подтвердить сразу</value>
+  </data>
+  <data name="Payments.Confirmed" xml:space="preserve">
+    <value>Подтверждён</value>
+  </data>
+  <data name="Payments.Contract" xml:space="preserve">
+    <value>Договор</value>
+  </data>
+  <data name="Payments.DefaultPurpose" xml:space="preserve">
+    <value>Оплата обучения</value>
+  </data>
+  <data name="Payments.DialogTitle" xml:space="preserve">
+    <value>Платёж {0}</value>
+  </data>
+  <data name="Payments.Empty" xml:space="preserve">
+    <value>Нет платежей по этим фильтрам.</value>
+  </data>
+  <data name="Payments.Failed" xml:space="preserve">
+    <value>Не удалось загрузить платежи.</value>
+  </data>
+  <data name="Payments.From" xml:space="preserve">
+    <value>С</value>
+  </data>
+  <data name="Payments.Method" xml:space="preserve">
+    <value>Способ</value>
+  </data>
+  <data name="Payments.MissingAmount" xml:space="preserve">
+    <value>Укажите сумму больше нуля.</value>
+  </data>
+  <data name="Payments.MissingContract" xml:space="preserve">
+    <value>Выберите договор.</value>
+  </data>
+  <data name="Payments.MissingPurpose" xml:space="preserve">
+    <value>Укажите назначение платежа.</value>
+  </data>
+  <data name="Payments.NoReference" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Payments.Purpose" xml:space="preserve">
+    <value>Назначение</value>
+  </data>
+  <data name="Payments.Reference" xml:space="preserve">
+    <value>Номер операции</value>
+  </data>
+  <data name="Payments.ReferenceHint" xml:space="preserve">
+    <value>Номер чека или перевода</value>
+  </data>
+  <data name="Payments.Refund" xml:space="preserve">
+    <value>Оформить возврат</value>
+  </data>
+  <data name="Payments.RefundSubmit" xml:space="preserve">
+    <value>Вернуть деньги</value>
+  </data>
+  <data name="Payments.RefundedAt" xml:space="preserve">
+    <value>Возвращён</value>
+  </data>
+  <data name="Payments.Registered" xml:space="preserve">
+    <value>Принят</value>
+  </data>
+  <data name="Payments.Search" xml:space="preserve">
+    <value>Ученик или номер договора</value>
+  </data>
+  <data name="Payments.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Payments.StatusCancelled" xml:space="preserve">
+    <value>Отменены</value>
+  </data>
+  <data name="Payments.StatusConfirmed" xml:space="preserve">
+    <value>Подтверждены</value>
+  </data>
+  <data name="Payments.StatusRefunded" xml:space="preserve">
+    <value>Возвраты</value>
+  </data>
+  <data name="Payments.StatusWaiting" xml:space="preserve">
+    <value>Ждут подтверждения</value>
+  </data>
+  <data name="Payments.Take" xml:space="preserve">
+    <value>Принять оплату</value>
+  </data>
+  <data name="Payments.TakeSubmit" xml:space="preserve">
+    <value>Принять</value>
+  </data>
+  <data name="Payments.Title" xml:space="preserve">
+    <value>Платежи</value>
+  </data>
+  <data name="Payments.To" xml:space="preserve">
+    <value>По</value>
+  </data>
+  <data name="Payments.TotalOf" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Payments.Totals" xml:space="preserve">
+    <value>{0} за {1}: {2}</value>
+  </data>
+  <data name="Payments.TotalsCancelled" xml:space="preserve">
+    <value>Отменено</value>
+  </data>
+  <data name="Payments.TotalsConfirmed" xml:space="preserve">
+    <value>Подтверждено</value>
+  </data>
+  <data name="Payments.TotalsQueue" xml:space="preserve">
+    <value>Ждут подтверждения: {0}</value>
+  </data>
+  <data name="Payments.TotalsRefunded" xml:space="preserve">
+    <value>Возвращено</value>
   </data>
   <data name="Person.Branch" xml:space="preserve">
     <value>Филиал</value>
@@ -765,6 +918,9 @@
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Неверный адрес почты или пароль.</value>
+  </data>
+  <data name="StudentCard.AllPayments" xml:space="preserve">
+    <value>Все платежи ({0})</value>
   </data>
   <data name="StudentCard.Cancelled" xml:space="preserve">
     <value>Отменён</value>
@@ -876,6 +1032,9 @@
   </data>
   <data name="StudentCard.OfPrice" xml:space="preserve">
     <value>из {0}</value>
+  </data>
+  <data name="StudentCard.OverpaidBy" xml:space="preserve">
+    <value>Переплата {0}</value>
   </data>
   <data name="StudentCard.Passed" xml:space="preserve">
     <value>Сдан</value>

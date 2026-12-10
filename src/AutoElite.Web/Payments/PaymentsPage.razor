@@ -1,0 +1,355 @@
+@page "/payments"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.Kiota.Abstractions
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The payments taken over a period, newest first, with the sum of those shown: confirmed ones by default, which is the
+    money received. A manager sees the payments of their branch, an administrator those of every branch. A payment opens
+    in a dialog to be confirmed, cancelled or refunded; a new one is taken from here or from the card of the student.
+    The conditions are kept in the address of the page.
+*@
+<PageHeader Title="@L["Payments.Title"]">
+    <button class="button" type="button" @onclick="() => _isTaking = true">
+        <Icon Name="plus" Class="small" />
+        @L["Payments.Take"]
+    </button>
+</PageHeader>
+
+<section class="page">
+
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Payments.Status"]">
+            @foreach (var choice in _statusChoices)
+            {
+                <button type="button" aria-pressed="@(choice == StatusChoice ? "true" : "false")"
+                        @onclick="() => Open(status: choice)">
+                    @StatusChoiceName(choice)
+                </button>
+            }
+        </div>
+    </div>
+
+    <form class="filters" @onsubmit="Find">
+        <input class="field grow" type="search" placeholder="@L["Payments.Search"]" aria-label="@L["Payments.Search"]"
+               @bind="_search" @bind:event="oninput" />
+        @* The payments that wait for confirmation are a queue to work through, whenever they came, so they have no period. *@
+        @if (!IsQueue)
+        {
+            <label class="visually-hidden" for="from">@L["Payments.From"]</label>
+            <input id="from" class="field" type="date" value="@FromDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   @onchange="change => Open(from: change.Value as string ?? string.Empty)" />
+            <label class="visually-hidden" for="to">@L["Payments.To"]</label>
+            <input id="to" class="field" type="date" value="@ToDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   @onchange="change => Open(to: change.Value as string ?? string.Empty)" />
+        }
+        <select class="field" aria-label="@L["Payments.Method"]" value="@Method"
+                @onchange="change => Open(method: change.Value as string ?? string.Empty)">
+            <option value="">@L["Payments.AnyMethod"]</option>
+            @foreach (var method in Enum.GetValues<PaymentMethod>())
+            {
+                <option value="@method">@L.MethodName(method)</option>
+            }
+        </select>
+        @if (_isAdministrator && _branches.Count > 0)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+        <button class="button secondary" type="submit" disabled="@_isLoading">@L["Leads.Find"]</button>
+    </form>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Payments.Failed"]</p>
+    }
+    else if (_report is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_report.Page?.Items is not { Count: > 0 } items)
+    {
+        <p class="secondary">@L["Payments.Empty"]</p>
+    }
+    else
+    {
+        @* Across every status a sum would add up money that stayed with money that did not, so "All" has no total. *@
+        @if (StatusFilter(StatusChoice) is not null)
+        {
+            <p class="body-large">@TotalsText</p>
+        }
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Students.Student"]</th>
+                        <th>@L["Payments.Amount"]</th>
+                        <th data-priority="medium">@L["Payments.Method"]</th>
+                        <th data-priority="low">@L["Payments.Purpose"]</th>
+                        <th data-priority="medium">@L["Payments.Registered"]</th>
+                        <th data-priority="low">@L["Payments.Status"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in items)
+                    {
+                        <tr>
+                            <td>
+                                <button class="cell-person row-button" type="button" @onclick="() => _open = payment">
+                                    <Avatar Name="@(payment.StudentName ?? string.Empty)" Size="small" />
+                                    <span class="cell-text">
+                                        <span class="cell-title">@payment.StudentName</span>
+                                        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Students.Number"], payment.ContractNumber)</span>
+                                        <span class="cell-sub">@L.MethodName(payment.Method) · @WhenOf(payment.RegisteredAtUtc)</span>
+                                    </span>
+                                </button>
+                            </td>
+                            <td class="nowrap">
+                                <span class="@(payment.Status is PaymentStatus.Cancelled or PaymentStatus.Refunded ? "struck" : null)">
+                                    @ContractTexts.Sum(payment.Amount, payment.Currency)
+                                </span>
+                            </td>
+                            <td data-priority="medium">@L.MethodName(payment.Method)</td>
+                            <td data-priority="low"><span class="cell-line">@payment.Purpose</span></td>
+                            <td data-priority="medium" class="nowrap">@WhenOf(payment.RegisteredAtUtc)</td>
+                            <td data-priority="low">
+                                <span class="badge @PaymentTexts.ToneOf(payment.Status)">@L.StatusName(payment.Status)</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <span class="caption">@RangeText(items.Count)</span>
+            <button class="button secondary small" type="button" disabled="@(_isLoading || CurrentPage <= 1)"
+                    @onclick="() => Open(page: CurrentPage - 1)">
+                @L["Users.Previous"]
+            </button>
+            <button class="button secondary small" type="button" disabled="@(_isLoading || _report.Page.HasNextPage != true)"
+                    @onclick="() => Open(page: CurrentPage + 1)">
+                @L["Users.Next"]
+            </button>
+        </div>
+    }
+</section>
+
+<PaymentDialog Payment="_open" OnClose="() => _open = null" OnChanged="LoadAsync" />
+<RegisterPaymentDialog IsOpen="_isTaking" OnClose="() => _isTaking = false" OnRegistered="LoadAsync" />
+
+@code {
+    private const int PageSize = 20;
+    private const string AllStatuses = "All";
+
+    private static readonly string[] _statusChoices =
+    [
+        nameof(PaymentStatus.Confirmed), nameof(PaymentStatus.Registered), nameof(PaymentStatus.Refunded),
+        nameof(PaymentStatus.Cancelled), AllStatuses
+    ];
+
+    private PaymentReport? _report;
+    private PaymentItem? _open;
+    private List<BranchItem> _branches = [];
+    private int? _waitingCount;
+    private string _search = string.Empty;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _isTaking;
+    private bool _isLoading;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the status of the payments, the name of a <see cref="PaymentStatus"/> or All.</summary>
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? Status { get; set; }
+
+    /// <summary>Gets or sets the first day of the period, yyyy-MM-dd; the first day of the month by default.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    /// <summary>Gets or sets the last day of the period, yyyy-MM-dd; today by default.</summary>
+    [SupplyParameterFromQuery(Name = "to")]
+    public string? To { get; set; }
+
+    /// <summary>Gets or sets how the payments were made, the name of a <see cref="PaymentMethod"/>.</summary>
+    [SupplyParameterFromQuery(Name = "method")]
+    public string? Method { get; set; }
+
+    /// <summary>Gets or sets the branch of the payments, for an administrator.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the text to find in the name of the student or the number of the contract.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    /// <summary>Gets or sets the page, from 1.</summary>
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string StatusChoice => Status is { } status && _statusChoices.Contains(status) ? status : nameof(PaymentStatus.Confirmed);
+
+    private int CurrentPage => Page is > 0 and var page ? page : 1;
+
+    private DateOnly FromDay => DayOf(From) ?? new DateOnly(_today.Year, _today.Month, 1);
+
+    // Whether the page shows the payments that wait for confirmation.
+    private bool IsQueue => StatusChoice == nameof(PaymentStatus.Registered);
+
+    private DateOnly ToDay => DayOf(To) ?? _today;
+
+    // The sum of the payments shown, by currency, with how many there are.
+    private string TotalsText
+    {
+        get
+        {
+            var totals = (_report?.Totals ?? [])
+                .Select(total => string.Format(CultureInfo.CurrentCulture, L["Payments.TotalOf"],
+                    ContractTexts.Sum(total.Amount, total.Currency), total.Count));
+            var period = $"{ContractTexts.Day(DateOf(FromDay), _today)} – {ContractTexts.Day(DateOf(ToDay), _today)}";
+
+            return IsQueue
+                ? string.Format(CultureInfo.CurrentCulture, L["Payments.TotalsQueue"], string.Join(" · ", totals))
+                : string.Format(CultureInfo.CurrentCulture, L["Payments.Totals"], StatusChoiceTitle, period, string.Join(" · ", totals));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        if (!_isAdministrator)
+            return;
+
+        try
+        {
+            _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The branches only narrow the list; it works without them.
+        }
+    }
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync()
+    {
+        _search = Search ?? string.Empty;
+
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _hasFailed = false;
+        try
+        {
+            var list = ReadAsync(StatusFilter(StatusChoice), CurrentPage, PageSize, withPeriod: !IsQueue);
+            var waiting = ReadAsync(PaymentStatus.Registered, 1, 1, withPeriod: false);
+            _report = await list;
+            _waitingCount = (await waiting)?.Page?.TotalCount;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // Reads a page of the payments in a status with the other conditions of the page, over its period or over all time.
+    private Task<PaymentReport?> ReadAsync(PaymentStatus? status, int page, int pageSize, bool withPeriod) =>
+        CreateApi().Api.V1.Payments.GetAsync(request =>
+        {
+            request.QueryParameters.Status = status;
+            request.QueryParameters.From = withPeriod ? DateOf(FromDay) : null;
+            request.QueryParameters.To = withPeriod ? DateOf(ToDay) : null;
+            request.QueryParameters.Method = Enum.TryParse<PaymentMethod>(Method, out var method) ? method : null;
+            request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
+            request.QueryParameters.Search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+            request.QueryParameters.Page = page;
+            request.QueryParameters.PageSize = pageSize;
+        });
+
+    private static PaymentStatus? StatusFilter(string choice) =>
+        Enum.TryParse<PaymentStatus>(choice, out var status) ? status : null;
+
+    // The name of a choice of the status, with the number of the payments that wait to be confirmed.
+    private string StatusChoiceName(string choice) => choice switch
+    {
+        nameof(PaymentStatus.Registered) => _waitingCount is > 0
+            ? string.Create(CultureInfo.CurrentCulture, $"{L["Payments.StatusWaiting"]} · {_waitingCount}")
+            : L["Payments.StatusWaiting"],
+        nameof(PaymentStatus.Refunded) => L["Payments.StatusRefunded"],
+        nameof(PaymentStatus.Cancelled) => L["Payments.StatusCancelled"],
+        nameof(PaymentStatus.Confirmed) => L["Payments.StatusConfirmed"],
+        _ => L["Leads.StatusAll"]
+    };
+
+    // How the line of the totals names the payments shown.
+    private string StatusChoiceTitle => StatusChoice switch
+    {
+        nameof(PaymentStatus.Refunded) => L["Payments.TotalsRefunded"],
+        nameof(PaymentStatus.Cancelled) => L["Payments.TotalsCancelled"],
+        _ => L["Payments.TotalsConfirmed"]
+    };
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private string RangeText(int count)
+    {
+        var first = ((CurrentPage - 1) * PageSize) + 1;
+
+        return string.Format(CultureInfo.CurrentCulture, L["Leads.Range"], first, first + count - 1, _report?.Page?.TotalCount ?? count);
+    }
+
+    private static DateOnly? DayOf(string? text) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
+    private static Date DateOf(DateOnly day) => new(day.Year, day.Month, day.Day);
+
+    private void Find() => Open(search: _search.Trim());
+
+    // Opens the list with a condition changed, from the first page unless the page is what changes.
+    private void Open(
+        string? status = null, string? from = null, string? to = null, string? method = null, string? branch = null,
+        string? search = null, int? page = null)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["status"] = status ?? Status,
+            ["from"] = Blank(from ?? From),
+            ["to"] = Blank(to ?? To),
+            ["method"] = Blank(method ?? Method),
+            ["branch"] = Blank(branch ?? Branch),
+            ["q"] = Blank(search ?? Search),
+            ["page"] = page is > 1 ? page : null
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}
