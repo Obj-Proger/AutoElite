@@ -5,9 +5,9 @@
   <ItemGroup>
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
@@ -27,8 +27,8 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
   </ItemGroup>
   <!-- Hangfire (LGPL-3.0) runs the scheduled jobs; its storage is the school's PostgreSQL database, and the API shows its
        dashboard to administrators. -->
@@ -46,7 +46,7 @@
   </ItemGroup>
   <!-- The AWS SDK (Apache-2.0) talks to S3-compatible storages of document files (D-069). -->
   <ItemGroup Label="File storage">
-    <PackageVersion Include="AWSSDK.S3" Version="4.0.104.5" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.2" />
   </ItemGroup>
   <!--
     The host: the OpenAPI document of the public API, which every build writes, with Scalar (MIT) to read it, and the
@@ -58,7 +58,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.18.3" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
   </ItemGroup>
   <!--
     Kiota (MIT): the libraries of the client of the API that AutoElite.Client generates from the OpenAPI document; the
@@ -66,7 +66,7 @@
   -->
   <ItemGroup Label="API client">
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.1.2" />
+    <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
   </ItemGroup>
   <!--
     Blazor WebAssembly (MIT): the website of the school, served as static files, with the localization of its texts.
@@ -87,7 +87,7 @@
   <!-- .NET MAUI (MIT): the application of students and instructors for Android and Windows (D-066). -->
   <ItemGroup Label="Mobile">
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.120" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <!--
       The bindings of Firebase Cloud Messaging (MIT bindings of the Apache-2.0 SDK), for push notifications on Android, and
       of Firebase installations, whose ID the push notifications are addressed to.
@@ -111,7 +111,7 @@
   -->
   <ItemGroup Label="Import and reports">
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
-    <PackageVersion Include="SkiaSharp" Version="4.154.0" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.154.0" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
 </Project>
