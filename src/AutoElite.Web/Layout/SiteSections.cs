@@ -20,6 +20,7 @@ public static class SiteSections
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),
         new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staff),
         new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staff),
+        new("analytics", "chart-column", L => L["Menu.Analytics"], SiteMenuGroup.Work, _staff),
         new("courses", "file-text", L => L["Menu.Courses"], SiteMenuGroup.Catalogs, _administrators),
         new("vehicles", "car", L => L["Menu.Vehicles"], SiteMenuGroup.Catalogs, _administrators),
         new("grounds", "navigation", L => L["Menu.Grounds"], SiteMenuGroup.Catalogs, _administrators),

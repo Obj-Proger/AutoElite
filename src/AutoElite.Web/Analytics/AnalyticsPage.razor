@@ -1,0 +1,658 @@
+@page "/analytics"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.JSInterop
+@using Microsoft.Kiota.Abstractions
+@using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IJSRuntime JS
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The figures of the school for a period: the leads and where they came from, the money received, the contracts and
+    how they ended, the work of the instructors and the tasks of the staff, one report at a time. A manager sees their
+    branch, an administrator the whole school or one branch. Every report is downloaded as a PDF document or an Excel
+    workbook for the same period. The report, the period and the branch are kept in the address of the page.
+*@
+<PageHeader Title="@L["Analytics.Title"]">
+    <button class="button" type="button" @onclick="() => _isDownloading = true">
+        <Icon Name="file-text" Class="small" />
+        @L["Analytics.Download"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Analytics.Report"]">
+            @foreach (var report in _reports)
+            {
+                <button type="button" aria-pressed="@(report == ReportChoice ? "true" : "false")" @onclick="() => Open(report: report)">
+                    @ReportName(report)
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="filters">
+        <select class="field" aria-label="@L["Analytics.Period"]" value="@PeriodChoice"
+                @onchange="change => Open(period: change.Value as string ?? AnalyticsPeriod.Month)">
+            @foreach (var choice in AnalyticsPeriod.Choices)
+            {
+                <option value="@choice">@PeriodName(choice)</option>
+            }
+        </select>
+        @if (PeriodChoice == AnalyticsPeriod.Custom)
+        {
+            <input class="field" type="date" aria-label="@L["Payments.From"]" value="@Period.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   @onchange="change => Open(from: change.Value as string)" />
+            <input class="field" type="date" aria-label="@L["Payments.To"]" value="@Period.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   @onchange="change => Open(to: change.Value as string)" />
+        }
+        else
+        {
+            <span class="secondary nowrap filters-note">@Period.Text()</span>
+        }
+        @if (_isAdministrator && _branches.Count > 1)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Analytics.AllBranches"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+        @if (ReportChoice == AnalyticsReport.ContractSummary)
+        {
+            <select class="field" aria-label="@L["Conversion.Course"]" value="@Course"
+                    @onchange="change => Open(course: change.Value as string ?? string.Empty)">
+                <option value="">@L["Students.AnyCourse"]</option>
+                @foreach (var course in _courses)
+                {
+                    <option value="@course.Id">@ContractTermsFields.CourseName(course)</option>
+                }
+            </select>
+        }
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Analytics.Failed"]</p>
+    }
+    else if (_isLoading)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (ReportChoice == AnalyticsReport.LeadStatistics && _leads is not null)
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["Analytics.BySource"]</h2>
+                    @if (Sources.Count == 0)
+                    {
+                        <p class="secondary">@L["Analytics.NoLeads"]</p>
+                    }
+                    else
+                    {
+                        <div class="table-wrap flat">
+                            <table class="table wrap-heads">
+                                <thead>
+                                    <tr>
+                                        <th>@L["Leads.Source"]</th>
+                                        <th>@L["Analytics.Leads"]</th>
+                                        <th class="number" data-priority="medium">@L["Analytics.Converted"]</th>
+                                        <th class="number">@L["Analytics.Conversion"]</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var source in Sources)
+                                    {
+                                        <tr>
+                                            <td>@L.SourceName(source.Source)</td>
+                                            <td>
+                                                <div class="paid compact">
+                                                    <span class="caption nowrap">@source.Total</span>
+                                                    <span class="bar" aria-hidden="true"><span style="width: @ShareOf(source.Total, _leads.Total)%"></span></span>
+                                                </div>
+                                            </td>
+                                            <td class="number" data-priority="medium">@source.Converted</td>
+                                            <td class="number">@Percent(source.ConversionRate)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            </div>
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Analytics.Summary"]</h2>
+                    <dl class="facts">
+                        <dt>@L["Analytics.Leads"]</dt>
+                        <dd>@_leads.Total</dd>
+                        <dt>@L["Analytics.Converted"]</dt>
+                        <dd>@_leads.Converted</dd>
+                        <dt>@L["Analytics.Conversion"]</dt>
+                        <dd>@Percent(_leads.ConversionRate)</dd>
+                    </dl>
+                    <h3 class="label">@L["Analytics.LeadsNow"]</h3>
+                    <dl class="facts">
+                        @foreach (var status in _leads.ByStatus ?? [])
+                        {
+                            <dt>@L.StatusName(status.Status)</dt>
+                            <dd>@status.Count</dd>
+                        }
+                    </dl>
+                </section>
+            </aside>
+        </div>
+    }
+    else if (ReportChoice == AnalyticsReport.Revenue && _revenue is not null)
+    {
+        @if (Currencies.Count == 0)
+        {
+            <p class="secondary">@L["Analytics.NoMoney"]</p>
+        }
+        @foreach (var currency in Currencies)
+        {
+            var months = MonthsOf(currency);
+            <div class="record">
+                <div class="record-main">
+                    <section class="card">
+                        <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["Analytics.ReceivedIn"], currency)</h2>
+                        @if (months.Count > 1)
+                        {
+                            <RevenueChart Months="months.Select(month => (month.Month, month.Received)).ToList()" Currency="@currency"
+                                          Label="@string.Format(CultureInfo.CurrentCulture, L["Analytics.ReceivedIn"], currency)" />
+                        }
+                        <div class="table-wrap flat">
+                            <table class="table wrap-heads">
+                                <thead>
+                                    <tr>
+                                        <th>@L["Analytics.MonthColumn"]</th>
+                                        <th class="number">@L["Analytics.Received"]</th>
+                                        <th class="number" data-priority="medium">@L["Analytics.Refunded"]</th>
+                                        <th class="number" data-priority="medium">@L["Analytics.Net"]</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var month in months.Where(month => month.Received != 0 || month.Refunded != 0))
+                                    {
+                                        <tr>
+                                            <td class="nowrap">@MonthName(month.Month)</td>
+                                            <td class="number nowrap">@ContractTexts.Sum(month.Received, currency)</td>
+                                            <td class="number nowrap" data-priority="medium">@ContractTexts.Sum(month.Refunded, currency)</td>
+                                            <td class="number nowrap" data-priority="medium">@ContractTexts.Sum(month.Received - month.Refunded, currency)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+                <aside class="record-side">
+                    <section class="card">
+                        <h2 class="title">@L["Analytics.Summary"]</h2>
+                        <dl class="facts">
+                            <dt>@L["Analytics.Received"]</dt>
+                            <dd class="nowrap">@ContractTexts.Sum(months.Sum(month => month.Received), currency)</dd>
+                            <dt>@L["Analytics.Refunded"]</dt>
+                            <dd class="nowrap">@ContractTexts.Sum(months.Sum(month => month.Refunded), currency)</dd>
+                            <dt>@L["Analytics.Net"]</dt>
+                            <dd class="nowrap">@ContractTexts.Sum(months.Sum(month => month.Received - month.Refunded), currency)</dd>
+                        </dl>
+                    </section>
+                </aside>
+            </div>
+        }
+    }
+    else if (ReportChoice == AnalyticsReport.ContractSummary && _contracts is not null)
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["Analytics.ContractsNow"]</h2>
+                    @if (_contracts.Total is not > 0)
+                    {
+                        <p class="secondary">@L["Analytics.NoContracts"]</p>
+                    }
+                    else
+                    {
+                        <div class="table-wrap flat">
+                            <table class="table wrap-heads">
+                                <tbody>
+                                    @foreach (var (name, count) in ContractRows)
+                                    {
+                                        <tr>
+                                            <td>@name</td>
+                                            <td>
+                                                <div class="paid">
+                                                    <span class="caption nowrap">@count</span>
+                                                    <span class="bar" aria-hidden="true"><span style="width: @ShareOf(count, _contracts.Total)%"></span></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            </div>
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Analytics.Summary"]</h2>
+                    <dl class="facts">
+                        <dt>@L["Analytics.ContractsDrawn"]</dt>
+                        <dd>@(_contracts.Total ?? 0)</dd>
+                        <dt>@L["Analytics.CompletionRate"]</dt>
+                        <dd>@Percent(_contracts.CompletionRate)</dd>
+                        <dt>@L["Analytics.Quality"]</dt>
+                        <dd>@Score(_contracts.AverageQualityScore)</dd>
+                    </dl>
+                    <p class="caption">@L["Analytics.CompletionNote"]</p>
+                </section>
+            </aside>
+        </div>
+    }
+    else if (ReportChoice == AnalyticsReport.InstructorWorkload && _workload is not null)
+    {
+        @if (_workload.Count == 0)
+        {
+            <p class="secondary">@L["Analytics.NoWork"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table wrap-heads">
+                    <thead>
+                        <tr>
+                            <th>@L["Analytics.Instructor"]</th>
+                            <th class="number">@L["Analytics.DrivingLessons"]</th>
+                            <th class="number" data-priority="medium">@L["Analytics.DrivingHours"]</th>
+                            <th class="number" data-priority="low">@L["Analytics.Cancellations"]</th>
+                            <th class="number" data-priority="low">@L["Analytics.NoShows"]</th>
+                            <th class="number" data-priority="medium">@L["Analytics.Rating"]</th>
+                            <th class="number">@L["Analytics.TheoryLessons"]</th>
+                            <th class="number" data-priority="medium">@L["Analytics.TheoryHours"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _workload.OrderBy(item => item.InstructorName, StringComparer.CurrentCulture))
+                        {
+                            <tr>
+                                <td><span class="cell-title nowrap" title="@item.InstructorName">@ScheduleTexts.ShortName(item.InstructorName)</span></td>
+                                <td class="number">@item.DrivingLessons</td>
+                                <td class="number" data-priority="medium">@Hours(item.DrivingHours)</td>
+                                <td class="number" data-priority="low">@item.DrivingCancellations</td>
+                                <td class="number" data-priority="low">@item.DrivingNoShows</td>
+                                <td class="number" data-priority="medium">@Score(item.AverageRating)</td>
+                                <td class="number">@item.TheoryLessons</td>
+                                <td class="number" data-priority="medium">@Hours(item.TheoryHours)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="caption">@L["Analytics.WorkloadNote"]</p>
+        }
+    }
+    else if (ReportChoice == AnalyticsReport.StaffActivity && _tasks is not null)
+    {
+        @if (_tasks.Count == 0)
+        {
+            <p class="secondary">@L["Analytics.NoTasks"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table wrap-heads">
+                    <thead>
+                        <tr>
+                            <th>@L["Analytics.Employee"]</th>
+                            <th class="number">@L["Analytics.Assigned"]</th>
+                            <th class="number" data-priority="medium">@L["Analytics.Done"]</th>
+                            <th class="number">@L["Analytics.Overdue"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _tasks.OrderByDescending(item => item.Overdue).ThenBy(item => item.Name, StringComparer.CurrentCulture))
+                        {
+                            <tr>
+                                <td><span class="cell-title nowrap" title="@item.Name">@ScheduleTexts.ShortName(item.Name)</span></td>
+                                <td class="number">@item.Assigned</td>
+                                <td class="number" data-priority="medium">@item.Completed</td>
+                                <td class="number">
+                                    @if (item.Overdue is > 0)
+                                    {
+                                        <span class="badge danger">@item.Overdue</span>
+                                    }
+                                    else
+                                    {
+                                        @(item.Overdue ?? 0)
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="caption">@L["Analytics.TasksNote"]</p>
+        }
+    }
+</section>
+
+<Dialog IsOpen="_isDownloading" Title="@L["Analytics.Download"]" OnClose="StopDownload">
+    <div class="form">
+        <p>@string.Format(CultureInfo.CurrentCulture, L["Analytics.DownloadText"], ReportName(ReportChoice), Period.Text())</p>
+        <span class="label" id="report-format">@L["Analytics.Format"]</span>
+        <div class="segments" role="group" aria-labelledby="report-format">
+            <button type="button" aria-pressed="@(_format == ReportFormat.Pdf ? "true" : "false")" @onclick="() => _format = ReportFormat.Pdf">PDF</button>
+            <button type="button" aria-pressed="@(_format == ReportFormat.Excel ? "true" : "false")" @onclick="() => _format = ReportFormat.Excel">Excel</button>
+        </div>
+        <Problems Failure="_downloadFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="StopDownload">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="DownloadAsync">@L["Analytics.DownloadSubmit"]</button>
+        </div>
+    </div>
+</Dialog>
+
+@code {
+    private static readonly AnalyticsReport[] _reports =
+        [AnalyticsReport.LeadStatistics, AnalyticsReport.Revenue, AnalyticsReport.ContractSummary, AnalyticsReport.InstructorWorkload, AnalyticsReport.StaffActivity];
+
+    private List<BranchItem> _branches = [];
+    private List<CourseListItem> _courses = [];
+    private LeadStatistics? _leads;
+    private List<MonthlyRevenue>? _revenue;
+    private ContractSummary? _contracts;
+    private List<InstructorWorkloadItem>? _workload;
+    private List<StaffActivityItem>? _tasks;
+    private ReportFormat _format = ReportFormat.Pdf;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _isLoading;
+    private bool _hasFailed;
+    private bool _isDownloading;
+    private bool _isBusy;
+    private Exception? _downloadFailure;
+
+    /// <summary>Gets or sets the report shown.</summary>
+    [SupplyParameterFromQuery(Name = "report")]
+    public string? Report { get; set; }
+
+    /// <summary>Gets or sets the period: Month, PreviousMonth, Quarter, Year or Custom.</summary>
+    [SupplyParameterFromQuery(Name = "period")]
+    public string? PeriodParameter { get; set; }
+
+    /// <summary>Gets or sets the first day of the user's own period, as yyyy-MM-dd.</summary>
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    /// <summary>Gets or sets the last day of the user's own period, as yyyy-MM-dd.</summary>
+    [SupplyParameterFromQuery(Name = "to")]
+    public string? To { get; set; }
+
+    /// <summary>Gets or sets the branch, for an administrator; the whole school when not given.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the course of the contracts, for the report of the contracts.</summary>
+    [SupplyParameterFromQuery(Name = "course")]
+    public string? Course { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private AnalyticsReport ReportChoice => Enum.TryParse<AnalyticsReport>(Report, out var report) && _reports.Contains(report) ? report : AnalyticsReport.LeadStatistics;
+
+    private string PeriodChoice => AnalyticsPeriod.ChoiceOf(PeriodParameter);
+
+    private AnalyticsPeriod Period => AnalyticsPeriod.Of(PeriodChoice, _today, From, To);
+
+    private Guid? BranchId => Guid.TryParse(Branch, out var id) ? id : null;
+
+    private Guid? CourseId => ReportChoice == AnalyticsReport.ContractSummary && Guid.TryParse(Course, out var id) ? id : null;
+
+    // The sources that brought a lead in the period, the most first.
+    private List<LeadSourceStatistics> Sources => (_leads?.BySource ?? [])
+        .Where(source => source.Total is > 0)
+        .OrderByDescending(source => source.Total)
+        .ToList();
+
+    private List<string> Currencies => (_revenue ?? [])
+        .Select(item => item.Currency ?? string.Empty)
+        .Where(currency => currency.Length > 0)
+        .Distinct(StringComparer.Ordinal)
+        .Order(StringComparer.Ordinal)
+        .ToList();
+
+    private IEnumerable<(string Name, int? Count)> ContractRows =>
+    [
+        (L["Analytics.ContractsActive"], _contracts?.Active),
+        (L["Analytics.ContractsCompleted"], _contracts?.Completed),
+        (L["Analytics.ContractsTerminated"], _contracts?.Terminated)
+    ];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+        try
+        {
+            var api = CreateApi().Api.V1;
+            _courses = await api.Courses.GetAsync() ?? [];
+            if (_isAdministrator)
+                _branches = (await api.Branches.GetAsync() ?? []).OrderBy(branch => branch.Name, StringComparer.CurrentCulture).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The branches and the courses only narrow the figures; they work without them.
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _isLoading = true;
+        _hasFailed = false;
+        _leads = null;
+        _revenue = null;
+        _contracts = null;
+        _workload = null;
+        _tasks = null;
+        try
+        {
+            var analytics = CreateApi().Api.V1.Analytics;
+            var period = Period;
+            switch (ReportChoice)
+            {
+                case AnalyticsReport.Revenue:
+                    _revenue = await analytics.Revenue.GetAsync(request =>
+                    {
+                        request.QueryParameters.From = period.FromDate;
+                        request.QueryParameters.To = period.ToDate;
+                        request.QueryParameters.BranchId = BranchId;
+                    }) ?? [];
+                    break;
+                case AnalyticsReport.ContractSummary:
+                    _contracts = await analytics.Contracts.GetAsync(request =>
+                    {
+                        request.QueryParameters.From = period.FromDate;
+                        request.QueryParameters.To = period.ToDate;
+                        request.QueryParameters.BranchId = BranchId;
+                        request.QueryParameters.CourseId = CourseId;
+                    });
+                    break;
+                case AnalyticsReport.InstructorWorkload:
+                    _workload = await analytics.InstructorWorkload.GetAsync(request =>
+                    {
+                        request.QueryParameters.From = period.FromDate;
+                        request.QueryParameters.To = period.ToDate;
+                        request.QueryParameters.BranchId = BranchId;
+                    }) ?? [];
+                    break;
+                case AnalyticsReport.StaffActivity:
+                    _tasks = await analytics.StaffActivity.GetAsync(request =>
+                    {
+                        request.QueryParameters.From = period.FromDate;
+                        request.QueryParameters.To = period.ToDate;
+                        request.QueryParameters.BranchId = BranchId;
+                    }) ?? [];
+                    break;
+                default:
+                    _leads = await analytics.Leads.GetAsync(request =>
+                    {
+                        request.QueryParameters.From = period.FromDate;
+                        request.QueryParameters.To = period.ToDate;
+                        request.QueryParameters.BranchId = BranchId;
+                    });
+                    break;
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // Every month of the period in a currency, those without money included, so that the months read evenly.
+    private List<(DateOnly Month, double Received, double Refunded)> MonthsOf(string currency) => Period.Months
+        .Select(month =>
+        {
+            var found = (_revenue ?? []).FirstOrDefault(item =>
+                item.Currency == currency && item.Year == month.Year && item.Month == month.Month);
+
+            return (month, found?.Received ?? 0, found?.Refunded ?? 0);
+        })
+        .ToList();
+
+    private string ReportName(AnalyticsReport report) => report switch
+    {
+        AnalyticsReport.Revenue => L["Analytics.ReportRevenue"],
+        AnalyticsReport.ContractSummary => L["Analytics.ReportContracts"],
+        AnalyticsReport.InstructorWorkload => L["Analytics.ReportWorkload"],
+        AnalyticsReport.StaffActivity => L["Analytics.ReportTasks"],
+        _ => L["Analytics.ReportLeads"]
+    };
+
+    private string PeriodName(string choice) => choice switch
+    {
+        AnalyticsPeriod.PreviousMonth => L["Analytics.PreviousMonth"],
+        AnalyticsPeriod.Quarter => L["Analytics.Quarter"],
+        AnalyticsPeriod.Year => L["Analytics.Year"],
+        AnalyticsPeriod.Custom => L["Analytics.Custom"],
+        _ => L["Analytics.ThisMonth"]
+    };
+
+    private static string MonthName(DateOnly month)
+    {
+        var name = month.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
+
+        return name.Length > 0 ? char.ToUpper(name[0], CultureInfo.CurrentCulture) + name[1..] : name;
+    }
+
+    private static int ShareOf(int? part, int? whole) =>
+        whole is > 0 ? (int)Math.Round((part ?? 0) * 100.0 / whole.Value) : 0;
+
+    private static string Percent(double? share) =>
+        share is { } value ? value.ToString("0%", CultureInfo.CurrentCulture) : "—";
+
+    private static string Score(double? score) =>
+        score is { } value ? value.ToString("0.0#", CultureInfo.CurrentCulture) : "—";
+
+    private static string Hours(double? hours) => (hours ?? 0).ToString("0.#", CultureInfo.CurrentCulture);
+
+    private void StopDownload()
+    {
+        _isDownloading = false;
+        _downloadFailure = null;
+    }
+
+    // Downloads the report of the page for its period, under the name of the file that the API gives it.
+    private async Task DownloadAsync()
+    {
+        _isBusy = true;
+        _downloadFailure = null;
+        try
+        {
+            var period = Period;
+            var headers = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+            await using var stream = await CreateApi().Api.V1.Analytics.Reports[ReportChoice.ToString()].GetAsync(request =>
+            {
+                request.QueryParameters.From = period.FromDate;
+                request.QueryParameters.To = period.ToDate;
+                request.QueryParameters.Format = _format;
+                request.QueryParameters.BranchId = BranchId;
+                request.QueryParameters.CourseId = CourseId;
+                request.Options.Add(headers);
+            });
+            if (stream is null)
+                return;
+
+            var contentType = _format == ReportFormat.Pdf
+                ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            using var reference = new DotNetStreamReference(stream, leaveOpen: true);
+            await JS.InvokeVoidAsync("autoElitePage.saveFile", FileNameOf(headers), contentType, reference);
+            StopDownload();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _downloadFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The name of the file from the Content-Disposition header, or one made from the report and the period.
+    private string FileNameOf(HeadersInspectionHandlerOption headers)
+    {
+        var disposition = headers.ResponseHeaders.TryGetValue("Content-Disposition", out var values) ? values.FirstOrDefault() : null;
+        if (disposition is not null && System.Net.Http.Headers.ContentDispositionHeaderValue.TryParse(disposition, out var parsed))
+        {
+            var name = (parsed.FileNameStar ?? parsed.FileName)?.Trim('"');
+            if (!string.IsNullOrWhiteSpace(name))
+                return name;
+        }
+
+        var extension = _format == ReportFormat.Pdf ? "pdf" : "xlsx";
+
+        return string.Create(CultureInfo.InvariantCulture, $"{ReportChoice}-{Period.From:yyyy-MM-dd}-{Period.To:yyyy-MM-dd}.{extension}");
+    }
+
+    private void Open(AnalyticsReport? report = null, string? period = null, string? from = null, string? to = null, string? branch = null, string? course = null)
+    {
+        var periodChoice = AnalyticsPeriod.ChoiceOf(period ?? PeriodParameter);
+        var current = Period;
+        var parameters = new Dictionary<string, object?>
+        {
+            ["report"] = (report ?? ReportChoice) == AnalyticsReport.LeadStatistics ? null : (report ?? ReportChoice).ToString(),
+            ["period"] = periodChoice == AnalyticsPeriod.Month ? null : periodChoice,
+            ["from"] = periodChoice == AnalyticsPeriod.Custom ? from ?? current.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null,
+            ["to"] = periodChoice == AnalyticsPeriod.Custom ? to ?? current.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null,
+            ["branch"] = string.IsNullOrEmpty(branch ?? Branch) ? null : branch ?? Branch,
+            ["course"] = string.IsNullOrEmpty(course ?? Course) ? null : course ?? Course
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+}

@@ -2,6 +2,7 @@ using AutoElite.Client.Api;
 using AutoElite.Client.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Kiota.Http.HttpClientLibrary.Middleware;
 
 namespace AutoElite.Client;
 
@@ -89,9 +90,12 @@ public static class AutoEliteClientServiceCollectionExtensions
 
         var authentication = services.AddHttpClient(AuthenticationHttpClientName, http => http.BaseAddress = apiAddress())
             .AddHttpMessageHandler(() => new AcceptLanguageHandler());
+        // The inspection of headers acts only on a request that asks for it, such as a download that needs the name of
+        // its file from the Content-Disposition header.
         var api = services.AddHttpClient(ApiHttpClientName, http => http.BaseAddress = apiAddress())
             .AddHttpMessageHandler(() => new AcceptLanguageHandler())
-            .AddHttpMessageHandler<AuthenticationHandler>();
+            .AddHttpMessageHandler<AuthenticationHandler>()
+            .AddHttpMessageHandler(() => new HeadersInspectionHandler());
         configureHttpClient?.Invoke(authentication);
         configureHttpClient?.Invoke(api);
 

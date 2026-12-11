@@ -31,6 +31,177 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Открыть меню учётной записи</value>
   </data>
+  <data name="Analytics.AllBranches" xml:space="preserve">
+    <value>Все филиалы</value>
+  </data>
+  <data name="Analytics.Assigned" xml:space="preserve">
+    <value>Поставлено</value>
+  </data>
+  <data name="Analytics.BySource" xml:space="preserve">
+    <value>Заявки по источникам</value>
+  </data>
+  <data name="Analytics.Cancellations" xml:space="preserve">
+    <value>Отмены</value>
+  </data>
+  <data name="Analytics.CompletionNote" xml:space="preserve">
+    <value>Доля окончивших считается среди закрытых договоров: окончивших и расторгнутых.</value>
+  </data>
+  <data name="Analytics.CompletionRate" xml:space="preserve">
+    <value>Окончили из закрытых</value>
+  </data>
+  <data name="Analytics.ContractsActive" xml:space="preserve">
+    <value>Учатся</value>
+  </data>
+  <data name="Analytics.ContractsCompleted" xml:space="preserve">
+    <value>Окончили</value>
+  </data>
+  <data name="Analytics.ContractsDrawn" xml:space="preserve">
+    <value>Заключено договоров</value>
+  </data>
+  <data name="Analytics.ContractsNow" xml:space="preserve">
+    <value>Договоры периода сейчас</value>
+  </data>
+  <data name="Analytics.ContractsTerminated" xml:space="preserve">
+    <value>Расторгнуты</value>
+  </data>
+  <data name="Analytics.Conversion" xml:space="preserve">
+    <value>Конверсия</value>
+  </data>
+  <data name="Analytics.Converted" xml:space="preserve">
+    <value>Стали договорами</value>
+  </data>
+  <data name="Analytics.Custom" xml:space="preserve">
+    <value>Свой период</value>
+  </data>
+  <data name="Analytics.Done" xml:space="preserve">
+    <value>Выполнено</value>
+  </data>
+  <data name="Analytics.Download" xml:space="preserve">
+    <value>Скачать отчёт</value>
+  </data>
+  <data name="Analytics.DownloadSubmit" xml:space="preserve">
+    <value>Скачать</value>
+  </data>
+  <data name="Analytics.DownloadText" xml:space="preserve">
+    <value>Отчёт «{0}» за {1} — по филиалу и курсу, выбранным на странице.</value>
+  </data>
+  <data name="Analytics.DrivingHours" xml:space="preserve">
+    <value>Вождение, ч</value>
+  </data>
+  <data name="Analytics.DrivingLessons" xml:space="preserve">
+    <value>Вождений</value>
+  </data>
+  <data name="Analytics.Employee" xml:space="preserve">
+    <value>Сотрудник</value>
+  </data>
+  <data name="Analytics.Failed" xml:space="preserve">
+    <value>Не удалось загрузить данные. Попробуйте позже.</value>
+  </data>
+  <data name="Analytics.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Analytics.Instructor" xml:space="preserve">
+    <value>Инструктор</value>
+  </data>
+  <data name="Analytics.Leads" xml:space="preserve">
+    <value>Заявок</value>
+  </data>
+  <data name="Analytics.LeadsNow" xml:space="preserve">
+    <value>Где заявки сейчас</value>
+  </data>
+  <data name="Analytics.MonthColumn" xml:space="preserve">
+    <value>Месяц</value>
+  </data>
+  <data name="Analytics.Net" xml:space="preserve">
+    <value>Итого</value>
+  </data>
+  <data name="Analytics.NoContracts" xml:space="preserve">
+    <value>За период не заключено договоров.</value>
+  </data>
+  <data name="Analytics.NoLeads" xml:space="preserve">
+    <value>За период заявок не было.</value>
+  </data>
+  <data name="Analytics.NoMoney" xml:space="preserve">
+    <value>За период не было поступлений и возвратов.</value>
+  </data>
+  <data name="Analytics.NoShows" xml:space="preserve">
+    <value>Неявки</value>
+  </data>
+  <data name="Analytics.NoTasks" xml:space="preserve">
+    <value>За период задач не ставилось.</value>
+  </data>
+  <data name="Analytics.NoWork" xml:space="preserve">
+    <value>За период занятий не было.</value>
+  </data>
+  <data name="Analytics.Overdue" xml:space="preserve">
+    <value>Просрочено</value>
+  </data>
+  <data name="Analytics.Period" xml:space="preserve">
+    <value>Период</value>
+  </data>
+  <data name="Analytics.PreviousMonth" xml:space="preserve">
+    <value>Прошлый месяц</value>
+  </data>
+  <data name="Analytics.Quality" xml:space="preserve">
+    <value>Средняя оценка качества</value>
+  </data>
+  <data name="Analytics.Quarter" xml:space="preserve">
+    <value>Этот квартал</value>
+  </data>
+  <data name="Analytics.Rating" xml:space="preserve">
+    <value>Оценка</value>
+  </data>
+  <data name="Analytics.Received" xml:space="preserve">
+    <value>Получено</value>
+  </data>
+  <data name="Analytics.ReceivedIn" xml:space="preserve">
+    <value>Поступления, {0}</value>
+  </data>
+  <data name="Analytics.Refunded" xml:space="preserve">
+    <value>Возвраты</value>
+  </data>
+  <data name="Analytics.Report" xml:space="preserve">
+    <value>Отчёт</value>
+  </data>
+  <data name="Analytics.ReportContracts" xml:space="preserve">
+    <value>Договоры</value>
+  </data>
+  <data name="Analytics.ReportLeads" xml:space="preserve">
+    <value>Заявки</value>
+  </data>
+  <data name="Analytics.ReportRevenue" xml:space="preserve">
+    <value>Деньги</value>
+  </data>
+  <data name="Analytics.ReportTasks" xml:space="preserve">
+    <value>Задачи</value>
+  </data>
+  <data name="Analytics.ReportWorkload" xml:space="preserve">
+    <value>Инструкторы</value>
+  </data>
+  <data name="Analytics.Summary" xml:space="preserve">
+    <value>Итого</value>
+  </data>
+  <data name="Analytics.TasksNote" xml:space="preserve">
+    <value>Просроченные — задачи со сроком в этом периоде, не выполненные к сроку.</value>
+  </data>
+  <data name="Analytics.TheoryHours" xml:space="preserve">
+    <value>Теория, ч</value>
+  </data>
+  <data name="Analytics.TheoryLessons" xml:space="preserve">
+    <value>Занятий теории</value>
+  </data>
+  <data name="Analytics.ThisMonth" xml:space="preserve">
+    <value>Этот месяц</value>
+  </data>
+  <data name="Analytics.Title" xml:space="preserve">
+    <value>Аналитика</value>
+  </data>
+  <data name="Analytics.WorkloadNote" xml:space="preserve">
+    <value>Занятия, начавшиеся в периоде: проведённые вождения и занятия теории.</value>
+  </data>
+  <data name="Analytics.Year" xml:space="preserve">
+    <value>Этот год</value>
+  </data>
   <data name="Bell.Label" xml:space="preserve">
     <value>Уведомления</value>
   </data>
@@ -1011,6 +1182,9 @@
   </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
+  </data>
+  <data name="Menu.Analytics" xml:space="preserve">
+    <value>Аналитика</value>
   </data>
   <data name="Menu.Branches" xml:space="preserve">
     <value>Филиалы</value>

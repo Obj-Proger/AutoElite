@@ -1,0 +1,70 @@
+@using System.Globalization
+
+@*
+    The money received in each month of a period, in one currency: a column a month from one baseline, the months
+    without money kept as gaps so that the time reads evenly. A column tells its month and sum when pointed at or
+    focused; the table beside the chart gives every number.
+*@
+<figure class="column-chart" aria-label="@Label">
+    <div class="column-chart-plot @(Months.Count > 6 ? "many" : string.Empty)" style="--chart-columns: @Columns.Count">
+        <div class="column-chart-grid" aria-hidden="true">
+            <span class="caption">@ContractTexts.Sum(Top, Currency)</span>
+            <span class="caption">@ContractTexts.Sum(Top / 2, Currency)</span>
+            <span class="caption">0</span>
+        </div>
+        @foreach (var column in Columns)
+        {
+            <div class="column-chart-slot">
+                <div class="column-chart-bar" tabindex="0" role="img" style="height: @HeightOf(column.Amount)%"
+                     aria-label="@($"{column.Name}: {ContractTexts.Sum(column.Amount, Currency)}")">
+                    <span class="column-chart-tip">
+                        <span class="caption">@column.Name</span>
+                        <strong>@ContractTexts.Sum(column.Amount, Currency)</strong>
+                    </span>
+                </div>
+                <span class="caption column-chart-label">@column.ShortName</span>
+            </div>
+        }
+    </div>
+</figure>
+
+@code {
+    /// <summary>Gets or sets the months of the chart, from the first, with the sums received in them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<(DateOnly Month, double Amount)> Months { get; set; } = [];
+
+    /// <summary>Gets or sets the ISO 4217 code of the currency of the sums.</summary>
+    [Parameter, EditorRequired]
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name of the chart for screen readers.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    private List<Column> Columns => Months
+        .Select(month => new Column(
+            month.Month.ToString("MMMM yyyy", CultureInfo.CurrentCulture),
+            month.Month.ToString(Months.Count > 12 ? "MMM yy" : "MMM", CultureInfo.CurrentCulture).Replace(".", string.Empty, StringComparison.Ordinal),
+            month.Amount))
+        .ToList();
+
+    // The top of the scale: the largest sum rounded up to a round step, so that its half is round too.
+    private double Top
+    {
+        get
+        {
+            var largest = Months.Count == 0 ? 0 : Months.Max(month => month.Amount);
+            if (largest <= 0)
+                return 1;
+
+            var step = Math.Pow(10, Math.Floor(Math.Log10(largest)));
+
+            return Math.Ceiling(largest / step * 2) * step / 2;
+        }
+    }
+
+    private string HeightOf(double amount) =>
+        (Math.Clamp(amount / Top, 0, 1) * 100).ToString("0.##", CultureInfo.InvariantCulture);
+
+    private sealed record Column(string Name, string ShortName, double Amount);
+}

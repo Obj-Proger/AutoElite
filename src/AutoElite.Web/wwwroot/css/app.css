@@ -2050,3 +2050,134 @@ button {
     opacity: 0.6;
     cursor: default;
 }
+
+/* A table inside a card, which already gives it its surface. */
+.table-wrap.flat,
+:root[data-theme="light"] .table-wrap.flat {
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+
+/* A short note beside the filters, such as the days of the chosen period. */
+.filters-note {
+    align-self: center;
+}
+
+/*
+    A column chart of one series: thin columns from one baseline, rounded at their ends, on recessive gridlines. The
+    series wears the first hue of the categorical palette, stepped for each theme; its text wears the text colors.
+*/
+.column-chart {
+    --series-1: #338ced;
+    margin: 0 0 var(--space-md);
+    container-type: inline-size;
+}
+
+:root[data-theme="light"] .column-chart {
+    --series-1: #257de0;
+}
+
+.column-chart-plot {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--chart-columns), minmax(0, 1fr));
+    height: 200px;
+    padding: 0 0 24px 88px;
+}
+
+.column-chart-grid {
+    position: absolute;
+    inset: 0 0 24px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.column-chart-grid span {
+    width: 80px;
+    line-height: 0;
+    text-align: right;
+}
+
+.column-chart-grid::before,
+.column-chart-grid::after {
+    position: absolute;
+    left: 88px;
+    right: 0;
+    content: "";
+    border-top: 1px solid var(--color-border);
+}
+
+.column-chart-grid::before {
+    top: 50%;
+}
+
+.column-chart-grid::after {
+    bottom: 0;
+}
+
+.column-chart-slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+}
+
+.column-chart-bar {
+    position: relative;
+    width: min(24px, 60%);
+    min-height: 2px;
+    background: var(--series-1);
+    border-radius: 4px 4px 0 0;
+    outline-offset: 3px;
+}
+
+.column-chart-label {
+    position: absolute;
+    bottom: -22px;
+    white-space: nowrap;
+}
+
+.column-chart-tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+    padding: var(--space-xs) var(--space-sm);
+    white-space: nowrap;
+    background: var(--color-surface-raised, var(--color-surface));
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transform: translateX(-50%);
+}
+
+.column-chart-bar:hover .column-chart-tip,
+.column-chart-bar:focus-visible .column-chart-tip {
+    display: flex;
+}
+
+.paid.compact {
+    min-width: 64px;
+}
+
+/* A table of figures whose headings are longer than its numbers: the headings wrap rather than widen the columns. */
+.table.wrap-heads th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    vertical-align: bottom;
+    padding-block: var(--space-sm);
+}
+
+/* A narrow chart of many months names every other month, so that the names keep apart. */
+@container (max-width: 520px) {
+    .column-chart-plot.many .column-chart-slot:nth-child(odd) .column-chart-label {
+        display: none;
+    }
+}
