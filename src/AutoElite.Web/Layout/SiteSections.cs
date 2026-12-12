@@ -12,14 +12,16 @@ public static class SiteSections
 
     private static readonly string[] _administrators = [WebRoles.Administrator];
 
+    private static readonly string[] _staffAndTheory = [WebRoles.Administrator, WebRoles.Manager, WebRoles.TheoryInstructor];
+
     /// <summary>Gets every section of the site.</summary>
     public static IReadOnlyList<SiteSection> All { get; } =
     [
         new("leads", "inbox", L => L["Menu.Leads"], SiteMenuGroup.Work, _staff, SiteCounter.NewLeads),
         new("students", "graduation-cap", L => L["Menu.Students"], SiteMenuGroup.Work, _staff),
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),
-        new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staff),
-        new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staff),
+        new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staffAndTheory),
+        new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staffAndTheory),
         new("analytics", "chart-column", L => L["Menu.Analytics"], SiteMenuGroup.Work, _staff),
         new("courses", "file-text", L => L["Menu.Courses"], SiteMenuGroup.Catalogs, _administrators),
         new("vehicles", "car", L => L["Menu.Vehicles"], SiteMenuGroup.Catalogs, _administrators),

@@ -1,5 +1,5 @@
 @page "/schedule"
-@attribute [Authorize(Roles = WebRoles.Staff)]
+@attribute [Authorize(Roles = WebRoles.StaffAndTheory)]
 @using System.Globalization
 @using System.Security.Claims
 @using AutoElite.Client.Api
@@ -12,17 +12,26 @@
 @*
     The week of the school at a glance: theory lessons, driving slots and exams by day and hour, as a calendar lays them
     out, and by day as a list on a narrow screen. Entries at the same time stand side by side. An entry opens in a dialog
-    with all it holds; a free driving slot is booked for a student there, and a booking is cancelled. Lessons and exams
-    are planned by their instructors. The week, the kind of entries, the instructor and the branch are kept in the
-    address of the page.
+    with all it holds; a free driving slot is booked for a student there, and a booking is cancelled. A theory instructor
+    sees their own lessons and the exams of their groups, plans new ones here and marks, moves and cancels them in their
+    dialogs. The week, the kind of entries, the instructor and the branch are kept in the address of the page.
 *@
-<PageHeader Title="@L["Schedule.Title"]" />
+<PageHeader Title="@L["Schedule.Title"]">
+    @if (_isTheoryInstructor)
+    {
+        <button class="button secondary" type="button" @onclick="() => _planning = Planning.Exam">@L["Schedule.NewExam"]</button>
+        <button class="button" type="button" @onclick="() => _planning = Planning.Lesson">
+            <Icon Name="plus" Class="small" />
+            @L["Schedule.NewLesson"]
+        </button>
+    }
+</PageHeader>
 
 <section class="page">
 
     <div class="filters">
         <div class="segments" role="group" aria-label="@L["Schedule.Kind"]">
-            @foreach (var choice in _kindChoices)
+            @foreach (var choice in KindChoices)
             {
                 <button type="button" aria-pressed="@(choice == KindChoice ? "true" : "false")" @onclick="() => Open(kind: choice)">
                     @KindChoiceName(choice)
@@ -42,14 +51,17 @@
             </button>
             <h2 class="title week-title">@WeekText</h2>
         </div>
-        <select class="field" aria-label="@L["Schedule.Instructor"]" value="@Instructor"
-                @onchange="change => Open(instructor: change.Value as string ?? string.Empty)">
-            <option value="">@L["Schedule.AnyInstructor"]</option>
-            @foreach (var instructor in _instructors)
-            {
-                <option value="@instructor.Id">@ScheduleTexts.ShortName($"{instructor.LastName} {instructor.FirstName} {instructor.MiddleName}")</option>
-            }
-        </select>
+        @if (_isStaff)
+        {
+            <select class="field" aria-label="@L["Schedule.Instructor"]" value="@Instructor"
+                    @onchange="change => Open(instructor: change.Value as string ?? string.Empty)">
+                <option value="">@L["Schedule.AnyInstructor"]</option>
+                @foreach (var instructor in _instructors)
+                {
+                    <option value="@instructor.Id">@ScheduleTexts.ShortName($"{instructor.LastName} {instructor.FirstName} {instructor.MiddleName}")</option>
+                }
+            </select>
+        }
         @if (_isAdministrator && _branches.Count > 0)
         {
             <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
@@ -147,8 +159,10 @@
 </section>
 
 <DrivingSlotDialog SlotId="@(_open is { Kind: ScheduleKind.Driving } slot ? slot.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
-<TheoryLessonDialog LessonId="@(_open is { Kind: ScheduleKind.Theory } lesson ? lesson.Id : null)" OnClose="Close" />
-<ExamDialog ExamId="@(_open is { Kind: ScheduleKind.Exam } exam ? exam.Id : null)" OnClose="Close" />
+<TheoryLessonDialog LessonId="@(_open is { Kind: ScheduleKind.Theory } lesson ? lesson.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
+<ExamDialog ExamId="@(_open is { Kind: ScheduleKind.Exam } exam ? exam.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
+<LessonPlanDialog IsOpen="_planning == Planning.Lesson" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Theory, id)" />
+<ExamPlanDialog IsOpen="_planning == Planning.Exam" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Exam, id)" />
 
 @code {
     // The day the calendar shows by default starts and ends here, and stretches to take in earlier or later entries.
@@ -156,6 +170,7 @@
     private const int DefaultLastHour = 20;
 
     private static readonly string[] _kindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Driving), nameof(ScheduleKind.Exam)];
+    private static readonly string[] _theoryKindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Exam)];
 
     private List<ScheduleEvent>? _events;
     private List<UserListItem> _instructors = [];
@@ -163,7 +178,17 @@
     private ScheduleEvent? _open;
     private DateOnly _today;
     private bool _isAdministrator;
+    private bool _isStaff;
+    private bool _isTheoryInstructor;
+    private Planning _planning;
     private bool _hasFailed;
+
+    private enum Planning
+    {
+        None,
+        Lesson,
+        Exam
+    }
 
     /// <summary>Gets or sets a day of the week shown, yyyy-MM-dd; the current week by default.</summary>
     [SupplyParameterFromQuery(Name = "week")]
@@ -185,7 +210,13 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private string KindChoice => Kind is { } kind && _kindChoices.Contains(kind) ? kind : "All";
+    // The office sees driving slots too; a theory instructor sees only lessons and exams.
+    private string[] KindChoices => _isStaff ? _kindChoices : _theoryKindChoices;
+
+    private string KindChoice => Kind is { } kind && KindChoices.Contains(kind) ? kind : "All";
+
+    // A new lesson or exam is offered on today in the current week, and on the Monday of a later week.
+    private DateOnly PlanDay => IsThisWeek || Monday < _today ? _today : Monday;
 
     private DateOnly Monday => MondayOf(DateOnly.TryParseExact(Week, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
         ? day
@@ -217,7 +248,12 @@
     {
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _isStaff = _isAdministrator || user.IsInRole(WebRoles.Manager);
+        _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+        if (!_isStaff)
+            return;
 
         try
         {
@@ -251,11 +287,14 @@
         try
         {
             var api = CreateApi().Api.V1;
-            var driving = api.DrivingSlots.GetAsync(request =>
-            {
-                request.QueryParameters.FromUtc = from;
-                request.QueryParameters.ToUtc = to;
-            });
+            // Driving slots are read by the office; the API gives a theory instructor none.
+            var driving = _isStaff
+                ? api.DrivingSlots.GetAsync(request =>
+                {
+                    request.QueryParameters.FromUtc = from;
+                    request.QueryParameters.ToUtc = to;
+                })
+                : Task.FromResult<List<DrivingScheduleItem>?>([]);
             var theory = api.TheoryLessons.GetAsync(request =>
             {
                 request.QueryParameters.FromUtc = from;
@@ -359,6 +398,16 @@
     private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
     private void Close() => _open = null;
+
+    private void StopPlanning() => _planning = Planning.None;
+
+    // Once a lesson or an exam is planned, the week is read again and the new entry opens if it falls in it.
+    private async Task PlannedAsync(ScheduleKind kind, Guid id)
+    {
+        _planning = Planning.None;
+        await LoadAsync();
+        _open = _events?.FirstOrDefault(entry => entry.Kind == kind && entry.Id == id);
+    }
 
     // Opens the week with a condition changed.
     private void Open(DateOnly? week = null, string? kind = null, string? instructor = null, string? branch = null)

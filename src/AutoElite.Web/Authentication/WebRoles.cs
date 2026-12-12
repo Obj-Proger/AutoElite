@@ -25,4 +25,7 @@ public static class WebRoles
 
     /// <summary>The staff of the office, administrators and managers, as the value of <c>Roles</c> of an authorization.</summary>
     public const string Staff = Administrator + "," + Manager;
+
+    /// <summary>The staff of the office and the theory instructors, who plan the lessons of their groups.</summary>
+    public const string StaffAndTheory = Staff + "," + TheoryInstructor;
 }

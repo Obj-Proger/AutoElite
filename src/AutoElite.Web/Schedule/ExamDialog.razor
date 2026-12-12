@@ -1,4 +1,5 @@
 @using System.Globalization
+@using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -6,8 +7,9 @@
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    One exam in a dialog: its kind, its group and its test, and how each student of the group did. The instructors plan
-    exams and record their results; here a manager sees who passed and who is still without a result.
+    One exam in a dialog: its kind, its group and its test, and how each student of the group did. The responsible
+    instructor of the group moves or cancels it while it has no results, and corrects the result of a theory exam that
+    the test of a student gave; the staff of the office see who passed and who is still without a result.
 *@
 <Dialog IsOpen="ExamId is not null" Title="@Title" OnClose="CloseAsync">
     @if (_hasFailed)
@@ -20,71 +22,179 @@
     }
     else
     {
-        <dl class="facts">
-            <dt>@L["Payments.Status"]</dt>
-            <dd>
-                @if (exam.Status == ExamStatus.Cancelled)
-                {
-                    <span class="badge muted">@L["ExamStatus.Cancelled"]</span>
-                }
-                else if (exam.ResultCount is > 0)
-                {
-                    <span class="badge success">@L["ExamStatus.Held"]</span>
-                }
-                else
-                {
-                    <span class="badge">@L["ExamStatus.Scheduled"]</span>
-                }
-            </dd>
-
-            <dt>@L["Schedule.Group"]</dt>
-            <dd>@exam.GroupName</dd>
-
-            @if (!string.IsNullOrWhiteSpace(exam.TestTemplateName))
-            {
-                <dt>@L["Schedule.Test"]</dt>
-                <dd>@exam.TestTemplateName</dd>
-            }
-            @if (!string.IsNullOrWhiteSpace(exam.CancellationReason))
-            {
-                <dt>@L["StudentCard.Reason"]</dt>
-                <dd><span class="prose">@exam.CancellationReason</span></dd>
-            }
-        </dl>
-
-        @if (exam.Status != ExamStatus.Cancelled)
+        @switch (_step)
         {
-            <h3 class="label">@string.Format(CultureInfo.CurrentCulture, L["Schedule.Passed"], Passed, _details.Members?.Count ?? 0)</h3>
-            <ul class="plain-list">
-                @foreach (var member in _details.Members ?? [])
-                {
-                    var result = _details.Results?.FirstOrDefault(result => result.ContractId == member.ContractId);
-                    <li class="line-item">
-                        <span class="line-main">
-                            <a href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
-                            @if (result?.Score is { } score)
-                            {
-                                <span class="caption"> · @string.Format(CultureInfo.CurrentCulture, L["Schedule.ScoreOf"], score)</span>
-                            }
-                        </span>
-                        <span class="badge @(result?.Passed switch { true => "success", false => "danger", _ => "muted" })">
-                            @(result?.Passed switch { true => L["StudentCard.Passed"], false => L["StudentCard.NotPassed"], _ => L["Schedule.NoResult"] })
-                        </span>
-                    </li>
-                }
-            </ul>
-        }
+            case Step.Reschedule:
+                <EditForm class="form" Model="_moment" OnSubmit="RescheduleAsync">
+                    <MomentFields Draft="_moment" IdPrefix="exam" />
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.Reschedule"]</button>
+                    </div>
+                </EditForm>
+                break;
+            case Step.Cancel:
+                <EditForm class="form" Model="_moment" OnSubmit="CancelAsync">
+                    <p>@L["Schedule.CancelExamText"]</p>
+                    <label class="label" for="exam-reason">@L["StudentCard.Reason"]</label>
+                    <InputTextArea id="exam-reason" class="field area" rows="3" maxlength="1000" @bind-Value="_draft.Text" />
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CancelExam"]</button>
+                    </div>
+                </EditForm>
+                break;
+            case Step.Correct:
+                <EditForm class="form" Model="_draft" OnSubmit="CorrectAsync">
+                    <p class="secondary">@_correcting?.StudentName</p>
+                    <span class="label" id="exam-passed">@L["Schedule.Result"]</span>
+                    <div class="segments" role="group" aria-labelledby="exam-passed">
+                        <button type="button" aria-pressed="@(_draft.Passed == true ? "true" : "false")" @onclick="() => _draft.Passed = true">@L["StudentCard.Passed"]</button>
+                        <button type="button" aria-pressed="@(_draft.Passed == false ? "true" : "false")" @onclick="() => _draft.Passed = false">@L["StudentCard.NotPassed"]</button>
+                    </div>
+                    <label class="label" for="exam-score">@L["Schedule.Score"]</label>
+                    <InputNumber id="exam-score" class="field" min="0" max="1000" @bind-Value="_draft.Score" />
+                    <label class="label" for="exam-comment">@L["Schedule.Comment"]</label>
+                    <InputTextArea id="exam-comment" class="field area" rows="3" maxlength="2000" @bind-Value="_draft.Text" />
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+                    </div>
+                </EditForm>
+                break;
+            default:
+                <dl class="facts">
+                    <dt>@L["Payments.Status"]</dt>
+                    <dd>
+                        @if (exam.Status == ExamStatus.Cancelled)
+                        {
+                            <span class="badge muted">@L["ExamStatus.Cancelled"]</span>
+                        }
+                        else if (exam.ResultCount is > 0)
+                        {
+                            <span class="badge success">@L["ExamStatus.Held"]</span>
+                        }
+                        else
+                        {
+                            <span class="badge">@L["ExamStatus.Scheduled"]</span>
+                        }
+                    </dd>
 
-        <div class="dialog-actions">
-            <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
-        </div>
+                    <dt>@L["Schedule.Group"]</dt>
+                    <dd>
+                        @if (_canOpenGroups)
+                        {
+                            <a href="groups/@exam.GroupId">@exam.GroupName</a>
+                        }
+                        else
+                        {
+                            @exam.GroupName
+                        }
+                    </dd>
+
+                    @if (!string.IsNullOrWhiteSpace(exam.TestTemplateName))
+                    {
+                        <dt>@L["Schedule.Test"]</dt>
+                        <dd>@exam.TestTemplateName</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(exam.CancellationReason))
+                    {
+                        <dt>@L["StudentCard.Reason"]</dt>
+                        <dd><span class="prose">@exam.CancellationReason</span></dd>
+                    }
+                </dl>
+
+                @if (exam.Status != ExamStatus.Cancelled)
+                {
+                    <h3 class="label">@string.Format(CultureInfo.CurrentCulture, L["Schedule.Passed"], Passed, _details.Members?.Count ?? 0)</h3>
+                    <ul class="plain-list">
+                        @foreach (var member in Members)
+                        {
+                            var result = ResultOf(member);
+                            <li class="line-item">
+                                <span class="line-main">
+                                    @if (_isStaff)
+                                    {
+                                        <a href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                    }
+                                    else
+                                    {
+                                        @member.StudentName
+                                    }
+                                    @if (result?.Score is { } score)
+                                    {
+                                        <span class="caption"> · @string.Format(CultureInfo.CurrentCulture, L["Schedule.ScoreOf"], score)</span>
+                                    }
+                                    @if (result?.CorrectedAtUtc is not null)
+                                    {
+                                        <span class="caption"> · @L["Schedule.Corrected"]</span>
+                                    }
+                                </span>
+                                @if (result is not null && CanCorrect(exam))
+                                {
+                                    <button class="link-button" type="button" @onclick="() => Correct(member, result)">@L["Schedule.Correct"]</button>
+                                }
+                                <span class="badge @(result?.Passed switch { true => "success", false => "danger", _ => "muted" })">
+                                    @(result?.Passed switch { true => L["StudentCard.Passed"], false => L["StudentCard.NotPassed"], _ => L["Schedule.NoResult"] })
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="dialog-actions">
+                    @if (CanChange(exam))
+                    {
+                        <span class="dialog-aside">
+                            <button class="link-button" type="button" @onclick="() => Go(Step.Reschedule)">@L["Schedule.Reschedule"]</button>
+                            <button class="link-button danger" type="button" @onclick="() => Go(Step.Cancel)">@L["Schedule.CancelExam"]</button>
+                        </span>
+                    }
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                </div>
+                break;
+        }
     }
 </Dialog>
 
 @code {
+    private readonly MomentDraft _moment = new();
+    private readonly Draft _draft = new();
     private ExamDetails? _details;
+    private ExamMember? _correcting;
     private Guid? _shown;
+    private Guid? _userId;
+    private bool _isTheoryInstructor;
+    private bool _isStaff;
+    private bool _canOpenGroups;
+    private string? _missing;
+    private Step _step;
     private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private enum Step
+    {
+        None,
+        Reschedule,
+        Cancel,
+        Correct
+    }
 
     /// <summary>Gets or sets the exam shown, or <see langword="null"/> while the dialog is closed.</summary>
     [Parameter]
@@ -94,11 +204,40 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
+    /// <summary>Gets or sets what is told once the exam or one of its results is changed.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
     private int Passed => _details?.Results?.Count(result => result.Passed == true) ?? 0;
 
-    private string Title => _details?.Exam is { ScheduledAtUtc: { } start } exam
-        ? $"{L.ExamName(exam.Kind)}, {When(start)}"
-        : L["Schedule.KindExams"];
+    private List<ExamMember> Members => (_details?.Members ?? [])
+        .OrderBy(member => member.StudentName, StringComparer.CurrentCulture)
+        .ToList();
+
+    // The responsible instructor of the group plans its exams and corrects the results of its theory exams.
+    private bool IsResponsible(ExamItem exam) => _isTheoryInstructor && _userId is { } id && exam.ResponsibleInstructorId == id;
+
+    private string Title => _step switch
+    {
+        Step.Reschedule => L["Schedule.RescheduleExamTitle"],
+        Step.Cancel => L["Schedule.CancelExamTitle"],
+        Step.Correct => L["Schedule.CorrectTitle"],
+        _ => _details?.Exam is { ScheduledAtUtc: { } start } exam ? $"{L.ExamName(exam.Kind)}, {When(start)}" : L["Schedule.KindExams"]
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
+        _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+        _canOpenGroups = _isStaff || _isTheoryInstructor;
+    }
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
@@ -108,6 +247,12 @@
 
         _shown = ExamId;
         _details = null;
+        Go(Step.None);
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
         _hasFailed = false;
         if (ExamId is not { } id)
             return;
@@ -122,6 +267,105 @@
         }
     }
 
+    private ExamResultItem? ResultOf(ExamMember member) =>
+        _details?.Results?.FirstOrDefault(result => result.ContractId == member.ContractId);
+
+    // An exam is moved or cancelled while it is planned and has no results.
+    private bool CanChange(ExamItem exam) => IsResponsible(exam) && exam.Status == ExamStatus.Scheduled && exam.ResultCount is null or 0;
+
+    // The result of a theory exam comes from the test of the student and is corrected by the responsible instructor.
+    private bool CanCorrect(ExamItem exam) => IsResponsible(exam) && exam.Kind == ExamKind.Theory;
+
+    private void Go(Step step)
+    {
+        _step = step;
+        _missing = null;
+        _failure = null;
+        _draft.Text = string.Empty;
+        _moment.Fill(_details?.Exam?.ScheduledAtUtc, null, Time.LocalTimeZone);
+    }
+
+    private void Correct(ExamMember member, ExamResultItem result)
+    {
+        Go(Step.Correct);
+        _correcting = member;
+        _draft.Passed = result.Passed;
+        _draft.Score = result.Score;
+        _draft.Text = result.Comment ?? string.Empty;
+    }
+
+    private Task RescheduleAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        _missing = MomentFields.Check(L, _moment, hasEnd: false, zone);
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var start = _moment.StartIn(zone);
+
+        return RunAsync(id => CreateApi().Api.V1.Exams[id].Time.PutAsync(new RescheduleExamCommand { ExamId = id, ScheduledAtUtc = start }));
+    }
+
+    private Task CancelAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_draft.Text) ? L["StudentCard.MissingReason"].Value : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var reason = _draft.Text.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.Exams[id].Cancel.PostAsync(new CancelExamCommand { ExamId = id, Reason = reason }));
+    }
+
+    private Task CorrectAsync()
+    {
+        _missing = _draft.Passed is null ? L["Schedule.MissingResult"].Value
+            : _draft.Score is < 0 or > 1000 ? L["Schedule.ScoreRange"].Value
+            : null;
+        if (_missing is not null || _correcting?.ContractId is not { } contractId)
+            return Task.CompletedTask;
+
+        var command = new CorrectExamResultCommand
+        {
+            ContractId = contractId,
+            Passed = _draft.Passed,
+            Score = _draft.Score,
+            Comment = string.IsNullOrWhiteSpace(_draft.Text) ? null : _draft.Text.Trim()
+        };
+
+        return RunAsync(id =>
+        {
+            command.ExamId = id;
+
+            return CreateApi().Api.V1.Exams[id].Results[contractId].PutAsync(command);
+        });
+    }
+
+    // Sends a change of the exam; once it is done the exam is read again and the page is told.
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (ExamId is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(id);
+            await ReadAsync();
+            Go(Step.None);
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
     private string When(DateTimeOffset start)
     {
         var local = TimeZoneInfo.ConvertTime(start, Time.LocalTimeZone).DateTime;
@@ -130,4 +374,14 @@
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // What the forms of the dialog hold: a reason or a comment, and a corrected result.
+    private sealed class Draft
+    {
+        public string Text { get; set; } = string.Empty;
+
+        public bool? Passed { get; set; }
+
+        public int? Score { get; set; }
+    }
 }

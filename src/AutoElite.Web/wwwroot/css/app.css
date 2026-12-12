@@ -2009,6 +2009,14 @@ button {
     margin-right: auto;
 }
 
+/* Several rarer actions stand together on that side. */
+span.dialog-aside {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+}
+
 /* The programme of a course: each topic with its number and the buttons that move it up and down. */
 .topics .line-item {
     flex-wrap: nowrap;
@@ -2180,4 +2188,17 @@ button {
     .column-chart-plot.many .column-chart-slot:nth-child(odd) .column-chart-label {
         display: none;
     }
+}
+
+/* A choice within a line of a list, as who was in class: smaller, so the line keeps its height. */
+.segments.compact {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    padding: 2px;
+}
+
+.segments.compact button {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 13px;
 }

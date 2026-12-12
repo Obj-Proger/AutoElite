@@ -1,0 +1,60 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The choice of one of the active groups of the instructor, for a lesson or an exam they plan. The API gives a theory
+    instructor only their own groups.
+*@
+<label class="label" for="@($"{IdPrefix}-group")">@L["Schedule.Group"]</label>
+<select id="@($"{IdPrefix}-group")" class="field" value="@Selected"
+        @onchange="change => SelectedChanged.InvokeAsync(Guid.TryParse(change.Value as string, out var id) ? id : null)">
+    <option value="">@L["Schedule.ChooseGroup"]</option>
+    @foreach (var group in Groups)
+    {
+        <option value="@group.Id">@($"{group.Name} · {group.CourseName}")</option>
+    }
+</select>
+@if (Groups.Count == 0)
+{
+    <p class="caption">@L["Schedule.NoGroups"]</p>
+}
+
+@code {
+    /// <summary>Gets or sets the groups to choose from.</summary>
+    [Parameter]
+    public IReadOnlyList<StudyGroupListItem> Groups { get; set; } = [];
+
+    /// <summary>Gets or sets the group chosen.</summary>
+    [Parameter]
+    public Guid? Selected { get; set; }
+
+    /// <summary>Gets or sets what is told when another group is chosen.</summary>
+    [Parameter]
+    public EventCallback<Guid?> SelectedChanged { get; set; }
+
+    /// <summary>Gets or sets the start of the identifier of the field, unique on the page.</summary>
+    [Parameter]
+    public string IdPrefix { get; set; } = "plan";
+
+    /// <summary>Reads the active groups of the signed-in instructor, by name.</summary>
+    /// <param name="createApi">Makes a client of the API.</param>
+    /// <returns>The groups, or none if they could not be read.</returns>
+    public static async Task<List<StudyGroupListItem>> ReadAsync(Func<AutoEliteApiClient> createApi)
+    {
+        try
+        {
+            var page = await createApi().Api.V1.StudyGroups.GetAsync(request =>
+            {
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.PageSize = 100;
+            });
+
+            return (page?.Items ?? []).OrderBy(group => group.Name, StringComparer.CurrentCulture).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return [];
+        }
+    }
+}

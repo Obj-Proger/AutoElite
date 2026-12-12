@@ -1,5 +1,5 @@
 @page "/groups/{GroupId:guid}"
-@attribute [Authorize(Roles = WebRoles.Staff)]
+@attribute [Authorize(Roles = WebRoles.StaffAndTheory)]
 @using System.Globalization
 @using System.Security.Claims
 @using AutoElite.Client.Api
@@ -12,7 +12,8 @@
     One study group: its students, its theory lessons and its exams on the left, what it is on the right. A student whose
     contract is of the course and the branch of the group is enrolled while it has places; a student is withdrawn at
     any time. The group is changed and closed from its facts, and opened again once closed. Lessons and exams open in
-    the dialogs of the schedule; their instructors plan them.
+    the dialogs of the schedule. The theory instructor of the group sees it as it is and plans its lessons and exams
+    here; the office alone changes who is in it.
 *@
 <PageHeader Title="@(_group?.Name ?? L["Groups.Title"])" ParentTitle="@L["Groups.Title"]" ParentHref="groups">
     <TitleExtra>
@@ -22,7 +23,15 @@
         }
     </TitleExtra>
     <ChildContent>
-        @if (IsActive && FreePlaces > 0)
+        @if (CanPlan)
+        {
+            <button class="button secondary" type="button" @onclick="() => _editing = Editing.PlanExam">@L["Schedule.NewExam"]</button>
+            <button class="button" type="button" @onclick="() => _editing = Editing.PlanLesson">
+                <Icon Name="plus" Class="small" />
+                @L["Schedule.NewLesson"]
+            </button>
+        }
+        else if (_isStaff && IsActive && FreePlaces > 0)
         {
             <button class="button" type="button" @onclick="() => _editing = Editing.Enroll">
                 <Icon Name="plus" Class="small" />
@@ -58,10 +67,20 @@
                             {
                                 <li class="line-item">
                                     <span class="line-main cell-text">
-                                        <a class="cell-title" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                        @if (_isStaff)
+                                        {
+                                            <a class="cell-title" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="cell-title">@member.StudentName</span>
+                                        }
                                         <span class="caption">@MemberLine(member)</span>
                                     </span>
-                                    <button class="link-button danger" type="button" @onclick="() => Withdraw(member)">@L["Groups.Withdraw"]</button>
+                                    @if (_isStaff)
+                                    {
+                                        <button class="link-button danger" type="button" @onclick="() => Withdraw(member)">@L["Groups.Withdraw"]</button>
+                                    }
                                 </li>
                             }
                         </ul>
@@ -77,7 +96,14 @@
                             @foreach (var member in Former)
                             {
                                 <li class="line-item">
-                                    <a class="line-main" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                    @if (_isStaff)
+                                    {
+                                        <a class="line-main" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="line-main">@member.StudentName</span>
+                                    }
                                     <span class="caption nowrap">@string.Format(CultureInfo.CurrentCulture, L["Groups.WithdrawnOn"], DayOf(member.WithdrawnAtUtc))</span>
                                 </li>
                             }
@@ -173,6 +199,8 @@
                             <dd>@_group.BranchName</dd>
                         }
                     </dl>
+                    @if (_isStaff)
+                    {
                     <div class="fact-actions">
                         @if (IsActive)
                         {
@@ -184,6 +212,7 @@
                             <button class="link-button" type="button" @onclick="() => _editing = Editing.Reopen">@L["Groups.Reopen"]</button>
                         }
                     </div>
+                    }
                 </section>
             </aside>
         </div>
@@ -216,8 +245,10 @@
     </div>
 </Dialog>
 
-<TheoryLessonDialog LessonId="_openLesson" OnClose="() => _openLesson = null" />
-<ExamDialog ExamId="_openExam" OnClose="() => _openExam = null" />
+<TheoryLessonDialog LessonId="_openLesson" OnClose="() => _openLesson = null" OnChanged="ReadAsync" />
+<ExamDialog ExamId="_openExam" OnClose="() => _openExam = null" OnChanged="ReadAsync" />
+<LessonPlanDialog IsOpen="_editing == Editing.PlanLesson" GroupId="GroupId" OnClose="Stop" OnSaved="PlannedLessonAsync" />
+<ExamPlanDialog IsOpen="_editing == Editing.PlanExam" GroupId="GroupId" OnClose="Stop" OnSaved="PlannedExamAsync" />
 
 @code {
     private StudyGroupDetails? _group;
@@ -230,6 +261,8 @@
     private Editing _editing;
     private DateOnly _today;
     private bool _isAdministrator;
+    private bool _isStaff;
+    private Guid? _userId;
     private bool _hasFailed;
     private bool _isBusy;
     private bool _isContractMissing;
@@ -242,7 +275,9 @@
         Enroll,
         Withdraw,
         Close,
-        Reopen
+        Reopen,
+        PlanLesson,
+        PlanExam
     }
 
     /// <summary>Gets or sets the group shown.</summary>
@@ -254,6 +289,9 @@
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
     private bool IsActive => _group?.IsActive == true;
+
+    // The theory instructor of an active group plans its lessons and exams.
+    private bool CanPlan => IsActive && _userId is { } id && _group?.TheoryInstructorId == id;
 
     // The students of the group now, and those withdrawn from it, the latest first.
     private List<StudyGroupMemberItem> Members => (_group?.Enrollments ?? [])
@@ -294,6 +332,8 @@
     {
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _isStaff = _isAdministrator || user.IsInRole(WebRoles.Manager);
+        _userId = user.IsInRole(WebRoles.TheoryInstructor) && Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
     }
 
@@ -338,6 +378,21 @@
         _contract = null;
         _isContractMissing = false;
         _failure = null;
+    }
+
+    // Once a lesson or an exam is planned, the group is read again and the new entry opens.
+    private async Task PlannedLessonAsync(Guid id)
+    {
+        Stop();
+        await ReadAsync();
+        _openLesson = id;
+    }
+
+    private async Task PlannedExamAsync(Guid id)
+    {
+        Stop();
+        await ReadAsync();
+        _openExam = id;
     }
 
     private async Task SavedAsync(Guid id)

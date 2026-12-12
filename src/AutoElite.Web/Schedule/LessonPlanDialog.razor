@@ -1,0 +1,159 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A new theory lesson of one of the groups of the instructor: the group, the topic of its course and the time. The
+    first topic that has no lesson of the group yet is offered; topics that have one say so, since a topic may be
+    taken again.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Schedule.NewLessonTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_moment" OnSubmit="SaveAsync">
+        <PlanGroupField Groups="_groups" Selected="_groupId" SelectedChanged="ChooseGroupAsync" IdPrefix="plan-lesson" />
+
+        <label class="label" for="plan-lesson-topic">@L["Schedule.Topic"]</label>
+        <select id="plan-lesson-topic" class="field" value="@_topicId" disabled="@(_topics.Count == 0)"
+                @onchange="change => _topicId = Guid.TryParse(change.Value as string, out var id) ? id : null">
+            <option value="">@L["Schedule.ChooseTopic"]</option>
+            @foreach (var topic in _topics)
+            {
+                <option value="@topic.Id">@TopicText(topic)</option>
+            }
+        </select>
+
+        <MomentFields Draft="_moment" HasEnd="true" IdPrefix="plan-lesson" />
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.PlanSubmit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly MomentDraft _moment = new();
+    private List<StudyGroupListItem> _groups = [];
+    private List<CourseTopicItem> _topics = [];
+    private HashSet<Guid> _plannedTopics = [];
+    private Guid? _groupId;
+    private Guid? _topicId;
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the group chosen when the dialog opens, as from the page of a group.</summary>
+    [Parameter]
+    public Guid? GroupId { get; set; }
+
+    /// <summary>Gets or sets the day offered when the dialog opens, as the week the schedule shows.</summary>
+    [Parameter]
+    public DateOnly? Day { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the lesson is planned, with its identifier.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // Every opening starts from a clean form, with the group given or the only group of the instructor.
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _missing = null;
+        _failure = null;
+        _moment.Day = Day;
+        _moment.Start = null;
+        _moment.End = null;
+        _groups = await PlanGroupField.ReadAsync(CreateApi);
+        await ChooseGroupAsync(GroupId ?? (_groups.Count == 1 ? _groups[0].Id : null));
+    }
+
+    // Reads the topics of the course of the group and the topics its lessons already take, and offers the next one.
+    private async Task ChooseGroupAsync(Guid? groupId)
+    {
+        _groupId = groupId;
+        _topicId = null;
+        _topics = [];
+        _plannedTopics = [];
+        if (_groups.FirstOrDefault(group => group.Id == groupId) is not { CourseId: { } courseId })
+            return;
+
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var course = api.Courses[courseId].GetAsync();
+            var lessons = api.StudyGroups[groupId!.Value].TheoryLessons.GetAsync();
+            _topics = ((await course)?.Topics ?? []).OrderBy(topic => topic.Position).ToList();
+            _plannedTopics = (await lessons ?? [])
+                .Where(lesson => lesson.Status != TheoryLessonStatus.Cancelled && lesson.TopicId is not null)
+                .Select(lesson => lesson.TopicId!.Value)
+                .ToHashSet();
+            _topicId = _topics.FirstOrDefault(topic => topic.Id is { } id && !_plannedTopics.Contains(id))?.Id;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private string TopicText(CourseTopicItem topic)
+    {
+        var text = $"{topic.Position}. {topic.Title}";
+
+        return topic.Id is { } id && _plannedTopics.Contains(id) ? $"{text} · {L["Schedule.TopicPlanned"]}" : text;
+    }
+
+    private async Task SaveAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        _failure = null;
+        _missing = _groupId is null ? L["Schedule.MissingGroup"].Value
+            : _topicId is null ? L["Schedule.MissingTopic"].Value
+            : MomentFields.Check(L, _moment, hasEnd: true, zone);
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var created = await CreateApi().Api.V1.TheoryLessons.PostAsync(new ScheduleTheoryLessonCommand
+            {
+                GroupId = _groupId,
+                TopicId = _topicId,
+                StartUtc = _moment.StartIn(zone),
+                EndUtc = _moment.EndIn(zone)
+            });
+            await OnSaved.InvokeAsync(created?.Id ?? Guid.Empty);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

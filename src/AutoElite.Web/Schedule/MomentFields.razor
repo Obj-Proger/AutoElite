@@ -1,0 +1,55 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The day and the time of a lesson or an exam, in the time zone of the user: the start and the end of a lesson, or the
+    start alone of an exam. The form that holds the fields checks them with Check before it sends them.
+*@
+<div class="form-grid">
+    <div class="form-cell">
+        <label class="label" for="@($"{IdPrefix}-day")">@L["Schedule.Day"]</label>
+        <InputDate id="@($"{IdPrefix}-day")" class="field" @bind-Value="Draft.Day" />
+    </div>
+    <div class="form-cell">
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="@($"{IdPrefix}-start")">@(HasEnd ? L["Schedule.Start"] : L["Schedule.Time"])</label>
+                <InputDate Type="InputDateType.Time" id="@($"{IdPrefix}-start")" class="field" @bind-Value="Draft.Start" />
+            </div>
+            @if (HasEnd)
+            {
+                <div class="form-cell">
+                    <label class="label" for="@($"{IdPrefix}-end")">@L["Schedule.End"]</label>
+                    <InputDate Type="InputDateType.Time" id="@($"{IdPrefix}-end")" class="field" @bind-Value="Draft.End" />
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Gets or sets the day and the times entered.</summary>
+    [Parameter, EditorRequired]
+    public MomentDraft Draft { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether an end is entered too, as for a lesson.</summary>
+    [Parameter]
+    public bool HasEnd { get; set; }
+
+    /// <summary>Gets or sets the start of the identifiers of the fields, unique on the page.</summary>
+    [Parameter]
+    public string IdPrefix { get; set; } = "moment";
+
+    /// <summary>Tells what is missing or wrong in the day and the times entered.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="draft">The day and the times.</param>
+    /// <param name="hasEnd">Whether an end is needed.</param>
+    /// <param name="zone">The time zone of the user.</param>
+    /// <returns>The message, or <see langword="null"/> if they may be sent.</returns>
+    public static string? Check(IStringLocalizer<WebTexts> L, MomentDraft draft, bool hasEnd, TimeZoneInfo zone)
+    {
+        if (draft.StartIn(zone) is not { } start || (hasEnd && draft.EndIn(zone) is null))
+            return hasEnd ? L["Schedule.MissingTime"].Value : L["Schedule.MissingExamTime"].Value;
+
+        return hasEnd && draft.EndIn(zone) <= start ? L["Schedule.EndBeforeStart"].Value : null;
+    }
+}

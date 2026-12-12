@@ -1,4 +1,5 @@
 @using System.Globalization
+@using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -6,9 +7,9 @@
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    One theory lesson in a dialog: its topic, its group and who gives it, and who of the group came. The instructors plan,
-    move and cancel lessons and mark attendance; here a manager sees how it stands, and a lesson that is over but not
-    yet marked says so.
+    One theory lesson in a dialog: its topic, its group and who gives it, and who of the group came. Its instructor, or
+    the responsible instructor of its group, marks who came once it has started, and moves or cancels it while nobody is
+    marked yet; the staff of the office see how it stands, and a lesson that is over but not yet marked says so.
 *@
 <Dialog IsOpen="LessonId is not null" Title="@Title" OnClose="CloseAsync">
     @if (_hasFailed)
@@ -21,62 +22,168 @@
     }
     else
     {
-        <dl class="facts">
-            <dt>@L["Payments.Status"]</dt>
-            <dd><span class="badge @Tone(lesson.Status)">@L.LessonStatusName(lesson.Status)</span></dd>
-
-            <dt>@L["Schedule.Topic"]</dt>
-            <dd>@lesson.TopicTitle</dd>
-
-            <dt>@L["Schedule.Group"]</dt>
-            <dd>@lesson.GroupName</dd>
-
-            <dt>@L["Schedule.Instructor"]</dt>
-            <dd>@lesson.InstructorName</dd>
-
-            @if (!string.IsNullOrWhiteSpace(lesson.CancellationReason))
-            {
-                <dt>@L["StudentCard.Reason"]</dt>
-                <dd><span class="prose">@lesson.CancellationReason</span></dd>
-            }
-        </dl>
-
-        @if (lesson.Status != TheoryLessonStatus.Cancelled)
+        @switch (_step)
         {
-            <h3 class="label">@string.Format(CultureInfo.CurrentCulture, L["Schedule.Attendance"], Present(lesson), lesson.Participants?.Count ?? 0)</h3>
-            @if (IsUnmarked(lesson))
-            {
-                <p class="caption">@L["Schedule.NotMarked"]</p>
-            }
-            <ul class="plain-list">
-                @foreach (var participant in lesson.Participants ?? [])
-                {
-                    <li class="line-item">
-                        <span class="line-main">
-                            <a href="students/@participant.StudentId?contract=@participant.ContractId">@participant.StudentName</a>
-                            @if (!string.IsNullOrWhiteSpace(participant.Comment))
-                            {
-                                <span class="caption"> · @participant.Comment</span>
-                            }
-                        </span>
-                        <span class="badge @(participant.IsPresent switch { true => "success", false => "danger", _ => "muted" })">
-                            @(participant.IsPresent switch { true => L["Schedule.Present"], false => L["Schedule.Absent"], _ => L["Schedule.Unmarked"] })
-                        </span>
-                    </li>
-                }
-            </ul>
-        }
+            case Step.Attendance:
+                <div class="form">
+                    <ul class="plain-list">
+                        @foreach (var participant in Participants)
+                        {
+                            var contractId = participant.ContractId ?? Guid.Empty;
+                            <li class="line-item">
+                                <span class="line-main">@participant.StudentName</span>
+                                <span class="segments compact" role="group" aria-label="@participant.StudentName">
+                                    <button type="button" aria-pressed="@(MarkOf(contractId) == true ? "true" : "false")"
+                                            @onclick="() => _marks[contractId] = true">@L["Schedule.Present"]</button>
+                                    <button type="button" aria-pressed="@(MarkOf(contractId) == false ? "true" : "false")"
+                                            @onclick="() => _marks[contractId] = false">@L["Schedule.Absent"]</button>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="link-button dialog-aside" type="button" @onclick="MarkEveryone">@L["Schedule.AllPresent"]</button>
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="MarkAsync">@L["LeadCard.Save"]</button>
+                    </div>
+                </div>
+                break;
+            case Step.Reschedule:
+                <EditForm class="form" Model="_moment" OnSubmit="RescheduleAsync">
+                    <MomentFields Draft="_moment" HasEnd="true" IdPrefix="lesson" />
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.Reschedule"]</button>
+                    </div>
+                </EditForm>
+                break;
+            case Step.Cancel:
+                <EditForm class="form" Model="_moment" OnSubmit="CancelAsync">
+                    <p>@L["Schedule.CancelLessonText"]</p>
+                    <label class="label" for="lesson-reason">@L["StudentCard.Reason"]</label>
+                    <InputTextArea id="lesson-reason" class="field area" rows="3" maxlength="1000" @bind-Value="_reason" />
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CancelLesson"]</button>
+                    </div>
+                </EditForm>
+                break;
+            default:
+                <dl class="facts">
+                    <dt>@L["Payments.Status"]</dt>
+                    <dd><span class="badge @Tone(lesson.Status)">@L.LessonStatusName(lesson.Status)</span></dd>
 
-        <div class="dialog-actions">
-            <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
-        </div>
+                    <dt>@L["Schedule.Topic"]</dt>
+                    <dd>@lesson.TopicTitle</dd>
+
+                    <dt>@L["Schedule.Group"]</dt>
+                    <dd><a href="groups/@lesson.GroupId">@lesson.GroupName</a></dd>
+
+                    <dt>@L["Groups.Instructor"]</dt>
+                    <dd>@lesson.InstructorName</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(lesson.CancellationReason))
+                    {
+                        <dt>@L["StudentCard.Reason"]</dt>
+                        <dd><span class="prose">@lesson.CancellationReason</span></dd>
+                    }
+                </dl>
+
+                @if (lesson.Status != TheoryLessonStatus.Cancelled)
+                {
+                    <h3 class="label">@string.Format(CultureInfo.CurrentCulture, L["Schedule.Attendance"], Present(lesson), Participants.Count)</h3>
+                    @if (IsUnmarked(lesson))
+                    {
+                        <p class="caption">@(CanManage ? L["Schedule.MarkNow"] : L["Schedule.NotMarked"])</p>
+                    }
+                    <ul class="plain-list">
+                        @foreach (var participant in Participants)
+                        {
+                            <li class="line-item">
+                                <span class="line-main">
+                                    @if (_isStaff)
+                                    {
+                                        <a href="students/@participant.StudentId?contract=@participant.ContractId">@participant.StudentName</a>
+                                    }
+                                    else
+                                    {
+                                        @participant.StudentName
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(participant.Comment))
+                                    {
+                                        <span class="caption"> · @participant.Comment</span>
+                                    }
+                                </span>
+                                <span class="badge @(participant.IsPresent switch { true => "success", false => "danger", _ => "muted" })">
+                                    @(participant.IsPresent switch { true => L["Schedule.Present"], false => L["Schedule.Absent"], _ => L["Schedule.Unmarked"] })
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="dialog-actions">
+                    @if (CanChange(lesson))
+                    {
+                        <span class="dialog-aside">
+                            <button class="link-button" type="button" @onclick="() => Go(Step.Reschedule)">@L["Schedule.Reschedule"]</button>
+                            <button class="link-button danger" type="button" @onclick="() => Go(Step.Cancel)">@L["Schedule.CancelLesson"]</button>
+                        </span>
+                    }
+                    @if (CanMark(lesson))
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                        <button class="button" type="button" @onclick="() => Go(Step.Attendance)">
+                            @(Present(lesson) + Absent(lesson) == 0 ? L["Schedule.MarkAttendance"] : L["Schedule.ChangeMarks"])
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    }
+                </div>
+                break;
+        }
     }
 </Dialog>
 
 @code {
+    private readonly MomentDraft _moment = new();
+    private readonly Dictionary<Guid, bool?> _marks = [];
     private TheoryLessonDetails? _lesson;
     private Guid? _shown;
+    private Guid? _userId;
+    private bool _isTheoryInstructor;
+    private bool _isStaff;
+    private string _reason = string.Empty;
+    private string? _missing;
+    private Step _step;
     private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private enum Step
+    {
+        None,
+        Attendance,
+        Reschedule,
+        Cancel
+    }
 
     /// <summary>Gets or sets the lesson shown, or <see langword="null"/> while the dialog is closed.</summary>
     [Parameter]
@@ -86,9 +193,41 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private string Title => _lesson is { StartUtc: { } start, EndUtc: { } end }
-        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.TheoryTitle"], When(start, end))
-        : L["Schedule.KindTheory"];
+    /// <summary>Gets or sets what is told once the lesson is changed: marked, moved or cancelled.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // The students of the group, by name.
+    private List<LessonParticipantItem> Participants => (_lesson?.Participants ?? [])
+        .OrderBy(participant => participant.StudentName, StringComparer.CurrentCulture)
+        .ToList();
+
+    // The instructor who gives the lesson and the responsible instructor of its group act on it.
+    private bool CanManage => _isTheoryInstructor && _userId is { } id && _lesson is { } lesson
+        && (lesson.InstructorId == id || lesson.ResponsibleInstructorId == id);
+
+    private string Title => _step switch
+    {
+        Step.Attendance => L["Schedule.MarkAttendance"],
+        Step.Reschedule => L["Schedule.RescheduleLessonTitle"],
+        Step.Cancel => L["Schedule.CancelLessonTitle"],
+        _ => _lesson is { StartUtc: { } start, EndUtc: { } end }
+            ? string.Format(CultureInfo.CurrentCulture, L["Schedule.TheoryTitle"], When(start, end))
+            : L["Schedule.KindTheory"]
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
+        _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+    }
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
@@ -98,6 +237,12 @@
 
         _shown = LessonId;
         _lesson = null;
+        Go(Step.None);
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
         _hasFailed = false;
         if (LessonId is not { } id)
             return;
@@ -112,7 +257,112 @@
         }
     }
 
+    // Opens a step of the dialog with its form filled from the lesson as it stands.
+    private void Go(Step step)
+    {
+        _step = step;
+        _missing = null;
+        _failure = null;
+        _reason = string.Empty;
+        _marks.Clear();
+        foreach (var participant in _lesson?.Participants ?? [])
+        {
+            if (participant.ContractId is { } contractId)
+                _marks[contractId] = participant.IsPresent;
+        }
+
+        _moment.Fill(_lesson?.StartUtc, _lesson?.EndUtc, Time.LocalTimeZone);
+    }
+
+    private bool? MarkOf(Guid contractId) => _marks.TryGetValue(contractId, out var mark) ? mark : null;
+
+    private void MarkEveryone()
+    {
+        foreach (var contractId in _marks.Keys.ToList())
+            _marks[contractId] = true;
+    }
+
+    private Task MarkAsync()
+    {
+        var marks = Participants
+            .Where(participant => participant.ContractId is { } contractId && MarkOf(contractId) is not null)
+            .Select(participant => new AttendanceMark
+            {
+                ContractId = participant.ContractId,
+                IsPresent = MarkOf(participant.ContractId!.Value),
+                Comment = participant.Comment
+            })
+            .ToList();
+        _missing = marks.Count == 0 ? L["Schedule.MissingMarks"].Value : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Attendance.PutAsync(new MarkAttendanceCommand { LessonId = id, Marks = marks }));
+    }
+
+    private Task RescheduleAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        _missing = MomentFields.Check(L, _moment, hasEnd: true, zone);
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var start = _moment.StartIn(zone);
+        var end = _moment.EndIn(zone);
+
+        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Time.PutAsync(
+            new RescheduleTheoryLessonCommand { LessonId = id, StartUtc = start, EndUtc = end }));
+    }
+
+    private Task CancelAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_reason) ? L["StudentCard.MissingReason"].Value : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var reason = _reason.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Cancel.PostAsync(new CancelTheoryLessonCommand { LessonId = id, Reason = reason }));
+    }
+
+    // Sends a change of the lesson; once it is done the lesson is read again and the page is told.
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (LessonId is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(id);
+            await ReadAsync();
+            Go(Step.None);
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
     private static int Present(TheoryLessonDetails lesson) => lesson.Participants?.Count(participant => participant.IsPresent == true) ?? 0;
+
+    private static int Absent(TheoryLessonDetails lesson) => lesson.Participants?.Count(participant => participant.IsPresent == false) ?? 0;
+
+    private bool HasStarted(TheoryLessonDetails lesson) => lesson.StartUtc is { } start && start <= Time.GetUtcNow();
+
+    // Who came is marked once the lesson has started, and changed later, unless it was cancelled.
+    private bool CanMark(TheoryLessonDetails lesson) =>
+        CanManage && lesson.Status != TheoryLessonStatus.Cancelled && HasStarted(lesson) && Participants.Count > 0;
+
+    // A lesson is moved or cancelled while it is planned and nobody is marked yet.
+    private bool CanChange(TheoryLessonDetails lesson) =>
+        CanManage && lesson.Status == TheoryLessonStatus.Scheduled && Present(lesson) + Absent(lesson) == 0;
 
     // A lesson that is over with students still unmarked waits for its instructor to mark who came.
     private bool IsUnmarked(TheoryLessonDetails lesson) =>

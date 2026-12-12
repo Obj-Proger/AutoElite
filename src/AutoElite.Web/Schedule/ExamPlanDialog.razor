@@ -1,0 +1,163 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A new exam of one of the groups of the instructor: the group, the kind and the time. A theory exam is taken as a
+    test, so it names an active test of the licence category of the group; a driving exam takes none, and the driving
+    instructors record its results.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Schedule.NewExamTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_moment" OnSubmit="SaveAsync">
+        <PlanGroupField Groups="_groups" Selected="_groupId" SelectedChanged="ChooseGroupAsync" IdPrefix="plan-exam" />
+
+        <span class="label" id="plan-exam-kind">@L["Schedule.ExamKind"]</span>
+        <div class="segments" role="group" aria-labelledby="plan-exam-kind">
+            <button type="button" aria-pressed="@(_kind == ExamKind.Theory ? "true" : "false")" @onclick="() => _kind = ExamKind.Theory">
+                @L["Schedule.ExamTheory"]
+            </button>
+            <button type="button" aria-pressed="@(_kind == ExamKind.Practice ? "true" : "false")" @onclick="() => _kind = ExamKind.Practice">
+                @L["Schedule.ExamPractice"]
+            </button>
+        </div>
+
+        @if (_kind == ExamKind.Theory)
+        {
+            <label class="label" for="plan-exam-test">@L["Schedule.Test"]</label>
+            <select id="plan-exam-test" class="field" value="@_templateId" disabled="@(_templates.Count == 0)"
+                    @onchange="change => _templateId = Guid.TryParse(change.Value as string, out var id) ? id : null">
+                <option value="">@L["Schedule.ChooseTest"]</option>
+                @foreach (var template in _templates)
+                {
+                    <option value="@template.Id">@template.Name</option>
+                }
+            </select>
+            @if (_groupId is not null && _templates.Count == 0)
+            {
+                <p class="caption">@L["Schedule.NoTests"]</p>
+            }
+        }
+
+        <MomentFields Draft="_moment" IdPrefix="plan-exam" />
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.PlanSubmit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly MomentDraft _moment = new();
+    private List<StudyGroupListItem> _groups = [];
+    private List<TestTemplateItem> _templates = [];
+    private Guid? _groupId;
+    private Guid? _templateId;
+    private ExamKind _kind = ExamKind.Theory;
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the group chosen when the dialog opens, as from the page of a group.</summary>
+    [Parameter]
+    public Guid? GroupId { get; set; }
+
+    /// <summary>Gets or sets the day offered when the dialog opens, as the week the schedule shows.</summary>
+    [Parameter]
+    public DateOnly? Day { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the exam is planned, with its identifier.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _missing = null;
+        _failure = null;
+        _kind = ExamKind.Theory;
+        _moment.Day = Day;
+        _moment.Start = null;
+        _groups = await PlanGroupField.ReadAsync(CreateApi);
+        await ChooseGroupAsync(GroupId ?? (_groups.Count == 1 ? _groups[0].Id : null));
+    }
+
+    // Reads the active tests of the licence category of the group; the only one is chosen for the instructor.
+    private async Task ChooseGroupAsync(Guid? groupId)
+    {
+        _groupId = groupId;
+        _templateId = null;
+        _templates = [];
+        if (_groups.FirstOrDefault(group => group.Id == groupId) is not { } group)
+            return;
+
+        try
+        {
+            _templates = (await CreateApi().Api.V1.TestTemplates.GetAsync(request =>
+            {
+                request.QueryParameters.Category = group.Category;
+                request.QueryParameters.IsActive = true;
+            }) ?? []).OrderBy(template => template.Name, StringComparer.CurrentCulture).ToList();
+            _templateId = _templates.Count == 1 ? _templates[0].Id : null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        _failure = null;
+        _missing = _groupId is null ? L["Schedule.MissingGroup"].Value
+            : _kind == ExamKind.Theory && _templateId is null ? L["Schedule.MissingTest"].Value
+            : MomentFields.Check(L, _moment, hasEnd: false, zone);
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var created = await CreateApi().Api.V1.Exams.PostAsync(new ScheduleExamCommand
+            {
+                GroupId = _groupId,
+                Kind = _kind,
+                TestTemplateId = _kind == ExamKind.Theory ? _templateId : null,
+                ScheduledAtUtc = _moment.StartIn(zone)
+            });
+            await OnSaved.InvokeAsync(created?.Id ?? Guid.Empty);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}
