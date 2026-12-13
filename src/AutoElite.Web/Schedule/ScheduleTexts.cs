@@ -122,6 +122,20 @@ internal static class ScheduleTexts
         _ => L["TheoryLessonStatus.Scheduled"]
     };
 
+    /// <summary>Gives the name of a driving skill that an instructor grades after a lesson.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="skill">The skill.</param>
+    /// <returns>The name.</returns>
+    public static string SkillName(this IStringLocalizer<WebTexts> L, DrivingSkill? skill) => skill switch
+    {
+        DrivingSkill.VehicleControl => L["Skill.VehicleControl"],
+        DrivingSkill.GearShifting => L["Skill.GearShifting"],
+        DrivingSkill.Manoeuvring => L["Skill.Manoeuvring"],
+        DrivingSkill.TrafficRules => L["Skill.TrafficRules"],
+        DrivingSkill.Observation => L["Skill.Observation"],
+        _ => L["Skill.CityDriving"]
+    };
+
     /// <summary>Gives the tone of the badge of a state.</summary>
     /// <param name="state">The state.</param>
     /// <returns>The class of the badge.</returns>

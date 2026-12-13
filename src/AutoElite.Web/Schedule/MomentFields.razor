@@ -4,26 +4,22 @@
     The day and the time of a lesson or an exam, in the time zone of the user: the start and the end of a lesson, or the
     start alone of an exam. The form that holds the fields checks them with Check before it sends them.
 *@
-<div class="form-grid">
-    <div class="form-cell">
+<div class="form-grid moment @(HasEnd ? null : "single")">
+    <div class="form-cell moment-day">
         <label class="label" for="@($"{IdPrefix}-day")">@L["Schedule.Day"]</label>
         <InputDate id="@($"{IdPrefix}-day")" class="field" @bind-Value="Draft.Day" />
     </div>
     <div class="form-cell">
-        <div class="form-grid">
-            <div class="form-cell">
-                <label class="label" for="@($"{IdPrefix}-start")">@(HasEnd ? L["Schedule.Start"] : L["Schedule.Time"])</label>
-                <InputDate Type="InputDateType.Time" id="@($"{IdPrefix}-start")" class="field" @bind-Value="Draft.Start" />
-            </div>
-            @if (HasEnd)
-            {
-                <div class="form-cell">
-                    <label class="label" for="@($"{IdPrefix}-end")">@L["Schedule.End"]</label>
-                    <InputDate Type="InputDateType.Time" id="@($"{IdPrefix}-end")" class="field" @bind-Value="Draft.End" />
-                </div>
-            }
-        </div>
+        <label class="label" for="@($"{IdPrefix}-start")">@(HasEnd ? L["Schedule.Start"] : L["Schedule.Time"])</label>
+        <InputDate Type="InputDateType.Time" id="@($"{IdPrefix}-start")" class="field" @bind-Value="Draft.Start" />
     </div>
+    @if (HasEnd)
+    {
+        <div class="form-cell">
+            <label class="label" for="@($"{IdPrefix}-end")">@L["Schedule.End"]</label>
+            <InputDate Type="InputDateType.Time" id="@($"{IdPrefix}-end")" class="field" @bind-Value="Draft.End" />
+        </div>
+    }
 </div>
 
 @code {

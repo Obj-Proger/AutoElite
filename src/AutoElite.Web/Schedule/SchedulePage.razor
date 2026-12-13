@@ -1,5 +1,5 @@
 @page "/schedule"
-@attribute [Authorize(Roles = WebRoles.StaffAndTheory)]
+@attribute [Authorize(Roles = WebRoles.StaffAndInstructors)]
 @using System.Globalization
 @using System.Security.Claims
 @using AutoElite.Client.Api
@@ -14,7 +14,9 @@
     out, and by day as a list on a narrow screen. Entries at the same time stand side by side. An entry opens in a dialog
     with all it holds; a free driving slot is booked for a student there, and a booking is cancelled. A theory instructor
     sees their own lessons and the exams of their groups, plans new ones here and marks, moves and cancels them in their
-    dialogs. The week, the kind of entries, the instructor and the branch are kept in the address of the page.
+    dialogs. A driving instructor sees their own slots and the driving exams of their branch, offers new slots here and
+    records in its dialog how a lesson went. The week, the kind of entries, the instructor and the branch are kept in
+    the address of the page.
 *@
 <PageHeader Title="@L["Schedule.Title"]">
     @if (_isTheoryInstructor)
@@ -23,6 +25,13 @@
         <button class="button" type="button" @onclick="() => _planning = Planning.Lesson">
             <Icon Name="plus" Class="small" />
             @L["Schedule.NewLesson"]
+        </button>
+    }
+    @if (_isDrivingInstructor)
+    {
+        <button class="button" type="button" @onclick="() => _planning = Planning.Slot">
+            <Icon Name="plus" Class="small" />
+            @L["Schedule.Offer"]
         </button>
     }
 </PageHeader>
@@ -163,6 +172,7 @@
 <ExamDialog ExamId="@(_open is { Kind: ScheduleKind.Exam } exam ? exam.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
 <LessonPlanDialog IsOpen="_planning == Planning.Lesson" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Theory, id)" />
 <ExamPlanDialog IsOpen="_planning == Planning.Exam" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Exam, id)" />
+<SlotOfferDialog IsOpen="_planning == Planning.Slot" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Driving, id)" />
 
 @code {
     // The day the calendar shows by default starts and ends here, and stretches to take in earlier or later entries.
@@ -171,6 +181,7 @@
 
     private static readonly string[] _kindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Driving), nameof(ScheduleKind.Exam)];
     private static readonly string[] _theoryKindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Exam)];
+    private static readonly string[] _drivingKindChoices = ["All", nameof(ScheduleKind.Driving), nameof(ScheduleKind.Exam)];
 
     private List<ScheduleEvent>? _events;
     private List<UserListItem> _instructors = [];
@@ -180,6 +191,7 @@
     private bool _isAdministrator;
     private bool _isStaff;
     private bool _isTheoryInstructor;
+    private bool _isDrivingInstructor;
     private Planning _planning;
     private bool _hasFailed;
 
@@ -187,7 +199,8 @@
     {
         None,
         Lesson,
-        Exam
+        Exam,
+        Slot
     }
 
     /// <summary>Gets or sets a day of the week shown, yyyy-MM-dd; the current week by default.</summary>
@@ -210,8 +223,12 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    // The office sees driving slots too; a theory instructor sees only lessons and exams.
-    private string[] KindChoices => _isStaff ? _kindChoices : _theoryKindChoices;
+    // The office sees every kind of entry; an instructor sees the kinds of their own work.
+    private string[] KindChoices => ReadsDriving && ReadsTheory ? _kindChoices : ReadsDriving ? _drivingKindChoices : _theoryKindChoices;
+
+    private bool ReadsDriving => _isStaff || _isDrivingInstructor;
+
+    private bool ReadsTheory => _isStaff || _isTheoryInstructor;
 
     private string KindChoice => Kind is { } kind && KindChoices.Contains(kind) ? kind : "All";
 
@@ -250,6 +267,7 @@
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
         _isStaff = _isAdministrator || user.IsInRole(WebRoles.Manager);
         _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
+        _isDrivingInstructor = user.IsInRole(WebRoles.DrivingInstructor);
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
 
         if (!_isStaff)
@@ -287,19 +305,21 @@
         try
         {
             var api = CreateApi().Api.V1;
-            // Driving slots are read by the office; the API gives a theory instructor none.
-            var driving = _isStaff
+            // Each kind is read by those who see it; the API gives an instructor only their own entries.
+            var driving = ReadsDriving
                 ? api.DrivingSlots.GetAsync(request =>
                 {
                     request.QueryParameters.FromUtc = from;
                     request.QueryParameters.ToUtc = to;
                 })
                 : Task.FromResult<List<DrivingScheduleItem>?>([]);
-            var theory = api.TheoryLessons.GetAsync(request =>
-            {
-                request.QueryParameters.FromUtc = from;
-                request.QueryParameters.ToUtc = to;
-            });
+            var theory = ReadsTheory
+                ? api.TheoryLessons.GetAsync(request =>
+                {
+                    request.QueryParameters.FromUtc = from;
+                    request.QueryParameters.ToUtc = to;
+                })
+                : Task.FromResult<List<TheoryLessonItem>?>([]);
             var exams = api.Exams.GetAsync(request =>
             {
                 request.QueryParameters.FromUtc = from;
@@ -308,7 +328,9 @@
 
             _events = (await driving ?? []).Select(item => ScheduleTexts.FromDriving(L, item, zone, now))
                 .Concat((await theory ?? []).Select(item => ScheduleTexts.FromTheory(item, zone)))
-                .Concat((await exams ?? []).Select(item => ScheduleTexts.FromExam(L, item, zone)))
+                .Concat((await exams ?? [])
+                    .Where(item => ReadsTheory || item.Kind == ExamKind.Practice)
+                    .Select(item => ScheduleTexts.FromExam(L, item, zone)))
                 .OfType<ScheduleEvent>()
                 .ToList();
         }

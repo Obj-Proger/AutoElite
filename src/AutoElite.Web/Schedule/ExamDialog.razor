@@ -9,7 +9,8 @@
 @*
     One exam in a dialog: its kind, its group and its test, and how each student of the group did. The responsible
     instructor of the group moves or cancels it while it has no results, and corrects the result of a theory exam that
-    the test of a student gave; the staff of the office see who passed and who is still without a result.
+    the test of a student gave. The driving instructors of the branch record and correct the results of a driving exam
+    once it has started. The staff of the office see who passed and who is still without a result.
 *@
 <Dialog IsOpen="ExamId is not null" Title="@Title" OnClose="CloseAsync">
     @if (_hasFailed)
@@ -149,6 +150,10 @@
                                 {
                                     <button class="link-button" type="button" @onclick="() => Correct(member, result)">@L["Schedule.Correct"]</button>
                                 }
+                                else if (result is null && CanRecord(exam))
+                                {
+                                    <button class="link-button" type="button" @onclick="() => Correct(member, null)">@L["Schedule.Record"]</button>
+                                }
                                 <span class="badge @(result?.Passed switch { true => "success", false => "danger", _ => "muted" })">
                                     @(result?.Passed switch { true => L["StudentCard.Passed"], false => L["StudentCard.NotPassed"], _ => L["Schedule.NoResult"] })
                                 </span>
@@ -177,6 +182,8 @@
     private readonly Draft _draft = new();
     private ExamDetails? _details;
     private ExamMember? _correcting;
+    private bool _isRecording;
+    private bool _isDrivingInstructor;
     private Guid? _shown;
     private Guid? _userId;
     private bool _isTheoryInstructor;
@@ -225,7 +232,7 @@
     {
         Step.Reschedule => L["Schedule.RescheduleExamTitle"],
         Step.Cancel => L["Schedule.CancelExamTitle"],
-        Step.Correct => L["Schedule.CorrectTitle"],
+        Step.Correct => _isRecording ? L["Schedule.RecordTitle"] : L["Schedule.CorrectTitle"],
         _ => _details?.Exam is { ScheduledAtUtc: { } start } exam ? $"{L.ExamName(exam.Kind)}, {When(start)}" : L["Schedule.KindExams"]
     };
 
@@ -236,6 +243,7 @@
         _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
         _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
         _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+        _isDrivingInstructor = user.IsInRole(WebRoles.DrivingInstructor);
         _canOpenGroups = _isStaff || _isTheoryInstructor;
     }
 
@@ -273,8 +281,13 @@
     // An exam is moved or cancelled while it is planned and has no results.
     private bool CanChange(ExamItem exam) => IsResponsible(exam) && exam.Status == ExamStatus.Scheduled && exam.ResultCount is null or 0;
 
-    // The result of a theory exam comes from the test of the student and is corrected by the responsible instructor.
-    private bool CanCorrect(ExamItem exam) => IsResponsible(exam) && exam.Kind == ExamKind.Theory;
+    // The result of a theory exam comes from the test of the student and is corrected by the responsible instructor; the
+    // driving instructors of the branch record and correct the results of a driving exam.
+    private bool CanCorrect(ExamItem exam) => exam.Kind == ExamKind.Theory ? IsResponsible(exam) : _isDrivingInstructor;
+
+    private bool CanRecord(ExamItem exam) =>
+        _isDrivingInstructor && exam.Kind == ExamKind.Practice && exam.Status == ExamStatus.Scheduled
+        && exam.ScheduledAtUtc is { } start && start <= Time.GetUtcNow();
 
     private void Go(Step step)
     {
@@ -285,13 +298,15 @@
         _moment.Fill(_details?.Exam?.ScheduledAtUtc, null, Time.LocalTimeZone);
     }
 
-    private void Correct(ExamMember member, ExamResultItem result)
+    // Opens the result of a student to be corrected, or a clean form to record one.
+    private void Correct(ExamMember member, ExamResultItem? result)
     {
         Go(Step.Correct);
         _correcting = member;
-        _draft.Passed = result.Passed;
-        _draft.Score = result.Score;
-        _draft.Text = result.Comment ?? string.Empty;
+        _isRecording = result is null;
+        _draft.Passed = result?.Passed;
+        _draft.Score = result?.Score;
+        _draft.Text = result?.Comment ?? string.Empty;
     }
 
     private Task RescheduleAsync()
@@ -325,12 +340,25 @@
         if (_missing is not null || _correcting?.ContractId is not { } contractId)
             return Task.CompletedTask;
 
+        var comment = string.IsNullOrWhiteSpace(_draft.Text) ? null : _draft.Text.Trim();
+        if (_isRecording)
+        {
+            var recorded = new RecordPracticeExamResultCommand { ContractId = contractId, Passed = _draft.Passed, Score = _draft.Score, Comment = comment };
+
+            return RunAsync(id =>
+            {
+                recorded.ExamId = id;
+
+                return CreateApi().Api.V1.Exams[id].Results.PostAsync(recorded);
+            });
+        }
+
         var command = new CorrectExamResultCommand
         {
             ContractId = contractId,
             Passed = _draft.Passed,
             Score = _draft.Score,
-            Comment = string.IsNullOrWhiteSpace(_draft.Text) ? null : _draft.Text.Trim()
+            Comment = comment
         };
 
         return RunAsync(id =>

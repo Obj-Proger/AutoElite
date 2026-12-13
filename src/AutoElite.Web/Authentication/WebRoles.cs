@@ -28,4 +28,10 @@ public static class WebRoles
 
     /// <summary>The staff of the office and the theory instructors, who plan the lessons of their groups.</summary>
     public const string StaffAndTheory = Staff + "," + TheoryInstructor;
+
+    /// <summary>The staff of the office and every instructor, who keep a schedule.</summary>
+    public const string StaffAndInstructors = StaffAndTheory + "," + DrivingInstructor;
+
+    /// <summary>The administrators and the driving instructors, who see the cars, the grounds and the routes.</summary>
+    public const string AdministratorAndDriving = Administrator + "," + DrivingInstructor;
 }

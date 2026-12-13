@@ -1,4 +1,5 @@
 @using System.Globalization
+@using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -7,8 +8,10 @@
 
 @*
     One driving slot in a dialog: the instructor, the car and the place, the student who holds it and how the lesson went,
-    and the bookings cancelled before. A free slot that has not started is booked here for a student whose contract
+    and the bookings cancelled before. The office books a free slot that has not started for a student whose contract
     is of the licence category and the gearbox of the car; a booking is cancelled with the reason until the lesson starts.
+    The instructor of the slot withdraws it while it is open, and once the lesson has started records how it went, with
+    the hours and the grades of the skills, or that the student did not come.
 *@
 <Dialog IsOpen="SlotId is not null" Title="@Title" OnClose="CloseAsync">
     @if (_hasFailed)
@@ -21,77 +24,158 @@
     }
     else
     {
-        <dl class="facts">
-            <dt>@L["Payments.Status"]</dt>
-            <dd><span class="badge @SlotTone(slot.Status)">@L.SlotStatusName(slot.Status)</span></dd>
-
-            <dt>@L["Schedule.Instructor"]</dt>
-            <dd>@slot.InstructorName</dd>
-
-            <dt>@L["Schedule.Vehicle"]</dt>
-            <dd>@Join(slot.VehicleName, slot.VehiclePlate, $"{slot.Category} · {L.TransmissionName(slot.Transmission)}")</dd>
-
-            @if (!string.IsNullOrWhiteSpace(slot.TrainingGroundName))
-            {
-                <dt>@L["Schedule.Ground"]</dt>
-                <dd>@Join(slot.TrainingGroundName, slot.TrainingGroundAddress)</dd>
-            }
-            @if (!string.IsNullOrWhiteSpace(slot.RouteName))
-            {
-                <dt>@L["Schedule.Route"]</dt>
-                <dd>@slot.RouteName</dd>
-            }
-
-            @if (Booking is { } booking)
-            {
-                <dt>@L["Students.Student"]</dt>
-                <dd>
-                    <a href="students/@booking.StudentId?contract=@booking.ContractId">@booking.StudentName</a>
-                    <span class="secondary nowrap"> · @string.Format(CultureInfo.CurrentCulture, L["Students.Number"], booking.ContractNumber)</span>
-                </dd>
-
-                <dt>@L["Schedule.Booked"]</dt>
-                <dd>@WhenOf(booking.BookedAtUtc)</dd>
-
-                @if (booking.Status is DrivingBookingStatus.Completed or DrivingBookingStatus.NoShow)
-                {
-                    <dt>@L["Schedule.Outcome"]</dt>
-                    <dd>@L.BookingStatusName(booking.Status)@(booking.ActualHours is { } hours ? $" · {string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], hours)}" : null)</dd>
-                }
-                @if (booking.AverageGrade is { } grade)
-                {
-                    <dt>@L["Schedule.Grade"]</dt>
-                    <dd>@grade.ToString("0.#", CultureInfo.CurrentCulture)</dd>
-                }
-                @if (!string.IsNullOrWhiteSpace(booking.InstructorNote))
-                {
-                    <dt>@L["Schedule.InstructorNote"]</dt>
-                    <dd><span class="prose">@booking.InstructorNote</span></dd>
-                }
-                @if (booking.StudentRating is { } rating)
-                {
-                    <dt>@L["Schedule.StudentRating"]</dt>
-                    <dd>@string.Format(CultureInfo.CurrentCulture, L["Schedule.RatingOf"], rating)@(string.IsNullOrWhiteSpace(booking.StudentComment) ? null : $" · {booking.StudentComment}")</dd>
-                }
-            }
-        </dl>
-
-        @if (CancelledBookings.Count > 0)
+        @* The instructor records the lesson or withdraws the slot without the facts, which the form would push down. *@
+        @if (_step is Step.None or Step.Book or Step.Cancel)
         {
-            <h3 class="label">@L["Schedule.CancelledBookings"]</h3>
-            <ul class="plain-list">
-                @foreach (var cancelled in CancelledBookings)
+            <dl class="facts">
+                <dt>@L["Payments.Status"]</dt>
+                <dd><span class="badge @SlotTone(slot.Status)">@L.SlotStatusName(slot.Status)</span></dd>
+
+                <dt>@L["Schedule.Instructor"]</dt>
+                <dd>@slot.InstructorName</dd>
+
+                <dt>@L["Schedule.Vehicle"]</dt>
+                <dd>@Join(slot.VehicleName, slot.VehiclePlate, $"{slot.Category} · {L.TransmissionName(slot.Transmission)}")</dd>
+
+                @if (!string.IsNullOrWhiteSpace(slot.TrainingGroundName))
                 {
-                    <li class="line-item">
-                        <span class="caption nowrap">@WhenOf(cancelled.CancelledAtUtc)</span>
-                        <span class="line-main">@Join(cancelled.StudentName, cancelled.CancellationReason)</span>
-                    </li>
+                    <dt>@L["Schedule.Ground"]</dt>
+                    <dd>@Join(slot.TrainingGroundName, slot.TrainingGroundAddress)</dd>
                 }
-            </ul>
+                @if (!string.IsNullOrWhiteSpace(slot.RouteName))
+                {
+                    <dt>@L["Schedule.Route"]</dt>
+                    <dd>@slot.RouteName</dd>
+                }
+
+                @if (Booking is { } booking)
+                {
+                    <dt>@L["Students.Student"]</dt>
+                    <dd>
+                        @if (_isStaff)
+                        {
+                            <a href="students/@booking.StudentId?contract=@booking.ContractId">@booking.StudentName</a>
+                        }
+                        else
+                        {
+                            @booking.StudentName
+                        }
+                        <span class="secondary nowrap"> · @string.Format(CultureInfo.CurrentCulture, L["Students.Number"], booking.ContractNumber)</span>
+                    </dd>
+
+                    <dt>@L["Schedule.Booked"]</dt>
+                    <dd>@WhenOf(booking.BookedAtUtc)</dd>
+
+                    @if (booking.Status is DrivingBookingStatus.Completed or DrivingBookingStatus.NoShow)
+                    {
+                        <dt>@L["Schedule.Outcome"]</dt>
+                        <dd>@L.BookingStatusName(booking.Status)@(booking.ActualHours is { } hours ? $" · {string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], hours)}" : null)</dd>
+                    }
+                    @if (booking.AverageGrade is { } grade)
+                    {
+                        <dt>@L["Schedule.Grade"]</dt>
+                        <dd>
+                            @grade.ToString("0.#", CultureInfo.CurrentCulture)
+                            @if (booking.SkillGrades is { Count: > 0 } grades)
+                            {
+                                <span class="caption"> · @string.Join(", ", grades.Select(item => $"{L.SkillName(item.Skill)} {item.Grade}"))</span>
+                            }
+                        </dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(booking.InstructorNote))
+                    {
+                        <dt>@L["Schedule.InstructorNote"]</dt>
+                        <dd><span class="prose">@booking.InstructorNote</span></dd>
+                    }
+                    @if (booking.StudentRating is { } rating)
+                    {
+                        <dt>@L["Schedule.StudentRating"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Schedule.RatingOf"], rating)@(string.IsNullOrWhiteSpace(booking.StudentComment) ? null : $" · {booking.StudentComment}")</dd>
+                    }
+                }
+            </dl>
+
+            @if (CancelledBookings.Count > 0)
+            {
+                <h3 class="label">@L["Schedule.CancelledBookings"]</h3>
+                <ul class="plain-list">
+                    @foreach (var cancelled in CancelledBookings)
+                    {
+                        <li class="line-item">
+                            <span class="caption nowrap">@WhenOf(cancelled.CancelledAtUtc)</span>
+                            <span class="line-main">@Join(cancelled.StudentName, cancelled.CancellationReason)</span>
+                        </li>
+                    }
+                </ul>
+            }
         }
 
         @switch (_step)
         {
+            case Step.Complete:
+                <EditForm class="form" Model="_draft" OnSubmit="CompleteAsync">
+                    <p class="secondary">@Join(Booking?.StudentName, SlotWhen)</p>
+                    <label class="label" for="slot-hours">@L["Schedule.ActualHours"]</label>
+                    <InputNumber id="slot-hours" class="field" min="0.25" max="12" step="0.25" @bind-Value="_draft.Hours" />
+                    <span class="label">@L["Schedule.Skills"]</span>
+                    <ul class="plain-list">
+                        @foreach (var skill in _skills)
+                        {
+                            <li class="line-item">
+                                <span class="line-main">@L.SkillName(skill)</span>
+                                <span class="segments compact" role="group" aria-label="@L.SkillName(skill)">
+                                    @for (var value = 1; value <= 5; value++)
+                                    {
+                                        var grade = value;
+                                        <button type="button" aria-pressed="@(GradeOf(skill) == grade ? "true" : "false")"
+                                                @onclick="() => Grade(skill, grade)">@grade</button>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    <p class="caption">@L["Schedule.SkillsNote"]</p>
+                    <label class="label" for="slot-note">@L["Schedule.InstructorNote"]</label>
+                    <InputTextArea id="slot-note" class="field area" rows="3" maxlength="2000" @bind-Value="_draft.Reason" />
+                    @if (_missing is not null)
+                    {
+                        <p class="error" role="alert">@_missing</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CompleteSubmit"]</button>
+                    </div>
+                </EditForm>
+                break;
+            case Step.NoShow:
+                <EditForm class="form" Model="_draft" OnSubmit="NoShowAsync">
+                    <p>@string.Format(CultureInfo.CurrentCulture, L["Schedule.NoShowText"], Booking?.StudentName)</p>
+                    <label class="label" for="slot-note">@L["Schedule.InstructorNote"]</label>
+                    <InputTextArea id="slot-note" class="field area" rows="3" maxlength="2000" @bind-Value="_draft.Reason" />
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.NoShow"]</button>
+                    </div>
+                </EditForm>
+                break;
+            case Step.Withdraw:
+                <EditForm class="form" Model="_draft" OnSubmit="WithdrawAsync">
+                    <p>@(Booking is { } held && slot.Status == DrivingSlotStatus.Booked ? string.Format(CultureInfo.CurrentCulture, L["Schedule.WithdrawBookedText"], held.StudentName) : L["Schedule.WithdrawText"])</p>
+                    <label class="label" for="slot-reason">@L["StudentCard.Reason"]</label>
+                    <InputTextArea id="slot-reason" class="field area" rows="3" maxlength="1000" @bind-Value="_draft.Reason" />
+                    @if (_isReasonMissing)
+                    {
+                        <p class="error" role="alert">@L["StudentCard.MissingReason"]</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.Withdraw"]</button>
+                    </div>
+                </EditForm>
+                break;
             case Step.Book:
                 <div class="form">
                     <ContractPicker Label="@L["Schedule.BookFor"]" @bind-Selected="_contract" Fits="Fits" Line="ContractLine" />
@@ -123,7 +207,30 @@
                 break;
             default:
                 <div class="dialog-actions">
-                    @if (IsAhead && slot.Status == DrivingSlotStatus.Available)
+                    @if (IsOwn && slot.Status is DrivingSlotStatus.Available or DrivingSlotStatus.Booked)
+                    {
+                        <span class="dialog-aside">
+                            @if (!IsAhead && slot.Status == DrivingSlotStatus.Booked)
+                            {
+                                <button class="link-button" type="button" @onclick="() => Go(Step.NoShow)">@L["Schedule.NoShow"]</button>
+                            }
+                            @if (IsAhead && slot.Status == DrivingSlotStatus.Booked)
+                            {
+                                <button class="link-button" type="button" @onclick="() => Go(Step.Cancel)">@L["Schedule.CancelBooking"]</button>
+                            }
+                            <button class="link-button danger" type="button" @onclick="() => Go(Step.Withdraw)">@L["Schedule.Withdraw"]</button>
+                        </span>
+                    }
+                    @if (IsOwn && !IsAhead && slot.Status == DrivingSlotStatus.Booked)
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                        <button class="button" type="button" @onclick="() => Go(Step.Complete)">@L["Schedule.Complete"]</button>
+                    }
+                    else if (!_isStaff)
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    }
+                    else if (IsAhead && slot.Status == DrivingSlotStatus.Available)
                     {
                         <button class="button" type="button" @onclick="() => Go(Step.Book)">@L["Schedule.Book"]</button>
                     }
@@ -145,7 +252,13 @@
     private readonly Draft _draft = new();
     private DrivingSlotDetails? _details;
     private ContractListItem? _contract;
+    private readonly Dictionary<DrivingSkill, int> _grades = [];
+    private readonly DrivingSkill[] _skills = Enum.GetValues<DrivingSkill>();
     private Guid? _shown;
+    private Guid? _userId;
+    private bool _isStaff;
+    private bool _isDrivingInstructor;
+    private string? _missing;
     private Step _step;
     private bool _hasFailed;
     private bool _isBusy;
@@ -157,7 +270,10 @@
     {
         None,
         Book,
-        Cancel
+        Cancel,
+        Withdraw,
+        Complete,
+        NoShow
     }
 
     /// <summary>Gets or sets the slot shown, or <see langword="null"/> while the dialog is closed.</summary>
@@ -172,9 +288,33 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
-    private string Title => _details?.Slot is { StartUtc: { } start, EndUtc: { } end }
-        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.DrivingTitle"], When(start, end))
-        : L["Schedule.KindDriving"];
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // The instructor of the slot withdraws it and records how its lesson went.
+    private bool IsOwn => _isDrivingInstructor && _userId is { } id && _details?.Slot?.InstructorId == id;
+    // The day and the hours of the slot.
+    private string? SlotWhen => _details?.Slot is { StartUtc: { } start, EndUtc: { } end } ? When(start, end) : null;
+
+    private string Title => _step switch
+    {
+        Step.Complete => L["Schedule.CompleteTitle"],
+        Step.NoShow => L["Schedule.NoShowTitle"],
+        Step.Withdraw => L["Schedule.WithdrawTitle"],
+        _ => _details?.Slot is { StartUtc: { } start, EndUtc: { } end }
+            ? string.Format(CultureInfo.CurrentCulture, L["Schedule.DrivingTitle"], When(start, end))
+            : L["Schedule.KindDriving"]
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+        _isDrivingInstructor = user.IsInRole(WebRoles.DrivingInstructor);
+    }
 
     // The booking that holds the slot or held it to the end: the one that is not cancelled.
     private DrivingBookingItem? Booking => _details?.Bookings?.FirstOrDefault(booking => booking.Status != DrivingBookingStatus.Cancelled);
@@ -220,7 +360,64 @@
         _draft.Reason = string.Empty;
         _isReasonMissing = false;
         _isContractMissing = false;
+        _missing = null;
         _failure = null;
+        _grades.Clear();
+        _draft.Hours = _details?.Slot is { StartUtc: { } start, EndUtc: { } end }
+            ? Math.Round((decimal)(end - start).TotalHours, 2)
+            : null;
+    }
+
+    private int? GradeOf(DrivingSkill skill) => _grades.TryGetValue(skill, out var grade) ? grade : null;
+
+    // A grade chosen again is taken back, since a skill that was not practised stays without one.
+    private void Grade(DrivingSkill skill, int grade)
+    {
+        if (GradeOf(skill) == grade)
+            _grades.Remove(skill);
+        else
+            _grades[skill] = grade;
+    }
+
+    private Task CompleteAsync()
+    {
+        _missing = _draft.Hours is not { } hours || hours <= 0 || hours > 12 || decimal.Round(hours, 2) != hours
+            ? L["Schedule.HoursRange"].Value
+            : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var command = new CompleteDrivingLessonCommand
+        {
+            ActualHours = (double)_draft.Hours!.Value,
+            Grades = _grades.Select(pair => new SkillGradeInput { Skill = pair.Key, Grade = pair.Value }).ToList(),
+            Note = string.IsNullOrWhiteSpace(_draft.Reason) ? null : _draft.Reason.Trim()
+        };
+
+        return RunAsync(id =>
+        {
+            command.SlotId = id;
+
+            return CreateApi().Api.V1.DrivingSlots[id].Complete.PostAsync(command);
+        });
+    }
+
+    private Task NoShowAsync()
+    {
+        var note = string.IsNullOrWhiteSpace(_draft.Reason) ? null : _draft.Reason.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].NoShow.PostAsync(new MarkDrivingNoShowCommand { SlotId = id, Note = note }));
+    }
+
+    private Task WithdrawAsync()
+    {
+        _isReasonMissing = string.IsNullOrWhiteSpace(_draft.Reason);
+        if (_isReasonMissing)
+            return Task.CompletedTask;
+
+        var reason = _draft.Reason.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].Withdraw.PostAsync(new WithdrawDrivingSlotCommand { SlotId = id, Reason = reason }));
     }
 
     // Only a contract of the licence category and the gearbox of the car may hold the slot.
@@ -261,8 +458,8 @@
         try
         {
             await change(id);
-            Go(Step.None);
             await ReadAsync(id);
+            Go(Step.None);
             await OnChanged.InvokeAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
@@ -297,8 +494,11 @@
 
     private static string Join(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
 
+    // What the forms of the dialog hold: a reason or a note, and the hours of a lesson held.
     private sealed class Draft
     {
         public string Reason { get; set; } = string.Empty;
+
+        public decimal? Hours { get; set; }
     }
 }

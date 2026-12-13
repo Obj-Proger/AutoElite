@@ -1579,6 +1579,12 @@
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Theory instructor</value>
   </data>
+  <data name="Routes.Create" xml:space="preserve">
+    <value>New route</value>
+  </data>
+  <data name="Routes.CreateSubmit" xml:space="preserve">
+    <value>Add</value>
+  </data>
   <data name="Routes.EditTitle" xml:space="preserve">
     <value>Route</value>
   </data>
@@ -1593,6 +1599,9 @@
   </data>
   <data name="Routes.Name" xml:space="preserve">
     <value>Name</value>
+  </data>
+  <data name="Routes.NewTitle" xml:space="preserve">
+    <value>New route</value>
   </data>
   <data name="Routes.Retire" xml:space="preserve">
     <value>Take out of use</value>
@@ -1617,6 +1626,9 @@
   </data>
   <data name="Schedule.Absent" xml:space="preserve">
     <value>Missed</value>
+  </data>
+  <data name="Schedule.ActualHours" xml:space="preserve">
+    <value>Hours driven</value>
   </data>
   <data name="Schedule.AllPresent" xml:space="preserve">
     <value>Everyone in class</value>
@@ -1678,8 +1690,20 @@
   <data name="Schedule.ChooseTopic" xml:space="preserve">
     <value>Choose a topic</value>
   </data>
+  <data name="Schedule.ChooseVehicle" xml:space="preserve">
+    <value>Choose a car</value>
+  </data>
   <data name="Schedule.Comment" xml:space="preserve">
     <value>Comment</value>
+  </data>
+  <data name="Schedule.Complete" xml:space="preserve">
+    <value>Record the lesson</value>
+  </data>
+  <data name="Schedule.CompleteSubmit" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Schedule.CompleteTitle" xml:space="preserve">
+    <value>How the lesson went</value>
   </data>
   <data name="Schedule.Correct" xml:space="preserve">
     <value>Correct</value>
@@ -1735,6 +1759,9 @@
   <data name="Schedule.HoursOf" xml:space="preserve">
     <value>{0} h</value>
   </data>
+  <data name="Schedule.HoursRange" xml:space="preserve">
+    <value>The lesson lasts more than 0 and at most 12 hours, to the hundredth.</value>
+  </data>
   <data name="Schedule.Instructor" xml:space="preserve">
     <value>Instructor</value>
   </data>
@@ -1783,6 +1810,9 @@
   <data name="Schedule.MissingTopic" xml:space="preserve">
     <value>Choose a topic.</value>
   </data>
+  <data name="Schedule.MissingVehicle" xml:space="preserve">
+    <value>Choose a car.</value>
+  </data>
   <data name="Schedule.NewExam" xml:space="preserve">
     <value>Plan an exam</value>
   </data>
@@ -1798,20 +1828,44 @@
   <data name="Schedule.NextWeek" xml:space="preserve">
     <value>Next week</value>
   </data>
+  <data name="Schedule.NoGround" xml:space="preserve">
+    <value>No ground</value>
+  </data>
   <data name="Schedule.NoGroups" xml:space="preserve">
     <value>You have no active groups.</value>
   </data>
   <data name="Schedule.NoResult" xml:space="preserve">
     <value>No result</value>
   </data>
+  <data name="Schedule.NoRoute" xml:space="preserve">
+    <value>No route</value>
+  </data>
+  <data name="Schedule.NoShow" xml:space="preserve">
+    <value>No-show</value>
+  </data>
   <data name="Schedule.NoShowOf" xml:space="preserve">
     <value>{0}: no-show</value>
+  </data>
+  <data name="Schedule.NoShowText" xml:space="preserve">
+    <value>The lesson of {0} will be recorded as a no-show; no hours are added to the contract.</value>
+  </data>
+  <data name="Schedule.NoShowTitle" xml:space="preserve">
+    <value>No-show</value>
   </data>
   <data name="Schedule.NoTests" xml:space="preserve">
     <value>There is no active test for the licence category of the group.</value>
   </data>
   <data name="Schedule.NotMarked" xml:space="preserve">
     <value>The lesson is over, but its instructor has not marked attendance yet.</value>
+  </data>
+  <data name="Schedule.Offer" xml:space="preserve">
+    <value>Offer a slot</value>
+  </data>
+  <data name="Schedule.OfferSubmit" xml:space="preserve">
+    <value>Offer</value>
+  </data>
+  <data name="Schedule.OfferTitle" xml:space="preserve">
+    <value>New driving slot</value>
   </data>
   <data name="Schedule.Outcome" xml:space="preserve">
     <value>Outcome</value>
@@ -1830,6 +1884,12 @@
   </data>
   <data name="Schedule.RatingOf" xml:space="preserve">
     <value>{0} of 5</value>
+  </data>
+  <data name="Schedule.Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Schedule.RecordTitle" xml:space="preserve">
+    <value>Record the result</value>
   </data>
   <data name="Schedule.Reschedule" xml:space="preserve">
     <value>Move</value>
@@ -1854,6 +1914,12 @@
   </data>
   <data name="Schedule.ScoreRange" xml:space="preserve">
     <value>The score is from 0 to 1000.</value>
+  </data>
+  <data name="Schedule.Skills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Schedule.SkillsNote" xml:space="preserve">
+    <value>Grade from 1 to 5 the skills that were practised; tap a grade again to clear it.</value>
   </data>
   <data name="Schedule.SlotFailed" xml:space="preserve">
     <value>Could not load the slot.</value>
@@ -1890,6 +1956,18 @@
   </data>
   <data name="Schedule.Vehicle" xml:space="preserve">
     <value>Car</value>
+  </data>
+  <data name="Schedule.Withdraw" xml:space="preserve">
+    <value>Withdraw the slot</value>
+  </data>
+  <data name="Schedule.WithdrawBookedText" xml:space="preserve">
+    <value>The booking of {0} will be cancelled with this reason.</value>
+  </data>
+  <data name="Schedule.WithdrawText" xml:space="preserve">
+    <value>Students will no longer be able to book the slot.</value>
+  </data>
+  <data name="Schedule.WithdrawTitle" xml:space="preserve">
+    <value>Withdraw the slot</value>
   </data>
   <data name="Schedule.Withdrawn" xml:space="preserve">
     <value>Withdrawn</value>
@@ -1935,6 +2013,24 @@
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>The email address or the password is wrong.</value>
+  </data>
+  <data name="Skill.CityDriving" xml:space="preserve">
+    <value>City driving</value>
+  </data>
+  <data name="Skill.GearShifting" xml:space="preserve">
+    <value>Gear shifting</value>
+  </data>
+  <data name="Skill.Manoeuvring" xml:space="preserve">
+    <value>Manoeuvres</value>
+  </data>
+  <data name="Skill.Observation" xml:space="preserve">
+    <value>Observation</value>
+  </data>
+  <data name="Skill.TrafficRules" xml:space="preserve">
+    <value>Traffic rules</value>
+  </data>
+  <data name="Skill.VehicleControl" xml:space="preserve">
+    <value>Car control</value>
   </data>
   <data name="StudentCard.AllPayments" xml:space="preserve">
     <value>All payments ({0})</value>

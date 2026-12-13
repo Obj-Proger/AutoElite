@@ -2202,3 +2202,22 @@ span.dialog-aside {
     padding: 0 10px;
     font-size: 13px;
 }
+
+/* The day and the times of a lesson in one row, and on a phone the day above its two times. */
+.form-grid.moment {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.form-grid.moment.single {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 480px) {
+    .form-grid.moment {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .form-grid.moment:not(.single) .moment-day {
+        grid-column: 1 / -1;
+    }
+}

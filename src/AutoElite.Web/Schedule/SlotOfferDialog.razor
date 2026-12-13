@@ -1,0 +1,176 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A new driving slot that the instructor offers to the students: the car, the time and, if the lesson starts there,
+    the training ground and a route laid from it. Students of the licence category and the gearbox of the car then
+    book it in the app, or the office books it for them. The last car and ground chosen are offered again.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Schedule.OfferTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_moment" OnSubmit="SaveAsync">
+        <label class="label" for="offer-vehicle">@L["Schedule.Vehicle"]</label>
+        <select id="offer-vehicle" class="field" value="@_vehicleId" @onchange="change => _vehicleId = GuidOf(change)">
+            <option value="">@L["Schedule.ChooseVehicle"]</option>
+            @foreach (var vehicle in _vehicles)
+            {
+                <option value="@vehicle.Id">@VehicleText(vehicle)</option>
+            }
+        </select>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="offer-ground">@L["Schedule.Ground"]</label>
+                <select id="offer-ground" class="field" value="@_groundId" @onchange="ChooseGround">
+                    <option value="">@L["Schedule.NoGround"]</option>
+                    @foreach (var ground in _grounds)
+                    {
+                        <option value="@ground.Id">@ground.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="offer-route">@L["Schedule.Route"]</label>
+                <select id="offer-route" class="field" value="@_routeId" disabled="@(Routes.Count == 0)" @onchange="change => _routeId = GuidOf(change)">
+                    <option value="">@L["Schedule.NoRoute"]</option>
+                    @foreach (var route in Routes)
+                    {
+                        <option value="@route.Id">@route.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <MomentFields Draft="_moment" HasEnd="true" IdPrefix="offer" />
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.OfferSubmit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly MomentDraft _moment = new();
+    private List<VehicleItem> _vehicles = [];
+    private List<TrainingGroundItem> _grounds = [];
+    private List<DrivingRouteItem> _routes = [];
+    private Guid? _vehicleId;
+    private Guid? _groundId;
+    private Guid? _routeId;
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the day offered when the dialog opens, as the week the schedule shows.</summary>
+    [Parameter]
+    public DateOnly? Day { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the slot is offered, with its identifier.</summary>
+    [Parameter]
+    public EventCallback<Guid> OnSaved { get; set; }
+
+    // The routes in use laid from the ground chosen.
+    private List<DrivingRouteItem> Routes => _groundId is { } groundId
+        ? _routes.Where(route => route.TrainingGroundId == groundId).ToList()
+        : [];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // Every opening keeps the car, the ground and the route of the last slot, and asks for a new time.
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _missing = null;
+        _failure = null;
+        _moment.Day = Day;
+        _moment.Start = null;
+        _moment.End = null;
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var vehicles = api.Vehicles.GetAsync();
+            var grounds = api.TrainingGrounds.GetAsync();
+            var routes = api.DrivingRoutes.GetAsync(request => request.QueryParameters.IsActive = true);
+            _vehicles = (await vehicles ?? []).Where(vehicle => vehicle.IsActive != false).OrderBy(VehicleText, StringComparer.CurrentCulture).ToList();
+            _grounds = (await grounds ?? []).Where(ground => ground.IsActive != false).OrderBy(ground => ground.Name, StringComparer.CurrentCulture).ToList();
+            _routes = (await routes ?? []).OrderBy(route => route.Name, StringComparer.CurrentCulture).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+
+        if (_vehicles.All(vehicle => vehicle.Id != _vehicleId))
+            _vehicleId = _vehicles.Count == 1 ? _vehicles[0].Id : null;
+        if (_grounds.All(ground => ground.Id != _groundId))
+            _groundId = null;
+        if (Routes.All(route => route.Id != _routeId))
+            _routeId = null;
+    }
+
+    private void ChooseGround(ChangeEventArgs change)
+    {
+        _groundId = GuidOf(change);
+        _routeId = null;
+    }
+
+    private string VehicleText(VehicleItem vehicle) => string.Join(" · ",
+        string.Join(' ', new[] { vehicle.Make, vehicle.Model }.Where(part => !string.IsNullOrWhiteSpace(part))),
+        vehicle.Plate,
+        $"{vehicle.Category} {L.TransmissionName(vehicle.Transmission)}");
+
+    private static Guid? GuidOf(ChangeEventArgs change) => Guid.TryParse(change.Value as string, out var id) ? id : null;
+
+    private async Task SaveAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        _failure = null;
+        _missing = _vehicleId is null ? L["Schedule.MissingVehicle"].Value : MomentFields.Check(L, _moment, hasEnd: true, zone);
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var created = await CreateApi().Api.V1.DrivingSlots.PostAsync(new OfferDrivingSlotCommand
+            {
+                VehicleId = _vehicleId,
+                TrainingGroundId = _groundId,
+                RouteId = _routeId,
+                StartUtc = _moment.StartIn(zone),
+                EndUtc = _moment.EndIn(zone)
+            });
+            await OnSaved.InvokeAsync(created?.Id ?? Guid.Empty);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

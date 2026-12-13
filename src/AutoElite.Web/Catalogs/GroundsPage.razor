@@ -1,6 +1,7 @@
 @page "/grounds"
-@attribute [Authorize(Roles = WebRoles.Administrator)]
+@attribute [Authorize(Roles = WebRoles.AdministratorAndDriving)]
 @using System.Globalization
+@using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -9,14 +10,17 @@
 
 @*
     The training grounds of the school, those in use first: where each one is, which branch it serves and how many
-    routes the driving instructors have laid from it. A ground opens on its own page with its routes; a new one is
-    added here.
+    routes the driving instructors have laid from it. A ground opens on its own page with its routes; an administrator
+    adds a new one here, and a driving instructor sees the grounds of their branch.
 *@
 <PageHeader Title="@L["Grounds.Title"]">
-    <button class="button" type="button" @onclick="() => _isCreating = true">
-        <Icon Name="plus" Class="small" />
-        @L["Grounds.Create"]
-    </button>
+    @if (_isAdministrator)
+    {
+        <button class="button" type="button" @onclick="() => _isCreating = true">
+            <Icon Name="plus" Class="small" />
+            @L["Grounds.Create"]
+        </button>
+    }
 </PageHeader>
 
 <section class="page">
@@ -29,7 +33,7 @@
                 </button>
             }
         </div>
-        @if (_branches.Count > 1)
+        @if (_isAdministrator && _branches.Count > 1)
         {
             <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
                     @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
@@ -92,6 +96,7 @@
     private List<DrivingRouteItem> _routes = [];
     private List<BranchItem> _branches = [];
     private bool _isCreating;
+    private bool _isAdministrator;
     private bool _hasFailed;
 
     /// <summary>Gets or sets whether the grounds are in use: Active, Closed or All.</summary>
@@ -111,9 +116,15 @@
         .ThenBy(ground => ground.Name, StringComparer.CurrentCulture)
         .ToList();
 
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
         try
         {
             var api = CreateApi().Api.V1;

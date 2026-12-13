@@ -1579,6 +1579,12 @@
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Преподаватель теории</value>
   </data>
+  <data name="Routes.Create" xml:space="preserve">
+    <value>Новый маршрут</value>
+  </data>
+  <data name="Routes.CreateSubmit" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
   <data name="Routes.EditTitle" xml:space="preserve">
     <value>Маршрут</value>
   </data>
@@ -1593,6 +1599,9 @@
   </data>
   <data name="Routes.Name" xml:space="preserve">
     <value>Название</value>
+  </data>
+  <data name="Routes.NewTitle" xml:space="preserve">
+    <value>Новый маршрут</value>
   </data>
   <data name="Routes.Retire" xml:space="preserve">
     <value>Убрать из работы</value>
@@ -1617,6 +1626,9 @@
   </data>
   <data name="Schedule.Absent" xml:space="preserve">
     <value>Пропуск</value>
+  </data>
+  <data name="Schedule.ActualHours" xml:space="preserve">
+    <value>Длительность, ч</value>
   </data>
   <data name="Schedule.AllPresent" xml:space="preserve">
     <value>Все на занятии</value>
@@ -1678,8 +1690,20 @@
   <data name="Schedule.ChooseTopic" xml:space="preserve">
     <value>Выберите тему</value>
   </data>
+  <data name="Schedule.ChooseVehicle" xml:space="preserve">
+    <value>Выберите машину</value>
+  </data>
   <data name="Schedule.Comment" xml:space="preserve">
     <value>Комментарий</value>
+  </data>
+  <data name="Schedule.Complete" xml:space="preserve">
+    <value>Провести занятие</value>
+  </data>
+  <data name="Schedule.CompleteSubmit" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="Schedule.CompleteTitle" xml:space="preserve">
+    <value>Итоги занятия</value>
   </data>
   <data name="Schedule.Correct" xml:space="preserve">
     <value>Исправить</value>
@@ -1735,6 +1759,9 @@
   <data name="Schedule.HoursOf" xml:space="preserve">
     <value>{0} ч</value>
   </data>
+  <data name="Schedule.HoursRange" xml:space="preserve">
+    <value>Длительность — больше 0 и не больше 12 часов, до сотых.</value>
+  </data>
   <data name="Schedule.Instructor" xml:space="preserve">
     <value>Инструктор</value>
   </data>
@@ -1783,6 +1810,9 @@
   <data name="Schedule.MissingTopic" xml:space="preserve">
     <value>Выберите тему.</value>
   </data>
+  <data name="Schedule.MissingVehicle" xml:space="preserve">
+    <value>Выберите машину.</value>
+  </data>
   <data name="Schedule.NewExam" xml:space="preserve">
     <value>Назначить экзамен</value>
   </data>
@@ -1798,20 +1828,44 @@
   <data name="Schedule.NextWeek" xml:space="preserve">
     <value>Следующая неделя</value>
   </data>
+  <data name="Schedule.NoGround" xml:space="preserve">
+    <value>Без площадки</value>
+  </data>
   <data name="Schedule.NoGroups" xml:space="preserve">
     <value>У вас нет действующих групп.</value>
   </data>
   <data name="Schedule.NoResult" xml:space="preserve">
     <value>Нет результата</value>
   </data>
+  <data name="Schedule.NoRoute" xml:space="preserve">
+    <value>Без маршрута</value>
+  </data>
+  <data name="Schedule.NoShow" xml:space="preserve">
+    <value>Неявка</value>
+  </data>
   <data name="Schedule.NoShowOf" xml:space="preserve">
     <value>{0}: неявка</value>
+  </data>
+  <data name="Schedule.NoShowText" xml:space="preserve">
+    <value>Занятие с учеником {0} будет записано как неявка, часы в договор не добавятся.</value>
+  </data>
+  <data name="Schedule.NoShowTitle" xml:space="preserve">
+    <value>Неявка на занятие</value>
   </data>
   <data name="Schedule.NoTests" xml:space="preserve">
     <value>Для категории группы нет действующего теста.</value>
   </data>
   <data name="Schedule.NotMarked" xml:space="preserve">
     <value>Занятие прошло, но преподаватель ещё не отметил посещаемость.</value>
+  </data>
+  <data name="Schedule.Offer" xml:space="preserve">
+    <value>Предложить слот</value>
+  </data>
+  <data name="Schedule.OfferSubmit" xml:space="preserve">
+    <value>Предложить</value>
+  </data>
+  <data name="Schedule.OfferTitle" xml:space="preserve">
+    <value>Новый слот вождения</value>
   </data>
   <data name="Schedule.Outcome" xml:space="preserve">
     <value>Итог</value>
@@ -1830,6 +1884,12 @@
   </data>
   <data name="Schedule.RatingOf" xml:space="preserve">
     <value>{0} из 5</value>
+  </data>
+  <data name="Schedule.Record" xml:space="preserve">
+    <value>Внести</value>
+  </data>
+  <data name="Schedule.RecordTitle" xml:space="preserve">
+    <value>Внести результат</value>
   </data>
   <data name="Schedule.Reschedule" xml:space="preserve">
     <value>Перенести</value>
@@ -1854,6 +1914,12 @@
   </data>
   <data name="Schedule.ScoreRange" xml:space="preserve">
     <value>Баллы — от 0 до 1000.</value>
+  </data>
+  <data name="Schedule.Skills" xml:space="preserve">
+    <value>Навыки</value>
+  </data>
+  <data name="Schedule.SkillsNote" xml:space="preserve">
+    <value>Оцените от 1 до 5 навыки, которые отрабатывали; повторное нажатие снимает оценку.</value>
   </data>
   <data name="Schedule.SlotFailed" xml:space="preserve">
     <value>Не удалось загрузить слот.</value>
@@ -1890,6 +1956,18 @@
   </data>
   <data name="Schedule.Vehicle" xml:space="preserve">
     <value>Машина</value>
+  </data>
+  <data name="Schedule.Withdraw" xml:space="preserve">
+    <value>Снять слот</value>
+  </data>
+  <data name="Schedule.WithdrawBookedText" xml:space="preserve">
+    <value>Запись ученика {0} будет отменена с этой причиной.</value>
+  </data>
+  <data name="Schedule.WithdrawText" xml:space="preserve">
+    <value>Ученики больше не смогут записаться на этот слот.</value>
+  </data>
+  <data name="Schedule.WithdrawTitle" xml:space="preserve">
+    <value>Снять слот</value>
   </data>
   <data name="Schedule.Withdrawn" xml:space="preserve">
     <value>Снят</value>
@@ -1935,6 +2013,24 @@
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Неверный адрес почты или пароль.</value>
+  </data>
+  <data name="Skill.CityDriving" xml:space="preserve">
+    <value>Езда в городе</value>
+  </data>
+  <data name="Skill.GearShifting" xml:space="preserve">
+    <value>Переключение передач</value>
+  </data>
+  <data name="Skill.Manoeuvring" xml:space="preserve">
+    <value>Манёвры</value>
+  </data>
+  <data name="Skill.Observation" xml:space="preserve">
+    <value>Обзор и внимание</value>
+  </data>
+  <data name="Skill.TrafficRules" xml:space="preserve">
+    <value>Правила движения</value>
+  </data>
+  <data name="Skill.VehicleControl" xml:space="preserve">
+    <value>Управление машиной</value>
   </data>
   <data name="StudentCard.AllPayments" xml:space="preserve">
     <value>Все платежи ({0})</value>

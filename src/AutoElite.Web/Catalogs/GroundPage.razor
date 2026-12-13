@@ -1,5 +1,6 @@
 @page "/grounds/{GroundId:guid}"
-@attribute [Authorize(Roles = WebRoles.Administrator)]
+@attribute [Authorize(Roles = WebRoles.AdministratorAndDriving)]
+@using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -7,8 +8,9 @@
 
 @*
     One training ground: the routes laid from it on the left, those in use and then those taken out of use, and what the
-    ground is on the right. The driving instructors lay the routes; an administrator corrects them and takes them out of
-    use. The ground is changed and closed from its facts, and opened again once closed.
+    ground is on the right. The driving instructors lay the routes here; the author of a route or an administrator
+    corrects it and takes it out of use. An administrator changes and closes the ground from its facts, and opens it
+    again once closed.
 *@
 <PageHeader Title="@(_ground?.Name ?? L["Grounds.Title"])" ParentTitle="@L["Grounds.Title"]" ParentHref="grounds">
     <TitleExtra>
@@ -17,6 +19,15 @@
             <span class="badge @(IsActive ? "success" : "muted")">@(IsActive ? L["Grounds.Active"] : L["Grounds.Closed"])</span>
         }
     </TitleExtra>
+    <ChildContent>
+        @if (_isDrivingInstructor && IsActive)
+        {
+            <button class="button" type="button" @onclick="() => _newRoute = true">
+                <Icon Name="plus" Class="small" />
+                @L["Routes.Create"]
+            </button>
+        }
+    </ChildContent>
 </PageHeader>
 
 <section class="page">
@@ -68,7 +79,10 @@
                             }
                         </ul>
                     }
-                    <p class="caption">@L["Grounds.RoutesNote"]</p>
+                    @if (_isAdministrator)
+                    {
+                        <p class="caption">@L["Grounds.RoutesNote"]</p>
+                    }
                 </section>
             </div>
 
@@ -86,6 +100,8 @@
                     {
                         <p class="prose secondary">@_ground.Description</p>
                     }
+                    @if (_isAdministrator)
+                    {
                     <div class="fact-actions">
                         @if (IsActive)
                         {
@@ -97,6 +113,7 @@
                             <button class="link-button" type="button" @onclick="() => _editing = Editing.Reopen">@L["Groups.Reopen"]</button>
                         }
                     </div>
+                    }
                 </section>
             </aside>
         </div>
@@ -105,7 +122,8 @@
 
 <GroundDialog IsOpen="_editing == Editing.Ground" Ground="_ground" Branches="_branches" OnClose="Stop" OnSaved="SavedAsync" />
 
-<RouteDialog Route="_route" OnClose="() => _route = null" OnSaved="RouteSavedAsync" />
+<RouteDialog Route="_route" NewFromGroundId="@(_newRoute ? GroundId : null)" CanEdit="@(_route is null || CanEdit(_route))"
+             OnClose="StopRoute" OnSaved="RouteSavedAsync" />
 
 <Dialog IsOpen="_editing is Editing.Close or Editing.Reopen" Title="@(_editing == Editing.Close ? L["Grounds.CloseTitle"] : L["Grounds.ReopenTitle"])" OnClose="Stop">
     <p>@(_editing == Editing.Close ? L["Grounds.CloseText"] : L["Grounds.ReopenText"])</p>
@@ -123,6 +141,10 @@
     private List<DrivingRouteItem> _routes = [];
     private List<BranchItem> _branches = [];
     private DrivingRouteItem? _route;
+    private bool _newRoute;
+    private bool _isAdministrator;
+    private bool _isDrivingInstructor;
+    private Guid? _userId;
     private Editing _editing;
     private bool _hasFailed;
     private bool _isBusy;
@@ -140,6 +162,10 @@
     [Parameter]
     public Guid GroundId { get; set; }
 
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
     private bool IsActive => _ground?.IsActive == true;
 
     private List<DrivingRouteItem> InUse => _routes
@@ -153,10 +179,22 @@
         .ToList();
 
     /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _isDrivingInstructor = user.IsInRole(WebRoles.DrivingInstructor);
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+    }
+
+    /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
         _ground = null;
         await ReadAsync();
+        if (!_isAdministrator)
+            return;
+
         try
         {
             _branches = await CreateApi().Api.V1.Branches.GetAsync() ?? [];
@@ -184,6 +222,15 @@
         }
     }
 
+    // The author of a route and an administrator change it.
+    private bool CanEdit(DrivingRouteItem route) => _isAdministrator || (_userId is { } id && route.AuthorId == id);
+
+    private void StopRoute()
+    {
+        _route = null;
+        _newRoute = false;
+    }
+
     private void Stop()
     {
         _editing = Editing.None;
@@ -198,8 +245,8 @@
 
     private async Task RouteSavedAsync()
     {
-        _route = null;
         await ReadAsync();
+        StopRoute();
     }
 
     private async Task ConfirmAsync()
