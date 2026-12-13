@@ -1,0 +1,201 @@
+@page "/learning"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The training of the signed-in student, one contract at a time: how theory, driving and tests go and the exams on
+    the left, the money paid and the terms of the contract on the right. Driving lessons are booked from the schedule.
+*@
+<PageHeader Title="@L["Learning.Title"]">
+    <ChildContent>
+        @if (_contract?.Status == ContractStatus.Active && _contract.CoursePracticeHours is > 0)
+        {
+            <a class="button" href="my-schedule?book=1">
+                <Icon Name="plus" Class="small" />
+                @L["Learning.BookDriving"]
+            </a>
+        }
+    </ChildContent>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Learning.Failed"]</p>
+    }
+    else if (_card is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_current is null || _contract is null)
+    {
+        <p class="secondary">@L["Learning.NoContracts"]</p>
+    }
+    else
+    {
+        @if (Contracts.Count > 1)
+        {
+            <div class="segments" role="group" aria-label="@L["StudentCard.Contracts"]">
+                @foreach (var item in Contracts)
+                {
+                    <button type="button" aria-pressed="@(item.Contract?.Id == _contract.Id ? "true" : "false")"
+                            @onclick="() => Choose(item.Contract?.Id)">
+                        @string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractChoice"], item.Contract?.Number, item.Contract?.Category)
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="record">
+            <div class="record-main">
+                <TrainingCard Current="_current" Contract="_contract" />
+                <ExamsCard Exams="_current.Exams" />
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["StudentCard.Payment"]</h2>
+                    <div class="meter">
+                        <div class="meter-top">
+                            <span class="nowrap">
+                                <strong class="sum">@ContractTexts.Sum(_contract.PaidAmount, null)</strong>
+                                <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfPrice"], ContractTexts.Sum(_contract.PriceAmount, _contract.Currency))</span>
+                            </span>
+                            @if (_contract.DebtAmount is > 0)
+                            {
+                                <span class="badge @(_contract.Status == ContractStatus.Active ? "danger" : "muted")">@string.Format(CultureInfo.CurrentCulture, L["Learning.ToPay"], ContractTexts.Sum(_contract.DebtAmount, _contract.Currency))</span>
+                            }
+                            else if (_contract.PaidAmount - _contract.PriceAmount is > 0 and var overpaid)
+                            {
+                                <span class="badge accent">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OverpaidBy"], ContractTexts.Sum(overpaid, _contract.Currency))</span>
+                            }
+                        </div>
+                        <span class="bar" aria-hidden="true">
+                            <span style="width: @(ContractTexts.PaidShare(_contract.PaidAmount, _contract.PriceAmount))%"></span>
+                        </span>
+                    </div>
+                    @if (_payments.Count == 0)
+                    {
+                        <p class="caption">@L["StudentCard.NoPayments"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var payment in _allPayments ? _payments : _payments.Take(ShortPayments))
+                            {
+                                <li class="line-item fixed">
+                                    <span class="caption nowrap">@WhenOf(payment.RegisteredAtUtc)</span>
+                                    <span class="line-main">@ContractTexts.Sum(payment.Amount, payment.Currency)</span>
+                                    @if (payment.Status != PaymentStatus.Confirmed)
+                                    {
+                                        <span class="badge @PaymentTexts.ToneOf(payment.Status)">@L.StatusName(payment.Status)</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                        @if (!_allPayments && _payments.Count > ShortPayments)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _allPayments = true">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.AllPayments"], _payments.Count)</button>
+                        }
+                    }
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractTitle"], _contract.Number)</h2>
+                    <dl class="facts">
+                        <dt>@L["Payments.Status"]</dt>
+                        <dd><span class="badge @ContractTexts.ToneOf(_contract.Status)">@L.StatusName(_contract.Status)</span></dd>
+
+                        <dt>@L["Conversion.Course"]</dt>
+                        <dd>@_contract.CourseName</dd>
+
+                        <dt>@L["StudentCard.Gearbox"]</dt>
+                        <dd>@L.TransmissionName(_contract.Transmission)</dd>
+
+                        <dt>@L["Students.Term"]</dt>
+                        <dd>@ContractTexts.Term(_contract.StartDate, _contract.EndDate, _today)</dd>
+
+                        <dt>@L["NewLead.Branch"]</dt>
+                        <dd>@(_contract.BranchName ?? L["LeadCard.NoBranch"])</dd>
+
+                        @if (_contract.ClosedOn is { } closed)
+                        {
+                            <dt>@L["StudentCard.Closed"]</dt>
+                            <dd>@ContractTexts.Day(closed, _today)</dd>
+                        }
+                    </dl>
+                    <p class="caption">@L["Learning.TermsNote"]</p>
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    // The latest payments come first; the rest open on request.
+    private const int ShortPayments = 5;
+
+    private StudentCard? _card;
+    private StudentCardContract? _current;
+    private ContractDetails? _contract;
+    private List<PaymentItem> _payments = [];
+    private DateOnly _today;
+    private bool _allPayments;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the contract shown; the active one by default.</summary>
+    [SupplyParameterFromQuery(Name = "contract")]
+    public Guid? ContractId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private IReadOnlyList<StudentCardContract> Contracts => _card?.Contracts ?? [];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        _hasFailed = false;
+        _allPayments = false;
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        if (!Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var studentId))
+        {
+            _hasFailed = true;
+            return;
+        }
+
+        try
+        {
+            var api = CreateApi().Api.V1;
+            _card = await api.Students[studentId].Card.GetAsync();
+            _current = Contracts.FirstOrDefault(item => item.Contract?.Id == ContractId)
+                ?? Contracts.FirstOrDefault(item => item.Contract?.Status == ContractStatus.Active)
+                ?? Contracts.OrderByDescending(item => item.Contract?.StartDate?.DateTime).FirstOrDefault();
+            _contract = _current?.Contract;
+            _payments = _contract?.Id is { } contractId
+                ? (await api.Contracts[contractId].Payments.GetAsync() ?? [])
+                    .Where(payment => payment.Status != PaymentStatus.Cancelled)
+                    .OrderByDescending(payment => payment.RegisteredAtUtc)
+                    .ToList()
+                : [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Choose(Guid? contractId) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("contract", contractId), replace: true);
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+}

@@ -70,77 +70,8 @@
                 }
                 else
                 {
-                    <section class="card">
-                        <h2 class="title">@L["StudentCard.Training"]</h2>
-                        <div class="meter">
-                            <div class="meter-top">
-                                <span>@TheoryTitle</span>
-                                @if (_current.Group is { } group)
-                                {
-                                    <span class="nowrap">
-                                        <strong>@group.LessonsAttended</strong>
-                                        <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfLessons"], group.LessonsHeld)</span>
-                                    </span>
-                                }
-                            </div>
-                            @if (_current.Group is { } held)
-                            {
-                                <span class="bar" aria-hidden="true"><span style="width: @Share(held.LessonsAttended, held.LessonsHeld)%"></span></span>
-                                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.Missed"], held.LessonsMissed ?? 0)</span>
-                            }
-                            else
-                            {
-                                <span class="caption">@L["StudentCard.NoGroup"]</span>
-                            }
-                        </div>
-
-                        <div class="meter">
-                            <div class="meter-top">
-                                <span>@L["StudentCard.Driving"]</span>
-                                <span class="nowrap">
-                                    <strong>@Hours(_contract.CompletedPracticeHours)</strong>
-                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfHours"], _contract.CoursePracticeHours)</span>
-                                </span>
-                            </div>
-                            <span class="bar" aria-hidden="true">
-                                <span style="width: @Share(_contract.CompletedPracticeHours, _contract.CoursePracticeHours)%"></span>
-                            </span>
-                            <span class="caption">@DrivingLine</span>
-                        </div>
-
-                        <div class="meter">
-                            <div class="meter-top">
-                                <span>@L["StudentCard.Tests"]</span>
-                                <span class="nowrap">
-                                    <strong>@(_current.Tests?.Passed ?? 0)</strong>
-                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfAttempts"], _current.Tests?.Attempts ?? 0)</span>
-                                </span>
-                            </div>
-                            <span class="bar" aria-hidden="true"><span style="width: @Share(_current.Tests?.Passed, _current.Tests?.Attempts)%"></span></span>
-                            <span class="caption">@TestsLine</span>
-                        </div>
-                    </section>
-
-                    <section class="card">
-                        <h2 class="title">@L["StudentCard.Exams"]</h2>
-                        @if (_current.Exams is not { Count: > 0 } exams)
-                        {
-                            <p class="secondary">@L["StudentCard.NoExams"]</p>
-                        }
-                        else
-                        {
-                            <ul class="plain-list">
-                                @foreach (var exam in exams.OrderByDescending(item => item.Exam?.ScheduledAtUtc))
-                                {
-                                    <li class="line-item">
-                                        <span class="line-main">@ExamName(exam.Exam)</span>
-                                        <span class="caption nowrap">@WhenOf(exam.Exam?.ScheduledAtUtc)</span>
-                                        <span class="badge @ExamTone(exam)">@ExamState(exam)</span>
-                                    </li>
-                                }
-                            </ul>
-                        }
-                    </section>
+                    <TrainingCard Current="_current" Contract="_contract" />
+                    <ExamsCard Exams="_current.Exams" />
                 }
             </div>
 
@@ -435,32 +366,6 @@
     private string FullName => string.Join(' ',
         new[] { _card?.LastName, _card?.FirstName, _card?.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
-    private string TheoryTitle => _current?.Group?.GroupName is { Length: > 0 } name
-        ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.TheoryIn"], name)
-        : L["StudentCard.Theory"];
-
-    private string DrivingLine
-    {
-        get
-        {
-            var driving = _current?.Driving;
-            var parts = new List<string>
-            {
-                string.Format(CultureInfo.CurrentCulture, L["StudentCard.Upcoming"], driving?.Upcoming ?? 0),
-                string.Format(CultureInfo.CurrentCulture, L["StudentCard.NoShows"], driving?.NoShows ?? 0)
-            };
-            if (driving?.AverageRating is { } rating)
-                parts.Add(string.Format(CultureInfo.CurrentCulture, L["StudentCard.Rating"], rating.ToString("0.0", CultureInfo.CurrentCulture)));
-
-            return string.Join(" · ", parts);
-        }
-    }
-
-    private string TestsLine => _current?.Tests?.LastAttempt is { } last
-        ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.LastTest"],
-            last.TemplateName, last.MistakeCount ?? 0, WhenOf(last.FinishedAtUtc ?? last.StartedAtUtc))
-        : L["StudentCard.NoTests"];
-
     private string PriceLabel => _contract?.Currency is { Length: > 0 } currency
         ? string.Format(CultureInfo.CurrentCulture, L["Conversion.PriceIn"], Money.Symbol(currency))
         : L["Conversion.Price"];
@@ -610,26 +515,6 @@
         _ => null
     };
 
-    private string ExamName(ExamItem? exam) => exam?.Kind == ExamKind.Practice
-        ? L["StudentCard.PracticeExam"]
-        : L["StudentCard.TheoryExam"];
-
-    private string ExamState(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
-    {
-        (true, _) => L["StudentCard.Passed"],
-        (false, _) => L["StudentCard.NotPassed"],
-        (_, ExamStatus.Cancelled) => L["StudentCard.Cancelled"],
-        _ => L["StudentCard.Scheduled"]
-    };
-
-    private static string ExamTone(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
-    {
-        (true, _) => "success",
-        (false, _) => "danger",
-        (_, ExamStatus.Cancelled) => "muted",
-        _ => string.Empty
-    };
-
     private string PaymentLine(PaymentItem payment)
     {
         var method = payment.Method switch
@@ -644,13 +529,6 @@
     }
 
     private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
-
-    private static string Hours(double? hours) => (hours ?? 0).ToString("0.#", CultureInfo.CurrentCulture);
-
-    private static int Share(double? done, double? total) =>
-        total is > 0 ? (int)Math.Clamp(Math.Round((done ?? 0) * 100 / total.Value), 0, 100) : 0;
-
-    private static int Share(int? done, int? total) => Share((double?)done, (double?)total);
 
     private static DateOnly? DayOf(Date? day) => day is { } value ? new DateOnly(value.Year, value.Month, value.Day) : null;
 

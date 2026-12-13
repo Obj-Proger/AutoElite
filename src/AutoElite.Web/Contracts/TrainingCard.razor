@@ -1,0 +1,104 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    How the training on a contract goes: the theory lessons of the group attended, the driving hours of the course
+    done, and the tests passed. The office sees it on the card of a student, and the student on their own page.
+*@
+<section class="card">
+    <h2 class="title">@L["StudentCard.Training"]</h2>
+    <div class="meter">
+        <div class="meter-top">
+            <span>@TheoryTitle</span>
+            @if (Current.Group is { } group)
+            {
+                <span class="nowrap">
+                    <strong>@group.LessonsAttended</strong>
+                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfLessons"], group.LessonsHeld)</span>
+                </span>
+            }
+        </div>
+        @if (Current.Group is { } held)
+        {
+            <span class="bar" aria-hidden="true"><span style="width: @Share(held.LessonsAttended, held.LessonsHeld)%"></span></span>
+            <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.Missed"], held.LessonsMissed ?? 0)</span>
+        }
+        else
+        {
+            <span class="caption">@L["StudentCard.NoGroup"]</span>
+        }
+    </div>
+
+    <div class="meter">
+        <div class="meter-top">
+            <span>@L["StudentCard.Driving"]</span>
+            <span class="nowrap">
+                <strong>@Hours(Contract.CompletedPracticeHours)</strong>
+                <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfHours"], Contract.CoursePracticeHours)</span>
+            </span>
+        </div>
+        <span class="bar" aria-hidden="true">
+            <span style="width: @Share(Contract.CompletedPracticeHours, Contract.CoursePracticeHours)%"></span>
+        </span>
+        <span class="caption">@DrivingLine</span>
+    </div>
+
+    <div class="meter">
+        <div class="meter-top">
+            <span>@L["StudentCard.Tests"]</span>
+            <span class="nowrap">
+                <strong>@(Current.Tests?.Passed ?? 0)</strong>
+                <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfAttempts"], Current.Tests?.Attempts ?? 0)</span>
+            </span>
+        </div>
+        <span class="bar" aria-hidden="true"><span style="width: @Share(Current.Tests?.Passed, Current.Tests?.Attempts)%"></span></span>
+        <span class="caption">@TestsLine</span>
+    </div>
+</section>
+
+@code {
+    /// <summary>Gets or sets the contract with the training on it, as the card of the student gives it.</summary>
+    [Parameter, EditorRequired]
+    public StudentCardContract Current { get; set; } = new();
+
+    /// <summary>Gets or sets the details of the contract: its driving hours and those of its course.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    private string TheoryTitle => Current.Group?.GroupName is { Length: > 0 } name
+        ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.TheoryIn"], name)
+        : L["StudentCard.Theory"];
+
+    private string DrivingLine
+    {
+        get
+        {
+            var driving = Current.Driving;
+            var parts = new List<string>
+            {
+                string.Format(CultureInfo.CurrentCulture, L["StudentCard.Upcoming"], driving?.Upcoming ?? 0),
+                string.Format(CultureInfo.CurrentCulture, L["StudentCard.NoShows"], driving?.NoShows ?? 0)
+            };
+            if (driving?.AverageRating is { } rating)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["StudentCard.Rating"], rating.ToString("0.0", CultureInfo.CurrentCulture)));
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private string TestsLine => Current.Tests?.LastAttempt is { } last
+        ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.LastTest"],
+            last.TemplateName, last.MistakeCount ?? 0, WhenOf(last.FinishedAtUtc ?? last.StartedAtUtc))
+        : L["StudentCard.NoTests"];
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private static string Hours(double? hours) => (hours ?? 0).ToString("0.#", CultureInfo.CurrentCulture);
+
+    private static int Share(double? done, double? total) =>
+        total is > 0 ? (int)Math.Clamp(Math.Round((done ?? 0) * 100 / total.Value), 0, 100) : 0;
+
+    private static int Share(int? done, int? total) => Share((double?)done, (double?)total);
+}

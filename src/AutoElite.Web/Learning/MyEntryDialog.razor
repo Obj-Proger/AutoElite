@@ -1,0 +1,404 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One entry of the student's own schedule in a dialog, from what the list already read. A driving lesson tells who
+    teaches, in which car and where, and once it is over how it went; the student cancels it ahead of the school's
+    notice and rates it once it is completed. A theory lesson tells its topic and whether the student was marked as
+    present; an exam, its test and the result of the student.
+*@
+<Dialog IsOpen="IsOpen" Title="@Title" OnClose="CloseAsync">
+    @switch (_step)
+    {
+        case Step.Cancel:
+            <EditForm class="form" Model="_draft" OnSubmit="CancelAsync">
+                <p>@string.Format(CultureInfo.CurrentCulture, L["MySchedule.CancelText"], SlotWhen)</p>
+                <label class="label" for="cancel-reason">@L["StudentCard.TerminateReason"]</label>
+                <InputTextArea id="cancel-reason" class="field area" rows="3" maxlength="1000" @bind-Value="_draft.Text" />
+                @if (_missing is not null)
+                {
+                    <p class="error" role="alert">@_missing</p>
+                }
+                <Problems Failure="_failure" />
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["MySchedule.Keep"]</button>
+                    <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CancelBookingSubmit"]</button>
+                </div>
+            </EditForm>
+            break;
+        case Step.Rate:
+            <EditForm class="form" Model="_draft" OnSubmit="RateAsync">
+                <p>@string.Format(CultureInfo.CurrentCulture, L["MySchedule.RateText"], SlotWhen, Driving?.Slot?.InstructorName)</p>
+                <span class="label">@L["MySchedule.Rating"]</span>
+                <div class="segments" role="group" aria-label="@L["MySchedule.Rating"]">
+                    @for (var value = 1; value <= 5; value++)
+                    {
+                        var rating = value;
+                        <button type="button" aria-pressed="@(_rating == rating ? "true" : "false")" @onclick="() => _rating = rating">@rating</button>
+                    }
+                </div>
+                <label class="label" for="rate-comment">@L["MySchedule.Comment"]</label>
+                <InputTextArea id="rate-comment" class="field area" rows="3" maxlength="2000" @bind-Value="_draft.Text" />
+                <p class="caption">@L["MySchedule.RateNote"]</p>
+                @if (_missing is not null)
+                {
+                    <p class="error" role="alert">@_missing</p>
+                }
+                <Problems Failure="_failure" />
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="submit" disabled="@_isBusy">@L["MySchedule.RateSubmit"]</button>
+                </div>
+            </EditForm>
+            break;
+        default:
+            @if (Driving is { Slot: { } slot, Booking: { } booking })
+            {
+                <dl class="facts">
+                    <dt>@L["Payments.Status"]</dt>
+                    <dd><span class="badge @BookingTone(booking.Status)">@L.BookingStatusName(booking.Status)</span></dd>
+
+                    <dt>@L["Schedule.Instructor"]</dt>
+                    <dd>@slot.InstructorName</dd>
+
+                    <dt>@L["Schedule.Vehicle"]</dt>
+                    <dd>@Join(slot.VehicleName, slot.VehiclePlate, L.TransmissionName(slot.Transmission))</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(slot.TrainingGroundName))
+                    {
+                        <dt>@L["Schedule.Ground"]</dt>
+                        <dd>@Join(slot.TrainingGroundName, slot.TrainingGroundAddress)</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(slot.RouteName))
+                    {
+                        <dt>@L["Schedule.Route"]</dt>
+                        <dd>@slot.RouteName</dd>
+                    }
+                    @if (booking.ActualHours is { } hours)
+                    {
+                        <dt>@L["MySchedule.Duration"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], hours)</dd>
+                    }
+                    @if (booking.AverageGrade is { } grade)
+                    {
+                        <dt>@L["Schedule.Grade"]</dt>
+                        <dd>
+                            @grade.ToString("0.#", CultureInfo.CurrentCulture)
+                            @if (booking.SkillGrades is { Count: > 0 } grades)
+                            {
+                                <span class="caption"> · @string.Join(", ", grades.Select(item => $"{L.SkillName(item.Skill)} {item.Grade}"))</span>
+                            }
+                        </dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(booking.InstructorNote))
+                    {
+                        <dt>@L["Schedule.InstructorNote"]</dt>
+                        <dd><span class="prose">@booking.InstructorNote</span></dd>
+                    }
+                    @if (booking.Status == DrivingBookingStatus.Cancelled && !string.IsNullOrWhiteSpace(booking.CancellationReason))
+                    {
+                        <dt>@L["StudentCard.Reason"]</dt>
+                        <dd>@booking.CancellationReason</dd>
+                    }
+                    @if (booking.StudentRating is { } given)
+                    {
+                        <dt>@L["MySchedule.YourRating"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Schedule.RatingOf"], given)@(string.IsNullOrWhiteSpace(booking.StudentComment) ? null : $" · {booking.StudentComment}")</dd>
+                    }
+                </dl>
+                @if (booking.Status == DrivingBookingStatus.Active && IsAhead && !CanCancel && _notice is { } notice)
+                {
+                    <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["MySchedule.TooLateToCancel"], NoticeText(notice))</p>
+                }
+                <div class="dialog-actions">
+                    @if (CanCancel)
+                    {
+                        <span class="dialog-aside">
+                            <button class="link-button danger" type="button" @onclick="() => Go(Step.Cancel)">@L["Schedule.CancelBooking"]</button>
+                        </span>
+                    }
+                    @if (booking is { Status: DrivingBookingStatus.Completed, StudentRating: null })
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                        <button class="button" type="button" @onclick="() => Go(Step.Rate)">@L["MySchedule.Rate"]</button>
+                    }
+                    else
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    }
+                </div>
+            }
+            else if (Theory is { Lesson: { } lesson } theory)
+            {
+                <dl class="facts">
+                    <dt>@L["Payments.Status"]</dt>
+                    <dd><span class="badge @LessonTone(lesson.Status)">@L.LessonStatusName(lesson.Status)</span></dd>
+
+                    <dt>@L["Schedule.Topic"]</dt>
+                    <dd>@lesson.TopicTitle</dd>
+
+                    <dt>@L["Schedule.Group"]</dt>
+                    <dd>@lesson.GroupName</dd>
+
+                    <dt>@L["Groups.Instructor"]</dt>
+                    <dd>@lesson.InstructorName</dd>
+
+                    @if (lesson.Status == TheoryLessonStatus.Completed)
+                    {
+                        <dt>@L["MySchedule.Attendance"]</dt>
+                        <dd>
+                            <span class="badge @(theory.IsPresent switch { true => "success", false => "danger", _ => "muted" })">
+                                @(theory.IsPresent switch { true => L["Schedule.Present"], false => L["Schedule.Absent"], _ => L["Schedule.Unmarked"] })
+                            </span>
+                        </dd>
+                    }
+                </dl>
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                </div>
+            }
+            else if (Exam is { Exam: { } exam } held)
+            {
+                <dl class="facts">
+                    <dt>@L["Payments.Status"]</dt>
+                    <dd><span class="badge @ExamTone(held)">@ExamState(held)</span></dd>
+
+                    <dt>@L["Schedule.Group"]</dt>
+                    <dd>@exam.GroupName</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(exam.TestTemplateName))
+                    {
+                        <dt>@L["Schedule.Test"]</dt>
+                        <dd>@exam.TestTemplateName</dd>
+                    }
+                    @if (held.Result?.Score is { } score)
+                    {
+                        <dt>@L["Schedule.Score"]</dt>
+                        <dd>@score</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(held.Result?.Comment))
+                    {
+                        <dt>@L["MySchedule.ExaminerComment"]</dt>
+                        <dd><span class="prose">@held.Result.Comment</span></dd>
+                    }
+                    @if (exam.Status == ExamStatus.Cancelled && !string.IsNullOrWhiteSpace(exam.CancellationReason))
+                    {
+                        <dt>@L["StudentCard.Reason"]</dt>
+                        <dd>@exam.CancellationReason</dd>
+                    }
+                </dl>
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                </div>
+            }
+            break;
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private object? _shown;
+    private int? _notice;
+    private int? _rating;
+    private string? _missing;
+    private Step _step;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private enum Step
+    {
+        None,
+        Cancel,
+        Rate
+    }
+
+    /// <summary>Gets or sets the driving lesson shown.</summary>
+    [Parameter]
+    public StudentDrivingLessonItem? Driving { get; set; }
+
+    /// <summary>Gets or sets the theory lesson shown.</summary>
+    [Parameter]
+    public StudentTheoryLessonItem? Theory { get; set; }
+
+    /// <summary>Gets or sets the exam shown.</summary>
+    [Parameter]
+    public StudentExamItem? Exam { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told when the lesson has changed, so that the schedule is read again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool IsOpen => Driving is not null || Theory is not null || Exam is not null;
+
+    private DateTimeOffset? Start => Driving?.Slot?.StartUtc;
+
+    private bool IsAhead => Start is { } start && start > Time.GetUtcNow();
+
+    // The student cancels a booked lesson until the notice the school asks for before it starts.
+    private bool CanCancel => Driving?.Booking?.Status == DrivingBookingStatus.Active && _notice is { } notice
+        && Start is { } start && start - Time.GetUtcNow() >= TimeSpan.FromMinutes(notice);
+
+    private string? SlotWhen => Driving?.Slot is { StartUtc: { } start, EndUtc: { } end } ? When(start, end) : null;
+
+    private string Title => _step switch
+    {
+        Step.Cancel => L["MySchedule.CancelTitle"],
+        Step.Rate => L["MySchedule.RateTitle"],
+        _ => (Driving?.Slot, Theory?.Lesson, Exam?.Exam) switch
+        {
+            ({ StartUtc: { } start, EndUtc: { } end }, _, _) => string.Format(CultureInfo.CurrentCulture, L["Schedule.DrivingTitle"], When(start, end)),
+            (_, { StartUtc: { } start, EndUtc: { } end }, _) => string.Format(CultureInfo.CurrentCulture, L["Schedule.TheoryTitle"], When(start, end)),
+            (_, _, { ScheduledAtUtc: { } start } exam) => $"{L.ExamName(exam.Kind)}, {When(start, null)}",
+            _ => string.Empty
+        }
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        object? shown = (object?)Driving ?? (object?)Theory ?? Exam;
+        if (ReferenceEquals(shown, _shown))
+            return;
+
+        _shown = shown;
+        Go(Step.None);
+
+        // The notice for cancelling is the school's; it is read once, when a driving lesson first opens.
+        if (Driving is not null && _notice is null)
+        {
+            try
+            {
+                _notice = (await CreateApi().Api.V1.Settings.GetAsync())?.StudentCancellationNoticeMinutes;
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                // Without the notice the student is not offered to cancel; the school still can.
+            }
+        }
+    }
+
+    private void Go(Step step)
+    {
+        _step = step;
+        _draft.Text = string.Empty;
+        _rating = null;
+        _missing = null;
+        _failure = null;
+    }
+
+    private Task CancelAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_draft.Text) ? L["StudentCard.MissingReason"].Value : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var reason = _draft.Text.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].CancelBooking.PostAsync(new CancelDrivingBookingCommand { SlotId = id, Reason = reason }));
+    }
+
+    private Task RateAsync()
+    {
+        _missing = _rating is null ? L["MySchedule.MissingRating"].Value : null;
+        if (_rating is not { } rating)
+            return Task.CompletedTask;
+
+        var comment = string.IsNullOrWhiteSpace(_draft.Text) ? null : _draft.Text.Trim();
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].Rating.PostAsync(new RateDrivingLessonCommand { SlotId = id, Rating = rating, Comment = comment }));
+    }
+
+    // Runs a change of the lesson, then lets the schedule read it again, which opens the lesson as it now stands.
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (Driving?.Slot?.Id is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(id);
+            Go(Step.None);
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync()
+    {
+        Go(Step.None);
+
+        return OnClose.InvokeAsync();
+    }
+
+    private string ExamState(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
+    {
+        (true, _) => L["StudentCard.Passed"],
+        (false, _) => L["StudentCard.NotPassed"],
+        (_, ExamStatus.Cancelled) => L["StudentCard.Cancelled"],
+        _ => L["StudentCard.Scheduled"]
+    };
+
+    private static string ExamTone(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
+    {
+        (true, _) => "success",
+        (false, _) => "danger",
+        (_, ExamStatus.Cancelled) => "muted",
+        _ => string.Empty
+    };
+
+    private static string BookingTone(DrivingBookingStatus? status) => status switch
+    {
+        DrivingBookingStatus.Completed => "success",
+        DrivingBookingStatus.NoShow => "danger",
+        DrivingBookingStatus.Cancelled => "muted",
+        _ => string.Empty
+    };
+
+    private static string LessonTone(TheoryLessonStatus? status) => status switch
+    {
+        TheoryLessonStatus.Completed => "success",
+        TheoryLessonStatus.Cancelled => "muted",
+        _ => string.Empty
+    };
+
+    // The notice in whole hours where it is, in minutes otherwise.
+    private string NoticeText(int minutes) => minutes % 60 == 0
+        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], minutes / 60)
+        : string.Format(CultureInfo.CurrentCulture, L["MySchedule.MinutesOf"], minutes);
+
+    private string When(DateTimeOffset start, DateTimeOffset? end)
+    {
+        var zone = Time.LocalTimeZone;
+        var from = TimeZoneInfo.ConvertTime(start, zone).DateTime;
+        var day = from.ToString("d MMM", CultureInfo.CurrentCulture);
+
+        return end is { } to
+            ? $"{day}, {ScheduleTexts.Hours(from, TimeZoneInfo.ConvertTime(to, zone).DateTime)}"
+            : $"{day}, {from.ToString("t", CultureInfo.CurrentCulture)}";
+    }
+
+    private static string Join(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private sealed class Draft
+    {
+        public string Text { get; set; } = string.Empty;
+    }
+}

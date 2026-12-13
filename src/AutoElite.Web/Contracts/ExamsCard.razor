@@ -1,0 +1,56 @@
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The exams of a contract, the latest first, each with how it went. The office sees them on the card of a student,
+    and the student on their own page.
+*@
+<section class="card">
+    <h2 class="title">@L["StudentCard.Exams"]</h2>
+    @if (Exams is not { Count: > 0 } exams)
+    {
+        <p class="secondary">@L["StudentCard.NoExams"]</p>
+    }
+    else
+    {
+        <ul class="plain-list">
+            @foreach (var exam in exams.OrderByDescending(item => item.Exam?.ScheduledAtUtc))
+            {
+                <li class="line-item">
+                    <span class="line-main">@ExamName(exam.Exam)</span>
+                    <span class="caption nowrap">@WhenOf(exam.Exam?.ScheduledAtUtc)</span>
+                    <span class="badge @ExamTone(exam)">@ExamState(exam)</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    /// <summary>Gets or sets the exams of the contract with the result of the student in each.</summary>
+    [Parameter]
+    public IReadOnlyList<StudentExamItem>? Exams { get; set; }
+
+    private string ExamName(ExamItem? exam) => exam?.Kind == ExamKind.Practice
+        ? L["StudentCard.PracticeExam"]
+        : L["StudentCard.TheoryExam"];
+
+    private string ExamState(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
+    {
+        (true, _) => L["StudentCard.Passed"],
+        (false, _) => L["StudentCard.NotPassed"],
+        (_, ExamStatus.Cancelled) => L["StudentCard.Cancelled"],
+        _ => L["StudentCard.Scheduled"]
+    };
+
+    private static string ExamTone(StudentExamItem exam) => (exam.Result?.Passed, exam.Exam?.Status) switch
+    {
+        (true, _) => "success",
+        (false, _) => "danger",
+        (_, ExamStatus.Cancelled) => "muted",
+        _ => string.Empty
+    };
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+}

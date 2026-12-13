@@ -1,0 +1,263 @@
+@page "/my-schedule"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The schedule of the signed-in student as a list by day: the theory lessons of their groups, the driving lessons they
+    booked and their exams, what is coming first and, on the other tab, what has passed, the latest first. An entry
+    opens in a dialog with all it holds; a driving lesson is cancelled and rated there. A driving lesson is booked from
+    the header, among the free slots that fit the active contract.
+*@
+<PageHeader Title="@L["MySchedule.Title"]">
+    @if (_contract is not null)
+    {
+        <button class="button" type="button" @onclick="() => _isBooking = true">
+            <Icon Name="plus" Class="small" />
+            @L["Learning.BookDriving"]
+        </button>
+    }
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["MySchedule.Period"]">
+            <button type="button" aria-pressed="@(IsPast ? "false" : "true")" @onclick="() => Open(past: false)">@L["MySchedule.Upcoming"]</button>
+            <button type="button" aria-pressed="@(IsPast ? "true" : "false")" @onclick="() => Open(past: true)">@L["MySchedule.Past"]</button>
+        </div>
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Schedule.Failed"]</p>
+    }
+    else if (_entries is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@(IsPast ? L["MySchedule.NothingPast"] : L["MySchedule.NothingAhead"])</p>
+    }
+    else
+    {
+        var shown = Shown;
+        <div class="agenda shown">
+            @foreach (var day in shown.Select(entry => entry.Event.Day).Distinct())
+            {
+                <section class="agenda-day">
+                    <h3 class="label @(day == _today ? "today" : null)">@DayText(day)</h3>
+                    <ul class="plain-list">
+                        @foreach (var entry in shown.Where(entry => entry.Event.Day == day).OrderBy(entry => entry.Event.Start))
+                        {
+                            <li>
+                                <button type="button" class="row-button agenda-item @KindClass(entry.Event.Kind) @StateClass(entry.Event.State)"
+                                        @onclick="() => _open = entry">
+                                    <span class="caption nowrap">@ScheduleTexts.Hours(entry.Event.Start, entry.Event.End)</span>
+                                    <span class="cell-text">
+                                        <span class="cell-title">@entry.Event.Title</span>
+                                        <span class="caption">@entry.Event.Line</span>
+                                    </span>
+                                    @if (Mark(entry) is { } mark)
+                                    {
+                                        <span class="badge @mark.Tone">@mark.Text</span>
+                                    }
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    }
+    <p class="caption">@(IsPast ? L["MySchedule.PastNote"] : L["MySchedule.AheadNote"])</p>
+</section>
+
+<MyEntryDialog Driving="_open?.Driving" Theory="_open?.Theory" Exam="_open?.Exam" OnClose="() => _open = null" OnChanged="ChangedAsync" />
+<BookingDialog IsOpen="_isBooking" Contract="_contract" OnClose="() => _isBooking = false" OnBooked="BookedAsync" />
+
+@code {
+    // The API reads lessons over at most 92 days at once; the list looks this far ahead and back.
+    private const int WindowDays = 91;
+
+    private List<MyEntry>? _entries;
+    private ContractListItem? _contract;
+    private MyEntry? _open;
+    private DateOnly _today;
+    private bool _isBooking;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the past entries are shown instead of those to come.</summary>
+    [SupplyParameterFromQuery(Name = "past")]
+    public bool? Past { get; set; }
+
+    /// <summary>Gets or sets whether the page opens with the free slots to book a driving lesson.</summary>
+    [SupplyParameterFromQuery(Name = "book")]
+    public bool? Book { get; set; }
+
+    private bool IsPast => Past == true;
+
+    // What is to come runs from the earliest; what has passed, from the latest.
+    private List<MyEntry> Shown
+    {
+        get
+        {
+            var now = Time.GetLocalNow().DateTime;
+            var entries = (_entries ?? []).Where(entry => IsPast ? entry.Event.End < now : entry.Event.End >= now);
+
+            return IsPast
+                ? entries.OrderByDescending(entry => entry.Event.Day).ThenBy(entry => entry.Event.Start).ToList()
+                : entries.OrderBy(entry => entry.Event.Start).ToList();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        await LoadAsync();
+        if (Book == true && _contract is not null)
+        {
+            _isBooking = true;
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("book", (bool?)null), replace: true);
+        }
+    }
+
+    // Reads the lessons of the period of the tab, the exams and the contract that driving lessons are booked for.
+    private async Task LoadAsync()
+    {
+        _hasFailed = false;
+        var zone = Time.LocalTimeZone;
+        var now = Time.GetUtcNow();
+        var midnight = new DateTimeOffset(_today.ToDateTime(TimeOnly.MinValue), zone.GetUtcOffset(_today.ToDateTime(TimeOnly.MinValue)));
+        var (from, to) = IsPast ? (midnight.AddDays(-WindowDays), now) : (midnight, midnight.AddDays(WindowDays));
+        try
+        {
+            var me = CreateApi().Api.V1.Me;
+            var driving = me.DrivingLessons.GetAsync(request =>
+            {
+                request.QueryParameters.FromUtc = from;
+                request.QueryParameters.ToUtc = to;
+            });
+            var theory = me.TheoryLessons.GetAsync(request =>
+            {
+                request.QueryParameters.FromUtc = from;
+                request.QueryParameters.ToUtc = to;
+            });
+            var exams = me.Exams.GetAsync();
+            var contracts = me.Contracts.GetAsync();
+
+            _entries = (await driving ?? []).Select(item => FromDriving(item, zone))
+                .Concat((await theory ?? []).Select(item => FromTheory(item, zone)))
+                .Concat((await exams ?? []).Select(item => FromExam(item, zone)))
+                .OfType<MyEntry>()
+                .ToList();
+            _contract = (await contracts ?? []).FirstOrDefault(contract => contract.Status == ContractStatus.Active);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // A driving lesson stands as a lesson with the instructor and the car, whoever the student is.
+    private MyEntry? FromDriving(StudentDrivingLessonItem item, TimeZoneInfo zone)
+    {
+        if (item is not { Slot: { Id: { } id, StartUtc: { } start, EndUtc: { } end } slot, Booking: { } booking })
+            return null;
+
+        var state = booking.Status switch
+        {
+            DrivingBookingStatus.Completed => ScheduleState.Done,
+            DrivingBookingStatus.NoShow or DrivingBookingStatus.Cancelled => ScheduleState.Off,
+            _ => ScheduleState.Planned
+        };
+        var line = string.Join(" · ", new[] { ScheduleTexts.ShortName(slot.InstructorName), slot.VehiclePlate, slot.TrainingGroundName }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+        var entry = new ScheduleEvent(ScheduleKind.Driving, id, Local(start, zone), Local(end, zone), L["Schedule.KindDriving"], line,
+            state, slot.InstructorId, slot.BranchId);
+
+        return new MyEntry(entry, Driving: item);
+    }
+
+    private static MyEntry? FromTheory(StudentTheoryLessonItem item, TimeZoneInfo zone) =>
+        item.Lesson is { } lesson && ScheduleTexts.FromTheory(lesson, zone) is { } entry ? new MyEntry(entry, Theory: item) : null;
+
+    // An exam counts as held for the student once their result is in.
+    private MyEntry? FromExam(StudentExamItem item, TimeZoneInfo zone)
+    {
+        if (item.Exam is not { } exam || ScheduleTexts.FromExam(L, exam, zone) is not { } entry)
+            return null;
+
+        var state = exam.Status == ExamStatus.Cancelled ? ScheduleState.Off
+            : item.Result is not null ? ScheduleState.Done
+            : ScheduleState.Planned;
+
+        return new MyEntry(entry with { State = state }, Exam: item);
+    }
+
+    // What stands out about an entry in the list: a result, a missed or cancelled lesson, or a lesson to rate.
+    private (string Text, string Tone)? Mark(MyEntry entry) => entry switch
+    {
+        { Exam.Result.Passed: true } => (L["StudentCard.Passed"], "success"),
+        { Exam.Result.Passed: false } => (L["StudentCard.NotPassed"], "danger"),
+        { Exam.Exam.Status: ExamStatus.Cancelled } => (L["StudentCard.Cancelled"], "muted"),
+        { Theory.Lesson.Status: TheoryLessonStatus.Cancelled } => (L["TheoryLessonStatus.Cancelled"], "muted"),
+        { Theory: { Lesson.Status: TheoryLessonStatus.Completed, IsPresent: false } } => (L["Schedule.Absent"], "muted"),
+        { Driving.Booking.Status: DrivingBookingStatus.Cancelled } => (L["TheoryLessonStatus.Cancelled"], "muted"),
+        { Driving.Booking.Status: DrivingBookingStatus.NoShow } => (L["MySchedule.Missed"], "danger"),
+        { AwaitsRating: true } => (L["MySchedule.ToRate"], "accent"),
+        _ => null
+    };
+
+    private string DayText(DateOnly day) =>
+        day == _today ? $"{L["Schedule.Today"]}, {day.ToString("d MMMM", CultureInfo.CurrentCulture)}"
+        : day.ToString(day.Year == _today.Year ? "dddd, d MMMM" : "dddd, d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    private static string KindClass(ScheduleKind kind) => kind switch
+    {
+        ScheduleKind.Theory => "kind-theory",
+        ScheduleKind.Exam => "kind-exam",
+        _ => "kind-driving"
+    };
+
+    private static string StateClass(ScheduleState state) => state switch
+    {
+        ScheduleState.Done => "done",
+        ScheduleState.Off => "off",
+        _ => "planned"
+    };
+
+    private static DateTime Local(DateTimeOffset moment, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(moment, zone).DateTime;
+
+    // Once a lesson is booked, the list of what is to come is read again and the new lesson opens.
+    private async Task BookedAsync(Guid slotId)
+    {
+        _isBooking = false;
+        if (IsPast)
+        {
+            Open(past: false);
+            return;
+        }
+
+        await LoadAsync();
+        _open = _entries?.FirstOrDefault(entry => entry.Event.Kind == ScheduleKind.Driving && entry.Event.Id == slotId);
+    }
+
+    // Once a lesson is cancelled or rated, the list is read again and the lesson opens as it now stands.
+    private async Task ChangedAsync()
+    {
+        var shown = _open?.Event;
+        await LoadAsync();
+        _open = shown is null ? null : _entries?.FirstOrDefault(entry => entry.Event.Kind == shown.Kind && entry.Event.Id == shown.Id);
+    }
+
+    private void Open(bool past) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("past", past ? true : (bool?)null));
+}

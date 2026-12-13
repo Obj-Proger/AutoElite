@@ -19,9 +19,13 @@ public static class SiteSections
 
     private static readonly string[] _administratorsAndDriving = [WebRoles.Administrator, WebRoles.DrivingInstructor];
 
+    private static readonly string[] _students = [WebRoles.Student];
+
     /// <summary>Gets every section of the site.</summary>
     public static IReadOnlyList<SiteSection> All { get; } =
     [
+        new("learning", "graduation-cap", L => L["Menu.Learning"], SiteMenuGroup.Work, _students),
+        new("my-schedule", "calendar", L => L["Menu.MySchedule"], SiteMenuGroup.Work, _students),
         new("leads", "inbox", L => L["Menu.Leads"], SiteMenuGroup.Work, _staff, SiteCounter.NewLeads),
         new("students", "graduation-cap", L => L["Menu.Students"], SiteMenuGroup.Work, _staff),
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),

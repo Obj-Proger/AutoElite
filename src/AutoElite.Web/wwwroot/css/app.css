@@ -1756,22 +1756,29 @@ button {
     text-decoration: underline;
 }
 
-/* A record in a list that opens when pressed keeps its time and its state on its line, however narrow the column. */
-.row-button.line-item {
+/*
+ * A record in a list that opens when pressed, or a fixed line such as a payment, keeps its time and its state on its
+ * line, however narrow the column.
+ */
+.row-button.line-item,
+.line-item.fixed {
     flex-wrap: nowrap;
     align-items: baseline;
 }
 
-.row-button.line-item .line-main {
+.row-button.line-item .line-main,
+.line-item.fixed .line-main {
     flex: 1 1 auto;
 }
 
-.row-button.line-item > .caption.nowrap {
+.row-button.line-item > .caption.nowrap,
+.line-item.fixed > .caption.nowrap {
     flex: 0 0 auto;
     min-width: 96px;
 }
 
-.row-button.line-item .badge {
+.row-button.line-item .badge,
+.line-item.fixed .badge {
     flex-shrink: 0;
     align-self: center;
 }
@@ -2220,4 +2227,21 @@ span.dialog-aside {
     .form-grid.moment:not(.single) .moment-day {
         grid-column: 1 / -1;
     }
+}
+
+/* The student's own schedule is a list by day on every screen, kept to a readable width. */
+.agenda.shown {
+    display: block;
+    max-width: 880px;
+}
+
+.agenda-item .cell-text {
+    flex: 1;
+}
+
+/* The free slots in the booking dialog scroll inside it, below the instructor filter. */
+.booking-days {
+    max-height: min(56vh, 520px);
+    overflow-y: auto;
+    margin-top: var(--space-md);
 }

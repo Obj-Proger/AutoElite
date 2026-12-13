@@ -208,6 +208,33 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Уведомления, непрочитанных: {0}</value>
   </data>
+  <data name="Booking.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Booking.CancelNote" xml:space="preserve">
+    <value>Отменить запись можно не позже чем за {0} до начала.</value>
+  </data>
+  <data name="Booking.Contract" xml:space="preserve">
+    <value>Договор</value>
+  </data>
+  <data name="Booking.Empty" xml:space="preserve">
+    <value>Свободных слотов до {0} нет.</value>
+  </data>
+  <data name="Booking.Failed" xml:space="preserve">
+    <value>Не удалось загрузить свободные слоты.</value>
+  </data>
+  <data name="Booking.Later" xml:space="preserve">
+    <value>Показать ещё две недели</value>
+  </data>
+  <data name="Booking.NoCancelNote" xml:space="preserve">
+    <value>До начала меньше {0}: после записи отменить её здесь уже не получится.</value>
+  </data>
+  <data name="Booking.Submit" xml:space="preserve">
+    <value>Записаться</value>
+  </data>
+  <data name="Booking.Title" xml:space="preserve">
+    <value>Запись на вождение</value>
+  </data>
   <data name="Branches.Branch" xml:space="preserve">
     <value>Филиал</value>
   </data>
@@ -563,7 +590,7 @@
     <value>Закрыть</value>
   </data>
   <data name="DrivingBookingStatus.Active" xml:space="preserve">
-    <value>Записан</value>
+    <value>Запланировано</value>
   </data>
   <data name="DrivingBookingStatus.Cancelled" xml:space="preserve">
     <value>Отменена</value>
@@ -1180,6 +1207,24 @@
   <data name="Leads.Workload" xml:space="preserve">
     <value>у вас в работе {0} из {1}</value>
   </data>
+  <data name="Learning.BookDriving" xml:space="preserve">
+    <value>Записаться на вождение</value>
+  </data>
+  <data name="Learning.Failed" xml:space="preserve">
+    <value>Не удалось загрузить обучение.</value>
+  </data>
+  <data name="Learning.NoContracts" xml:space="preserve">
+    <value>Договоров пока нет. Когда автошкола оформит договор, здесь появится ваше обучение.</value>
+  </data>
+  <data name="Learning.TermsNote" xml:space="preserve">
+    <value>Чтобы изменить условия договора, обратитесь к менеджеру автошколы.</value>
+  </data>
+  <data name="Learning.Title" xml:space="preserve">
+    <value>Моё обучение</value>
+  </data>
+  <data name="Learning.ToPay" xml:space="preserve">
+    <value>К оплате {0}</value>
+  </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
@@ -1210,6 +1255,12 @@
   <data name="Menu.Leads" xml:space="preserve">
     <value>Заявки</value>
   </data>
+  <data name="Menu.Learning" xml:space="preserve">
+    <value>Моё обучение</value>
+  </data>
+  <data name="Menu.MySchedule" xml:space="preserve">
+    <value>Моё расписание</value>
+  </data>
   <data name="Menu.Open" xml:space="preserve">
     <value>Открыть меню</value>
   </data>
@@ -1236,6 +1287,87 @@
   </data>
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>вчера, {0}</value>
+  </data>
+  <data name="MySchedule.AheadNote" xml:space="preserve">
+    <value>Показаны занятия на три месяца вперёд.</value>
+  </data>
+  <data name="MySchedule.Attendance" xml:space="preserve">
+    <value>Посещение</value>
+  </data>
+  <data name="MySchedule.CancelText" xml:space="preserve">
+    <value>Запись на {0} отменится, и слот станет свободным для других учеников.</value>
+  </data>
+  <data name="MySchedule.CancelTitle" xml:space="preserve">
+    <value>Отмена записи</value>
+  </data>
+  <data name="MySchedule.Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="MySchedule.Duration" xml:space="preserve">
+    <value>Длительность</value>
+  </data>
+  <data name="MySchedule.ExaminerComment" xml:space="preserve">
+    <value>Комментарий экзаменатора</value>
+  </data>
+  <data name="MySchedule.Keep" xml:space="preserve">
+    <value>Не отменять</value>
+  </data>
+  <data name="MySchedule.MinutesOf" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="MySchedule.Missed" xml:space="preserve">
+    <value>Неявка</value>
+  </data>
+  <data name="MySchedule.MissingRating" xml:space="preserve">
+    <value>Выберите оценку от 1 до 5.</value>
+  </data>
+  <data name="MySchedule.NothingAhead" xml:space="preserve">
+    <value>Впереди пока ничего нет.</value>
+  </data>
+  <data name="MySchedule.NothingPast" xml:space="preserve">
+    <value>Прошедших занятий пока нет.</value>
+  </data>
+  <data name="MySchedule.Past" xml:space="preserve">
+    <value>Прошедшие</value>
+  </data>
+  <data name="MySchedule.PastNote" xml:space="preserve">
+    <value>Показаны занятия за последние три месяца и все экзамены.</value>
+  </data>
+  <data name="MySchedule.Period" xml:space="preserve">
+    <value>Период</value>
+  </data>
+  <data name="MySchedule.Rate" xml:space="preserve">
+    <value>Оценить занятие</value>
+  </data>
+  <data name="MySchedule.RateNote" xml:space="preserve">
+    <value>Оценку можно поставить один раз. Её видит автошкола.</value>
+  </data>
+  <data name="MySchedule.RateSubmit" xml:space="preserve">
+    <value>Оценить</value>
+  </data>
+  <data name="MySchedule.RateText" xml:space="preserve">
+    <value>Как прошло занятие {0}, инструктор — {1}?</value>
+  </data>
+  <data name="MySchedule.RateTitle" xml:space="preserve">
+    <value>Оценка занятия</value>
+  </data>
+  <data name="MySchedule.Rating" xml:space="preserve">
+    <value>Оценка</value>
+  </data>
+  <data name="MySchedule.Title" xml:space="preserve">
+    <value>Моё расписание</value>
+  </data>
+  <data name="MySchedule.ToRate" xml:space="preserve">
+    <value>Оцените</value>
+  </data>
+  <data name="MySchedule.TooLateToCancel" xml:space="preserve">
+    <value>Отменить запись можно не позже чем за {0} до начала. Если не получается прийти, позвоните в автошколу.</value>
+  </data>
+  <data name="MySchedule.Upcoming" xml:space="preserve">
+    <value>Предстоящие</value>
+  </data>
+  <data name="MySchedule.YourRating" xml:space="preserve">
+    <value>Ваша оценка</value>
   </data>
   <data name="NewContract.Invite" xml:space="preserve">
     <value>Пригласить ученика</value>

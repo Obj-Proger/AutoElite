@@ -208,6 +208,33 @@
   <data name="Bell.Unread" xml:space="preserve">
     <value>Notifications, {0} unread</value>
   </data>
+  <data name="Booking.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Booking.CancelNote" xml:space="preserve">
+    <value>A booking can be cancelled no later than {0} before the start.</value>
+  </data>
+  <data name="Booking.Contract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="Booking.Empty" xml:space="preserve">
+    <value>No free slots until {0}.</value>
+  </data>
+  <data name="Booking.Failed" xml:space="preserve">
+    <value>Could not load the free slots.</value>
+  </data>
+  <data name="Booking.Later" xml:space="preserve">
+    <value>Show two more weeks</value>
+  </data>
+  <data name="Booking.NoCancelNote" xml:space="preserve">
+    <value>The lesson starts in less than {0}: once booked, it can no longer be cancelled here.</value>
+  </data>
+  <data name="Booking.Submit" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Booking.Title" xml:space="preserve">
+    <value>Booking a driving lesson</value>
+  </data>
   <data name="Branches.Branch" xml:space="preserve">
     <value>Branch</value>
   </data>
@@ -1180,6 +1207,24 @@
   <data name="Leads.Workload" xml:space="preserve">
     <value>you have {0} of {1} in progress</value>
   </data>
+  <data name="Learning.BookDriving" xml:space="preserve">
+    <value>Book a driving lesson</value>
+  </data>
+  <data name="Learning.Failed" xml:space="preserve">
+    <value>Could not load your training.</value>
+  </data>
+  <data name="Learning.NoContracts" xml:space="preserve">
+    <value>No contracts yet. Once the school draws up your contract, your training appears here.</value>
+  </data>
+  <data name="Learning.TermsNote" xml:space="preserve">
+    <value>To change the terms of the contract, contact the school's manager.</value>
+  </data>
+  <data name="Learning.Title" xml:space="preserve">
+    <value>My training</value>
+  </data>
+  <data name="Learning.ToPay" xml:space="preserve">
+    <value>To pay {0}</value>
+  </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>The link is incomplete. Open it from the email again, or ask the school for a new one.</value>
   </data>
@@ -1210,6 +1255,12 @@
   <data name="Menu.Leads" xml:space="preserve">
     <value>Leads</value>
   </data>
+  <data name="Menu.Learning" xml:space="preserve">
+    <value>My training</value>
+  </data>
+  <data name="Menu.MySchedule" xml:space="preserve">
+    <value>My schedule</value>
+  </data>
   <data name="Menu.Open" xml:space="preserve">
     <value>Open the menu</value>
   </data>
@@ -1236,6 +1287,87 @@
   </data>
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>yesterday, {0}</value>
+  </data>
+  <data name="MySchedule.AheadNote" xml:space="preserve">
+    <value>Lessons for the next three months are shown.</value>
+  </data>
+  <data name="MySchedule.Attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="MySchedule.CancelText" xml:space="preserve">
+    <value>The booking for {0} is cancelled and the slot becomes free for other students.</value>
+  </data>
+  <data name="MySchedule.CancelTitle" xml:space="preserve">
+    <value>Cancel the booking</value>
+  </data>
+  <data name="MySchedule.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="MySchedule.Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="MySchedule.ExaminerComment" xml:space="preserve">
+    <value>Examiner's comment</value>
+  </data>
+  <data name="MySchedule.Keep" xml:space="preserve">
+    <value>Keep the booking</value>
+  </data>
+  <data name="MySchedule.MinutesOf" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="MySchedule.Missed" xml:space="preserve">
+    <value>No-show</value>
+  </data>
+  <data name="MySchedule.MissingRating" xml:space="preserve">
+    <value>Choose a rating from 1 to 5.</value>
+  </data>
+  <data name="MySchedule.NothingAhead" xml:space="preserve">
+    <value>Nothing ahead yet.</value>
+  </data>
+  <data name="MySchedule.NothingPast" xml:space="preserve">
+    <value>No past lessons yet.</value>
+  </data>
+  <data name="MySchedule.Past" xml:space="preserve">
+    <value>Past</value>
+  </data>
+  <data name="MySchedule.PastNote" xml:space="preserve">
+    <value>Lessons of the last three months and all exams are shown.</value>
+  </data>
+  <data name="MySchedule.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="MySchedule.Rate" xml:space="preserve">
+    <value>Rate the lesson</value>
+  </data>
+  <data name="MySchedule.RateNote" xml:space="preserve">
+    <value>A lesson is rated once. The school sees the rating.</value>
+  </data>
+  <data name="MySchedule.RateSubmit" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="MySchedule.RateText" xml:space="preserve">
+    <value>How did the lesson of {0} with {1} go?</value>
+  </data>
+  <data name="MySchedule.RateTitle" xml:space="preserve">
+    <value>Rating the lesson</value>
+  </data>
+  <data name="MySchedule.Rating" xml:space="preserve">
+    <value>Rating</value>
+  </data>
+  <data name="MySchedule.Title" xml:space="preserve">
+    <value>My schedule</value>
+  </data>
+  <data name="MySchedule.ToRate" xml:space="preserve">
+    <value>Rate it</value>
+  </data>
+  <data name="MySchedule.TooLateToCancel" xml:space="preserve">
+    <value>A booking can be cancelled no later than {0} before the start. If you cannot come, call the school.</value>
+  </data>
+  <data name="MySchedule.Upcoming" xml:space="preserve">
+    <value>Upcoming</value>
+  </data>
+  <data name="MySchedule.YourRating" xml:space="preserve">
+    <value>Your rating</value>
   </data>
   <data name="NewContract.Invite" xml:space="preserve">
     <value>Invite the student</value>
