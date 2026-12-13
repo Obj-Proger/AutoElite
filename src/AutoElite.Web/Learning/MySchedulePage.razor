@@ -79,7 +79,7 @@
     <p class="caption">@(IsPast ? L["MySchedule.PastNote"] : L["MySchedule.AheadNote"])</p>
 </section>
 
-<MyEntryDialog Driving="_open?.Driving" Theory="_open?.Theory" Exam="_open?.Exam" OnClose="() => _open = null" OnChanged="ChangedAsync" />
+<MyEntryDialog ContractId="_contract?.Id" Driving="_open?.Driving" Theory="_open?.Theory" Exam="_open?.Exam" OnClose="() => _open = null" OnChanged="ChangedAsync" />
 <BookingDialog IsOpen="_isBooking" Contract="_contract" OnClose="() => _isBooking = false" OnBooked="BookedAsync" />
 
 @code {

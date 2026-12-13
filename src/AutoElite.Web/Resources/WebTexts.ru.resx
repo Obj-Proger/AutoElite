@@ -1276,6 +1276,9 @@
   <data name="Menu.Students" xml:space="preserve">
     <value>Ученики</value>
   </data>
+  <data name="Menu.Tests" xml:space="preserve">
+    <value>Тесты</value>
+  </data>
   <data name="Menu.Users" xml:space="preserve">
     <value>Пользователи</value>
   </data>
@@ -1303,8 +1306,20 @@
   <data name="MySchedule.Comment" xml:space="preserve">
     <value>Комментарий</value>
   </data>
+  <data name="MySchedule.ContinueExam" xml:space="preserve">
+    <value>Продолжить экзамен</value>
+  </data>
   <data name="MySchedule.Duration" xml:space="preserve">
     <value>Длительность</value>
+  </data>
+  <data name="MySchedule.ExamAnswers" xml:space="preserve">
+    <value>Ответы</value>
+  </data>
+  <data name="MySchedule.ExamOpensAt" xml:space="preserve">
+    <value>Тест откроется {0}, когда экзамен начнётся.</value>
+  </data>
+  <data name="MySchedule.ExamRules" xml:space="preserve">
+    <value>Правила</value>
   </data>
   <data name="MySchedule.ExaminerComment" xml:space="preserve">
     <value>Комментарий экзаменатора</value>
@@ -1353,6 +1368,15 @@
   </data>
   <data name="MySchedule.Rating" xml:space="preserve">
     <value>Оценка</value>
+  </data>
+  <data name="MySchedule.StartExam" xml:space="preserve">
+    <value>Начать экзамен</value>
+  </data>
+  <data name="MySchedule.StartExamText" xml:space="preserve">
+    <value>Экзамен проходит как тест: таймер запустится сразу, а результат попытки станет результатом экзамена. Пройти его можно один раз.</value>
+  </data>
+  <data name="MySchedule.StartExamTitle" xml:space="preserve">
+    <value>Экзамен по теории</value>
   </data>
   <data name="MySchedule.Title" xml:space="preserve">
     <value>Моё расписание</value>
@@ -1677,6 +1701,81 @@
   </data>
   <data name="Person.Phone" xml:space="preserve">
     <value>Телефон</value>
+  </data>
+  <data name="Practice.Again" xml:space="preserve">
+    <value>Пройти ещё раз в другом порядке</value>
+  </data>
+  <data name="Practice.Back" xml:space="preserve">
+    <value>К тестам</value>
+  </data>
+  <data name="Practice.Done" xml:space="preserve">
+    <value>Тренировка завершена</value>
+  </data>
+  <data name="Practice.Failed" xml:space="preserve">
+    <value>Не удалось загрузить вопросы.</value>
+  </data>
+  <data name="Practice.Marathon" xml:space="preserve">
+    <value>Марафон</value>
+  </data>
+  <data name="Practice.MarathonDetails" xml:space="preserve">
+    <value>Все вопросы ({0}) в случайном порядке</value>
+  </data>
+  <data name="Practice.Mistakes" xml:space="preserve">
+    <value>Мои ошибки</value>
+  </data>
+  <data name="Practice.MistakesDetails" xml:space="preserve">
+    <value>Вопросы, на которые вы последний раз ответили неверно</value>
+  </data>
+  <data name="Practice.Next" xml:space="preserve">
+    <value>Следующий вопрос</value>
+  </data>
+  <data name="Practice.NoAnswersYet" xml:space="preserve">
+    <value>Здесь соберутся вопросы, на которые вы ответите неверно.</value>
+  </data>
+  <data name="Practice.NoMistakes" xml:space="preserve">
+    <value>Ошибок нет: на все вопросы вы последний раз ответили верно.</value>
+  </data>
+  <data name="Practice.NoQuestions" xml:space="preserve">
+    <value>В школе пока нет вопросов вашей категории.</value>
+  </data>
+  <data name="Practice.Of" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="Practice.Options" xml:space="preserve">
+    <value>Варианты ответа</value>
+  </data>
+  <data name="Practice.Outcome" xml:space="preserve">
+    <value>Верно: {0} из {1}</value>
+  </data>
+  <data name="Practice.Picture" xml:space="preserve">
+    <value>Иллюстрация к вопросу</value>
+  </data>
+  <data name="Practice.Progress" xml:space="preserve">
+    <value>Отвечено вопросов</value>
+  </data>
+  <data name="Practice.Right" xml:space="preserve">
+    <value>Верно!</value>
+  </data>
+  <data name="Practice.Score" xml:space="preserve">
+    <value>Верно {0} · ошибок {1}</value>
+  </data>
+  <data name="Practice.Skip" xml:space="preserve">
+    <value>Пропустить</value>
+  </data>
+  <data name="Practice.Title" xml:space="preserve">
+    <value>Тренировка по вопросам</value>
+  </data>
+  <data name="Practice.TopicDetails" xml:space="preserve">
+    <value>Отвечено {0} из {1} · ошибок {2}</value>
+  </data>
+  <data name="Practice.TopicDone" xml:space="preserve">
+    <value>Пройдено</value>
+  </data>
+  <data name="Practice.Topics" xml:space="preserve">
+    <value>По темам</value>
+  </data>
+  <data name="Practice.Wrong" xml:space="preserve">
+    <value>Неверно. Правильный ответ отмечен зелёным.</value>
   </data>
   <data name="Problems.Failed" xml:space="preserve">
     <value>Что-то пошло не так. Попробуйте ещё раз.</value>
@@ -2385,6 +2484,141 @@
   </data>
   <data name="Students.WithDebt" xml:space="preserve">
     <value>С долгом</value>
+  </data>
+  <data name="Test.AddOn" xml:space="preserve">
+    <value>Дополнительный вопрос</value>
+  </data>
+  <data name="Test.AllOnes" xml:space="preserve">
+    <value>Все ({0})</value>
+  </data>
+  <data name="Test.AnswerNotSent" xml:space="preserve">
+    <value>Ответ не отправлен. Выберите его ещё раз.</value>
+  </data>
+  <data name="Test.CorrectAnswer" xml:space="preserve">
+    <value>Правильный ответ</value>
+  </data>
+  <data name="Test.ExamNote" xml:space="preserve">
+    <value>Результат этой попытки стал результатом экзамена.</value>
+  </data>
+  <data name="Test.Failed" xml:space="preserve">
+    <value>Не сдано</value>
+  </data>
+  <data name="Test.FinalNote" xml:space="preserve">
+    <value>Ответ засчитывается сразу, изменить его нельзя. Верные ответы откроются после теста.</value>
+  </data>
+  <data name="Test.InProgress" xml:space="preserve">
+    <value>Идёт</value>
+  </data>
+  <data name="Test.MistakeInAddOn" xml:space="preserve">
+    <value>Не сдано: ошибка в дополнительном вопросе</value>
+  </data>
+  <data name="Test.MistakesLabel" xml:space="preserve">
+    <value>Ошибок</value>
+  </data>
+  <data name="Test.NoWrong" xml:space="preserve">
+    <value>Ошибок нет: все ответы верные.</value>
+  </data>
+  <data name="Test.NotAnswered" xml:space="preserve">
+    <value>Нет ответа</value>
+  </data>
+  <data name="Test.Number" xml:space="preserve">
+    <value>Вопрос {0}</value>
+  </data>
+  <data name="Test.Passed" xml:space="preserve">
+    <value>Сдано</value>
+  </data>
+  <data name="Test.Progress" xml:space="preserve">
+    <value>Вопрос {0} из {1}</value>
+  </data>
+  <data name="Test.Review" xml:space="preserve">
+    <value>Разбор</value>
+  </data>
+  <data name="Test.Score" xml:space="preserve">
+    <value>Верно: {0} из {1}</value>
+  </data>
+  <data name="Test.ScoreLabel" xml:space="preserve">
+    <value>Результат</value>
+  </data>
+  <data name="Test.Spent" xml:space="preserve">
+    <value>Затрачено</value>
+  </data>
+  <data name="Test.SpentOf" xml:space="preserve">
+    <value>{0} мин {1} с</value>
+  </data>
+  <data name="Test.Started" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="Test.TimeExpired" xml:space="preserve">
+    <value>Не сдано: время вышло</value>
+  </data>
+  <data name="Test.TimeLeft" xml:space="preserve">
+    <value>Осталось времени</value>
+  </data>
+  <data name="Test.TooManyMistakes" xml:space="preserve">
+    <value>Не сдано: слишком много ошибок</value>
+  </data>
+  <data name="Test.TooManyMistakesInBlock" xml:space="preserve">
+    <value>Не сдано: слишком много ошибок в одном блоке</value>
+  </data>
+  <data name="Test.UnansweredNote" xml:space="preserve">
+    <value>Попытка закончилась раньше: без ответа осталось вопросов — {0}. Они во вкладке «Все».</value>
+  </data>
+  <data name="Test.Unavailable" xml:space="preserve">
+    <value>Не удалось загрузить попытку.</value>
+  </data>
+  <data name="Test.WrongOnes" xml:space="preserve">
+    <value>С ошибками ({0})</value>
+  </data>
+  <data name="Test.YourAnswer" xml:space="preserve">
+    <value>Ваш ответ</value>
+  </data>
+  <data name="Tests.AllAttempts" xml:space="preserve">
+    <value>Все попытки ({0})</value>
+  </data>
+  <data name="Tests.Attempt" xml:space="preserve">
+    <value>Попытка</value>
+  </data>
+  <data name="Tests.Attempts" xml:space="preserve">
+    <value>Ваши попытки</value>
+  </data>
+  <data name="Tests.ChooseNote" xml:space="preserve">
+    <value>Таймер запустится сразу. Ответ изменить нельзя; верные ответы откроются после теста.</value>
+  </data>
+  <data name="Tests.ChooseTitle" xml:space="preserve">
+    <value>Выбор теста</value>
+  </data>
+  <data name="Tests.Continue" xml:space="preserve">
+    <value>Продолжить тест</value>
+  </data>
+  <data name="Tests.ExamAttempt" xml:space="preserve">
+    <value>Экзамен · {0}</value>
+  </data>
+  <data name="Tests.Failed" xml:space="preserve">
+    <value>Не удалось загрузить тесты.</value>
+  </data>
+  <data name="Tests.MistakesOf" xml:space="preserve">
+    <value>Ошибок: {0}</value>
+  </data>
+  <data name="Tests.NoAttempts" xml:space="preserve">
+    <value>Попыток пока не было.</value>
+  </data>
+  <data name="Tests.NoContract" xml:space="preserve">
+    <value>Нет договора, по которому можно проходить тесты.</value>
+  </data>
+  <data name="Tests.NoTemplates" xml:space="preserve">
+    <value>У автошколы пока нет тестов для вашей категории.</value>
+  </data>
+  <data name="Tests.Practice" xml:space="preserve">
+    <value>Тренировочные тесты</value>
+  </data>
+  <data name="Tests.Rules" xml:space="preserve">
+    <value>Вопросов: {0} · {1} мин · ошибок не более {2}</value>
+  </data>
+  <data name="Tests.Start" xml:space="preserve">
+    <value>Пройти тест</value>
+  </data>
+  <data name="Tests.Title" xml:space="preserve">
+    <value>Тесты</value>
   </data>
   <data name="Theme.Dark" xml:space="preserve">
     <value>Тёмная</value>

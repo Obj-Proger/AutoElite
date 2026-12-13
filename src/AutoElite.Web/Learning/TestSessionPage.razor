@@ -1,0 +1,312 @@
+@page "/tests/sessions/{SessionId:guid}"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@implements IAsyncDisposable
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject Photos Pictures
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    An attempt at a test, practice or exam. While it goes on, the next unanswered question with its picture and
+    options, how far the attempt has gone and the time left: an answer is final and is not checked until the end, as
+    in the traffic police exam, and a mistake the rules allow adds questions and time. Once it ends, the outcome and
+    every question with the answer given, the correct one and the explanation, the mistakes first. The API keeps the
+    time; when it runs out here, the page closes the attempt there.
+*@
+<PageHeader Title="@(_details?.Session?.TemplateName ?? L["Tests.Attempt"])" ParentTitle="@L["Tests.Title"]" ParentHref="@BackHref">
+    <TitleExtra>
+        @if (IsInProgress)
+        {
+            <span class="badge @(Left < TimeSpan.FromMinutes(1) ? "danger" : "accent") timer" role="timer" aria-label="@L["Test.TimeLeft"]">
+                <Icon Name="clock" Class="small" />
+                @LeftText
+            </span>
+        }
+        else if (_details?.Session is { } done)
+        {
+            <span class="badge @TestTexts.ToneOf(done.Status)">@L.StateOf(done.Status)</span>
+        }
+    </TitleExtra>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Test.Unavailable"]</p>
+    }
+    else if (_details?.Session is not { } session)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (IsInProgress)
+    {
+        @if (Next is { } question)
+        {
+            <section class="card question">
+                <div class="meter">
+                    <div class="meter-top">
+                        <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Test.Progress"], Questions.IndexOf(question) + 1, Questions.Count)</span>
+                        @if (question.IsAddOn == true)
+                        {
+                            <span class="badge">@L["Test.AddOn"]</span>
+                        }
+                    </div>
+                    <span class="bar" aria-hidden="true"><span style="width: @Share(Questions.IndexOf(question), Questions.Count)%"></span></span>
+                </div>
+                @if (_picture is not null)
+                {
+                    <img class="question-image" src="@_picture" alt="@L["Practice.Picture"]" />
+                }
+                <p class="question-text">@question.Text</p>
+                <div class="options" role="group" aria-label="@L["Practice.Options"]">
+                    @foreach (var option in question.Options ?? [])
+                    {
+                        <button type="button" class="option" disabled="@_isBusy" @onclick="() => AnswerAsync(question, option)">@option.Text</button>
+                    }
+                </div>
+                @if (_isNotSent)
+                {
+                    <p class="error" role="alert">@L["Test.AnswerNotSent"]</p>
+                }
+                <p class="caption">@L["Test.FinalNote"]</p>
+            </section>
+        }
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["Test.Review"]</h2>
+                    <div class="segments" role="group" aria-label="@L["Test.Review"]">
+                        <button type="button" aria-pressed="@(_showAll ? "false" : "true")" @onclick="() => _showAll = false">@string.Format(CultureInfo.CurrentCulture, L["Test.WrongOnes"], Wrong.Count)</button>
+                        <button type="button" aria-pressed="@(_showAll ? "true" : "false")" @onclick="() => _showAll = true">@string.Format(CultureInfo.CurrentCulture, L["Test.AllOnes"], Questions.Count)</button>
+                    </div>
+                    @if (!_showAll && Wrong.Count == 0)
+                    {
+                        <p class="secondary">@L["Test.NoWrong"]</p>
+                    }
+                    @if (Unanswered > 0)
+                    {
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Test.UnansweredNote"], Unanswered)</p>
+                    }
+                    <ol class="plain-list review">
+                        @foreach (var question in _showAll ? Questions : Wrong)
+                        {
+                            <li class="review-item">
+                                <span class="label">@string.Format(CultureInfo.CurrentCulture, L["Test.Number"], Questions.IndexOf(question) + 1)@(question.IsAddOn == true ? $" · {L["Test.AddOn"]}" : null)</span>
+                                <p class="question-text">@question.Text</p>
+                                <dl class="facts">
+                                    <dt>@L["Test.YourAnswer"]</dt>
+                                    <dd class="@(question.IsCorrect == true ? "right" : "wrong")">@TextOf(question, question.SelectedOptionId)</dd>
+                                    @if (question.IsCorrect != true)
+                                    {
+                                        <dt>@L["Test.CorrectAnswer"]</dt>
+                                        <dd class="right">@TextOf(question, question.CorrectOptionId)</dd>
+                                    }
+                                </dl>
+                                @if (!string.IsNullOrWhiteSpace(question.Explanation))
+                                {
+                                    <p class="caption prose">@question.Explanation</p>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L.OutcomeOf(session.Status, session.FailureReason)</h2>
+                    <dl class="facts">
+                        <dt>@L["Test.ScoreLabel"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Test.Score"], session.CorrectAnswerCount ?? 0, Questions.Count)</dd>
+
+                        <dt>@L["Test.MistakesLabel"]</dt>
+                        <dd>@(session.MistakeCount ?? 0)</dd>
+
+                        <dt>@L["Test.Started"]</dt>
+                        <dd>@WhenOf(session.StartedAtUtc)</dd>
+
+                        @if (session is { StartedAtUtc: { } started, FinishedAtUtc: { } finished })
+                        {
+                            <dt>@L["Test.Spent"]</dt>
+                            <dd>@SpentText(finished - started)</dd>
+                        }
+                    </dl>
+                    @if (session.ExamId is not null)
+                    {
+                        <p class="caption">@L["Test.ExamNote"]</p>
+                    }
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private TestSessionDetails? _details;
+    private Guid? _pictureOf;
+    private string? _picture;
+    private PeriodicTimer? _timer;
+    private bool _showAll;
+    private bool _isBusy;
+    private bool _isClosing;
+    private bool _isNotSent;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets the attempt.</summary>
+    [Parameter]
+    public Guid SessionId { get; set; }
+
+    private List<SessionQuestionItem> Questions => _details?.Questions ?? [];
+
+    private SessionQuestionItem? Next => Questions.FirstOrDefault(question => question.SelectedOptionId is null);
+
+    // The questions answered wrongly; those left without an answer when the attempt ended early are told apart.
+    private List<SessionQuestionItem> Wrong =>
+        Questions.Where(question => question.SelectedOptionId is not null && question.IsCorrect != true).ToList();
+
+    private int Unanswered => Questions.Count(question => question.SelectedOptionId is null);
+
+    private bool IsInProgress => _details?.Session?.Status == TestSessionStatus.InProgress;
+
+    private TimeSpan Left => _details?.Session?.DeadlineUtc is { } deadline && deadline > Time.GetUtcNow()
+        ? deadline - Time.GetUtcNow()
+        : TimeSpan.Zero;
+
+    private string LeftText => string.Create(CultureInfo.InvariantCulture, $"{(int)Left.TotalMinutes:00}:{Left.Seconds:00}");
+
+    private string BackHref => _details?.ContractId is { } contract ? $"tests?contract={contract}" : "tests";
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        await ReadAsync();
+        _timer ??= StartTimer();
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            _details = await CreateApi().Api.V1.TestSessions[SessionId].GetAsync();
+            if (Next?.ImageDocumentId is { } picture && picture != _pictureOf)
+            {
+                _pictureOf = picture;
+                _picture = await Pictures.AddressOfAsync(picture);
+            }
+            else if (Next?.ImageDocumentId is null)
+            {
+                (_pictureOf, _picture) = (null, null);
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // Shows the time left once a second for as long as the page is open.
+    private PeriodicTimer StartTimer()
+    {
+        var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        _ = TickAsync(timer);
+
+        return timer;
+    }
+
+    private async Task TickAsync(PeriodicTimer timer)
+    {
+        while (await timer.WaitForNextTickAsync())
+        {
+            if (!IsInProgress)
+                continue;
+
+            if (Left == TimeSpan.Zero)
+                await CloseAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // An answer after the deadline closes the attempt on the API without being counted, as the time ran out.
+    private async Task CloseAsync()
+    {
+        if (_isClosing || Next is not { Id: { } questionId, Options: [{ OptionId: { } optionId }, ..] })
+            return;
+
+        _isClosing = true;
+        try
+        {
+            await CreateApi().Api.V1.TestSessions[SessionId].Answers.PostAsync(new AnswerTestQuestionCommand
+            {
+                SessionId = SessionId,
+                SessionQuestionId = questionId,
+                OptionId = optionId
+            });
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isClosing = false;
+        }
+    }
+
+    private async Task AnswerAsync(SessionQuestionItem question, SessionOptionItem option)
+    {
+        if (question.Id is not { } questionId || option.OptionId is not { } optionId || _isBusy || _isClosing)
+            return;
+
+        _isBusy = true;
+        _isNotSent = false;
+        try
+        {
+            await CreateApi().Api.V1.TestSessions[SessionId].Answers.PostAsync(new AnswerTestQuestionCommand
+            {
+                SessionId = SessionId,
+                SessionQuestionId = questionId,
+                OptionId = optionId
+            });
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode == 409)
+        {
+            // The attempt ended meanwhile, or the question was answered already: the page shows where it stands.
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _isNotSent = true;
+            _isBusy = false;
+
+            return;
+        }
+
+        await ReadAsync();
+        _isBusy = false;
+    }
+
+    private string TextOf(SessionQuestionItem question, Guid? optionId) =>
+        question.Options?.FirstOrDefault(option => option.OptionId == optionId)?.Text ?? L["Test.NotAnswered"];
+
+    private string SpentText(TimeSpan spent) =>
+        string.Format(CultureInfo.CurrentCulture, L["Test.SpentOf"], (int)spent.TotalMinutes, spent.Seconds);
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private static int Share(int part, int whole) => whole > 0 ? (int)Math.Round(100.0 * part / whole) : 0;
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        _timer?.Dispose();
+
+        return ValueTask.CompletedTask;
+    }
+}

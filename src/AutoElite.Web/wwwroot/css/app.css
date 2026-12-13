@@ -2245,3 +2245,104 @@ span.dialog-aside {
     overflow-y: auto;
     margin-top: var(--space-md);
 }
+
+/* A question of a practice or a test: its picture, its text and its options, kept to a readable width. */
+.card.question {
+    max-width: 880px;
+}
+
+.question-image {
+    display: block;
+    max-width: 100%;
+    max-height: 340px;
+    margin: var(--space-md) 0;
+    border-radius: var(--radius-md);
+}
+
+.question-text {
+    margin: var(--space-md) 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.option {
+    width: 100%;
+    padding: var(--space-md);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    line-height: 1.4;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.option:hover:not(:disabled) {
+    border-color: var(--color-accent);
+}
+
+.option:disabled {
+    cursor: default;
+}
+
+.option.right {
+    border-color: var(--color-success);
+    box-shadow: inset 3px 0 0 var(--color-success);
+}
+
+.option.wrong {
+    border-color: var(--color-danger);
+    box-shadow: inset 3px 0 0 var(--color-danger);
+}
+
+.option.muted {
+    color: var(--color-text-secondary);
+}
+
+.answer-note {
+    margin-top: var(--space-md);
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    border-left: 3px solid var(--color-success);
+    background: var(--color-surface);
+}
+
+.answer-note.wrong {
+    border-left-color: var(--color-danger);
+}
+
+.answer-note p {
+    margin: var(--space-sm) 0 0;
+}
+
+.badge.timer {
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.review-item + .review-item {
+    margin-top: var(--space-lg);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--color-border);
+}
+
+.review-item .question-text {
+    margin: var(--space-xs) 0 var(--space-sm);
+    font-size: 1rem;
+}
+
+.review-item dd.right {
+    color: var(--color-success-text);
+}
+
+.review-item dd.wrong {
+    color: var(--color-danger-text);
+}

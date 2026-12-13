@@ -1,0 +1,281 @@
+@page "/tests/practice"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject Photos Pictures
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Practice on the questions of a contract, one question at a time: those of a topic, all of them as a marathon, or
+    the student's mistakes. An answer is checked at once, shows the correct option and the explanation, and counts
+    towards the student's mistakes. The questions follow an order drawn once for the practice and come in parts.
+*@
+<PageHeader Title="@Title" ParentTitle="@L["Tests.Title"]" ParentHref="@BackHref">
+    <TitleExtra>
+        @if (_answered > 0)
+        {
+            <span class="badge">@string.Format(CultureInfo.CurrentCulture, L["Practice.Score"], _right, _answered - _right)</span>
+        }
+    </TitleExtra>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Practice.Failed"]</p>
+    }
+    else if (_questions is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_total == 0)
+    {
+        <p class="secondary">@(Mode == PracticeMode.Mistakes ? L["Practice.NoMistakes"] : L["Practice.NoQuestions"])</p>
+        <a class="button secondary" href="@BackHref">@L["Practice.Back"]</a>
+    }
+    else if (_index >= _total)
+    {
+        <section class="card question">
+            <h2 class="title">@L["Practice.Done"]</h2>
+            <p>@string.Format(CultureInfo.CurrentCulture, L["Practice.Outcome"], _right, _answered)</p>
+            <div class="dialog-actions">
+                <a class="button secondary" href="@BackHref">@L["Practice.Back"]</a>
+                <button class="button" type="button" @onclick="RestartAsync">@L["Practice.Again"]</button>
+            </div>
+        </section>
+    }
+    else if (Current is { } question)
+    {
+        <section class="card question">
+            <div class="meter">
+                <div class="meter-top">
+                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Test.Progress"], _index + 1, _total)</span>
+                </div>
+                <span class="bar" aria-hidden="true"><span style="width: @Share(_index, _total)%"></span></span>
+            </div>
+            @if (_picture is not null)
+            {
+                <img class="question-image" src="@_picture" alt="@L["Practice.Picture"]" />
+            }
+            <p class="question-text">@question.Text</p>
+            <div class="options" role="group" aria-label="@L["Practice.Options"]">
+                @foreach (var option in question.Options ?? [])
+                {
+                    <button type="button" class="option @OptionClass(option)" disabled="@(_result is not null || _isBusy)"
+                            aria-pressed="@(_chosen == option.Id ? "true" : "false")" @onclick="() => AnswerAsync(option)">
+                        @option.Text
+                    </button>
+                }
+            </div>
+            @if (_result is { } result)
+            {
+                <div class="answer-note @(result.IsCorrect == true ? "right" : "wrong")" role="status">
+                    <strong>@(result.IsCorrect == true ? L["Practice.Right"] : L["Practice.Wrong"])</strong>
+                    @if (!string.IsNullOrWhiteSpace(result.Explanation))
+                    {
+                        <p class="prose">@result.Explanation</p>
+                    }
+                </div>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                @if (_result is null)
+                {
+                    <span class="dialog-aside">
+                        <button class="link-button" type="button" @onclick="NextAsync">@L["Practice.Skip"]</button>
+                    </span>
+                }
+                else
+                {
+                    <button class="button" type="button" @onclick="NextAsync">@L["Practice.Next"]</button>
+                }
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    // A part of the questions read at once; the mistakes are read whole, since answering them changes which they are.
+    private const int PartSize = 20;
+    private const int MaxPart = 50;
+
+    private List<PracticeQuestion>? _questions;
+    private PracticeAnswerResult? _result;
+    private Guid? _chosen;
+    private string? _picture;
+    private int _seed;
+    private int _total;
+    private int _index;
+    private int _answered;
+    private int _right;
+    private bool _isBusy;
+    private bool _hasFailed;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the contract whose questions are practised.</summary>
+    [SupplyParameterFromQuery(Name = "contract")]
+    public Guid? ContractId { get; set; }
+
+    /// <summary>Gets or sets which questions are practised: Topic, Marathon or Mistakes.</summary>
+    [SupplyParameterFromQuery(Name = "mode")]
+    public string? ModeName { get; set; }
+
+    /// <summary>Gets or sets the topic, for the practice of a topic.</summary>
+    [SupplyParameterFromQuery(Name = "topic")]
+    public Guid? TopicId { get; set; }
+
+    private PracticeMode Mode => Enum.TryParse<PracticeMode>(ModeName, out var mode) ? mode : PracticeMode.Marathon;
+
+    private PracticeQuestion? Current => _questions is { } questions && _index < questions.Count ? questions[_index] : null;
+
+    private string BackHref => $"tests?contract={ContractId}";
+
+    private string _topicTitle = string.Empty;
+
+    private string Title => Mode switch
+    {
+        PracticeMode.Mistakes => L["Practice.Mistakes"],
+        PracticeMode.Topic when _topicTitle.Length > 0 => _topicTitle,
+        PracticeMode.Topic => L["Practice.Topics"],
+        _ => L["Practice.Marathon"]
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Mode == PracticeMode.Topic && ContractId is { } contractId && TopicId is { } topicId)
+        {
+            try
+            {
+                var overview = await CreateApi().Api.V1.Practice.GetAsync(request => request.QueryParameters.ContractId = contractId);
+                _topicTitle = overview?.Topics?.FirstOrDefault(topic => topic.TopicId == topicId)?.Title ?? string.Empty;
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                // The practice goes on under the general title.
+            }
+        }
+
+        await RestartAsync();
+    }
+
+    // Draws a new order and reads the questions from the start.
+    private async Task RestartAsync()
+    {
+        _seed = Random.Shared.Next(1, int.MaxValue);
+        _questions = null;
+        _index = _answered = _right = _total = 0;
+        _hasFailed = false;
+        try
+        {
+            var first = await ReadAsync(0, Mode == PracticeMode.Mistakes ? MaxPart : PartSize);
+            _questions = first?.Questions ?? [];
+            _total = first?.Total ?? 0;
+            while (Mode == PracticeMode.Mistakes && _questions.Count < _total)
+            {
+                var next = await ReadAsync(_questions.Count, MaxPart);
+                if (next?.Questions is not { Count: > 0 } more)
+                    break;
+                _questions.AddRange(more);
+            }
+
+            if (Mode == PracticeMode.Mistakes)
+                _total = _questions.Count;
+            await ShowAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private Task<PracticeQuestionPage?> ReadAsync(int offset, int count)
+    {
+        var mode = Mode;
+        return CreateApi().Api.V1.Practice.Questions.GetAsync(request =>
+        {
+            request.QueryParameters.ContractId = ContractId;
+            request.QueryParameters.Mode = mode;
+            request.QueryParameters.TopicId = mode == PracticeMode.Topic ? TopicId : null;
+            request.QueryParameters.Seed = _seed;
+            request.QueryParameters.Offset = offset;
+            request.QueryParameters.Count = count;
+        });
+    }
+
+    // Shows the current question with its picture, reading the next part once the questions read so far run out.
+    private async Task ShowAsync()
+    {
+        _result = null;
+        _chosen = null;
+        _failure = null;
+        _picture = null;
+        if (_questions is { } questions && _index >= questions.Count && _index < _total)
+        {
+            var next = await ReadAsync(questions.Count, PartSize);
+            questions.AddRange(next?.Questions ?? []);
+            if (next?.Questions is not { Count: > 0 })
+                _total = questions.Count;
+        }
+
+        if (Current?.ImageDocumentId is { } picture)
+            _picture = await Pictures.AddressOfAsync(picture);
+    }
+
+    private async Task AnswerAsync(PracticeOption option)
+    {
+        if (Current?.Id is not { } questionId || option.Id is not { } optionId || _result is not null)
+            return;
+
+        _isBusy = true;
+        _chosen = optionId;
+        _failure = null;
+        try
+        {
+            _result = await CreateApi().Api.V1.Practice.Answers.PostAsync(new AnswerPracticeQuestionCommand
+            {
+                ContractId = ContractId,
+                QuestionId = questionId,
+                OptionId = optionId
+            });
+            _answered++;
+            if (_result?.IsCorrect == true)
+                _right++;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _chosen = null;
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task NextAsync()
+    {
+        _index++;
+        try
+        {
+            await ShowAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // Once answered, the correct option stands out, and the chosen one if it was wrong.
+    private string? OptionClass(PracticeOption option) => _result switch
+    {
+        null => null,
+        { CorrectOptionId: var correct } when option.Id == correct => "right",
+        _ when option.Id == _chosen => "wrong",
+        _ => "muted"
+    };
+
+    private static int Share(int part, int whole) => whole > 0 ? (int)Math.Round(100.0 * part / whole) : 0;
+}

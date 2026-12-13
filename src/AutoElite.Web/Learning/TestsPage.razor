@@ -1,0 +1,319 @@
+@page "/tests"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The tests of the signed-in student on one contract: practice on the questions of its licence category on the left,
+    by topic, all of them as a marathon or the student's mistakes, with how far each has gone; the practice tests of the
+    school and the attempts at them on the right. A test is started, or the attempt in progress continued, from the
+    header.
+*@
+<PageHeader Title="@L["Tests.Title"]">
+    @if (Ongoing is { Id: { } ongoing })
+    {
+        <a class="button" href="tests/sessions/@ongoing">@L["Tests.Continue"]</a>
+    }
+    else if (_templates.Count > 0)
+    {
+        <button class="button" type="button" @onclick="() => _isChoosing = true">@L["Tests.Start"]</button>
+    }
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Tests.Failed"]</p>
+    }
+    else if (_contracts is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_contract is null)
+    {
+        <p class="secondary">@L["Tests.NoContract"]</p>
+    }
+    else
+    {
+        @if (_contracts.Count > 1)
+        {
+            <div class="segments" role="group" aria-label="@L["StudentCard.Contracts"]">
+                @foreach (var item in _contracts)
+                {
+                    <button type="button" aria-pressed="@(item.Id == _contract.Id ? "true" : "false")" @onclick="() => Choose(item.Id)">
+                        @string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractChoice"], item.Number, item.Category)
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["Practice.Title"]</h2>
+                    @if (_overview is not { QuestionCount: > 0 } overview)
+                    {
+                        <p class="secondary">@L["Practice.NoQuestions"]</p>
+                    }
+                    else
+                    {
+                        <div class="meter">
+                            <div class="meter-top">
+                                <span>@L["Practice.Progress"]</span>
+                                <span class="nowrap">
+                                    <strong>@overview.AnsweredCount</strong>
+                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Practice.Of"], overview.QuestionCount)</span>
+                                </span>
+                            </div>
+                            <span class="bar" aria-hidden="true"><span style="width: @Share(overview.AnsweredCount, overview.QuestionCount)%"></span></span>
+                        </div>
+                        <ul class="plain-list">
+                            <li>
+                                <a class="row-button line-item" href="@PracticeHref(PracticeMode.Marathon)">
+                                    <span class="line-main cell-text">
+                                        <span class="cell-title">@L["Practice.Marathon"]</span>
+                                        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Practice.MarathonDetails"], overview.QuestionCount)</span>
+                                    </span>
+                                    <Icon Name="chevron-right" Class="small" />
+                                </a>
+                            </li>
+                            <li>
+                                @if (overview.MistakeCount is > 0)
+                                {
+                                    <a class="row-button line-item" href="@PracticeHref(PracticeMode.Mistakes)">
+                                        <span class="line-main cell-text">
+                                            <span class="cell-title">@L["Practice.Mistakes"]</span>
+                                            <span class="caption">@L["Practice.MistakesDetails"]</span>
+                                        </span>
+                                        <span class="badge danger">@overview.MistakeCount</span>
+                                        <Icon Name="chevron-right" Class="small" />
+                                    </a>
+                                }
+                                else
+                                {
+                                    <div class="line-item fixed">
+                                        <span class="line-main cell-text">
+                                            <span class="cell-title">@L["Practice.Mistakes"]</span>
+                                            <span class="caption">@(overview.AnsweredCount is > 0 ? L["Practice.NoMistakes"] : L["Practice.NoAnswersYet"])</span>
+                                        </span>
+                                    </div>
+                                }
+                            </li>
+                        </ul>
+
+                        <h3 class="label">@L["Practice.Topics"]</h3>
+                        <ul class="plain-list">
+                            @foreach (var topic in overview.Topics ?? [])
+                            {
+                                <li>
+                                    <a class="row-button line-item" href="@PracticeHref(PracticeMode.Topic, topic.TopicId)">
+                                        <span class="line-main cell-text">
+                                            <span class="cell-title">@topic.Title</span>
+                                            <span class="caption">@TopicLine(topic)</span>
+                                        </span>
+                                        @if (topic.QuestionCount is > 0 && topic.AnsweredCount >= topic.QuestionCount && topic.MistakeCount is 0)
+                                        {
+                                            <span class="badge success">@L["Practice.TopicDone"]</span>
+                                        }
+                                        <Icon Name="chevron-right" Class="small" />
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Tests.Practice"]</h2>
+                    @if (_templates.Count == 0)
+                    {
+                        <p class="secondary">@L["Tests.NoTemplates"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var template in _templates)
+                            {
+                                <li class="line-item fixed">
+                                    <span class="line-main cell-text">
+                                        <span class="cell-title">@template.Name</span>
+                                        <span class="caption">@Rules(template)</span>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@L["Tests.Attempts"]</h2>
+                    @if (_attempts.Count == 0)
+                    {
+                        <p class="secondary">@L["Tests.NoAttempts"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var attempt in _allAttempts ? _attempts : _attempts.Take(ShortAttempts))
+                            {
+                                <li>
+                                    <a class="row-button line-item" href="tests/sessions/@attempt.Id">
+                                        <span class="caption nowrap">@WhenOf(attempt.StartedAtUtc)</span>
+                                        <span class="line-main cell-text">
+                                            <span class="cell-title">@AttemptName(attempt)</span>
+                                            @if (attempt.Status != TestSessionStatus.InProgress)
+                                            {
+                                                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Tests.MistakesOf"], attempt.MistakeCount)</span>
+                                            }
+                                        </span>
+                                        <span class="badge @TestTexts.ToneOf(attempt.Status)">@L.StateOf(attempt.Status)</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                        @if (!_allAttempts && _attempts.Count > ShortAttempts)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _allAttempts = true">@string.Format(CultureInfo.CurrentCulture, L["Tests.AllAttempts"], _attempts.Count)</button>
+                        }
+                    }
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<Dialog IsOpen="_isChoosing" Title="@L["Tests.ChooseTitle"]" OnClose="() => _isChoosing = false">
+    <p class="secondary">@L["Tests.ChooseNote"]</p>
+    <ul class="plain-list">
+        @foreach (var template in _templates)
+        {
+            <li>
+                <button class="row-button line-item" type="button" disabled="@_isBusy" @onclick="() => StartAsync(template)">
+                    <span class="line-main cell-text">
+                        <span class="cell-title">@template.Name</span>
+                        <span class="caption">@Rules(template)</span>
+                    </span>
+                    <Icon Name="chevron-right" Class="small" />
+                </button>
+            </li>
+        }
+    </ul>
+    <Problems Failure="_failure" />
+    <div class="dialog-actions">
+        <button class="button secondary" type="button" @onclick="() => _isChoosing = false">@L["LeadCard.Cancel"]</button>
+    </div>
+</Dialog>
+
+@code {
+    // The latest attempts come first; the rest open on request.
+    private const int ShortAttempts = 8;
+
+    private List<ContractListItem>? _contracts;
+    private ContractListItem? _contract;
+    private PracticeOverview? _overview;
+    private List<TestTemplateItem> _templates = [];
+    private List<TestSessionItem> _attempts = [];
+    private bool _isChoosing;
+    private bool _allAttempts;
+    private bool _isBusy;
+    private bool _hasFailed;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the contract whose tests are shown; the active one by default.</summary>
+    [SupplyParameterFromQuery(Name = "contract")]
+    public Guid? ContractId { get; set; }
+
+    // The attempt that can still be answered, which the student continues before starting another.
+    private TestSessionItem? Ongoing => _attempts.FirstOrDefault(attempt => TestTexts.GoesOn(attempt, Time.GetUtcNow()));
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _hasFailed = false;
+        _allAttempts = false;
+        try
+        {
+            var api = CreateApi().Api.V1;
+            // Tests are practised on the contracts under way, and looked back on for the finished ones.
+            _contracts ??= (await api.Me.Contracts.GetAsync() ?? [])
+                .Where(contract => contract.Status is ContractStatus.Active or ContractStatus.Completed)
+                .OrderBy(contract => contract.Status == ContractStatus.Active ? 0 : 1)
+                .ThenByDescending(contract => contract.StartDate?.DateTime)
+                .ToList();
+            _contract = _contracts.FirstOrDefault(contract => contract.Id == ContractId) ?? _contracts.FirstOrDefault();
+            if (_contract?.Id is not { } contractId)
+                return;
+
+            var overview = api.Practice.GetAsync(request => request.QueryParameters.ContractId = contractId);
+            var attempts = api.Contracts[contractId].TestSessions.GetAsync();
+            var category = _contract.Category;
+            var templates = _contract.Status == ContractStatus.Active
+                ? api.TestTemplates.GetAsync(request =>
+                {
+                    request.QueryParameters.Category = category;
+                    request.QueryParameters.IsActive = true;
+                })
+                : Task.FromResult<List<TestTemplateItem>?>([]);
+
+            _overview = await overview;
+            _attempts = (await attempts ?? []).OrderByDescending(attempt => attempt.StartedAtUtc).ToList();
+            _templates = (await templates ?? []).Where(template => template.IsActive != false).ToList();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private async Task StartAsync(TestTemplateItem template)
+    {
+        if (template.Id is not { } templateId || _contract?.Id is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var created = await CreateApi().Api.V1.TestSessions.PostAsync(new StartTestCommand { ContractId = contractId, TemplateId = templateId });
+            if (created?.Id is { } sessionId)
+                Navigation.NavigateTo($"tests/sessions/{sessionId}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void Choose(Guid? contractId) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("contract", contractId), replace: true);
+
+    private string PracticeHref(PracticeMode mode, Guid? topicId = null) =>
+        $"tests/practice?contract={_contract?.Id}&mode={mode}" + (topicId is { } topic ? $"&topic={topic}" : string.Empty);
+
+    private string TopicLine(PracticeTopic topic) =>
+        string.Format(CultureInfo.CurrentCulture, L["Practice.TopicDetails"], topic.AnsweredCount, topic.QuestionCount, topic.MistakeCount);
+
+    private string Rules(TestTemplateItem template) =>
+        string.Format(CultureInfo.CurrentCulture, L["Tests.Rules"], template.QuestionCount, template.TimeLimitMinutes, template.MaxMistakes);
+
+    // An attempt at an exam reads as the exam; a practice one, by its template.
+    private string AttemptName(TestSessionItem attempt) => attempt.ExamId is not null
+        ? string.Format(CultureInfo.CurrentCulture, L["Tests.ExamAttempt"], attempt.TemplateName)
+        : attempt.TemplateName ?? string.Empty;
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private static int Share(int? part, int? whole) =>
+        whole is > 0 ? (int)Math.Round(100.0 * Math.Min(part ?? 0, whole.Value) / whole.Value) : 0;
+}

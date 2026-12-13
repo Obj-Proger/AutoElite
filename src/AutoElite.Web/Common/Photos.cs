@@ -4,8 +4,8 @@ using Microsoft.Kiota.Abstractions;
 namespace AutoElite.Web.Common;
 
 /// <summary>
-/// The photos of people as the pages show them: each document read from the API once and kept as a data address, so
-/// that the same face in a list and in the frame loads once.
+/// The pictures the pages show, the photos of people and the illustrations of questions: each document read from the
+/// API once and kept as a data address, so that the same face in a list and in the frame loads once.
 /// </summary>
 /// <param name="createApi">Creates the client of the API.</param>
 public sealed class Photos(Func<AutoEliteApiClient> createApi)

@@ -26,6 +26,7 @@ public static class SiteSections
     [
         new("learning", "graduation-cap", L => L["Menu.Learning"], SiteMenuGroup.Work, _students),
         new("my-schedule", "calendar", L => L["Menu.MySchedule"], SiteMenuGroup.Work, _students),
+        new("tests", "clipboard-check", L => L["Menu.Tests"], SiteMenuGroup.Work, _students),
         new("leads", "inbox", L => L["Menu.Leads"], SiteMenuGroup.Work, _staff, SiteCounter.NewLeads),
         new("students", "graduation-cap", L => L["Menu.Students"], SiteMenuGroup.Work, _staff),
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),

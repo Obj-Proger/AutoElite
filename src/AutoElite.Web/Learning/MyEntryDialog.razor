@@ -3,6 +3,7 @@
 @using AutoElite.Client.Api.Models
 @using AutoElite.Web.Schedule
 @inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
 @inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
 
@@ -10,7 +11,8 @@
     One entry of the student's own schedule in a dialog, from what the list already read. A driving lesson tells who
     teaches, in which car and where, and once it is over how it went; the student cancels it ahead of the school's
     notice and rates it once it is completed. A theory lesson tells its topic and whether the student was marked as
-    present; an exam, its test and the result of the student.
+    present; an exam, its test and the result of the student. A theory exam that has begun is taken from here as a test,
+    and its attempt is continued or looked back on from here too.
 *@
 <Dialog IsOpen="IsOpen" Title="@Title" OnClose="CloseAsync">
     @switch (_step)
@@ -55,6 +57,26 @@
                     <button class="button" type="submit" disabled="@_isBusy">@L["MySchedule.RateSubmit"]</button>
                 </div>
             </EditForm>
+            break;
+        case Step.StartExam:
+            <div class="form">
+                <p>@L["MySchedule.StartExamText"]</p>
+                @if (_template is { } template)
+                {
+                    <dl class="facts">
+                        <dt>@L["Schedule.Test"]</dt>
+                        <dd>@template.Name</dd>
+
+                        <dt>@L["MySchedule.ExamRules"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Tests.Rules"], template.QuestionCount, template.TimeLimitMinutes, template.MaxMistakes)</dd>
+                    </dl>
+                }
+                <Problems Failure="_failure" />
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="StartExamAsync">@L["MySchedule.StartExam"]</button>
+                </div>
+            </div>
             break;
         default:
             @if (Driving is { Slot: { } slot, Booking: { } booking })
@@ -192,8 +214,22 @@
                         <dd>@exam.CancellationReason</dd>
                     }
                 </dl>
+                @if (exam is { Kind: ExamKind.Theory, Status: ExamStatus.Scheduled } && _attempt is null && held.Result is null && !HasBegun(exam))
+                {
+                    <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["MySchedule.ExamOpensAt"], When(exam.ScheduledAtUtc!.Value, null))</p>
+                }
                 <div class="dialog-actions">
                     <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    @if (_attempt is { Id: { } attemptId } attempt)
+                    {
+                        <a class="button" href="tests/sessions/@attemptId">
+                            @(TestTexts.GoesOn(attempt, Time.GetUtcNow()) ? L["MySchedule.ContinueExam"] : L["MySchedule.ExamAnswers"])
+                        </a>
+                    }
+                    else if (CanStartExam(held))
+                    {
+                        <button class="button" type="button" @onclick="() => Go(Step.StartExam)">@L["MySchedule.StartExam"]</button>
+                    }
                 </div>
             }
             break;
@@ -206,6 +242,8 @@
     private int? _notice;
     private int? _rating;
     private string? _missing;
+    private TestSessionItem? _attempt;
+    private TestTemplateDetails? _template;
     private Step _step;
     private bool _isBusy;
     private Exception? _failure;
@@ -214,7 +252,8 @@
     {
         None,
         Cancel,
-        Rate
+        Rate,
+        StartExam
     }
 
     /// <summary>Gets or sets the driving lesson shown.</summary>
@@ -228,6 +267,10 @@
     /// <summary>Gets or sets the exam shown.</summary>
     [Parameter]
     public StudentExamItem? Exam { get; set; }
+
+    /// <summary>Gets or sets the active contract of the student, which takes a theory exam of its group.</summary>
+    [Parameter]
+    public Guid? ContractId { get; set; }
 
     /// <summary>Gets or sets what is told when the dialog closes.</summary>
     [Parameter]
@@ -253,6 +296,7 @@
     {
         Step.Cancel => L["MySchedule.CancelTitle"],
         Step.Rate => L["MySchedule.RateTitle"],
+        Step.StartExam => L["MySchedule.StartExamTitle"],
         _ => (Driving?.Slot, Theory?.Lesson, Exam?.Exam) switch
         {
             ({ StartUtc: { } start, EndUtc: { } end }, _, _) => string.Format(CultureInfo.CurrentCulture, L["Schedule.DrivingTitle"], When(start, end)),
@@ -270,7 +314,11 @@
             return;
 
         _shown = shown;
+        _attempt = null;
+        _template = null;
         Go(Step.None);
+        if (Exam?.Exam is { Kind: ExamKind.Theory } exam)
+            await ReadExamAttemptAsync(exam);
 
         // The notice for cancelling is the school's; it is read once, when a driving lesson first opens.
         if (Driving is not null && _notice is null)
@@ -283,6 +331,56 @@
             {
                 // Without the notice the student is not offered to cancel; the school still can.
             }
+        }
+    }
+
+    // The attempt of the contract at a theory exam, if one was started, and the template the exam follows otherwise.
+    private async Task ReadExamAttemptAsync(ExamItem exam)
+    {
+        if (ContractId is not { } contractId || exam.Id is not { } examId)
+            return;
+
+        try
+        {
+            var api = CreateApi().Api.V1;
+            _attempt = (await api.Contracts[contractId].TestSessions.GetAsync() ?? [])
+                .FirstOrDefault(attempt => attempt.ExamId == examId);
+            if (_attempt is null && exam.TestTemplateId is { } templateId && Exam?.Result is null)
+                _template = await api.TestTemplates[templateId].GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // Without the attempt the exam is still shown; starting it again tells why it cannot be.
+        }
+    }
+
+    private bool HasBegun(ExamItem exam) => exam.ScheduledAtUtc is { } start && start <= Time.GetUtcNow();
+
+    // A theory exam of a test is taken once, after it has begun, while it is still scheduled.
+    private bool CanStartExam(StudentExamItem held) =>
+        ContractId is not null && held.Result is null
+        && held.Exam is { Kind: ExamKind.Theory, Status: ExamStatus.Scheduled, TestTemplateId: not null } exam && HasBegun(exam);
+
+    private async Task StartExamAsync()
+    {
+        if (Exam?.Exam?.Id is not { } examId || ContractId is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var created = await CreateApi().Api.V1.Exams[examId].TestSession.PostAsync(new StartExamTestCommand { ExamId = examId, ContractId = contractId });
+            if (created?.Id is { } sessionId)
+                Navigation.NavigateTo($"tests/sessions/{sessionId}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
         }
     }
 
