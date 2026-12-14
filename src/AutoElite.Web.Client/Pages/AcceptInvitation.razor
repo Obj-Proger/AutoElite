@@ -1,0 +1,124 @@
+@page "/accept-invitation"
+@layout AuthLayout
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The page of the emailed invitation: the user sets their first password, which also confirms their email address,
+    and agrees to the processing of their data under the current privacy policy of the school, when it has one.
+*@
+<PageTitle>@L["Invitation.Title"] · AutoElite</PageTitle>
+
+<section class="auth-page">
+    <h1 class="auth-title">@L["Invitation.Title"]</h1>
+    @if (_isDone)
+    {
+        <p class="body-large">@L["Invitation.Done"]</p>
+        <div><a class="button" href="sign-in">@L["Layout.SignIn"]</a></div>
+    }
+    else if (_userId is not { } userId || _token is not { } token)
+    {
+        <p class="error" role="alert">@L["Links.Broken"]</p>
+    }
+    else
+    {
+        <p class="secondary">@L["Invitation.Lead"]</p>
+        <NewPasswordForm SubmitText="@L["Invitation.Submit"]" IsBusy="_isBusy" Failure="_failure"
+                         OnSubmit="password => AcceptAsync(userId, token, password)">
+            @if (_policyVersion is not null)
+            {
+                <label class="choice">
+                    <input type="checkbox" @bind="_hasConsented" />
+                    <span>@L["Site.Consent"] <a href="privacy" target="_blank" rel="noopener">@L["Site.ConsentPolicy"]</a></span>
+                </label>
+                @if (_isConsentMissing)
+                {
+                    <p class="error" role="alert">@L["Invitation.ConsentMissing"]</p>
+                }
+            }
+        </NewPasswordForm>
+    }
+</section>
+
+@code {
+    private Guid? _userId;
+    private string? _token;
+    private bool _isBusy;
+    private bool _isDone;
+    private int? _policyVersion;
+    private bool _hasConsented;
+    private bool _isConsentMissing;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the invited user, from the link.</summary>
+    [SupplyParameterFromQuery(Name = "userId")]
+    public string? UserId { get; set; }
+
+    /// <summary>Gets or sets the token of the invitation, from the link.</summary>
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? Token { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = Guid.TryParse(UserId, out var userId) ? userId : null;
+        _token = string.IsNullOrEmpty(Token) ? null : Token;
+        EmailLinks.Forget(Navigation);
+        await ReadPolicyAsync();
+    }
+
+    // The current version of the privacy policy, or none while the school has not published one; the API then asks no
+    // consent. A policy that cannot be read is asked about again when the password is sent.
+    private async Task ReadPolicyAsync()
+    {
+        try
+        {
+            var policy = await CreateApi().Api.V1.Public.PrivacyPolicy.GetAsync();
+            if (policy?.Version != _policyVersion)
+                _hasConsented = false;
+            _policyVersion = policy?.Version;
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode == 404)
+        {
+            _policyVersion = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The API answers the invitation itself with what is wrong.
+        }
+    }
+
+    private async Task AcceptAsync(Guid userId, string token, string password)
+    {
+        _isConsentMissing = _policyVersion is not null && !_hasConsented;
+        if (_isConsentMissing)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Auth.Invitation.PostAsync(new AcceptInvitationCommand
+            {
+                UserId = userId,
+                Token = token,
+                Password = password,
+                ConsentedPolicyVersion = _hasConsented ? _policyVersion : null
+            });
+            _isDone = true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The policy may have changed while the page was open: the user agrees again to the current version.
+            _failure = exception;
+            await ReadPolicyAsync();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

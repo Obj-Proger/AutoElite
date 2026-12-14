@@ -1,0 +1,155 @@
+@using Microsoft.Kiota.Abstractions.Serialization
+@inject PublicSite Site
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The form of a request for training, sent to the server as a plain form, so that it works before any script runs.
+    The visitor agrees to the processing of their data under the current version of the privacy policy, which the form
+    carries; when the school has published none yet, the form is closed and the visitor is pointed to the contacts.
+*@
+@if (_isSent)
+{
+    <div class="card site-sent" role="status">
+        <span class="line-main">@L["Site.Sent"]</span>
+        <span class="secondary">@L["Site.SentText"]</span>
+    </div>
+}
+else if (PolicyVersion is null)
+{
+    <p class="secondary">@L["Site.Closed"]</p>
+}
+else
+{
+    <EditForm class="form site-form card" Model="Request" FormName="request" OnSubmit="SubmitAsync" Enhance>
+        <p class="secondary">@L["Site.RequestLead"]</p>
+        <input type="hidden" name="Request.PolicyVersion" value="@PolicyVersion" />
+
+        <label class="label" for="request-name">@L["NewLead.Name"]</label>
+        <InputText id="request-name" class="field" autocomplete="name" required @bind-Value="Request!.Name" />
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="request-phone">@L["NewLead.Phone"]</label>
+                <InputText id="request-phone" class="field" type="tel" placeholder="+79991234567" autocomplete="tel"
+                           @bind-Value="Request.Phone" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="request-email">@L["NewLead.Email"]</label>
+                <InputText id="request-email" class="field" type="email" autocomplete="email" @bind-Value="Request.Email" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="request-category">@L["NewLead.Category"]</label>
+                <InputSelect id="request-category" class="field" @bind-Value="Request.Category">
+                    <option value="">@L["Site.AnyCategory"]</option>
+                    @foreach (var category in Categories)
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </InputSelect>
+            </div>
+            @if (School.Branches is { Count: > 1 } branches)
+            {
+                <div class="form-cell">
+                    <label class="label" for="request-branch">@L["NewLead.Branch"]</label>
+                    <InputSelect id="request-branch" class="field" @bind-Value="Request.BranchId">
+                        <option value="">@L["Site.AnyBranch"]</option>
+                        @foreach (var branch in branches)
+                        {
+                            <option value="@branch.Id">@branch.Name</option>
+                        }
+                    </InputSelect>
+                </div>
+            }
+        </div>
+        <label class="label" for="request-comment">@L["NewLead.Comment"]</label>
+        <InputTextArea id="request-comment" class="field area" rows="3" placeholder="@L["Site.CommentHint"]"
+                       @bind-Value="Request.Comment" />
+
+        <label class="choice">
+            <InputCheckbox required @bind-Value="Request.HasConsented" />
+            <span>@L["Site.Consent"] <a href="privacy" target="_blank" rel="noopener">@L["Site.ConsentPolicy"]</a></span>
+        </label>
+
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["NewLead.Missing"]</p>
+        }
+        <Problems Failure="_failure" />
+        <div>
+            <button class="button" type="submit">@L["Site.Submit"]</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private bool _isSent;
+    private bool _isMissing;
+    private Exception? _failure;
+    private int? _currentVersion;
+
+    /// <summary>Gets or sets the school, with its branches, courses and current policy version.</summary>
+    [Parameter, EditorRequired]
+    public PublicSchoolDetails School { get; set; } = null!;
+
+    /// <summary>Gets or sets the request, which the posted form fills.</summary>
+    [SupplyParameterFromForm(FormName = "request")]
+    public RequestDraft? Request { get; set; }
+
+    // The categories of the courses on offer, or every category while the school shows none.
+    private IEnumerable<LicenseCategory> Categories =>
+        School.Courses is { Count: > 0 } courses
+            ? courses.Select(course => course.Category).OfType<LicenseCategory>().Distinct().Order()
+            : Enum.GetValues<LicenseCategory>();
+
+    // The version of the policy the form asks consent to: the one the page was opened with, until the API tells that
+    // the school has published another.
+    private int? PolicyVersion => _currentVersion ?? School.PrivacyPolicyVersion;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Request ??= new RequestDraft();
+
+    private async Task SubmitAsync()
+    {
+        var draft = Request!;
+        _isMissing = string.IsNullOrWhiteSpace(draft.Name)
+            || (string.IsNullOrWhiteSpace(draft.Phone) && string.IsNullOrWhiteSpace(draft.Email));
+        if (_isMissing)
+            return;
+
+        _failure = await Site.SubmitRequestAsync(
+            new SubmitLeadRequestCommand
+            {
+                ContactName = draft.Name,
+                Phone = string.IsNullOrWhiteSpace(draft.Phone) ? null : draft.Phone.Trim(),
+                Email = string.IsNullOrWhiteSpace(draft.Email) ? null : draft.Email.Trim(),
+                DesiredCategory = draft.Category,
+                Comment = string.IsNullOrWhiteSpace(draft.Comment) ? null : draft.Comment,
+                BranchId = draft.BranchId,
+                ConsentedPolicyVersion = draft.HasConsented ? draft.PolicyVersion : null
+            },
+            CancellationToken.None);
+
+        if (_failure is null)
+        {
+            _isSent = true;
+            return;
+        }
+
+        // The policy may have changed since the page was opened: the visitor agrees again to the current version.
+        if (CodeOf(_failure) == "PrivacyPolicy.ConsentOutdated")
+        {
+            draft.HasConsented = false;
+            _currentVersion = (await Site.GetSchoolAsync(CancellationToken.None))?.PrivacyPolicyVersion;
+        }
+    }
+
+    // The code of the error of the API, such as PrivacyPolicy.ConsentOutdated, if it gave one.
+    private static string? CodeOf(Exception failure) =>
+        failure is ProblemDetails problem && problem.AdditionalData.TryGetValue("code", out var code)
+            ? code switch
+            {
+                UntypedString text => text.GetValue(),
+                string text => text,
+                _ => null
+            }
+            : null;
+}

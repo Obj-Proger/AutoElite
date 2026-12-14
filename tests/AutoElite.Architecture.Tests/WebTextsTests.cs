@@ -9,7 +9,9 @@ namespace AutoElite.Architecture.Tests;
 /// </summary>
 public partial class WebTextsTests
 {
-    private static readonly string _web = Repository.PathOf("src", "AutoElite.Web");
+    // The pages that run in the browser, with the texts, and the host that renders the public pages on the server.
+    private static readonly string _web = Repository.PathOf("src", "AutoElite.Web.Client");
+    private static readonly string _host = Repository.PathOf("src", "AutoElite.Web");
 
     private static Dictionary<string, string> Texts(string culture)
     {
@@ -22,7 +24,7 @@ public partial class WebTextsTests
     private static HashSet<string> UsedKeys()
     {
         var separator = Path.DirectorySeparatorChar;
-        var sources = Directory.EnumerateFiles(_web, "*.*", SearchOption.AllDirectories)
+        var sources = new[] { _web, _host }.SelectMany(root => Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
             .Where(path => path.EndsWith(".razor", StringComparison.Ordinal) || path.EndsWith(".cs", StringComparison.Ordinal))
             .Where(path => !path.Contains($"{separator}obj{separator}", StringComparison.Ordinal)
                 && !path.Contains($"{separator}bin{separator}", StringComparison.Ordinal));

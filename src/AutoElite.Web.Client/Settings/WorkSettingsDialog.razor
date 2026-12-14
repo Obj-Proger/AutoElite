@@ -1,0 +1,179 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The rules of the work of the school: the currency new courses and payments start in, the time zone of the
+    schedule, how many recent lessons the quality of an instructor is judged by and which grade counts as low, how
+    long before a lesson a student may still cancel it, and when the students are reminded of their lessons.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Settings.WorkEditTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="work-currency">@L["Settings.Currency"]</label>
+                <select id="work-currency" class="field" @bind="_draft.Currency">
+                    @foreach (var currency in Money.Codes)
+                    {
+                        <option value="@currency">@currency</option>
+                    }
+                </select>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="work-zone">@L["Settings.TimeZone"]</label>
+                <select id="work-zone" class="field" @bind="_draft.TimeZone">
+                    @foreach (var zone in TimeZones.Of(_draft.TimeZone))
+                    {
+                        <option value="@zone.Id">@zone.Text</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="work-window">@L["Settings.QualityWindow"]</label>
+                <InputNumber id="work-window" class="field" min="1" max="50" @bind-Value="_draft.QualityWindow" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="work-low">@L["Settings.LowRating"]</label>
+                <select id="work-low" class="field" @bind="_draft.LowRating">
+                    @for (var grade = 1; grade <= 4; grade++)
+                    {
+                        <option value="@grade">@string.Format(CultureInfo.CurrentCulture, L["Settings.LowRatingValue"], grade)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="work-notice">@L["Settings.NoticeHours"]</label>
+                <InputNumber id="work-notice" class="field" min="0" max="72" @bind-Value="_draft.NoticeHours" />
+            </div>
+        </div>
+
+        <span class="label">@L["Settings.Reminders"]</span>
+        <div class="form-grid">
+            @for (var index = 0; index < _draft.Reminders.Length; index++)
+            {
+                var place = index;
+                <div class="form-cell">
+                    <select class="field" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderNumber"], place + 1)"
+                            value="@_draft.Reminders[place]" @onchange="change => _draft.Reminders[place] = MinutesOf(change)">
+                        <option value="">—</option>
+                        @foreach (var minutes in ChoicesWith(_draft.Reminders[place]))
+                        {
+                            <option value="@minutes">@SettingsTexts.Duration(L, minutes)</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+        <p class="caption">@L["Settings.RemindersHint"]</p>
+
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private const int MaxReminders = 3;
+    private const int MinutesPerHour = 60;
+
+    private readonly Draft _draft = new();
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the settings as they stand.</summary>
+    [Parameter]
+    public SchoolSettingsDetails? Settings { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the settings are saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the settings as they stand.
+        if (IsOpen && !_wasOpen && Settings is not null)
+        {
+            _draft.Currency = Settings.DefaultCurrency ?? Money.Codes[0];
+            _draft.TimeZone = Settings.TimeZoneId ?? string.Empty;
+            _draft.QualityWindow = Settings.QualityWindowSize;
+            _draft.LowRating = Settings.LowRatingThreshold ?? 2;
+            _draft.NoticeHours = (Settings.StudentCancellationNoticeMinutes ?? 0) / MinutesPerHour;
+            var reminders = (Settings.LessonReminderLeadTimeMinutes ?? []).OfType<int>().OrderDescending().ToList();
+            for (var index = 0; index < MaxReminders; index++)
+                _draft.Reminders[index] = index < reminders.Count ? reminders[index] : null;
+            _failure = null;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    // The choices of a reminder, with the one already set even if the list does not offer it.
+    private static IEnumerable<int> ChoicesWith(int? current) =>
+        current is { } minutes && !SettingsTexts.ReminderChoices.Contains(minutes)
+            ? SettingsTexts.ReminderChoices.Append(minutes).Order()
+            : SettingsTexts.ReminderChoices;
+
+    private static int? MinutesOf(ChangeEventArgs change) =>
+        int.TryParse(change.Value?.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) ? minutes : null;
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _isBusy = true;
+        try
+        {
+            await CreateApi().Api.V1.Settings.PutAsync(new UpdateSchoolSettingsCommand
+            {
+                DefaultCurrency = _draft.Currency,
+                TimeZoneId = _draft.TimeZone,
+                QualityWindowSize = _draft.QualityWindow,
+                LowRatingThreshold = _draft.LowRating,
+                StudentCancellationNoticeMinutes = _draft.NoticeHours * MinutesPerHour,
+                LessonReminderLeadTimeMinutes = _draft.Reminders.OfType<int>().Distinct().Cast<int?>().ToList()
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Currency { get; set; } = string.Empty;
+
+        public string TimeZone { get; set; } = string.Empty;
+
+        public int? QualityWindow { get; set; }
+
+        public int LowRating { get; set; }
+
+        public int? NoticeHours { get; set; }
+
+        public int?[] Reminders { get; } = new int?[MaxReminders];
+    }
+}

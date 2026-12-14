@@ -1,0 +1,14 @@
+@page "/not-found"
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The page of an address the site does not have: the router shows it for a page that does not exist, and the host
+    shows it for any unknown address it is asked for.
+*@
+<PageTitle>@L["NotFound.Title"] · AutoElite</PageTitle>
+
+<PageHeader Title="@L["NotFound.Title"]" />
+<section class="page">
+    <p class="secondary">@L["NotFound.Text"]</p>
+    <a class="button" href="start">@L["NotFound.Home"]</a>
+</section>

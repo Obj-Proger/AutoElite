@@ -1,0 +1,65 @@
+@using Microsoft.AspNetCore.Components.Endpoints
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Http
+
+@*
+    The page of the site as the host sends it. The public pages, which are marked to be left out of the interactive
+    routing, are rendered here on the server; every other page runs in the browser, which renders it once the runtime
+    is loaded, while the mark of the school shows that the site is opening.
+*@
+<!DOCTYPE html>
+<html lang="@Language">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- No page of the site tells another site its address, which may hold the token of an emailed link. -->
+    <meta name="referrer" content="no-referrer" />
+    <base href="/" />
+    <ResourcePreloader />
+    <!-- The theme goes on before the styles, so that the first paint is already in it. -->
+    <script src="@Assets["js/theme.js"]"></script>
+    <script src="@Assets["js/page.js"]"></script>
+    <script src="@Assets["js/site.js"]"></script>
+    <link rel="stylesheet" href="@Assets["css/tokens.css"]" />
+    <link rel="stylesheet" href="@Assets["css/app.css"]" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="PageRenderMode" />
+</head>
+
+<body>
+    @if (PageRenderMode is not null)
+    {
+        <div class="site-loading" aria-hidden="true">
+            <span class="brand">AutoElite</span>
+        </div>
+    }
+    <Routes @rendermode="PageRenderMode" />
+
+    <div id="blazor-error-ui">
+        An unexpected error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // The pages of signed-in users are not rendered on the server, which knows nothing of the session: they run in the
+    // browser alone, as before the site had a host.
+    private static readonly IComponentRenderMode _inBrowser = new InteractiveWebAssemblyRenderMode(prerender: false);
+
+    /// <summary>Gets or sets the request of the page.</summary>
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    // A public page is rendered on the server; any other runs in the browser.
+    private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? _inBrowser : null;
+
+    // The language of the texts of the page, which the host takes from the browser.
+    private static string Language => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
+}

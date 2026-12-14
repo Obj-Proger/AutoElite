@@ -62,7 +62,7 @@ public partial class DesignTokensTests
     // PascalCase, as the tokens name them.
     private static Dictionary<string, string> WebColors(Regex rule)
     {
-        var css = File.ReadAllText(Repository.PathOf("src", "AutoElite.Web", "wwwroot", "css", "tokens.css"));
+        var css = File.ReadAllText(Repository.PathOf("src", "AutoElite.Web.Client", "wwwroot", "css", "tokens.css"));
         var body = rule.Match(css);
 
         body.Success.Should().BeTrue("tokens.css has the rule {0}", rule);
@@ -76,7 +76,7 @@ public partial class DesignTokensTests
     public void WebFonts_AreTheFontsOfTheDesign()
     {
         var design = Repository.PathOf("design", "fonts");
-        var web = Repository.PathOf("src", "AutoElite.Web", "wwwroot", "fonts");
+        var web = Repository.PathOf("src", "AutoElite.Web.Client", "wwwroot", "fonts");
         var designFiles = Directory.GetFiles(design).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
 
         Directory.GetFiles(web).Select(Path.GetFileName).Order(StringComparer.Ordinal).Should().Equal(designFiles);

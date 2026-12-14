@@ -1,0 +1,28 @@
+@page "/start"
+@inject NavigationManager Navigation
+
+@*
+    The start of the pages of a signed-in user, to which the start page of the site leads them and the mark of the site
+    in the menu returns: they go on to the first section of their menu, or to their account when the menu has none; a
+    visitor signs in.
+*@
+<PageTitle>AutoElite</PageTitle>
+
+@code {
+    /// <summary>Gets or sets who is signed in.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            Navigation.NavigateTo("sign-in", replace: true);
+            return;
+        }
+
+        Navigation.NavigateTo(SiteSections.Of(user.IsInRole).FirstOrDefault()?.Href ?? "account", replace: true);
+    }
+}

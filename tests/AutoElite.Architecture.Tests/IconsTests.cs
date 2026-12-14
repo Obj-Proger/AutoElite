@@ -30,7 +30,7 @@ public partial class IconsTests
     public void WebIcons_HaveTheOutlinesOfTheMobileIconsOfTheSameNames()
     {
         var mobile = Outlines("src", "AutoElite.Mobile", "Controls", "AppIcons.cs");
-        var web = Outlines("src", "AutoElite.Web", "Common", "Icons.cs");
+        var web = Outlines("src", "AutoElite.Web.Client", "Common", "Icons.cs");
 
         mobile.Should().NotBeEmpty();
         web.Should().NotBeEmpty();

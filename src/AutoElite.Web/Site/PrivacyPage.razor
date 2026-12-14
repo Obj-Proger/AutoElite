@@ -1,0 +1,42 @@
+@page "/privacy"
+@attribute [ExcludeFromInteractiveRouting]
+@layout PublicLayout
+@inject PublicSite Site
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The privacy policy of the school in its current version, rendered on the server for anyone, to which the request
+    form and the invitation refer.
+*@
+<PageTitle>@L["Site.Policy"]</PageTitle>
+
+<section class="site-section site-text">
+    <h1 class="site-title">@L["Site.Policy"]</h1>
+    @if (_policy is null)
+    {
+        <p class="secondary">@L["Site.NoPolicy"]</p>
+    }
+    else
+    {
+        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Site.PolicyVersion"], _policy.Version, Published)</p>
+        @foreach (var paragraph in Paragraphs(_policy.Text))
+        {
+            <p>@paragraph</p>
+        }
+    }
+</section>
+
+@code {
+    private PrivacyPolicyDetails? _policy;
+
+    // The day the version was published.
+    private string Published =>
+        _policy?.PublishedAtUtc is { } published ? published.ToString("d", CultureInfo.CurrentCulture) : string.Empty;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => _policy = await Site.GetPrivacyPolicyAsync(CancellationToken.None);
+
+    // The paragraphs of the text, which the school separates by blank lines.
+    private static IEnumerable<string> Paragraphs(string? text) =>
+        (text ?? string.Empty).Split(["\r\n\r\n", "\n\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}

@@ -1,0 +1,3064 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- English texts of the website. Placeholders such as {0} must be the same in every culture. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Account.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Account.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Account.Title" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="AccountMenu.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="AccountMenu.Close" xml:space="preserve">
+    <value>Close the menu</value>
+  </data>
+  <data name="AccountMenu.Open" xml:space="preserve">
+    <value>Open the menu of your account</value>
+  </data>
+  <data name="Analytics.AllBranches" xml:space="preserve">
+    <value>All branches</value>
+  </data>
+  <data name="Analytics.Assigned" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="Analytics.BySource" xml:space="preserve">
+    <value>Leads by source</value>
+  </data>
+  <data name="Analytics.Cancellations" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Analytics.CompletionNote" xml:space="preserve">
+    <value>The share of completion counts the contracts that have ended: completed or terminated.</value>
+  </data>
+  <data name="Analytics.CompletionRate" xml:space="preserve">
+    <value>Completed of closed</value>
+  </data>
+  <data name="Analytics.ContractsActive" xml:space="preserve">
+    <value>Studying</value>
+  </data>
+  <data name="Analytics.ContractsCompleted" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Analytics.ContractsDrawn" xml:space="preserve">
+    <value>Contracts drawn up</value>
+  </data>
+  <data name="Analytics.ContractsNow" xml:space="preserve">
+    <value>Contracts of the period now</value>
+  </data>
+  <data name="Analytics.ContractsTerminated" xml:space="preserve">
+    <value>Terminated</value>
+  </data>
+  <data name="Analytics.Conversion" xml:space="preserve">
+    <value>Conversion</value>
+  </data>
+  <data name="Analytics.Converted" xml:space="preserve">
+    <value>Became contracts</value>
+  </data>
+  <data name="Analytics.Custom" xml:space="preserve">
+    <value>Own dates</value>
+  </data>
+  <data name="Analytics.Done" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Analytics.Download" xml:space="preserve">
+    <value>Download a report</value>
+  </data>
+  <data name="Analytics.DownloadSubmit" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Analytics.DownloadText" xml:space="preserve">
+    <value>The report «{0}» for {1}, with the branch and the course chosen on the page.</value>
+  </data>
+  <data name="Analytics.DrivingHours" xml:space="preserve">
+    <value>Driving, h</value>
+  </data>
+  <data name="Analytics.DrivingLessons" xml:space="preserve">
+    <value>Driving lessons</value>
+  </data>
+  <data name="Analytics.Employee" xml:space="preserve">
+    <value>Employee</value>
+  </data>
+  <data name="Analytics.Failed" xml:space="preserve">
+    <value>Could not load the figures. Try again later.</value>
+  </data>
+  <data name="Analytics.Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Analytics.Instructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Analytics.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="Analytics.LeadsNow" xml:space="preserve">
+    <value>Where the leads are now</value>
+  </data>
+  <data name="Analytics.MonthColumn" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Analytics.Net" xml:space="preserve">
+    <value>Net</value>
+  </data>
+  <data name="Analytics.NoContracts" xml:space="preserve">
+    <value>No contracts were drawn up in the period.</value>
+  </data>
+  <data name="Analytics.NoLeads" xml:space="preserve">
+    <value>No leads arrived in the period.</value>
+  </data>
+  <data name="Analytics.NoMoney" xml:space="preserve">
+    <value>No money was received or refunded in the period.</value>
+  </data>
+  <data name="Analytics.NoShows" xml:space="preserve">
+    <value>No-shows</value>
+  </data>
+  <data name="Analytics.NoTasks" xml:space="preserve">
+    <value>No tasks were set in the period.</value>
+  </data>
+  <data name="Analytics.NoWork" xml:space="preserve">
+    <value>No lessons were held in the period.</value>
+  </data>
+  <data name="Analytics.Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Analytics.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Analytics.PreviousMonth" xml:space="preserve">
+    <value>Last month</value>
+  </data>
+  <data name="Analytics.Quality" xml:space="preserve">
+    <value>Average quality score</value>
+  </data>
+  <data name="Analytics.Quarter" xml:space="preserve">
+    <value>This quarter</value>
+  </data>
+  <data name="Analytics.Rating" xml:space="preserve">
+    <value>Rating</value>
+  </data>
+  <data name="Analytics.Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="Analytics.ReceivedIn" xml:space="preserve">
+    <value>Money received, {0}</value>
+  </data>
+  <data name="Analytics.Refunded" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
+  <data name="Analytics.Report" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="Analytics.ReportContracts" xml:space="preserve">
+    <value>Contracts</value>
+  </data>
+  <data name="Analytics.ReportLeads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="Analytics.ReportRevenue" xml:space="preserve">
+    <value>Money</value>
+  </data>
+  <data name="Analytics.ReportTasks" xml:space="preserve">
+    <value>Tasks</value>
+  </data>
+  <data name="Analytics.ReportWorkload" xml:space="preserve">
+    <value>Instructors</value>
+  </data>
+  <data name="Analytics.Summary" xml:space="preserve">
+    <value>In total</value>
+  </data>
+  <data name="Analytics.TasksNote" xml:space="preserve">
+    <value>Overdue are the tasks due in the period that were not done by their deadline.</value>
+  </data>
+  <data name="Analytics.TheoryHours" xml:space="preserve">
+    <value>Theory, h</value>
+  </data>
+  <data name="Analytics.TheoryLessons" xml:space="preserve">
+    <value>Theory lessons</value>
+  </data>
+  <data name="Analytics.ThisMonth" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="Analytics.Title" xml:space="preserve">
+    <value>Analytics</value>
+  </data>
+  <data name="Analytics.WorkloadNote" xml:space="preserve">
+    <value>Lessons that started in the period: driving lessons completed, theory lessons held.</value>
+  </data>
+  <data name="Analytics.Year" xml:space="preserve">
+    <value>This year</value>
+  </data>
+  <data name="Bell.Label" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Bell.Unread" xml:space="preserve">
+    <value>Notifications, {0} unread</value>
+  </data>
+  <data name="Booking.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Booking.CancelNote" xml:space="preserve">
+    <value>A booking can be cancelled no later than {0} before the start.</value>
+  </data>
+  <data name="Booking.Contract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="Booking.Empty" xml:space="preserve">
+    <value>No free slots until {0}.</value>
+  </data>
+  <data name="Booking.Failed" xml:space="preserve">
+    <value>Could not load the free slots.</value>
+  </data>
+  <data name="Booking.Later" xml:space="preserve">
+    <value>Show two more weeks</value>
+  </data>
+  <data name="Booking.NoCancelNote" xml:space="preserve">
+    <value>The lesson starts in less than {0}: once booked, it can no longer be cancelled here.</value>
+  </data>
+  <data name="Booking.Submit" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Booking.Title" xml:space="preserve">
+    <value>Booking a driving lesson</value>
+  </data>
+  <data name="Branches.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Branches.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Branches.CloseBranch" xml:space="preserve">
+    <value>Close the branch</value>
+  </data>
+  <data name="Branches.CloseText" xml:space="preserve">
+    <value>The branch will not be offered for new leads, staff, cars and groups. Its staff, cars, groups and contracts stay with it.</value>
+  </data>
+  <data name="Branches.CloseTitle" xml:space="preserve">
+    <value>Close the branch?</value>
+  </data>
+  <data name="Branches.Closed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="Branches.ClosedNote" xml:space="preserve">
+    <value>The branch is closed. Open it again to change it.</value>
+  </data>
+  <data name="Branches.Create" xml:space="preserve">
+    <value>New branch</value>
+  </data>
+  <data name="Branches.CreateSubmit" xml:space="preserve">
+    <value>Open the branch</value>
+  </data>
+  <data name="Branches.EditTitle" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Branches.Empty" xml:space="preserve">
+    <value>There are no branches here.</value>
+  </data>
+  <data name="Branches.Failed" xml:space="preserve">
+    <value>Could not load the branches. Try again later.</value>
+  </data>
+  <data name="Branches.MissingAddress" xml:space="preserve">
+    <value>Enter the city and the street.</value>
+  </data>
+  <data name="Branches.MissingName" xml:space="preserve">
+    <value>Enter the name of the branch.</value>
+  </data>
+  <data name="Branches.MissingTimeZone" xml:space="preserve">
+    <value>Choose the time zone.</value>
+  </data>
+  <data name="Branches.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Branches.NameHint" xml:space="preserve">
+    <value>For example, Northern</value>
+  </data>
+  <data name="Branches.NewTitle" xml:space="preserve">
+    <value>New branch</value>
+  </data>
+  <data name="Branches.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Branches.PhoneHint" xml:space="preserve">
+    <value>+7 495 000-00-00</value>
+  </data>
+  <data name="Branches.StateActive" xml:space="preserve">
+    <value>Working</value>
+  </data>
+  <data name="Branches.StateClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Branches.Street" xml:space="preserve">
+    <value>Street and building</value>
+  </data>
+  <data name="Branches.TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="Branches.Title" xml:space="preserve">
+    <value>Branches</value>
+  </data>
+  <data name="Contract.Active" xml:space="preserve">
+    <value>Studying</value>
+  </data>
+  <data name="Contract.Completed" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="Contract.Terminated" xml:space="preserve">
+    <value>Terminated</value>
+  </data>
+  <data name="ContractPicker.NoneFits" xml:space="preserve">
+    <value>No active contract found fits this car: its licence category and gearbox must match.</value>
+  </data>
+  <data name="Conversion.Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Conversion.BackToLead" xml:space="preserve">
+    <value>Back to the lead</value>
+  </data>
+  <data name="Conversion.ChooseStudent" xml:space="preserve">
+    <value>Student for the contract</value>
+  </data>
+  <data name="Conversion.Course" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Conversion.Email" xml:space="preserve">
+    <value>E-mail for the invitation</value>
+  </data>
+  <data name="Conversion.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Conversion.EndBeforeStart" xml:space="preserve">
+    <value>The end must be later than the start.</value>
+  </data>
+  <data name="Conversion.ExistingStudent" xml:space="preserve">
+    <value>Already studies at the school</value>
+  </data>
+  <data name="Conversion.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Conversion.Hint" xml:space="preserve">
+    <value>The student gets an invitation by e-mail; the lead closes with the status Contract</value>
+  </data>
+  <data name="Conversion.History" xml:space="preserve">
+    <value>The whole story of the lead</value>
+  </data>
+  <data name="Conversion.Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Conversion.LastNote" xml:space="preserve">
+    <value>Last note</value>
+  </data>
+  <data name="Conversion.Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Conversion.MissingCourse" xml:space="preserve">
+    <value>Choose the course.</value>
+  </data>
+  <data name="Conversion.MissingDates" xml:space="preserve">
+    <value>Fill in the start and the end of the training.</value>
+  </data>
+  <data name="Conversion.MissingEmail" xml:space="preserve">
+    <value>Fill in the e-mail: the invitation goes to it.</value>
+  </data>
+  <data name="Conversion.MissingNames" xml:space="preserve">
+    <value>Fill in the surname and the first name.</value>
+  </data>
+  <data name="Conversion.MissingStudent" xml:space="preserve">
+    <value>Choose the student.</value>
+  </data>
+  <data name="Conversion.NewStudent" xml:space="preserve">
+    <value>New student</value>
+  </data>
+  <data name="Conversion.NoCourse" xml:space="preserve">
+    <value>Choose a course</value>
+  </data>
+  <data name="Conversion.NoStudents" xml:space="preserve">
+    <value>No students found.</value>
+  </data>
+  <data name="Conversion.NotInProgress" xml:space="preserve">
+    <value>A contract is drawn up from a lead in progress.</value>
+  </data>
+  <data name="Conversion.Number" xml:space="preserve">
+    <value>Contract number</value>
+  </data>
+  <data name="Conversion.NumberHint" xml:space="preserve">
+    <value>Given automatically</value>
+  </data>
+  <data name="Conversion.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Conversion.PriceHint" xml:space="preserve">
+    <value>From the course; can be changed</value>
+  </data>
+  <data name="Conversion.PriceIn" xml:space="preserve">
+    <value>Price, {0}</value>
+  </data>
+  <data name="Conversion.Search" xml:space="preserve">
+    <value>Find the student</value>
+  </data>
+  <data name="Conversion.SearchHint" xml:space="preserve">
+    <value>Name, e-mail or phone</value>
+  </data>
+  <data name="Conversion.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Conversion.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Conversion.Submit" xml:space="preserve">
+    <value>Draw up the contract</value>
+  </data>
+  <data name="Conversion.Title" xml:space="preserve">
+    <value>Contract from the lead</value>
+  </data>
+  <data name="Conversion.Training" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="Conversion.Transmission" xml:space="preserve">
+    <value>Gearbox</value>
+  </data>
+  <data name="Courses.About" xml:space="preserve">
+    <value>About the course</value>
+  </data>
+  <data name="Courses.Active" xml:space="preserve">
+    <value>On sale</value>
+  </data>
+  <data name="Courses.AddTopic" xml:space="preserve">
+    <value>Add a topic</value>
+  </data>
+  <data name="Courses.AddTopicSubmit" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Courses.AnyCategory" xml:space="preserve">
+    <value>Any category</value>
+  </data>
+  <data name="Courses.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Courses.CategoryOf" xml:space="preserve">
+    <value>Category {0}</value>
+  </data>
+  <data name="Courses.ChooseCategory" xml:space="preserve">
+    <value>Choose a category</value>
+  </data>
+  <data name="Courses.CloseCourse" xml:space="preserve">
+    <value>Stop selling</value>
+  </data>
+  <data name="Courses.CloseText" xml:space="preserve">
+    <value>No new contracts or groups can be made for the course. Its contracts and groups go on as they are.</value>
+  </data>
+  <data name="Courses.CloseTitle" xml:space="preserve">
+    <value>Stop selling the course?</value>
+  </data>
+  <data name="Courses.Closed" xml:space="preserve">
+    <value>not on sale</value>
+  </data>
+  <data name="Courses.ClosedNote" xml:space="preserve">
+    <value>The course is not on sale; its programme and price cannot be changed until it is back on sale.</value>
+  </data>
+  <data name="Courses.Course" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Courses.CourseFailed" xml:space="preserve">
+    <value>Could not load the course. Try again later.</value>
+  </data>
+  <data name="Courses.Create" xml:space="preserve">
+    <value>New course</value>
+  </data>
+  <data name="Courses.CreateSubmit" xml:space="preserve">
+    <value>Create the course</value>
+  </data>
+  <data name="Courses.Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Courses.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Courses.DescriptionHint" xml:space="preserve">
+    <value>What the course gives and whom it is for</value>
+  </data>
+  <data name="Courses.EditTitle" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Courses.EditTopicTitle" xml:space="preserve">
+    <value>Topic</value>
+  </data>
+  <data name="Courses.Empty" xml:space="preserve">
+    <value>There are no courses here.</value>
+  </data>
+  <data name="Courses.Failed" xml:space="preserve">
+    <value>Could not load the courses. Try again later.</value>
+  </data>
+  <data name="Courses.Hidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
+  <data name="Courses.HideFromSite" xml:space="preserve">
+    <value>Hide from the website</value>
+  </data>
+  <data name="Courses.HoursRange" xml:space="preserve">
+    <value>Hours are from 0 to 1000.</value>
+  </data>
+  <data name="Courses.MissingCategory" xml:space="preserve">
+    <value>Choose the licence category.</value>
+  </data>
+  <data name="Courses.MissingName" xml:space="preserve">
+    <value>Enter the name of the course.</value>
+  </data>
+  <data name="Courses.MissingPrice" xml:space="preserve">
+    <value>Enter a price above zero.</value>
+  </data>
+  <data name="Courses.MissingTopicTitle" xml:space="preserve">
+    <value>Enter the title of the topic.</value>
+  </data>
+  <data name="Courses.MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Courses.MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Courses.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Courses.NameHint" xml:space="preserve">
+    <value>For example, Category B</value>
+  </data>
+  <data name="Courses.NewTitle" xml:space="preserve">
+    <value>New course</value>
+  </data>
+  <data name="Courses.NewTopicTitle" xml:space="preserve">
+    <value>New topic</value>
+  </data>
+  <data name="Courses.NoHours" xml:space="preserve">
+    <value>A course has hours of theory, of driving or both.</value>
+  </data>
+  <data name="Courses.NoTopics" xml:space="preserve">
+    <value>The programme has no topics yet.</value>
+  </data>
+  <data name="Courses.NotOnSite" xml:space="preserve">
+    <value>Not on the website</value>
+  </data>
+  <data name="Courses.OnSite" xml:space="preserve">
+    <value>On the website</value>
+  </data>
+  <data name="Courses.PracticeHours" xml:space="preserve">
+    <value>Driving, h</value>
+  </data>
+  <data name="Courses.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Courses.ProgrammeTitle" xml:space="preserve">
+    <value>Programme · {0}</value>
+  </data>
+  <data name="Courses.RemoveTopic" xml:space="preserve">
+    <value>Remove the topic</value>
+  </data>
+  <data name="Courses.RemoveTopicText" xml:space="preserve">
+    <value>The topic «{0}» leaves the programme; the topics after it move up a place.</value>
+  </data>
+  <data name="Courses.RemoveTopicTitle" xml:space="preserve">
+    <value>Remove the topic?</value>
+  </data>
+  <data name="Courses.ReopenText" xml:space="preserve">
+    <value>The course can be sold again: new contracts and groups can be made for it.</value>
+  </data>
+  <data name="Courses.ReopenTitle" xml:space="preserve">
+    <value>Put the course back on sale?</value>
+  </data>
+  <data name="Courses.ShowOnSite" xml:space="preserve">
+    <value>Show on the website</value>
+  </data>
+  <data name="Courses.Shown" xml:space="preserve">
+    <value>Shown</value>
+  </data>
+  <data name="Courses.StateActive" xml:space="preserve">
+    <value>On sale</value>
+  </data>
+  <data name="Courses.StateClosed" xml:space="preserve">
+    <value>Not on sale</value>
+  </data>
+  <data name="Courses.TheoryHours" xml:space="preserve">
+    <value>Theory, h</value>
+  </data>
+  <data name="Courses.Title" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Courses.TopicDescriptionHint" xml:space="preserve">
+    <value>What the lesson on the topic covers</value>
+  </data>
+  <data name="Courses.TopicTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Courses.Topics" xml:space="preserve">
+    <value>Topics</value>
+  </data>
+  <data name="Dialog.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="DrivingBookingStatus.Active" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="DrivingBookingStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="DrivingBookingStatus.Completed" xml:space="preserve">
+    <value>Took place</value>
+  </data>
+  <data name="DrivingBookingStatus.NoShow" xml:space="preserve">
+    <value>Did not show up</value>
+  </data>
+  <data name="DrivingSlotStatus.Available" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="DrivingSlotStatus.Booked" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="DrivingSlotStatus.Completed" xml:space="preserve">
+    <value>Over</value>
+  </data>
+  <data name="DrivingSlotStatus.Withdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="EmailChange.Done" xml:space="preserve">
+    <value>The address is changed. Sign in with the new one.</value>
+  </data>
+  <data name="EmailChange.Lead" xml:space="preserve">
+    <value>Confirm that this is your new address; you will sign in with it from now on.</value>
+  </data>
+  <data name="EmailChange.Submit" xml:space="preserve">
+    <value>Confirm the address</value>
+  </data>
+  <data name="EmailChange.Title" xml:space="preserve">
+    <value>A new email address</value>
+  </data>
+  <data name="ExamStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="ExamStatus.Held" xml:space="preserve">
+    <value>Held</value>
+  </data>
+  <data name="ExamStatus.Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Forbidden.Text" xml:space="preserve">
+    <value>This page is not available to your account.</value>
+  </data>
+  <data name="Forbidden.Title" xml:space="preserve">
+    <value>No access</value>
+  </data>
+  <data name="Forgot.Back" xml:space="preserve">
+    <value>Back to sign-in</value>
+  </data>
+  <data name="Forgot.Lead" xml:space="preserve">
+    <value>Enter the email address of your account, and we will send a link to set a new password.</value>
+  </data>
+  <data name="Forgot.Missing" xml:space="preserve">
+    <value>Enter the email address.</value>
+  </data>
+  <data name="Forgot.Sent" xml:space="preserve">
+    <value>If the address belongs to an account, a link to set a new password is on its way. Check the mail, the spam folder too.</value>
+  </data>
+  <data name="Forgot.Submit" xml:space="preserve">
+    <value>Send the link</value>
+  </data>
+  <data name="Forgot.Title" xml:space="preserve">
+    <value>Reset the password</value>
+  </data>
+  <data name="Grounds.About" xml:space="preserve">
+    <value>About the ground</value>
+  </data>
+  <data name="Grounds.Active" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Grounds.Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Grounds.CloseGround" xml:space="preserve">
+    <value>Close the ground</value>
+  </data>
+  <data name="Grounds.CloseText" xml:space="preserve">
+    <value>The ground will not be offered for new routes. Its routes stay as they are.</value>
+  </data>
+  <data name="Grounds.CloseTitle" xml:space="preserve">
+    <value>Close the ground?</value>
+  </data>
+  <data name="Grounds.Closed" xml:space="preserve">
+    <value>closed</value>
+  </data>
+  <data name="Grounds.Create" xml:space="preserve">
+    <value>New ground</value>
+  </data>
+  <data name="Grounds.CreateSubmit" xml:space="preserve">
+    <value>Add the ground</value>
+  </data>
+  <data name="Grounds.DescriptionHint" xml:space="preserve">
+    <value>For example, an overpass and a garage for parking in reverse</value>
+  </data>
+  <data name="Grounds.EditTitle" xml:space="preserve">
+    <value>Training ground</value>
+  </data>
+  <data name="Grounds.Empty" xml:space="preserve">
+    <value>There are no training grounds here.</value>
+  </data>
+  <data name="Grounds.Failed" xml:space="preserve">
+    <value>Could not load the training grounds. Try again later.</value>
+  </data>
+  <data name="Grounds.Ground" xml:space="preserve">
+    <value>Training ground</value>
+  </data>
+  <data name="Grounds.GroundFailed" xml:space="preserve">
+    <value>Could not load the training ground. Try again later.</value>
+  </data>
+  <data name="Grounds.MissingName" xml:space="preserve">
+    <value>Enter the name of the ground.</value>
+  </data>
+  <data name="Grounds.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Grounds.NameHint" xml:space="preserve">
+    <value>For example, Southern training ground</value>
+  </data>
+  <data name="Grounds.NewTitle" xml:space="preserve">
+    <value>New training ground</value>
+  </data>
+  <data name="Grounds.NoRoutes" xml:space="preserve">
+    <value>No routes have been laid from the ground yet.</value>
+  </data>
+  <data name="Grounds.ReopenText" xml:space="preserve">
+    <value>The ground will be offered again for new routes.</value>
+  </data>
+  <data name="Grounds.ReopenTitle" xml:space="preserve">
+    <value>Open the ground again?</value>
+  </data>
+  <data name="Grounds.RetiredRoutes" xml:space="preserve">
+    <value>Out of use</value>
+  </data>
+  <data name="Grounds.Routes" xml:space="preserve">
+    <value>Routes</value>
+  </data>
+  <data name="Grounds.RoutesNote" xml:space="preserve">
+    <value>Driving instructors lay the routes in their app.</value>
+  </data>
+  <data name="Grounds.StateActive" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Grounds.StateClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Grounds.Title" xml:space="preserve">
+    <value>Training grounds</value>
+  </data>
+  <data name="Groups.About" xml:space="preserve">
+    <value>The group</value>
+  </data>
+  <data name="Groups.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Groups.Capacity" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="Groups.CapacityRange" xml:space="preserve">
+    <value>A group has from 1 to 100 places.</value>
+  </data>
+  <data name="Groups.ChooseBranch" xml:space="preserve">
+    <value>Choose a branch</value>
+  </data>
+  <data name="Groups.ChooseCourse" xml:space="preserve">
+    <value>Choose a course</value>
+  </data>
+  <data name="Groups.ChooseInstructor" xml:space="preserve">
+    <value>Choose a theory instructor</value>
+  </data>
+  <data name="Groups.CloseGroup" xml:space="preserve">
+    <value>Close the group</value>
+  </data>
+  <data name="Groups.CloseText" xml:space="preserve">
+    <value>Close a group whose training is over or called off. It can no longer be changed or take students, but can be opened again.</value>
+  </data>
+  <data name="Groups.CloseTitle" xml:space="preserve">
+    <value>Close the group</value>
+  </data>
+  <data name="Groups.Closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Groups.Create" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Groups.CreateSubmit" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Groups.EditTitle" xml:space="preserve">
+    <value>Change the group</value>
+  </data>
+  <data name="Groups.Empty" xml:space="preserve">
+    <value>No groups match these filters.</value>
+  </data>
+  <data name="Groups.EndBeforeStart" xml:space="preserve">
+    <value>The end must come after the start.</value>
+  </data>
+  <data name="Groups.Enroll" xml:space="preserve">
+    <value>Enroll a student</value>
+  </data>
+  <data name="Groups.EnrollSubmit" xml:space="preserve">
+    <value>Enroll</value>
+  </data>
+  <data name="Groups.EnrolledOn" xml:space="preserve">
+    <value>in the group since {0}</value>
+  </data>
+  <data name="Groups.Failed" xml:space="preserve">
+    <value>Could not load the groups.</value>
+  </data>
+  <data name="Groups.Former" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="Groups.Full" xml:space="preserve">
+    <value>The group is full.</value>
+  </data>
+  <data name="Groups.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Groups.GroupFailed" xml:space="preserve">
+    <value>Could not load the group.</value>
+  </data>
+  <data name="Groups.Instructor" xml:space="preserve">
+    <value>Theory instructor</value>
+  </data>
+  <data name="Groups.Lessons" xml:space="preserve">
+    <value>Theory lessons</value>
+  </data>
+  <data name="Groups.LessonsHeld" xml:space="preserve">
+    <value>Held {0} of {1}</value>
+  </data>
+  <data name="Groups.Members" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Groups.MembersOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Groups.MembersTitle" xml:space="preserve">
+    <value>Students: {0} of {1}</value>
+  </data>
+  <data name="Groups.MissingBranch" xml:space="preserve">
+    <value>Choose the branch.</value>
+  </data>
+  <data name="Groups.MissingCourse" xml:space="preserve">
+    <value>Choose the course.</value>
+  </data>
+  <data name="Groups.MissingDates" xml:space="preserve">
+    <value>Enter the start and the end of the training.</value>
+  </data>
+  <data name="Groups.MissingInstructor" xml:space="preserve">
+    <value>Choose the theory instructor.</value>
+  </data>
+  <data name="Groups.MissingName" xml:space="preserve">
+    <value>Enter the name of the group.</value>
+  </data>
+  <data name="Groups.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Groups.NameHint" xml:space="preserve">
+    <value>Such as B-2 evening</value>
+  </data>
+  <data name="Groups.NewTitle" xml:space="preserve">
+    <value>New study group</value>
+  </data>
+  <data name="Groups.NoLessons" xml:space="preserve">
+    <value>No lessons planned yet.</value>
+  </data>
+  <data name="Groups.NoMembers" xml:space="preserve">
+    <value>Nobody is in the group yet.</value>
+  </data>
+  <data name="Groups.PlacesLeft" xml:space="preserve">
+    <value>{0}, free: {1}</value>
+  </data>
+  <data name="Groups.Reopen" xml:space="preserve">
+    <value>Open again</value>
+  </data>
+  <data name="Groups.ReopenText" xml:space="preserve">
+    <value>The group becomes active: it can take students and be changed again.</value>
+  </data>
+  <data name="Groups.ReopenTitle" xml:space="preserve">
+    <value>Open the group again</value>
+  </data>
+  <data name="Groups.Search" xml:space="preserve">
+    <value>Group name</value>
+  </data>
+  <data name="Groups.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Groups.StateActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Groups.StateClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Groups.Title" xml:space="preserve">
+    <value>Study groups</value>
+  </data>
+  <data name="Groups.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="Groups.WithdrawText" xml:space="preserve">
+    <value>{0} will leave {1}. The contract stays as it is.</value>
+  </data>
+  <data name="Groups.WithdrawTitle" xml:space="preserve">
+    <value>Withdraw from the group</value>
+  </data>
+  <data name="Groups.WithdrawnOn" xml:space="preserve">
+    <value>left {0}</value>
+  </data>
+  <data name="Invitation.ConsentMissing" xml:space="preserve">
+    <value>Agree to the processing of your personal data to continue.</value>
+  </data>
+  <data name="Invitation.Done" xml:space="preserve">
+    <value>The password is set. Sign in with your email address and the new password.</value>
+  </data>
+  <data name="Invitation.Lead" xml:space="preserve">
+    <value>Set the password you will sign in with, on the website and in the app.</value>
+  </data>
+  <data name="Invitation.Submit" xml:space="preserve">
+    <value>Set the password</value>
+  </data>
+  <data name="Invitation.Title" xml:space="preserve">
+    <value>Welcome to the school</value>
+  </data>
+  <data name="Invite.Language" xml:space="preserve">
+    <value>Language of the emails</value>
+  </data>
+  <data name="Invite.Lead" xml:space="preserve">
+    <value>The user gets an email with a link to set their password; the link expires after a while and can be sent again.</value>
+  </data>
+  <data name="Invite.Missing" xml:space="preserve">
+    <value>Enter the last name, the first name and the email address, and choose a role.</value>
+  </data>
+  <data name="Invite.NoBranch" xml:space="preserve">
+    <value>No branch</value>
+  </data>
+  <data name="Invite.OwnBranch" xml:space="preserve">
+    <value>My branch</value>
+  </data>
+  <data name="Invite.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Invite.StudentsOnly" xml:space="preserve">
+    <value>A manager invites students.</value>
+  </data>
+  <data name="Invite.Submit" xml:space="preserve">
+    <value>Send the invitation</value>
+  </data>
+  <data name="Invite.Title" xml:space="preserve">
+    <value>Invite a user</value>
+  </data>
+  <data name="Language.English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language.Russian" xml:space="preserve">
+    <value>Russian</value>
+  </data>
+  <data name="Layout.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Layout.SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Layout.SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Layout.SignOutFailed" xml:space="preserve">
+    <value>Could not sign out: the server cannot be reached. Try again.</value>
+  </data>
+  <data name="Lead.Advertising" xml:space="preserve">
+    <value>Advertising</value>
+  </data>
+  <data name="Lead.Converted" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="Lead.InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="Lead.Lost" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="Lead.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Lead.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Lead.PhoneCall" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="Lead.Referral" xml:space="preserve">
+    <value>Referral</value>
+  </data>
+  <data name="Lead.SocialMedia" xml:space="preserve">
+    <value>Social media</value>
+  </data>
+  <data name="Lead.WalkIn" xml:space="preserve">
+    <value>Visit</value>
+  </data>
+  <data name="Lead.Website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="LeadCard.AddNote" xml:space="preserve">
+    <value>Add the note</value>
+  </data>
+  <data name="LeadCard.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="LeadCard.Call" xml:space="preserve">
+    <value>Call</value>
+  </data>
+  <data name="LeadCard.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="LeadCard.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="LeadCard.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="LeadCard.Consent" xml:space="preserve">
+    <value>Consent</value>
+  </data>
+  <data name="LeadCard.ConsentValue" xml:space="preserve">
+    <value>Version {0}, {1}</value>
+  </data>
+  <data name="LeadCard.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="LeadCard.Contract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="LeadCard.ContractDrawnUp" xml:space="preserve">
+    <value>drawn up</value>
+  </data>
+  <data name="LeadCard.Created" xml:space="preserve">
+    <value>Lead received</value>
+  </data>
+  <data name="LeadCard.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="LeadCard.DeclineHint" xml:space="preserve">
+    <value>The reason goes into the statistics of declined leads.</value>
+  </data>
+  <data name="LeadCard.DeclineMissing" xml:space="preserve">
+    <value>Enter the reason.</value>
+  </data>
+  <data name="LeadCard.DeclineReason" xml:space="preserve">
+    <value>Why is the lead closed?</value>
+  </data>
+  <data name="LeadCard.DeclineSubmit" xml:space="preserve">
+    <value>Close the lead</value>
+  </data>
+  <data name="LeadCard.DeclineTitle" xml:space="preserve">
+    <value>Decline the lead</value>
+  </data>
+  <data name="LeadCard.Details" xml:space="preserve">
+    <value>Lead</value>
+  </data>
+  <data name="LeadCard.DrawUp" xml:space="preserve">
+    <value>Draw up the contract</value>
+  </data>
+  <data name="LeadCard.EditContact" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="LeadCard.EditContactTitle" xml:space="preserve">
+    <value>The contact of the lead</value>
+  </data>
+  <data name="LeadCard.Failed" xml:space="preserve">
+    <value>The lead could not be read. Try again later.</value>
+  </data>
+  <data name="LeadCard.Journal" xml:space="preserve">
+    <value>Journal</value>
+  </data>
+  <data name="LeadCard.LostReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="LeadCard.Manager" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="LeadCard.Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="LeadCard.NoBranch" xml:space="preserve">
+    <value>none, every manager sees it</value>
+  </data>
+  <data name="LeadCard.NoCategory" xml:space="preserve">
+    <value>not known</value>
+  </data>
+  <data name="LeadCard.NoManager" xml:space="preserve">
+    <value>not assigned</value>
+  </data>
+  <data name="LeadCard.NotFound" xml:space="preserve">
+    <value>There is no such lead, or it is not of your branch.</value>
+  </data>
+  <data name="LeadCard.Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="LeadCard.NotePlaceholder" xml:space="preserve">
+    <value>What you agreed on</value>
+  </data>
+  <data name="LeadCard.OpenContract" xml:space="preserve">
+    <value>Open the contract</value>
+  </data>
+  <data name="LeadCard.Reason" xml:space="preserve">
+    <value>Reason: {0}</value>
+  </data>
+  <data name="LeadCard.Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="LeadCard.Reopen" xml:space="preserve">
+    <value>Return to work</value>
+  </data>
+  <data name="LeadCard.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="LeadCard.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="LeadCard.StatusChanged" xml:space="preserve">
+    <value>Status «{0}»</value>
+  </data>
+  <data name="LeadCard.Take" xml:space="preserve">
+    <value>Take on</value>
+  </data>
+  <data name="LeadCard.Title" xml:space="preserve">
+    <value>Lead</value>
+  </data>
+  <data name="LeadCard.Workload" xml:space="preserve">
+    <value>You have {0} of {1} leads in progress.</value>
+  </data>
+  <data name="LeadCard.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Leads.AllBranches" xml:space="preserve">
+    <value>The leads of every branch</value>
+  </data>
+  <data name="Leads.AllManagers" xml:space="preserve">
+    <value>All managers</value>
+  </data>
+  <data name="Leads.AnyBranch" xml:space="preserve">
+    <value>Any branch</value>
+  </data>
+  <data name="Leads.AnyCategory" xml:space="preserve">
+    <value>Any category</value>
+  </data>
+  <data name="Leads.AnySource" xml:space="preserve">
+    <value>Any source</value>
+  </data>
+  <data name="Leads.BranchLine" xml:space="preserve">
+    <value>{0} branch</value>
+  </data>
+  <data name="Leads.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Leads.CategoryOf" xml:space="preserve">
+    <value>Category {0}</value>
+  </data>
+  <data name="Leads.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Leads.Create" xml:space="preserve">
+    <value>Lead</value>
+  </data>
+  <data name="Leads.Empty" xml:space="preserve">
+    <value>No leads match these conditions.</value>
+  </data>
+  <data name="Leads.Failed" xml:space="preserve">
+    <value>The leads could not be read. Try again later.</value>
+  </data>
+  <data name="Leads.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Leads.Manager" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="Leads.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="Leads.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Leads.NoManager" xml:space="preserve">
+    <value>not assigned</value>
+  </data>
+  <data name="Leads.Range" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
+  </data>
+  <data name="Leads.Received" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="Leads.Responsible" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="Leads.Search" xml:space="preserve">
+    <value>Name, phone or email</value>
+  </data>
+  <data name="Leads.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Leads.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Leads.StatusAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Leads.StatusConverted" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="Leads.StatusInProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="Leads.StatusLost" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="Leads.StatusNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Leads.Title" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="Leads.Workload" xml:space="preserve">
+    <value>you have {0} of {1} in progress</value>
+  </data>
+  <data name="Learning.BookDriving" xml:space="preserve">
+    <value>Book a driving lesson</value>
+  </data>
+  <data name="Learning.Failed" xml:space="preserve">
+    <value>Could not load your training.</value>
+  </data>
+  <data name="Learning.NoContracts" xml:space="preserve">
+    <value>No contracts yet. Once the school draws up your contract, your training appears here.</value>
+  </data>
+  <data name="Learning.TermsNote" xml:space="preserve">
+    <value>To change the terms of the contract, contact the school's manager.</value>
+  </data>
+  <data name="Learning.Title" xml:space="preserve">
+    <value>My training</value>
+  </data>
+  <data name="Learning.ToPay" xml:space="preserve">
+    <value>To pay {0}</value>
+  </data>
+  <data name="Links.Broken" xml:space="preserve">
+    <value>The link is incomplete. Open it from the email again, or ask the school for a new one.</value>
+  </data>
+  <data name="Menu.Analytics" xml:space="preserve">
+    <value>Analytics</value>
+  </data>
+  <data name="Menu.Branches" xml:space="preserve">
+    <value>Branches</value>
+  </data>
+  <data name="Menu.Catalogs" xml:space="preserve">
+    <value>Catalogs</value>
+  </data>
+  <data name="Menu.Close" xml:space="preserve">
+    <value>Close the menu</value>
+  </data>
+  <data name="Menu.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Menu.Grounds" xml:space="preserve">
+    <value>Training grounds</value>
+  </data>
+  <data name="Menu.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Menu.Label" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="Menu.Leads" xml:space="preserve">
+    <value>Leads</value>
+  </data>
+  <data name="Menu.Learning" xml:space="preserve">
+    <value>My training</value>
+  </data>
+  <data name="Menu.MySchedule" xml:space="preserve">
+    <value>My schedule</value>
+  </data>
+  <data name="Menu.Open" xml:space="preserve">
+    <value>Open the menu</value>
+  </data>
+  <data name="Menu.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Menu.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Menu.School" xml:space="preserve">
+    <value>School</value>
+  </data>
+  <data name="Menu.Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Menu.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Menu.Tests" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="Menu.Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Menu.Vehicles" xml:space="preserve">
+    <value>Cars</value>
+  </data>
+  <data name="Moments.Today" xml:space="preserve">
+    <value>today, {0}</value>
+  </data>
+  <data name="Moments.Yesterday" xml:space="preserve">
+    <value>yesterday, {0}</value>
+  </data>
+  <data name="MySchedule.AheadNote" xml:space="preserve">
+    <value>Lessons for the next three months are shown.</value>
+  </data>
+  <data name="MySchedule.Attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="MySchedule.CancelText" xml:space="preserve">
+    <value>The booking for {0} is cancelled and the slot becomes free for other students.</value>
+  </data>
+  <data name="MySchedule.CancelTitle" xml:space="preserve">
+    <value>Cancel the booking</value>
+  </data>
+  <data name="MySchedule.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="MySchedule.ContinueExam" xml:space="preserve">
+    <value>Continue the exam</value>
+  </data>
+  <data name="MySchedule.Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="MySchedule.ExamAnswers" xml:space="preserve">
+    <value>Answers</value>
+  </data>
+  <data name="MySchedule.ExamOpensAt" xml:space="preserve">
+    <value>The test opens at {0}, when the exam begins.</value>
+  </data>
+  <data name="MySchedule.ExamRules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="MySchedule.ExaminerComment" xml:space="preserve">
+    <value>Examiner's comment</value>
+  </data>
+  <data name="MySchedule.Keep" xml:space="preserve">
+    <value>Keep the booking</value>
+  </data>
+  <data name="MySchedule.MinutesOf" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="MySchedule.Missed" xml:space="preserve">
+    <value>No-show</value>
+  </data>
+  <data name="MySchedule.MissingRating" xml:space="preserve">
+    <value>Choose a rating from 1 to 5.</value>
+  </data>
+  <data name="MySchedule.NothingAhead" xml:space="preserve">
+    <value>Nothing ahead yet.</value>
+  </data>
+  <data name="MySchedule.NothingPast" xml:space="preserve">
+    <value>No past lessons yet.</value>
+  </data>
+  <data name="MySchedule.Past" xml:space="preserve">
+    <value>Past</value>
+  </data>
+  <data name="MySchedule.PastNote" xml:space="preserve">
+    <value>Lessons of the last three months and all exams are shown.</value>
+  </data>
+  <data name="MySchedule.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="MySchedule.Rate" xml:space="preserve">
+    <value>Rate the lesson</value>
+  </data>
+  <data name="MySchedule.RateNote" xml:space="preserve">
+    <value>A lesson is rated once. The school sees the rating.</value>
+  </data>
+  <data name="MySchedule.RateSubmit" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="MySchedule.RateText" xml:space="preserve">
+    <value>How did the lesson of {0} with {1} go?</value>
+  </data>
+  <data name="MySchedule.RateTitle" xml:space="preserve">
+    <value>Rating the lesson</value>
+  </data>
+  <data name="MySchedule.Rating" xml:space="preserve">
+    <value>Rating</value>
+  </data>
+  <data name="MySchedule.StartExam" xml:space="preserve">
+    <value>Start the exam</value>
+  </data>
+  <data name="MySchedule.StartExamText" xml:space="preserve">
+    <value>The exam is taken as a test: the timer starts at once, and the result of the attempt becomes the result of the exam. It is taken once.</value>
+  </data>
+  <data name="MySchedule.StartExamTitle" xml:space="preserve">
+    <value>Theory exam</value>
+  </data>
+  <data name="MySchedule.Title" xml:space="preserve">
+    <value>My schedule</value>
+  </data>
+  <data name="MySchedule.ToRate" xml:space="preserve">
+    <value>Rate it</value>
+  </data>
+  <data name="MySchedule.TooLateToCancel" xml:space="preserve">
+    <value>A booking can be cancelled no later than {0} before the start. If you cannot come, call the school.</value>
+  </data>
+  <data name="MySchedule.Upcoming" xml:space="preserve">
+    <value>Upcoming</value>
+  </data>
+  <data name="MySchedule.YourRating" xml:space="preserve">
+    <value>Your rating</value>
+  </data>
+  <data name="NewContract.Invite" xml:space="preserve">
+    <value>Invite the student</value>
+  </data>
+  <data name="NewContract.NoAccount" xml:space="preserve">
+    <value>No account at the school yet?</value>
+  </data>
+  <data name="NewContract.Title" xml:space="preserve">
+    <value>New contract</value>
+  </data>
+  <data name="NewLead.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="NewLead.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="NewLead.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="NewLead.CommentHint" xml:space="preserve">
+    <value>What the person wants, when to call back</value>
+  </data>
+  <data name="NewLead.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="NewLead.Lead" xml:space="preserve">
+    <value>Record a lead that came by phone, in person or another way. A phone or an email is enough to reach the person.</value>
+  </data>
+  <data name="NewLead.Missing" xml:space="preserve">
+    <value>Enter the name and a phone or an email.</value>
+  </data>
+  <data name="NewLead.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NewLead.NoBranch" xml:space="preserve">
+    <value>No branch: every manager sees it</value>
+  </data>
+  <data name="NewLead.NoCategory" xml:space="preserve">
+    <value>Not known yet</value>
+  </data>
+  <data name="NewLead.Own" xml:space="preserve">
+    <value>The lead goes to your branch, and you are its manager.</value>
+  </data>
+  <data name="NewLead.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="NewLead.Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="NewLead.Submit" xml:space="preserve">
+    <value>Create the lead</value>
+  </data>
+  <data name="NewLead.Title" xml:space="preserve">
+    <value>New lead</value>
+  </data>
+  <data name="NotFound.Home" xml:space="preserve">
+    <value>To the front page</value>
+  </data>
+  <data name="NotFound.Text" xml:space="preserve">
+    <value>There is no such page. It may have moved.</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="Notifications.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Notifications.Empty" xml:space="preserve">
+    <value>No notifications yet.</value>
+  </data>
+  <data name="Notifications.Filter" xml:space="preserve">
+    <value>Which notifications to show</value>
+  </data>
+  <data name="Notifications.HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="Notifications.JustNow" xml:space="preserve">
+    <value>Just now</value>
+  </data>
+  <data name="Notifications.MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Notifications.More" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="Notifications.New" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="Notifications.NoUnread" xml:space="preserve">
+    <value>Everything is read.</value>
+  </data>
+  <data name="Notifications.ReadAll" xml:space="preserve">
+    <value>Read all</value>
+  </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Notifications.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Notifications.Unavailable" xml:space="preserve">
+    <value>The notifications could not be read: no connection to the school.</value>
+  </data>
+  <data name="Notifications.Unread" xml:space="preserve">
+    <value>Unread · {0}</value>
+  </data>
+  <data name="Notifications.UnreadNone" xml:space="preserve">
+    <value>Unread</value>
+  </data>
+  <data name="Notifications.Yesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="Password.Mismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Password.Missing" xml:space="preserve">
+    <value>Enter the password.</value>
+  </data>
+  <data name="Password.New" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Password.Repeat" xml:space="preserve">
+    <value>The password again</value>
+  </data>
+  <data name="Password.Rules" xml:space="preserve">
+    <value>From 8 to 128 characters, with at least one letter and one digit.</value>
+  </data>
+  <data name="Payment.BankCard" xml:space="preserve">
+    <value>card</value>
+  </data>
+  <data name="Payment.BankTransfer" xml:space="preserve">
+    <value>transfer</value>
+  </data>
+  <data name="Payment.Cash" xml:space="preserve">
+    <value>cash</value>
+  </data>
+  <data name="Payment.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="PaymentMethod.BankCard" xml:space="preserve">
+    <value>Bank card</value>
+  </data>
+  <data name="PaymentMethod.BankTransfer" xml:space="preserve">
+    <value>Bank transfer</value>
+  </data>
+  <data name="PaymentMethod.Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="PaymentMethod.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="PaymentStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="PaymentStatus.Confirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="PaymentStatus.Refunded" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
+  <data name="PaymentStatus.Registered" xml:space="preserve">
+    <value>Awaiting confirmation</value>
+  </data>
+  <data name="Payments.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Payments.AmountIn" xml:space="preserve">
+    <value>Amount, {0}</value>
+  </data>
+  <data name="Payments.AnyMethod" xml:space="preserve">
+    <value>Any method</value>
+  </data>
+  <data name="Payments.Cancel" xml:space="preserve">
+    <value>Cancel the payment</value>
+  </data>
+  <data name="Payments.CancelSubmit" xml:space="preserve">
+    <value>Cancel the payment</value>
+  </data>
+  <data name="Payments.CancelledAt" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Payments.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Payments.ConfirmNow" xml:space="preserve">
+    <value>The money has arrived: confirm now</value>
+  </data>
+  <data name="Payments.Confirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Payments.Contract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="Payments.DefaultPurpose" xml:space="preserve">
+    <value>Payment for training</value>
+  </data>
+  <data name="Payments.DialogTitle" xml:space="preserve">
+    <value>Payment of {0}</value>
+  </data>
+  <data name="Payments.Empty" xml:space="preserve">
+    <value>No payments match these filters.</value>
+  </data>
+  <data name="Payments.Failed" xml:space="preserve">
+    <value>Could not load the payments.</value>
+  </data>
+  <data name="Payments.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Payments.Method" xml:space="preserve">
+    <value>Method</value>
+  </data>
+  <data name="Payments.MissingAmount" xml:space="preserve">
+    <value>Enter an amount greater than zero.</value>
+  </data>
+  <data name="Payments.MissingContract" xml:space="preserve">
+    <value>Choose the contract.</value>
+  </data>
+  <data name="Payments.MissingPurpose" xml:space="preserve">
+    <value>Enter the purpose of the payment.</value>
+  </data>
+  <data name="Payments.NoReference" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Payments.Purpose" xml:space="preserve">
+    <value>Purpose</value>
+  </data>
+  <data name="Payments.Reference" xml:space="preserve">
+    <value>Reference</value>
+  </data>
+  <data name="Payments.ReferenceHint" xml:space="preserve">
+    <value>Receipt or transfer number</value>
+  </data>
+  <data name="Payments.Refund" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="Payments.RefundSubmit" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="Payments.RefundedAt" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
+  <data name="Payments.Registered" xml:space="preserve">
+    <value>Taken</value>
+  </data>
+  <data name="Payments.Search" xml:space="preserve">
+    <value>Student or contract number</value>
+  </data>
+  <data name="Payments.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Payments.StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Payments.StatusConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Payments.StatusRefunded" xml:space="preserve">
+    <value>Refunds</value>
+  </data>
+  <data name="Payments.StatusWaiting" xml:space="preserve">
+    <value>Awaiting confirmation</value>
+  </data>
+  <data name="Payments.Take" xml:space="preserve">
+    <value>Take a payment</value>
+  </data>
+  <data name="Payments.TakeSubmit" xml:space="preserve">
+    <value>Take</value>
+  </data>
+  <data name="Payments.Title" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Payments.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Payments.TotalOf" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Payments.Totals" xml:space="preserve">
+    <value>{0} for {1}: {2}</value>
+  </data>
+  <data name="Payments.TotalsCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Payments.TotalsConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Payments.TotalsQueue" xml:space="preserve">
+    <value>Awaiting confirmation: {0}</value>
+  </data>
+  <data name="Payments.TotalsRefunded" xml:space="preserve">
+    <value>Refunded</value>
+  </data>
+  <data name="Person.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Person.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Person.FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="Person.LastName" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="Person.MiddleName" xml:space="preserve">
+    <value>Middle name</value>
+  </data>
+  <data name="Person.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Practice.Again" xml:space="preserve">
+    <value>Again in another order</value>
+  </data>
+  <data name="Practice.Back" xml:space="preserve">
+    <value>Back to tests</value>
+  </data>
+  <data name="Practice.Done" xml:space="preserve">
+    <value>Practice finished</value>
+  </data>
+  <data name="Practice.Failed" xml:space="preserve">
+    <value>Could not load the questions.</value>
+  </data>
+  <data name="Practice.Marathon" xml:space="preserve">
+    <value>Marathon</value>
+  </data>
+  <data name="Practice.MarathonDetails" xml:space="preserve">
+    <value>All questions ({0}) in random order</value>
+  </data>
+  <data name="Practice.Mistakes" xml:space="preserve">
+    <value>My mistakes</value>
+  </data>
+  <data name="Practice.MistakesDetails" xml:space="preserve">
+    <value>Questions you last answered wrongly</value>
+  </data>
+  <data name="Practice.Next" xml:space="preserve">
+    <value>Next question</value>
+  </data>
+  <data name="Practice.NoAnswersYet" xml:space="preserve">
+    <value>Questions you answer wrongly gather here.</value>
+  </data>
+  <data name="Practice.NoMistakes" xml:space="preserve">
+    <value>No mistakes: you last answered every question right.</value>
+  </data>
+  <data name="Practice.NoQuestions" xml:space="preserve">
+    <value>The school has no questions of your category yet.</value>
+  </data>
+  <data name="Practice.Of" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="Practice.Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Practice.Outcome" xml:space="preserve">
+    <value>Right: {0} of {1}</value>
+  </data>
+  <data name="Practice.Picture" xml:space="preserve">
+    <value>Picture of the question</value>
+  </data>
+  <data name="Practice.Progress" xml:space="preserve">
+    <value>Questions answered</value>
+  </data>
+  <data name="Practice.Right" xml:space="preserve">
+    <value>Right!</value>
+  </data>
+  <data name="Practice.Score" xml:space="preserve">
+    <value>Right {0} · mistakes {1}</value>
+  </data>
+  <data name="Practice.Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Practice.Title" xml:space="preserve">
+    <value>Practice on questions</value>
+  </data>
+  <data name="Practice.TopicDetails" xml:space="preserve">
+    <value>Answered {0} of {1} · mistakes {2}</value>
+  </data>
+  <data name="Practice.TopicDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Practice.Topics" xml:space="preserve">
+    <value>By topic</value>
+  </data>
+  <data name="Practice.Wrong" xml:space="preserve">
+    <value>Wrong. The correct answer is marked green.</value>
+  </data>
+  <data name="Problems.Failed" xml:space="preserve">
+    <value>Something went wrong. Try again.</value>
+  </data>
+  <data name="Problems.Unreachable" xml:space="preserve">
+    <value>The server cannot be reached. Check the connection and try again.</value>
+  </data>
+  <data name="Reset.Done" xml:space="preserve">
+    <value>The password is changed. Sign in with the new one.</value>
+  </data>
+  <data name="Reset.Lead" xml:space="preserve">
+    <value>Set a new password. You will be signed out on your other devices.</value>
+  </data>
+  <data name="Reset.Submit" xml:space="preserve">
+    <value>Save the password</value>
+  </data>
+  <data name="Reset.Title" xml:space="preserve">
+    <value>A new password</value>
+  </data>
+  <data name="Role.Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="Role.DrivingInstructor" xml:space="preserve">
+    <value>Driving instructor</value>
+  </data>
+  <data name="Role.Manager" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="Role.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Role.TheoryInstructor" xml:space="preserve">
+    <value>Theory instructor</value>
+  </data>
+  <data name="Routes.Create" xml:space="preserve">
+    <value>New route</value>
+  </data>
+  <data name="Routes.CreateSubmit" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Routes.EditTitle" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Routes.LaidBy" xml:space="preserve">
+    <value>Author: {0}</value>
+  </data>
+  <data name="Routes.MissingName" xml:space="preserve">
+    <value>Enter the name of the route.</value>
+  </data>
+  <data name="Routes.MissingWay" xml:space="preserve">
+    <value>Describe the way of the route.</value>
+  </data>
+  <data name="Routes.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Routes.NewTitle" xml:space="preserve">
+    <value>New route</value>
+  </data>
+  <data name="Routes.Retire" xml:space="preserve">
+    <value>Take out of use</value>
+  </data>
+  <data name="Routes.RetireText" xml:space="preserve">
+    <value>Instructors will not offer the route any more. It can be returned to use later.</value>
+  </data>
+  <data name="Routes.RetireTitle" xml:space="preserve">
+    <value>Take the route out of use?</value>
+  </data>
+  <data name="Routes.Retired" xml:space="preserve">
+    <value>out of use</value>
+  </data>
+  <data name="Routes.RetiredNote" xml:space="preserve">
+    <value>The route is out of use. Return it to use to change it.</value>
+  </data>
+  <data name="Routes.Return" xml:space="preserve">
+    <value>Return to use</value>
+  </data>
+  <data name="Routes.Way" xml:space="preserve">
+    <value>Way</value>
+  </data>
+  <data name="Schedule.Absent" xml:space="preserve">
+    <value>Missed</value>
+  </data>
+  <data name="Schedule.ActualHours" xml:space="preserve">
+    <value>Hours driven</value>
+  </data>
+  <data name="Schedule.AllPresent" xml:space="preserve">
+    <value>Everyone in class</value>
+  </data>
+  <data name="Schedule.AnyInstructor" xml:space="preserve">
+    <value>Any instructor</value>
+  </data>
+  <data name="Schedule.Attendance" xml:space="preserve">
+    <value>Came: {0} of {1}</value>
+  </data>
+  <data name="Schedule.Book" xml:space="preserve">
+    <value>Book a student</value>
+  </data>
+  <data name="Schedule.BookFor" xml:space="preserve">
+    <value>Contract of the student</value>
+  </data>
+  <data name="Schedule.BookSubmit" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Schedule.Booked" xml:space="preserve">
+    <value>Booking made</value>
+  </data>
+  <data name="Schedule.CancelBooking" xml:space="preserve">
+    <value>Cancel the booking</value>
+  </data>
+  <data name="Schedule.CancelBookingSubmit" xml:space="preserve">
+    <value>Cancel the booking</value>
+  </data>
+  <data name="Schedule.CancelExam" xml:space="preserve">
+    <value>Cancel the exam</value>
+  </data>
+  <data name="Schedule.CancelExamText" xml:space="preserve">
+    <value>The students of the group will see that the exam is cancelled, and why.</value>
+  </data>
+  <data name="Schedule.CancelExamTitle" xml:space="preserve">
+    <value>Cancel the exam</value>
+  </data>
+  <data name="Schedule.CancelLesson" xml:space="preserve">
+    <value>Cancel the lesson</value>
+  </data>
+  <data name="Schedule.CancelLessonText" xml:space="preserve">
+    <value>The students of the group will see that the lesson is cancelled, and why.</value>
+  </data>
+  <data name="Schedule.CancelLessonTitle" xml:space="preserve">
+    <value>Cancel the lesson</value>
+  </data>
+  <data name="Schedule.CancelledBookings" xml:space="preserve">
+    <value>Cancelled bookings</value>
+  </data>
+  <data name="Schedule.ChangeMarks" xml:space="preserve">
+    <value>Change the marks</value>
+  </data>
+  <data name="Schedule.ChooseGroup" xml:space="preserve">
+    <value>Choose a group</value>
+  </data>
+  <data name="Schedule.ChooseTest" xml:space="preserve">
+    <value>Choose a test</value>
+  </data>
+  <data name="Schedule.ChooseTopic" xml:space="preserve">
+    <value>Choose a topic</value>
+  </data>
+  <data name="Schedule.ChooseVehicle" xml:space="preserve">
+    <value>Choose a car</value>
+  </data>
+  <data name="Schedule.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="Schedule.Complete" xml:space="preserve">
+    <value>Record the lesson</value>
+  </data>
+  <data name="Schedule.CompleteSubmit" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Schedule.CompleteTitle" xml:space="preserve">
+    <value>How the lesson went</value>
+  </data>
+  <data name="Schedule.Correct" xml:space="preserve">
+    <value>Correct</value>
+  </data>
+  <data name="Schedule.CorrectTitle" xml:space="preserve">
+    <value>Correct the result</value>
+  </data>
+  <data name="Schedule.Corrected" xml:space="preserve">
+    <value>corrected</value>
+  </data>
+  <data name="Schedule.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Schedule.DrivingTitle" xml:space="preserve">
+    <value>Driving, {0}</value>
+  </data>
+  <data name="Schedule.Empty" xml:space="preserve">
+    <value>Nothing this week.</value>
+  </data>
+  <data name="Schedule.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Schedule.EndBeforeStart" xml:space="preserve">
+    <value>The end must come after the start.</value>
+  </data>
+  <data name="Schedule.ExamFailed" xml:space="preserve">
+    <value>Could not load the exam.</value>
+  </data>
+  <data name="Schedule.ExamKind" xml:space="preserve">
+    <value>Exam</value>
+  </data>
+  <data name="Schedule.ExamPractice" xml:space="preserve">
+    <value>Driving exam</value>
+  </data>
+  <data name="Schedule.ExamTheory" xml:space="preserve">
+    <value>Theory exam</value>
+  </data>
+  <data name="Schedule.Failed" xml:space="preserve">
+    <value>Could not load the schedule.</value>
+  </data>
+  <data name="Schedule.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Schedule.Grade" xml:space="preserve">
+    <value>Average grade</value>
+  </data>
+  <data name="Schedule.Ground" xml:space="preserve">
+    <value>Training ground</value>
+  </data>
+  <data name="Schedule.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Schedule.HoursOf" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Schedule.HoursRange" xml:space="preserve">
+    <value>The lesson lasts more than 0 and at most 12 hours, to the hundredth.</value>
+  </data>
+  <data name="Schedule.Instructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="Schedule.InstructorNote" xml:space="preserve">
+    <value>Instructor's note</value>
+  </data>
+  <data name="Schedule.Kind" xml:space="preserve">
+    <value>What to show</value>
+  </data>
+  <data name="Schedule.KindDriving" xml:space="preserve">
+    <value>Driving</value>
+  </data>
+  <data name="Schedule.KindExams" xml:space="preserve">
+    <value>Exams</value>
+  </data>
+  <data name="Schedule.KindTheory" xml:space="preserve">
+    <value>Theory</value>
+  </data>
+  <data name="Schedule.LessonFailed" xml:space="preserve">
+    <value>Could not load the lesson.</value>
+  </data>
+  <data name="Schedule.MarkAttendance" xml:space="preserve">
+    <value>Mark attendance</value>
+  </data>
+  <data name="Schedule.MarkNow" xml:space="preserve">
+    <value>The lesson is over: mark who was in class.</value>
+  </data>
+  <data name="Schedule.MissingExamTime" xml:space="preserve">
+    <value>Enter the day and the time of the exam.</value>
+  </data>
+  <data name="Schedule.MissingGroup" xml:space="preserve">
+    <value>Choose a group.</value>
+  </data>
+  <data name="Schedule.MissingMarks" xml:space="preserve">
+    <value>Mark at least one student.</value>
+  </data>
+  <data name="Schedule.MissingResult" xml:space="preserve">
+    <value>Choose whether the exam is passed.</value>
+  </data>
+  <data name="Schedule.MissingTest" xml:space="preserve">
+    <value>Choose the test of the exam.</value>
+  </data>
+  <data name="Schedule.MissingTime" xml:space="preserve">
+    <value>Enter the day and the times of the start and the end.</value>
+  </data>
+  <data name="Schedule.MissingTopic" xml:space="preserve">
+    <value>Choose a topic.</value>
+  </data>
+  <data name="Schedule.MissingVehicle" xml:space="preserve">
+    <value>Choose a car.</value>
+  </data>
+  <data name="Schedule.NewExam" xml:space="preserve">
+    <value>Plan an exam</value>
+  </data>
+  <data name="Schedule.NewExamTitle" xml:space="preserve">
+    <value>New exam</value>
+  </data>
+  <data name="Schedule.NewLesson" xml:space="preserve">
+    <value>New lesson</value>
+  </data>
+  <data name="Schedule.NewLessonTitle" xml:space="preserve">
+    <value>New theory lesson</value>
+  </data>
+  <data name="Schedule.NextWeek" xml:space="preserve">
+    <value>Next week</value>
+  </data>
+  <data name="Schedule.NoGround" xml:space="preserve">
+    <value>No ground</value>
+  </data>
+  <data name="Schedule.NoGroups" xml:space="preserve">
+    <value>You have no active groups.</value>
+  </data>
+  <data name="Schedule.NoResult" xml:space="preserve">
+    <value>No result</value>
+  </data>
+  <data name="Schedule.NoRoute" xml:space="preserve">
+    <value>No route</value>
+  </data>
+  <data name="Schedule.NoShow" xml:space="preserve">
+    <value>No-show</value>
+  </data>
+  <data name="Schedule.NoShowOf" xml:space="preserve">
+    <value>{0}: no-show</value>
+  </data>
+  <data name="Schedule.NoShowText" xml:space="preserve">
+    <value>The lesson of {0} will be recorded as a no-show; no hours are added to the contract.</value>
+  </data>
+  <data name="Schedule.NoShowTitle" xml:space="preserve">
+    <value>No-show</value>
+  </data>
+  <data name="Schedule.NoTests" xml:space="preserve">
+    <value>There is no active test for the licence category of the group.</value>
+  </data>
+  <data name="Schedule.NotMarked" xml:space="preserve">
+    <value>The lesson is over, but its instructor has not marked attendance yet.</value>
+  </data>
+  <data name="Schedule.Offer" xml:space="preserve">
+    <value>Offer a slot</value>
+  </data>
+  <data name="Schedule.OfferSubmit" xml:space="preserve">
+    <value>Offer</value>
+  </data>
+  <data name="Schedule.OfferTitle" xml:space="preserve">
+    <value>New driving slot</value>
+  </data>
+  <data name="Schedule.Outcome" xml:space="preserve">
+    <value>Outcome</value>
+  </data>
+  <data name="Schedule.Passed" xml:space="preserve">
+    <value>Passed: {0} of {1}</value>
+  </data>
+  <data name="Schedule.PlanSubmit" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Schedule.Present" xml:space="preserve">
+    <value>In class</value>
+  </data>
+  <data name="Schedule.PreviousWeek" xml:space="preserve">
+    <value>Previous week</value>
+  </data>
+  <data name="Schedule.RatingOf" xml:space="preserve">
+    <value>{0} of 5</value>
+  </data>
+  <data name="Schedule.Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Schedule.RecordTitle" xml:space="preserve">
+    <value>Record the result</value>
+  </data>
+  <data name="Schedule.Reschedule" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Schedule.RescheduleExamTitle" xml:space="preserve">
+    <value>Move the exam</value>
+  </data>
+  <data name="Schedule.RescheduleLessonTitle" xml:space="preserve">
+    <value>Move the lesson</value>
+  </data>
+  <data name="Schedule.Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Schedule.Route" xml:space="preserve">
+    <value>Route</value>
+  </data>
+  <data name="Schedule.Score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="Schedule.ScoreOf" xml:space="preserve">
+    <value>Score: {0}</value>
+  </data>
+  <data name="Schedule.ScoreRange" xml:space="preserve">
+    <value>The score is from 0 to 1000.</value>
+  </data>
+  <data name="Schedule.Skills" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="Schedule.SkillsNote" xml:space="preserve">
+    <value>Grade from 1 to 5 the skills that were practised; tap a grade again to clear it.</value>
+  </data>
+  <data name="Schedule.SlotFailed" xml:space="preserve">
+    <value>Could not load the slot.</value>
+  </data>
+  <data name="Schedule.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Schedule.StudentRating" xml:space="preserve">
+    <value>Student's rating</value>
+  </data>
+  <data name="Schedule.Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Schedule.TheoryTitle" xml:space="preserve">
+    <value>Theory, {0}</value>
+  </data>
+  <data name="Schedule.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Schedule.Title" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Schedule.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Schedule.Topic" xml:space="preserve">
+    <value>Topic</value>
+  </data>
+  <data name="Schedule.TopicPlanned" xml:space="preserve">
+    <value>already planned</value>
+  </data>
+  <data name="Schedule.Unmarked" xml:space="preserve">
+    <value>No mark</value>
+  </data>
+  <data name="Schedule.Vehicle" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="Schedule.Withdraw" xml:space="preserve">
+    <value>Withdraw the slot</value>
+  </data>
+  <data name="Schedule.WithdrawBookedText" xml:space="preserve">
+    <value>The booking of {0} will be cancelled with this reason.</value>
+  </data>
+  <data name="Schedule.WithdrawText" xml:space="preserve">
+    <value>Students will no longer be able to book the slot.</value>
+  </data>
+  <data name="Schedule.WithdrawTitle" xml:space="preserve">
+    <value>Withdraw the slot</value>
+  </data>
+  <data name="Schedule.Withdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="Settings.AnyTime" xml:space="preserve">
+    <value>any time</value>
+  </data>
+  <data name="Settings.CancellationNotice" xml:space="preserve">
+    <value>Student cancellation</value>
+  </data>
+  <data name="Settings.Currency" xml:space="preserve">
+    <value>Default currency</value>
+  </data>
+  <data name="Settings.CurrencyShort" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Settings.Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="Settings.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Settings.DescriptionHint" xml:space="preserve">
+    <value>What the school offers. Separate paragraphs with a blank line.</value>
+  </data>
+  <data name="Settings.Failed" xml:space="preserve">
+    <value>The settings could not be loaded. Try again in a few minutes.</value>
+  </data>
+  <data name="Settings.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Settings.LowRating" xml:space="preserve">
+    <value>Low rating</value>
+  </data>
+  <data name="Settings.LowRatingValue" xml:space="preserve">
+    <value>{0} or lower</value>
+  </data>
+  <data name="Settings.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Settings.MissingName" xml:space="preserve">
+    <value>Enter the name of the school.</value>
+  </data>
+  <data name="Settings.MissingPolicy" xml:space="preserve">
+    <value>Enter the text of the policy.</value>
+  </data>
+  <data name="Settings.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Settings.NoDescription" xml:space="preserve">
+    <value>No description: the website shows only the name, the courses and the branches.</value>
+  </data>
+  <data name="Settings.NoPolicy" xml:space="preserve">
+    <value>No policy has been published yet, so the website does not accept requests. Publish the school's policy to open the form.</value>
+  </data>
+  <data name="Settings.NoReminders" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Settings.NoticeHours" xml:space="preserve">
+    <value>Student cancels no later than, h</value>
+  </data>
+  <data name="Settings.NoticeValue" xml:space="preserve">
+    <value>{0} before the lesson</value>
+  </data>
+  <data name="Settings.OpenSite" xml:space="preserve">
+    <value>Open the website</value>
+  </data>
+  <data name="Settings.PolicyText" xml:space="preserve">
+    <value>Text of the policy</value>
+  </data>
+  <data name="Settings.PolicyTitle" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Settings.ProfileTitle" xml:space="preserve">
+    <value>School on the website</value>
+  </data>
+  <data name="Settings.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="Settings.PublishFirst" xml:space="preserve">
+    <value>Publish the policy</value>
+  </data>
+  <data name="Settings.PublishNew" xml:space="preserve">
+    <value>Publish a new version</value>
+  </data>
+  <data name="Settings.PublishText" xml:space="preserve">
+    <value>From now on, the website forms and invitations will ask for consent to this version. Consents given earlier remain tied to their own versions. A published version cannot be changed.</value>
+  </data>
+  <data name="Settings.PublishTitle" xml:space="preserve">
+    <value>New version of the policy</value>
+  </data>
+  <data name="Settings.Quality" xml:space="preserve">
+    <value>Instructor rating</value>
+  </data>
+  <data name="Settings.QualityValue" xml:space="preserve">
+    <value>by the last {0} lessons</value>
+  </data>
+  <data name="Settings.QualityWindow" xml:space="preserve">
+    <value>Instructor quality: last lessons</value>
+  </data>
+  <data name="Settings.ReminderNumber" xml:space="preserve">
+    <value>Reminder {0}</value>
+  </data>
+  <data name="Settings.ReminderValue" xml:space="preserve">
+    <value>{0} before</value>
+  </data>
+  <data name="Settings.Reminders" xml:space="preserve">
+    <value>Lesson reminders</value>
+  </data>
+  <data name="Settings.RemindersHint" xml:space="preserve">
+    <value>Up to three reminders before each lesson; leave a dash where none is needed.</value>
+  </data>
+  <data name="Settings.RemindersShort" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="Settings.SchoolTitle" xml:space="preserve">
+    <value>School on the website</value>
+  </data>
+  <data name="Settings.TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings.WorkEditTitle" xml:space="preserve">
+    <value>Work rules</value>
+  </data>
+  <data name="Settings.WorkTitle" xml:space="preserve">
+    <value>Work rules</value>
+  </data>
+  <data name="SignIn.Access" xml:space="preserve">
+    <value>The driving school creates the accounts. If you have no invitation, write to or call your manager.</value>
+  </data>
+  <data name="SignIn.Blocked" xml:space="preserve">
+    <value>The account is blocked. Contact the school.</value>
+  </data>
+  <data name="SignIn.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="SignIn.Failed" xml:space="preserve">
+    <value>Could not sign in. Try again.</value>
+  </data>
+  <data name="SignIn.Forgot" xml:space="preserve">
+    <value>Forgot the password?</value>
+  </data>
+  <data name="SignIn.Heading" xml:space="preserve">
+    <value>Welcome back</value>
+  </data>
+  <data name="SignIn.Lead" xml:space="preserve">
+    <value>Sign in to open your schedule and lessons.</value>
+  </data>
+  <data name="SignIn.Missing" xml:space="preserve">
+    <value>Enter the email address and the password.</value>
+  </data>
+  <data name="SignIn.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="SignIn.Submit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.TooManyAttempts" xml:space="preserve">
+    <value>Too many attempts. Try again later.</value>
+  </data>
+  <data name="SignIn.Unreachable" xml:space="preserve">
+    <value>The server cannot be reached. Check the connection and try again.</value>
+  </data>
+  <data name="SignIn.WrongCredentials" xml:space="preserve">
+    <value>The email address or the password is wrong.</value>
+  </data>
+  <data name="Site.Account" xml:space="preserve">
+    <value>My account</value>
+  </data>
+  <data name="Site.AnyBranch" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="Site.AnyCategory" xml:space="preserve">
+    <value>Not sure yet</value>
+  </data>
+  <data name="Site.Branches" xml:space="preserve">
+    <value>Branches</value>
+  </data>
+  <data name="Site.Closed" xml:space="preserve">
+    <value>The school does not take requests on the site yet. Call or write to it at the contacts below.</value>
+  </data>
+  <data name="Site.CommentHint" xml:space="preserve">
+    <value>When it suits you to study, questions</value>
+  </data>
+  <data name="Site.Consent" xml:space="preserve">
+    <value>I consent to the processing of my personal data under the</value>
+  </data>
+  <data name="Site.ConsentPolicy" xml:space="preserve">
+    <value>privacy policy</value>
+  </data>
+  <data name="Site.Contacts" xml:space="preserve">
+    <value>Contacts</value>
+  </data>
+  <data name="Site.Courses" xml:space="preserve">
+    <value>Courses and prices</value>
+  </data>
+  <data name="Site.Navigation" xml:space="preserve">
+    <value>Parts of the page</value>
+  </data>
+  <data name="Site.NoPolicy" xml:space="preserve">
+    <value>The school has not published its privacy policy yet.</value>
+  </data>
+  <data name="Site.Policy" xml:space="preserve">
+    <value>Privacy policy</value>
+  </data>
+  <data name="Site.PolicyVersion" xml:space="preserve">
+    <value>Version {0} of {1}</value>
+  </data>
+  <data name="Site.Request" xml:space="preserve">
+    <value>Apply for training</value>
+  </data>
+  <data name="Site.RequestLead" xml:space="preserve">
+    <value>Leave your name and a phone or an email, and the school will contact you.</value>
+  </data>
+  <data name="Site.Sent" xml:space="preserve">
+    <value>Your request has been sent</value>
+  </data>
+  <data name="Site.SentText" xml:space="preserve">
+    <value>A manager of the school will contact you soon.</value>
+  </data>
+  <data name="Site.Submit" xml:space="preserve">
+    <value>Send the request</value>
+  </data>
+  <data name="Site.Unavailable" xml:space="preserve">
+    <value>The site cannot show the school right now. Try again in a few minutes.</value>
+  </data>
+  <data name="Skill.CityDriving" xml:space="preserve">
+    <value>City driving</value>
+  </data>
+  <data name="Skill.GearShifting" xml:space="preserve">
+    <value>Gear shifting</value>
+  </data>
+  <data name="Skill.Manoeuvring" xml:space="preserve">
+    <value>Manoeuvres</value>
+  </data>
+  <data name="Skill.Observation" xml:space="preserve">
+    <value>Observation</value>
+  </data>
+  <data name="Skill.TrafficRules" xml:space="preserve">
+    <value>Traffic rules</value>
+  </data>
+  <data name="Skill.VehicleControl" xml:space="preserve">
+    <value>Car control</value>
+  </data>
+  <data name="StudentCard.AllPayments" xml:space="preserve">
+    <value>All payments ({0})</value>
+  </data>
+  <data name="StudentCard.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="StudentCard.Closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="StudentCard.ClosedOn" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="StudentCard.Complete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="StudentCard.CompleteHint" xml:space="preserve">
+    <value>The student has finished the training; the contract closes.</value>
+  </data>
+  <data name="StudentCard.CompleteTitle" xml:space="preserve">
+    <value>Complete the contract</value>
+  </data>
+  <data name="StudentCard.CompletesFrom" xml:space="preserve">
+    <value>The contract can be completed from its start, {0}.</value>
+  </data>
+  <data name="StudentCard.ContractChoice" xml:space="preserve">
+    <value>No. {0} · {1}</value>
+  </data>
+  <data name="StudentCard.ContractTitle" xml:space="preserve">
+    <value>Contract No. {0}</value>
+  </data>
+  <data name="StudentCard.Contracts" xml:space="preserve">
+    <value>Contracts</value>
+  </data>
+  <data name="StudentCard.DebtOf" xml:space="preserve">
+    <value>Debt {0}</value>
+  </data>
+  <data name="StudentCard.DrawnUp" xml:space="preserve">
+    <value>Drawn up</value>
+  </data>
+  <data name="StudentCard.Driving" xml:space="preserve">
+    <value>Driving</value>
+  </data>
+  <data name="StudentCard.EditGearbox" xml:space="preserve">
+    <value>Gearbox</value>
+  </data>
+  <data name="StudentCard.EditPrice" xml:space="preserve">
+    <value>Price of the contract</value>
+  </data>
+  <data name="StudentCard.EditTerm" xml:space="preserve">
+    <value>Term of the training</value>
+  </data>
+  <data name="StudentCard.Exams" xml:space="preserve">
+    <value>Exams</value>
+  </data>
+  <data name="StudentCard.Failed" xml:space="preserve">
+    <value>Could not load the student.</value>
+  </data>
+  <data name="StudentCard.Gearbox" xml:space="preserve">
+    <value>Gearbox</value>
+  </data>
+  <data name="StudentCard.Inactive" xml:space="preserve">
+    <value>The account of the student is blocked.</value>
+  </data>
+  <data name="StudentCard.LastTest" xml:space="preserve">
+    <value>Last: «{0}», mistakes: {1}, {2}</value>
+  </data>
+  <data name="StudentCard.Missed" xml:space="preserve">
+    <value>Missed: {0}</value>
+  </data>
+  <data name="StudentCard.MissingClosedOn" xml:space="preserve">
+    <value>Fill in the day.</value>
+  </data>
+  <data name="StudentCard.MissingPrice" xml:space="preserve">
+    <value>Fill in a price above zero.</value>
+  </data>
+  <data name="StudentCard.MissingReason" xml:space="preserve">
+    <value>Fill in the reason.</value>
+  </data>
+  <data name="StudentCard.NoContracts" xml:space="preserve">
+    <value>The student has no contracts yet.</value>
+  </data>
+  <data name="StudentCard.NoExams" xml:space="preserve">
+    <value>No exams yet.</value>
+  </data>
+  <data name="StudentCard.NoGroup" xml:space="preserve">
+    <value>Not in a group yet</value>
+  </data>
+  <data name="StudentCard.NoPayments" xml:space="preserve">
+    <value>No payments yet.</value>
+  </data>
+  <data name="StudentCard.NoShows" xml:space="preserve">
+    <value>no-shows: {0}</value>
+  </data>
+  <data name="StudentCard.NoTests" xml:space="preserve">
+    <value>No tests taken yet</value>
+  </data>
+  <data name="StudentCard.NotFound" xml:space="preserve">
+    <value>There is no such student, or they are not of your branch.</value>
+  </data>
+  <data name="StudentCard.NotPassed" xml:space="preserve">
+    <value>Not passed</value>
+  </data>
+  <data name="StudentCard.OfAttempts" xml:space="preserve">
+    <value>of {0} attempts passed</value>
+  </data>
+  <data name="StudentCard.OfHours" xml:space="preserve">
+    <value>of {0} hours</value>
+  </data>
+  <data name="StudentCard.OfLessons" xml:space="preserve">
+    <value>of {0} lessons</value>
+  </data>
+  <data name="StudentCard.OfPrice" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="StudentCard.OverpaidBy" xml:space="preserve">
+    <value>Overpaid by {0}</value>
+  </data>
+  <data name="StudentCard.Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="StudentCard.Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="StudentCard.PracticeExam" xml:space="preserve">
+    <value>Internal exam · driving</value>
+  </data>
+  <data name="StudentCard.Rating" xml:space="preserve">
+    <value>average mark {0}</value>
+  </data>
+  <data name="StudentCard.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="StudentCard.Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="StudentCard.Terminate" xml:space="preserve">
+    <value>Terminate</value>
+  </data>
+  <data name="StudentCard.TerminateReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="StudentCard.TerminateTitle" xml:space="preserve">
+    <value>Terminate the contract</value>
+  </data>
+  <data name="StudentCard.TerminatesToday" xml:space="preserve">
+    <value>The training has not started yet, so the contract is terminated as of today.</value>
+  </data>
+  <data name="StudentCard.Tests" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="StudentCard.Theory" xml:space="preserve">
+    <value>Theory</value>
+  </data>
+  <data name="StudentCard.TheoryExam" xml:space="preserve">
+    <value>Internal exam · theory</value>
+  </data>
+  <data name="StudentCard.TheoryIn" xml:space="preserve">
+    <value>Theory · group {0}</value>
+  </data>
+  <data name="StudentCard.Title" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="StudentCard.Training" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="StudentCard.Upcoming" xml:space="preserve">
+    <value>Planned: {0}</value>
+  </data>
+  <data name="Students.AnyCourse" xml:space="preserve">
+    <value>All courses</value>
+  </data>
+  <data name="Students.Create" xml:space="preserve">
+    <value>New contract</value>
+  </data>
+  <data name="Students.Debt" xml:space="preserve">
+    <value>Debt</value>
+  </data>
+  <data name="Students.DebtColumn" xml:space="preserve">
+    <value>Debt</value>
+  </data>
+  <data name="Students.Empty" xml:space="preserve">
+    <value>No contracts match.</value>
+  </data>
+  <data name="Students.Failed" xml:space="preserve">
+    <value>Could not load the students.</value>
+  </data>
+  <data name="Students.Number" xml:space="preserve">
+    <value>No. {0}</value>
+  </data>
+  <data name="Students.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Students.PaidOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Students.Search" xml:space="preserve">
+    <value>Name, e-mail or contract number</value>
+  </data>
+  <data name="Students.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Students.StatusActive" xml:space="preserve">
+    <value>Studying</value>
+  </data>
+  <data name="Students.StatusCompleted" xml:space="preserve">
+    <value>Finished</value>
+  </data>
+  <data name="Students.StatusTerminated" xml:space="preserve">
+    <value>Terminated</value>
+  </data>
+  <data name="Students.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Students.Term" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="Students.Title" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Students.WithDebt" xml:space="preserve">
+    <value>With a debt</value>
+  </data>
+  <data name="Test.AddOn" xml:space="preserve">
+    <value>Extra question</value>
+  </data>
+  <data name="Test.AllOnes" xml:space="preserve">
+    <value>All ({0})</value>
+  </data>
+  <data name="Test.AnswerNotSent" xml:space="preserve">
+    <value>The answer was not sent. Choose it again.</value>
+  </data>
+  <data name="Test.CorrectAnswer" xml:space="preserve">
+    <value>Correct answer</value>
+  </data>
+  <data name="Test.ExamNote" xml:space="preserve">
+    <value>The result of this attempt is the result of the exam.</value>
+  </data>
+  <data name="Test.Failed" xml:space="preserve">
+    <value>Not passed</value>
+  </data>
+  <data name="Test.FinalNote" xml:space="preserve">
+    <value>An answer counts at once and cannot be changed. The correct answers open after the test.</value>
+  </data>
+  <data name="Test.InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="Test.MistakeInAddOn" xml:space="preserve">
+    <value>Not passed: a mistake in an extra question</value>
+  </data>
+  <data name="Test.MistakesLabel" xml:space="preserve">
+    <value>Mistakes</value>
+  </data>
+  <data name="Test.NoWrong" xml:space="preserve">
+    <value>No mistakes: every answer is right.</value>
+  </data>
+  <data name="Test.NotAnswered" xml:space="preserve">
+    <value>No answer</value>
+  </data>
+  <data name="Test.Number" xml:space="preserve">
+    <value>Question {0}</value>
+  </data>
+  <data name="Test.Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Test.Progress" xml:space="preserve">
+    <value>Question {0} of {1}</value>
+  </data>
+  <data name="Test.Review" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="Test.Score" xml:space="preserve">
+    <value>Right: {0} of {1}</value>
+  </data>
+  <data name="Test.ScoreLabel" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Test.Spent" xml:space="preserve">
+    <value>Time spent</value>
+  </data>
+  <data name="Test.SpentOf" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="Test.Started" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Test.TimeExpired" xml:space="preserve">
+    <value>Not passed: time ran out</value>
+  </data>
+  <data name="Test.TimeLeft" xml:space="preserve">
+    <value>Time left</value>
+  </data>
+  <data name="Test.TooManyMistakes" xml:space="preserve">
+    <value>Not passed: too many mistakes</value>
+  </data>
+  <data name="Test.TooManyMistakesInBlock" xml:space="preserve">
+    <value>Not passed: too many mistakes in one block</value>
+  </data>
+  <data name="Test.UnansweredNote" xml:space="preserve">
+    <value>The attempt ended before {0} questions were answered; they are under All.</value>
+  </data>
+  <data name="Test.Unavailable" xml:space="preserve">
+    <value>Could not load the attempt.</value>
+  </data>
+  <data name="Test.WrongOnes" xml:space="preserve">
+    <value>Wrong ({0})</value>
+  </data>
+  <data name="Test.YourAnswer" xml:space="preserve">
+    <value>Your answer</value>
+  </data>
+  <data name="Tests.AllAttempts" xml:space="preserve">
+    <value>All attempts ({0})</value>
+  </data>
+  <data name="Tests.Attempt" xml:space="preserve">
+    <value>Attempt</value>
+  </data>
+  <data name="Tests.Attempts" xml:space="preserve">
+    <value>Your attempts</value>
+  </data>
+  <data name="Tests.ChooseNote" xml:space="preserve">
+    <value>The timer starts at once. An answer cannot be changed; the correct answers open after the test.</value>
+  </data>
+  <data name="Tests.ChooseTitle" xml:space="preserve">
+    <value>Choosing a test</value>
+  </data>
+  <data name="Tests.Continue" xml:space="preserve">
+    <value>Continue the test</value>
+  </data>
+  <data name="Tests.ExamAttempt" xml:space="preserve">
+    <value>Exam · {0}</value>
+  </data>
+  <data name="Tests.Failed" xml:space="preserve">
+    <value>Could not load the tests.</value>
+  </data>
+  <data name="Tests.MistakesOf" xml:space="preserve">
+    <value>Mistakes: {0}</value>
+  </data>
+  <data name="Tests.NoAttempts" xml:space="preserve">
+    <value>No attempts yet.</value>
+  </data>
+  <data name="Tests.NoContract" xml:space="preserve">
+    <value>No contract to take tests on.</value>
+  </data>
+  <data name="Tests.NoTemplates" xml:space="preserve">
+    <value>The school has no tests for your category yet.</value>
+  </data>
+  <data name="Tests.Practice" xml:space="preserve">
+    <value>Practice tests</value>
+  </data>
+  <data name="Tests.Rules" xml:space="preserve">
+    <value>{0} questions · {1} min · at most {2} mistakes</value>
+  </data>
+  <data name="Tests.Start" xml:space="preserve">
+    <value>Take a test</value>
+  </data>
+  <data name="Tests.Title" xml:space="preserve">
+    <value>Tests</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>As on the device</value>
+  </data>
+  <data name="Theme.Title" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="TheoryLessonStatus.Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="TheoryLessonStatus.Completed" xml:space="preserve">
+    <value>Held</value>
+  </data>
+  <data name="TheoryLessonStatus.Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="UserCard.Access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="UserCard.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="UserCard.ConfirmDeactivate" xml:space="preserve">
+    <value>Yes, deactivate</value>
+  </data>
+  <data name="UserCard.Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="UserCard.DeactivateText" xml:space="preserve">
+    <value>A deactivated user cannot sign in, and their sessions end at once.</value>
+  </data>
+  <data name="UserCard.Deactivated" xml:space="preserve">
+    <value>The user is deactivated.</value>
+  </data>
+  <data name="UserCard.Details" xml:space="preserve">
+    <value>Name and phone</value>
+  </data>
+  <data name="UserCard.LeadLimit" xml:space="preserve">
+    <value>Leads in progress</value>
+  </data>
+  <data name="UserCard.LeadLimitText" xml:space="preserve">
+    <value>Now in progress: {0}. A manager cannot take on more leads than this number; an administrator may give them more.</value>
+  </data>
+  <data name="UserCard.LeadWorkload" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="UserCard.NotAccepted" xml:space="preserve">
+    <value>The user has not set a password yet.</value>
+  </data>
+  <data name="UserCard.Reactivate" xml:space="preserve">
+    <value>Reactivate</value>
+  </data>
+  <data name="UserCard.ReactivateText" xml:space="preserve">
+    <value>The user is deactivated and cannot sign in.</value>
+  </data>
+  <data name="UserCard.Reactivated" xml:space="preserve">
+    <value>The user is reactivated.</value>
+  </data>
+  <data name="UserCard.Resend" xml:space="preserve">
+    <value>Send the invitation again</value>
+  </data>
+  <data name="UserCard.Resent" xml:space="preserve">
+    <value>The invitation is sent again.</value>
+  </data>
+  <data name="UserCard.RoleGranted" xml:space="preserve">
+    <value>The role is granted.</value>
+  </data>
+  <data name="UserCard.RoleRevoked" xml:space="preserve">
+    <value>The role is revoked.</value>
+  </data>
+  <data name="UserCard.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="UserCard.Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="UserCard.Since" xml:space="preserve">
+    <value>In the school since {0}</value>
+  </data>
+  <data name="UserCard.Title" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="Users.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Users.AnyRole" xml:space="preserve">
+    <value>Any role</value>
+  </data>
+  <data name="Users.AnyStatus" xml:space="preserve">
+    <value>Any status</value>
+  </data>
+  <data name="Users.Branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="Users.Deactivated" xml:space="preserve">
+    <value>Deactivated</value>
+  </data>
+  <data name="Users.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Users.Empty" xml:space="preserve">
+    <value>No users match the search.</value>
+  </data>
+  <data name="Users.Failed" xml:space="preserve">
+    <value>Could not load the users. Try again.</value>
+  </data>
+  <data name="Users.Find" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="Users.Invite" xml:space="preserve">
+    <value>Invite a user</value>
+  </data>
+  <data name="Users.Invited" xml:space="preserve">
+    <value>Invited</value>
+  </data>
+  <data name="Users.Lead" xml:space="preserve">
+    <value>The staff and the students of the school. A manager sees the users of their branch.</value>
+  </data>
+  <data name="Users.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Users.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Users.PageOf" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="Users.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Users.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Users.Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Users.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Users.Search" xml:space="preserve">
+    <value>Name, email or phone</value>
+  </data>
+  <data name="Users.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Users.Title" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Vehicles.Create" xml:space="preserve">
+    <value>New car</value>
+  </data>
+  <data name="Vehicles.CreateSubmit" xml:space="preserve">
+    <value>Add the car</value>
+  </data>
+  <data name="Vehicles.EditTitle" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="Vehicles.Empty" xml:space="preserve">
+    <value>There are no cars here.</value>
+  </data>
+  <data name="Vehicles.Failed" xml:space="preserve">
+    <value>Could not load the cars. Try again later.</value>
+  </data>
+  <data name="Vehicles.Make" xml:space="preserve">
+    <value>Make</value>
+  </data>
+  <data name="Vehicles.MissingMake" xml:space="preserve">
+    <value>Enter the make of the car.</value>
+  </data>
+  <data name="Vehicles.MissingPlate" xml:space="preserve">
+    <value>Enter the licence plate.</value>
+  </data>
+  <data name="Vehicles.Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Vehicles.NewTitle" xml:space="preserve">
+    <value>New car</value>
+  </data>
+  <data name="Vehicles.Plate" xml:space="preserve">
+    <value>Licence plate</value>
+  </data>
+  <data name="Vehicles.PlateHint" xml:space="preserve">
+    <value>А100АА799</value>
+  </data>
+  <data name="Vehicles.Retire" xml:space="preserve">
+    <value>Take out of work</value>
+  </data>
+  <data name="Vehicles.RetireText" xml:space="preserve">
+    <value>The car cannot be chosen for new driving slots. Slots already offered on it stay in the schedule.</value>
+  </data>
+  <data name="Vehicles.RetireTitle" xml:space="preserve">
+    <value>Take the car out of work?</value>
+  </data>
+  <data name="Vehicles.Retired" xml:space="preserve">
+    <value>out of work</value>
+  </data>
+  <data name="Vehicles.RetiredNote" xml:space="preserve">
+    <value>The car is out of work. Return it to work to change it.</value>
+  </data>
+  <data name="Vehicles.Return" xml:space="preserve">
+    <value>Return to work</value>
+  </data>
+  <data name="Vehicles.StateActive" xml:space="preserve">
+    <value>In work</value>
+  </data>
+  <data name="Vehicles.StateClosed" xml:space="preserve">
+    <value>Out of work</value>
+  </data>
+  <data name="Vehicles.Title" xml:space="preserve">
+    <value>Cars</value>
+  </data>
+  <data name="Vehicles.Vehicle" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="Vehicles.Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Vehicles.YearRange" xml:space="preserve">
+    <value>Enter the year of the car, from 1950 to next year.</value>
+  </data>
+</root>

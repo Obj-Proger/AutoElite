@@ -1,56 +1,60 @@
-using System.Globalization;
 using AutoElite.Client;
-using AutoElite.Client.Api;
-using AutoElite.Client.Authentication;
-using AutoElite.Client.Realtime;
-using AutoElite.Web;
-using AutoElite.Web.Appearance;
-using AutoElite.Web.Authentication;
-using AutoElite.Web.Common;
-using AutoElite.Web.Leads;
-using AutoElite.Web.Notifications;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Microsoft.JSInterop;
+using AutoElite.Web.Components;
+using AutoElite.Web.Site;
+using Microsoft.AspNetCore.Localization;
 
-var builder = WebAssemblyHostBuilder.CreateDefault(args);
-builder.RootComponents.Add<App>("#app");
-builder.RootComponents.Add<HeadOutlet>("head::after");
+var builder = WebApplication.CreateBuilder(args);
 
-// The API of the school: Api:BaseUrl in wwwroot/appsettings.json, or the site itself when the API serves it.
-var apiAddress = builder.Configuration["Api:BaseUrl"] is { Length: > 0 } configured
-    ? new Uri(configured)
-    : new Uri(builder.HostEnvironment.BaseAddress);
+// The public pages are rendered here; the pages of signed-in users run in the browser (AutoElite.Web.Client).
+builder.Services.AddRazorComponents()
+    .AddInteractiveWebAssemblyComponents();
 
-// The session: the refresh token in the HttpOnly cookie of the API, which the requests of the session send, the access
-// token in memory, renewed by one tab of the browser at a time.
-builder.Services.AddSingleton<ISessionRenewalLock, BrowserTabsLock>();
-builder.Services.AddAutoEliteWebsiteClient(
-    apiAddress, authentication => authentication.AddHttpMessageHandler(() => new BrowserCookiesHandler()));
-builder.Services.AddSingleton<Func<AutoEliteApiClient>>(provider => () => provider.GetRequiredService<AutoEliteApiClient>());
-
-// Who is signed in, for the pages that need signing in and for the frame of the site.
-builder.Services.AddAuthorizationCore();
+// The routes of the site are shared with the browser, and take who is signed in: on the server, nobody. The pages that
+// need signing in are checked in the browser, which holds the session, so the host serves every page to anyone.
+builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddSingleton<AuthenticationStateProvider, WebAuthenticationState>();
-
-// The connection to the hub of the API, through which new notifications arrive at once, the number of unread ones that
-// the bell shows, the number of new leads that the menu shows, and the photos of people, each read once.
-builder.Services.AddSingleton(provider => new RealtimeConnection(() => apiAddress, provider.GetRequiredService<BrowserSession>()));
-builder.Services.AddSingleton<UnreadNotifications>();
-builder.Services.AddSingleton<NewLeads>();
-builder.Services.AddSingleton<Photos>();
-
-// The theme of the site that the user chose on this browser.
-builder.Services.AddSingleton<ThemeChoice>();
-
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 
-var host = builder.Build();
+// The pages speak the language of the browser, Russian or English, as the pages that run in it do.
+builder.Services.AddRequestLocalization(options =>
+{
+    options.SetDefaultCulture("en");
+    options.AddSupportedCultures("en", "ru");
+    options.AddSupportedUICultures("en", "ru");
+    options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+});
 
-// The page speaks the language of its texts: Russian for a Russian browser, English otherwise.
-var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
-((IJSInProcessRuntime)host.Services.GetRequiredService<IJSRuntime>()).InvokeVoid("autoElitePage.setLanguage", language);
+// What the public pages show comes from the API, asked in the language of the visitor and for the visitor's address.
+var apiAddress = new Uri(builder.Configuration["Api:BaseUrl"] is { Length: > 0 } configured ? configured : "http://localhost:5080/");
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<AcceptLanguageHandler>();
+builder.Services.AddTransient<VisitorAddressHandler>();
+builder.Services.AddHttpClient<PublicSite>(client => client.BaseAddress = apiAddress)
+    .AddHttpMessageHandler<AcceptLanguageHandler>()
+    .AddHttpMessageHandler<VisitorAddressHandler>();
 
-await host.RunAsync();
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseWebAssemblyDebugging();
+}
+else
+{
+    app.UseExceptionHandler("/not-found", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+// An unknown address shows the page of the site that says so.
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseRequestLocalization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapRazorComponents<App>()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(AutoElite.Web.Routes).Assembly)
+    .AllowAnonymous();
+
+await app.RunAsync();

@@ -1,0 +1,95 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Publishing a version of the privacy policy. The text starts from the current version; once published, the forms of
+    the website ask consent to the new one, and the consents given before keep referring to the version they were
+    given to. A version is never changed after it is published.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Settings.PublishTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="PublishAsync">
+        <p class="secondary">@L["Settings.PublishText"]</p>
+        <label class="label" for="policy-text">@L["Settings.PolicyText"]</label>
+        <InputTextArea id="policy-text" class="field area" rows="16" maxlength="50000" @bind-Value="_draft.Text" />
+
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["Settings.MissingPolicy"]</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Settings.Publish"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private bool _wasOpen;
+    private bool _isMissing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the current version of the policy, or <see langword="null"/> while there is none.</summary>
+    [Parameter]
+    public PrivacyPolicyDetails? Policy { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the new version is published.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the current text.
+        if (IsOpen && !_wasOpen)
+        {
+            _draft.Text = Policy?.Text ?? string.Empty;
+            _isMissing = false;
+            _failure = null;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task PublishAsync()
+    {
+        _failure = null;
+        _isMissing = string.IsNullOrWhiteSpace(_draft.Text);
+        if (_isMissing)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            await CreateApi().Api.V1.Settings.PrivacyPolicy.PostAsync(new PublishPrivacyPolicyCommand { Text = _draft.Text.Trim() });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Text { get; set; } = string.Empty;
+    }
+}

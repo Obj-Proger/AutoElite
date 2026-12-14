@@ -29,13 +29,14 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
 {
     /// <summary>
     /// Submits a request from the public form of the school's site, without signing in (FR-2.2); the managers of the
-    /// branch are notified.
+    /// branch are notified. A consent to a version of the privacy policy that is no longer current is a conflict.
     /// </summary>
     /// <param name="command">The contact, the wished category, a comment and the branch.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPost("requests")]
     [EnableRateLimiting(ApiRateLimiting.SensitivePolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> SubmitRequest(SubmitLeadRequestCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 

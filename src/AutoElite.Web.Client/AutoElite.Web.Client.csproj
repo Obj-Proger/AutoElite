@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!--
+    The pages of signed-in users of the website: Blazor WebAssembly, which runs in the browser and calls the API through
+    the same generated client as the mobile application, in the same Noir Modern design (design/tokens.json). The host,
+    AutoElite.Web, serves them together with the public pages it renders itself.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- The namespaces, and so the names of the resources, stay those of the website. -->
+    <RootNamespace>AutoElite.Web</RootNamespace>
+    <!-- The texts follow the language of the browser, in English or in Russian. -->
+    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+    <!-- The host runs the site; this project has no address of its own. -->
+    <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+    <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.Extensions.Localization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AutoElite.Client\AutoElite.Client.csproj" />
+  </ItemGroup>
+
+</Project>

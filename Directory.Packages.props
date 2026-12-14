@@ -69,12 +69,13 @@
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.1.2" />
   </ItemGroup>
   <!--
-    Blazor WebAssembly (MIT): the website of the school, served as static files, with the localization of its texts.
+    Blazor (MIT): the website of the school, a Blazor Web App whose host renders the public pages on the server and
+    serves the pages of signed-in users to run in the browser, with the localization of its texts.
   -->
   <ItemGroup Label="Website">
     <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Localization" Version="10.0.16" />
   </ItemGroup>
   <!--

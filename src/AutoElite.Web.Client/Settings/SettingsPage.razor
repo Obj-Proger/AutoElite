@@ -1,0 +1,184 @@
+@page "/settings"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The settings of the school, for administrators. On the left is the privacy policy that the forms of the website ask
+    consent to; a new version replaces it for everyone from now on. On the right are what the website says about the
+    school, and the rules of the work: the currency, the time zone, the ratings, cancellations and reminders.
+*@
+<PageHeader Title="@L["Settings.Title"]">
+    <a class="button secondary" href="/?site" target="_blank" rel="noopener">
+        <Icon Name="external-link" Class="small" />
+        @L["Settings.OpenSite"]
+    </a>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Settings.Failed"]</p>
+    }
+    else if (_settings is null || _school is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["Settings.PolicyTitle"]</h2>
+                    @if (_policy is null)
+                    {
+                        <p class="secondary">@L["Settings.NoPolicy"]</p>
+                    }
+                    else
+                    {
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Site.PolicyVersion"], _policy.Version, PublishedOn(_policy))</p>
+                        <p class="prose">@_policy.Text</p>
+                    }
+                    <div class="fact-actions">
+                        <button class="link-button" type="button" @onclick="() => _editing = Editing.Policy">
+                            @(_policy is null ? L["Settings.PublishFirst"] : L["Settings.PublishNew"])
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Settings.SchoolTitle"]</h2>
+                    <dl class="facts">
+                        <dt>@L["Settings.Name"]</dt>
+                        <dd>@_school.Name</dd>
+
+                        <dt>@L["NewLead.Phone"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(_school.Phone) ? "—" : Phones.Format(_school.Phone))</dd>
+
+                        <dt>@L["NewLead.Email"]</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(_school.Email) ? "—" : _school.Email)</dd>
+                    </dl>
+                    @if (string.IsNullOrWhiteSpace(_school.Description))
+                    {
+                        <p class="caption">@L["Settings.NoDescription"]</p>
+                    }
+                    else
+                    {
+                        <p class="prose secondary">@_school.Description</p>
+                    }
+                    <div class="fact-actions">
+                        <button class="link-button" type="button" @onclick="() => _editing = Editing.Profile">@L["LeadCard.Change"]</button>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2 class="title">@L["Settings.WorkTitle"]</h2>
+                    <dl class="facts">
+                        <dt>@L["Settings.CurrencyShort"]</dt>
+                        <dd>@_settings.DefaultCurrency</dd>
+
+                        <dt>@L["Settings.TimeZone"]</dt>
+                        <dd>@_settings.TimeZoneId</dd>
+
+                        <dt>@L["Settings.Quality"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Settings.QualityValue"], _settings.QualityWindowSize)</dd>
+
+                        <dt>@L["Settings.LowRating"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Settings.LowRatingValue"], _settings.LowRatingThreshold)</dd>
+
+                        <dt>@L["Settings.CancellationNotice"]</dt>
+                        <dd>@Notice</dd>
+
+                        <dt>@L["Settings.RemindersShort"]</dt>
+                        <dd>@Reminders</dd>
+                    </dl>
+                    <div class="fact-actions">
+                        <button class="link-button" type="button" @onclick="() => _editing = Editing.Work">@L["LeadCard.Change"]</button>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+<PolicyDialog IsOpen="_editing == Editing.Policy" Policy="_policy" OnClose="Stop" OnSaved="SavedAsync" />
+
+<SchoolProfileDialog IsOpen="_editing == Editing.Profile" School="_school" OnClose="Stop" OnSaved="SavedAsync" />
+
+<WorkSettingsDialog IsOpen="_editing == Editing.Work" Settings="_settings" OnClose="Stop" OnSaved="SavedAsync" />
+
+@code {
+    private SchoolSettingsDetails? _settings;
+    private PublicSchoolDetails? _school;
+    private PrivacyPolicyDetails? _policy;
+    private Editing _editing;
+    private bool _hasFailed;
+
+    private enum Editing
+    {
+        None,
+        Policy,
+        Profile,
+        Work
+    }
+
+    // The reminders before a lesson, the earliest first, or a dash when the school sends none.
+    private string Reminders =>
+        _settings?.LessonReminderLeadTimeMinutes is { Count: > 0 } reminders
+            ? string.Join(", ", reminders.OfType<int>().OrderDescending().Select(minutes => string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderValue"], SettingsTexts.Duration(L, minutes))))
+            : L["Settings.NoReminders"];
+
+    // How long before a lesson a student may still cancel it.
+    private string Notice =>
+        _settings?.StudentCancellationNoticeMinutes is { } minutes and > 0
+            ? string.Format(CultureInfo.CurrentCulture, L["Settings.NoticeValue"], SettingsTexts.Duration(L, minutes))
+            : L["Settings.AnyTime"];
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            var api = CreateApi().Api.V1;
+            _settings = await api.Settings.GetAsync();
+            _school = await api.Public.School.GetAsync();
+            _policy = await ReadPolicyAsync(api.Public.PrivacyPolicy);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // The current policy, or none while the school has not published one.
+    private static async Task<PrivacyPolicyDetails?> ReadPolicyAsync(AutoElite.Client.Api.Api.V1.Public.PrivacyPolicy.PrivacyPolicyRequestBuilder policy)
+    {
+        try
+        {
+            return await policy.GetAsync();
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode == 404)
+        {
+            return null;
+        }
+    }
+
+    private static string PublishedOn(PrivacyPolicyDetails policy) =>
+        policy.PublishedAtUtc is { } published ? published.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : string.Empty;
+
+    private void Stop() => _editing = Editing.None;
+
+    private async Task SavedAsync()
+    {
+        Stop();
+        await ReadAsync();
+    }
+}

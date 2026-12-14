@@ -1,0 +1,125 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    What the website says about the school: its name, a description in paragraphs separated by blank lines, and the
+    main phone number and email address. The addresses of the school are those of its branches.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Settings.ProfileTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="school-name">@L["Settings.Name"]</label>
+        <InputText id="school-name" class="field" autocomplete="off" maxlength="200" @bind-Value="_draft.Name" />
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="school-phone">@L["NewLead.Phone"]</label>
+                <InputText id="school-phone" class="field" type="tel" placeholder="+74950000000" @bind-Value="_draft.Phone" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="school-email">@L["NewLead.Email"]</label>
+                <InputText id="school-email" class="field" type="email" @bind-Value="_draft.Email" />
+            </div>
+        </div>
+
+        <label class="label" for="school-description">@L["Settings.Description"]</label>
+        <InputTextArea id="school-description" class="field area" rows="8" maxlength="4000"
+                       placeholder="@L["Settings.DescriptionHint"]" @bind-Value="_draft.Description" />
+
+        @if (_isMissing)
+        {
+            <p class="error" role="alert">@L["Settings.MissingName"]</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private bool _wasOpen;
+    private bool _isMissing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the school as the website shows it now.</summary>
+    [Parameter]
+    public PublicSchoolDetails? School { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the profile is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the profile as it stands.
+        if (IsOpen && !_wasOpen)
+        {
+            _draft.Name = School?.Name ?? string.Empty;
+            _draft.Description = School?.Description ?? string.Empty;
+            _draft.Phone = School?.Phone ?? string.Empty;
+            _draft.Email = School?.Email ?? string.Empty;
+            _isMissing = false;
+            _failure = null;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _isMissing = string.IsNullOrWhiteSpace(_draft.Name);
+        if (_isMissing)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Profile.PutAsync(new UpdateSchoolProfileCommand
+            {
+                Name = _draft.Name.Trim(),
+                Description = OrNull(_draft.Description),
+                Phone = OrNull(_draft.Phone),
+                Email = OrNull(_draft.Email)
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string? OrNull(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+
+        public string Phone { get; set; } = string.Empty;
+
+        public string Email { get; set; } = string.Empty;
+    }
+}

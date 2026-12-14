@@ -1,26 +1,21 @@
-<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    The website of the school: Blazor WebAssembly, served as static files, which calls the API through the same
-    generated client as the mobile application, in the same Noir Modern design (design/tokens.json).
+    The website of the school, a Blazor Web App: the host renders the public pages on the server, the start page with
+    the school, its courses and branches and the request form, and the privacy policy, quick to open and easy to find
+    for search engines; the pages of signed-in users, in AutoElite.Web.Client, it serves to run in the browser.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- The texts follow the language of the browser, in English or in Russian. -->
-    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
-    <!-- index.html names the framework script and the import map by placeholders that the build fills in. -->
-    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.Extensions.Localization" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AutoElite.Client\AutoElite.Client.csproj" />
+    <ProjectReference Include="..\AutoElite.Web.Client\AutoElite.Web.Client.csproj" />
   </ItemGroup>
 
 </Project>

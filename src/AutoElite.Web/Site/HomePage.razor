@@ -1,0 +1,123 @@
+@page "/"
+@attribute [ExcludeFromInteractiveRouting]
+@layout PublicLayout
+@using AutoElite.Web.Contracts
+@inject PublicSite Site
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The start page of the school, rendered on the server for anyone: what the school is, the courses it offers with
+    their prices, its branches, and the form of a request for training. A signed-in user who opens it goes on to their
+    pages (js/site.js).
+*@
+<PageTitle>@(_school?.Name ?? "AutoElite")</PageTitle>
+<HeadContent>
+    @if (_school?.Description is { Length: > 0 } description)
+    {
+        <meta name="description" content="@FirstParagraph(description)" />
+    }
+</HeadContent>
+
+@if (_school is null)
+{
+    <section class="site-section">
+        <h1 class="site-title">AutoElite</h1>
+        <p class="secondary">@L["Site.Unavailable"]</p>
+    </section>
+}
+else
+{
+    <section class="site-hero">
+        <h1 class="site-title">@_school.Name</h1>
+        @foreach (var paragraph in Paragraphs(_school.Description))
+        {
+            <p class="site-lead">@paragraph</p>
+        }
+        <div class="site-hero-actions">
+            <a class="button" href="#request">@L["Site.Request"]</a>
+            @if (_school.Phone is { Length: > 0 } phone)
+            {
+                <a class="link-button" href="@($"tel:{phone}")">@Phones.Format(phone)</a>
+            }
+        </div>
+    </section>
+
+    @if (_school.Courses is { Count: > 0 } courses)
+    {
+        <section class="site-section" id="courses" aria-labelledby="courses-title">
+            <h2 class="site-heading" id="courses-title">@L["Site.Courses"]</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Courses.Course"]</th>
+                            <th scope="col">@L["Courses.Category"]</th>
+                            <th scope="col" data-priority="medium" class="number">@L["Courses.TheoryHours"]</th>
+                            <th scope="col" data-priority="medium" class="number">@L["Courses.PracticeHours"]</th>
+                            <th scope="col" class="number">@L["Courses.Price"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var course in courses)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="cell-text">
+                                        <span class="cell-title">@course.Name</span>
+                                        @if (course.Description is { Length: > 0 } text)
+                                        {
+                                            <span class="caption">@text</span>
+                                        }
+                                    </span>
+                                </td>
+                                <td>@course.Category</td>
+                                <td data-priority="medium" class="number">@course.TheoryHours</td>
+                                <td data-priority="medium" class="number">@course.PracticeHours</td>
+                                <td class="number nowrap">@ContractTexts.Sum(course.PriceAmount, course.PriceCurrency)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (_school.Branches is { Count: > 0 } branches)
+    {
+        <section class="site-section" id="branches" aria-labelledby="branches-title">
+            <h2 class="site-heading" id="branches-title">@L["Site.Branches"]</h2>
+            <ul class="site-branches">
+                @foreach (var branch in branches)
+                {
+                    <li class="card">
+                        <span class="line-main">@branch.Name</span>
+                        <span class="secondary">@($"{branch.City}, {branch.Street}")</span>
+                        @if (branch.Phone is { Length: > 0 } branchPhone)
+                        {
+                            <a href="@($"tel:{branchPhone}")">@Phones.Format(branchPhone)</a>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="site-section" id="request" aria-labelledby="request-title">
+        <h2 class="site-heading" id="request-title">@L["Site.Request"]</h2>
+        <RequestForm School="_school" />
+    </section>
+}
+
+@code {
+    private PublicSchoolDetails? _school;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => _school = await Site.GetSchoolAsync(CancellationToken.None);
+
+    // The paragraphs of a text, which the school separates by blank lines.
+    private static IEnumerable<string> Paragraphs(string? text) =>
+        (text ?? string.Empty).Split(["\r\n\r\n", "\n\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    // The first paragraph of the description, which search engines show under the name of the school.
+    private static string FirstParagraph(string text) => Paragraphs(text).FirstOrDefault() ?? text;
+}

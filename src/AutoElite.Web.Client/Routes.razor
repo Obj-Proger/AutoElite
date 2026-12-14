@@ -1,0 +1,32 @@
+@inject IStringLocalizer<WebTexts> L
+@*
+    The routes of the pages that run in the browser. A page that needs signing in sends a visitor who is not signed in to
+    the sign-in page, and tells a signed-in user without access that the page is not for them; a page that does not
+    exist is shown in the layout of the site, by the page the host also shows for an unknown address.
+*@
+<Router AppAssembly="typeof(Routes).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <PageHeader Title="@L["Forbidden.Title"]" />
+                    <section class="page">
+                        <p class="secondary">@L["Forbidden.Text"]</p>
+                        <a class="button" href="start">@L["NotFound.Home"]</a>
+                    </section>
+                }
+                else
+                {
+                    <RedirectToSignIn />
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <section class="page">
+                    <p class="secondary">@L["Layout.Loading"]</p>
+                </section>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

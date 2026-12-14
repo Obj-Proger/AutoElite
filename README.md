@@ -281,13 +281,17 @@ shows them through the bell.
 
 ### The website
 
-`src/AutoElite.Web` is the website of the school, in Blazor WebAssembly: it runs in the browser, calls the API through
-the same generated client as the mobile application and is served as static files. Its design is Noir Modern, like the
-application's: `wwwroot/css/tokens.css` copies the tokens of `design/tokens.json` and `wwwroot/fonts` the fonts of
-`design/fonts`, and the architecture tests check both copies. Its texts are in `Resources/WebTexts.resx`, in English,
-with a Russian translation, and follow the language of the browser. It calls the API of `Api:BaseUrl` in
-`wwwroot/appsettings.json`, `http://localhost:5080/` for development, or the site's own address when that is empty. Run
-it next to the API with
+The website of the school is a Blazor Web App in two projects. `src/AutoElite.Web` is the host: it renders the public
+pages of the school on the server, as plain HTML that works before any script and that search engines read, and serves
+the rest. `src/AutoElite.Web.Client` holds the pages of signed-in users, which run in the browser in WebAssembly and
+call the API through the same generated client as the mobile application. Their design is Noir Modern, like the
+application's: `src/AutoElite.Web.Client/wwwroot/css/tokens.css` copies the tokens of `design/tokens.json` and
+`wwwroot/fonts` the fonts of `design/fonts`, and the architecture tests check both copies. The texts of both projects
+are in `src/AutoElite.Web.Client/Resources/WebTexts.resx`, in English, with a Russian translation, and follow the
+language of the browser. The pages in the browser call the API of `Api:BaseUrl` in
+`src/AutoElite.Web.Client/wwwroot/appsettings.json`, `http://localhost:5080/` for development, or the site's own address
+when that is empty; the host calls the API of `Api:BaseUrl` in its own `appsettings.json`. Run the host next to the API
+with
 
 ```bash
 dotnet run --project src/AutoElite.Web
@@ -305,9 +309,19 @@ A signed-in user sees the menu of the sections their roles may open (`WebRoles`)
 users of the school by name, email address or phone, role and status (`/users`), invite them (`/users/new`), and on the
 card of a user correct their name and phone, send the invitation again and deactivate or reactivate them; an
 administrator also grants and revokes roles and moves users between branches. A manager works with the students of their
-branch, as the API decides, and the errors of the API are shown in the language of the browser. Every page but the front
-page and signing in needs signing in, which an architecture test checks; the menu only shows what a role may do, and the
-API checks the roles on every request.
+branch, as the API decides, and the errors of the API are shown in the language of the browser. Every page but the
+public ones and signing in needs signing in, which an architecture test checks; the menu only shows what a role may do,
+and the API checks the roles on every request.
+
+The start page of the site (`/`) shows the school as the administrator describes it in the settings (`/settings`): its
+name, description and contacts, the courses shown on the site with their prices, the branches with their addresses, and
+the form of a request for training, which asks consent to the current version of the privacy policy (`/privacy`). The
+form is closed until the school publishes a policy; each new version is asked for again, and the lead and the user keep
+the version they agreed to and when. The host keeps the public data of the school for a minute, so that visitors do not
+reach the limits of the API, and passes the address of the visitor on with the request in `X-Forwarded-For`; the API
+counts requests per visitor only when the host is one of its trusted proxies (`ReverseProxy:KnownProxies` or
+`ReverseProxy:KnownNetworks`), otherwise all requests of the form count as those of the host. A signed-in user who opens
+`/` goes on to their pages (`/start`); `/?site` shows the site to them as to anyone.
 
 The links that the API emails open pages of the website: an invited user sets their first password
 (`/accept-invitation`), a user who forgot theirs asks for a link (`/forgot-password`) and sets a new one

@@ -1,0 +1,53 @@
+@inherits LayoutComponentBase
+@inject PublicSite Site
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The frame of the public pages, rendered on the server: the bar with the name of the school, the links to the parts
+    of the start page and the way in for signed-in users; below the page, the contacts of the school and its privacy
+    policy.
+*@
+<div class="site">
+    <header class="site-bar">
+        <a class="site-brand" href="">
+            <span class="site-logo" aria-hidden="true">A</span>
+            <span class="site-name">@Name</span>
+        </a>
+        <nav class="site-nav" aria-label="@L["Site.Navigation"]">
+            <a href="#courses">@L["Site.Courses"]</a>
+            <a href="#branches">@L["Site.Branches"]</a>
+            <a href="#contacts">@L["Site.Contacts"]</a>
+        </nav>
+        <a class="button secondary site-account" href="sign-in" data-account-href="start"
+           data-account-text="@L["Site.Account"]">@L["Layout.SignIn"]</a>
+    </header>
+
+    <main class="site-main">
+        @Body
+    </main>
+
+    <footer class="site-footer" id="contacts">
+        <div class="site-footer-contacts">
+            <span class="site-footer-name">@Name</span>
+            @if (_school?.Phone is { Length: > 0 } phone)
+            {
+                <a href="@($"tel:{phone}")">@Phones.Format(phone)</a>
+            }
+            @if (_school?.Email is { Length: > 0 } email)
+            {
+                <a href="@($"mailto:{email}")">@email</a>
+            }
+        </div>
+        <a class="site-footer-policy" href="privacy">@L["Site.Policy"]</a>
+    </footer>
+</div>
+
+@code {
+    private PublicSchoolDetails? _school;
+
+    // The name of the school, or the name of the product while the API cannot be reached.
+    private string Name => _school?.Name is { Length: > 0 } name ? name : "AutoElite";
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => _school = await Site.GetSchoolAsync(CancellationToken.None);
+}
