@@ -1456,4 +1456,34 @@
   <data name="Vehicle.YearOutOfRange" xml:space="preserve">
     <value>Год выпуска вне допустимого диапазона.</value>
   </data>
+  <data name="PrivacyPolicy.NotFound" xml:space="preserve">
+    <value>Автошкола ещё не опубликовала политику обработки персональных данных.</value>
+  </data>
+  <data name="PrivacyPolicy.TextEmpty" xml:space="preserve">
+    <value>Введите текст политики.</value>
+  </data>
+  <data name="PrivacyPolicy.TextTooLong" xml:space="preserve">
+    <value>Текст политики слишком длинный.</value>
+  </data>
+  <data name="PrivacyPolicy.VersionOutOfRange" xml:space="preserve">
+    <value>Номер версии политики должен быть не меньше единицы.</value>
+  </data>
+  <data name="PrivacyPolicy.NotPublished" xml:space="preserve">
+    <value>Автошкола ещё не опубликовала политику обработки персональных данных, поэтому заявки с сайта пока не принимаются.</value>
+  </data>
+  <data name="PrivacyPolicy.ConsentRequired" xml:space="preserve">
+    <value>Нужно согласие на обработку персональных данных.</value>
+  </data>
+  <data name="PrivacyPolicy.ConsentOutdated" xml:space="preserve">
+    <value>Политика обработки персональных данных изменилась. Прочитайте новую редакцию и подтвердите согласие ещё раз.</value>
+  </data>
+  <data name="SchoolSettings.NameEmpty" xml:space="preserve">
+    <value>Введите название автошколы.</value>
+  </data>
+  <data name="SchoolSettings.NameTooLong" xml:space="preserve">
+    <value>Название автошколы слишком длинное.</value>
+  </data>
+  <data name="SchoolSettings.DescriptionTooLong" xml:space="preserve">
+    <value>Описание автошколы слишком длинное.</value>
+  </data>
 </root>

@@ -2,6 +2,7 @@ using AutoElite.Application.Courses;
 using AutoElite.Application.Courses.CreateCourse;
 using AutoElite.Application.Courses.DeactivateCourse;
 using AutoElite.Application.Courses.ReactivateCourse;
+using AutoElite.Application.Courses.ShowCourseOnSite;
 using AutoElite.Application.Courses.UpdateCourse;
 using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
@@ -21,6 +22,10 @@ public class CourseCommandHandlerTests
 
     private Task<Result> Update(UpdateCourseCommand command) =>
         new UpdateCourseCommandHandler(_courses, Price()).Handle(command, TestContext.Current.CancellationToken);
+
+    private Task<Result> ShowOnSite(Guid courseId, bool isShown) =>
+        new ShowCourseOnSiteCommandHandler(_courses)
+            .Handle(new ShowCourseOnSiteCommand(courseId, isShown), TestContext.Current.CancellationToken);
 
     private static CreateCourseCommand CreateCommand(string? currency = null) =>
         new("Category B", LicenseCategory.B, 45000m, currency, 134, 56, "Full course");
@@ -117,6 +122,42 @@ public class CourseCommandHandlerTests
         inactiveAfterDeactivation.Should().BeTrue();
         reactivation.IsSuccess.Should().BeTrue();
         course.IsActive.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ShowOnSite_ActiveCourse_HidesAndShowsIt()
+    {
+        var course = TestData.NewCourse();
+        _courses.Seed(course);
+
+        var hiding = await ShowOnSite(course.Id, false);
+        var hiddenAfterHiding = !course.IsShownOnSite;
+        var showing = await ShowOnSite(course.Id, true);
+
+        hiding.IsSuccess.Should().BeTrue();
+        hiddenAfterHiding.Should().BeTrue();
+        showing.IsSuccess.Should().BeTrue();
+        course.IsShownOnSite.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ShowOnSite_InactiveCourse_ReturnsCannotModifyInactive()
+    {
+        var course = TestData.NewCourse();
+        course.Deactivate();
+        _courses.Seed(course);
+
+        var result = await ShowOnSite(course.Id, false);
+
+        result.Error.Should().Be(DomainErrors.Course.CannotModifyInactive);
+    }
+
+    [Fact]
+    public async Task ShowOnSite_UnknownCourse_ReturnsNotFound()
+    {
+        var result = await ShowOnSite(Guid.CreateVersion7(), true);
+
+        result.Error.Code.Should().Be("Course.NotFound");
     }
 
     [Fact]

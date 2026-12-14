@@ -129,6 +129,23 @@ public static class ApplicationErrors
             "Course.TopicInUse", "The topic is used by questions, lessons or test templates and cannot be removed.");
     }
 
+    /// <summary>Errors of the privacy policy and of the consents given under it.</summary>
+    public static class PrivacyPolicy
+    {
+        /// <summary>The school has published no privacy policy, so the website form cannot ask for consent.</summary>
+        public static readonly Error NotPublished = Error.Conflict(
+            "PrivacyPolicy.NotPublished",
+            "The school has not published its privacy policy yet, so it cannot accept requests from the website.");
+
+        /// <summary>The person did not agree to the processing of their personal data.</summary>
+        public static readonly Error ConsentRequired = Error.Validation(
+            "PrivacyPolicy.ConsentRequired", "Consent to the processing of personal data is required.");
+
+        /// <summary>The person agreed to a version of the policy that is no longer current.</summary>
+        public static readonly Error ConsentOutdated = Error.Conflict(
+            "PrivacyPolicy.ConsentOutdated", "The privacy policy has changed. Read the current version and give your consent again.");
+    }
+
     /// <summary>Errors of reports.</summary>
     public static class Report
     {

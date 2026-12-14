@@ -11,6 +11,7 @@ using AutoElite.Application.Leads;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Payments;
 using AutoElite.Application.Practice;
+using AutoElite.Application.PrivacyPolicies;
 using AutoElite.Application.Questions;
 using AutoElite.Application.Questions.ImportQuestions;
 using AutoElite.Application.Settings;
@@ -100,6 +101,7 @@ public static class DependencyInjection
         services.AddScoped<IRepository<Branch>>(provider => provider.GetRequiredService<IBranchRepository>());
         services.AddScoped<IBranchQueries, BranchQueries>();
         services.AddScoped<ISchoolSettingsRepository, SchoolSettingsRepository>();
+        services.AddScoped<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRepository<User>>(provider => provider.GetRequiredService<IUserRepository>());
         services.AddScoped<IUserRoleRepository, UserRoleRepository>();

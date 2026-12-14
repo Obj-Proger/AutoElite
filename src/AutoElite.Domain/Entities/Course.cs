@@ -54,6 +54,12 @@ public sealed class Course : AuditableEntity
     /// </summary>
     public bool IsActive { get; private set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the public website offers the course with its price, while it is active. A new
+    /// course is shown; a course the school runs only for some, such as a refresher for its own students, is hidden.
+    /// </summary>
+    public bool IsShownOnSite { get; private set; } = true;
+
     /// <summary>Gets the curriculum topics ordered by position.</summary>
     public IReadOnlyList<CourseTopic> Topics => _topics.AsReadOnly();
 
@@ -123,6 +129,19 @@ public sealed class Course : AuditableEntity
             return Result.Failure(DomainErrors.Course.AlreadyActive);
 
         IsActive = true;
+
+        return Result.Success();
+    }
+
+    /// <summary>Shows the course on the public website or hides it from there.</summary>
+    /// <param name="isShown">Whether the website offers the course.</param>
+    /// <returns>A failure if the course is inactive, which the website does not offer anyway.</returns>
+    public Result ShowOnSite(bool isShown)
+    {
+        if (!IsActive)
+            return Result.Failure(DomainErrors.Course.CannotModifyInactive);
+
+        IsShownOnSite = isShown;
 
         return Result.Success();
     }

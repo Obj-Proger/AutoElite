@@ -9,9 +9,12 @@ namespace AutoElite.Application.Tests.Leads;
 public class LeadCreationHandlerTests
 {
     private readonly LeadFixture _fixture = new();
+    private readonly FakePrivacyPolicyRepository _policies = new();
+
+    public LeadCreationHandlerTests() => _policies.Publish();
 
     private Task<Result> Submit(SubmitLeadRequestCommand command) =>
-        new SubmitLeadRequestCommandHandler(_fixture.Leads, _fixture.Branches, TestData.Clock())
+        new SubmitLeadRequestCommandHandler(_fixture.Leads, _fixture.Branches, _policies, TestData.Clock())
             .Handle(command, TestContext.Current.CancellationToken);
 
     private Task<Result<Guid>> Create(CreateLeadCommand command, FakeCurrentUser caller) =>
@@ -26,7 +29,7 @@ public class LeadCreationHandlerTests
     {
         var branch = _fixture.SeedBranch();
 
-        var result = await Submit(new SubmitLeadRequestCommand("Anna", null, "anna@example.com", LicenseCategory.B, "Evenings", branch.Id));
+        var result = await Submit(new SubmitLeadRequestCommand("Anna", null, "anna@example.com", LicenseCategory.B, "Evenings", branch.Id, 1));
 
         result.IsSuccess.Should().BeTrue();
         var lead = _fixture.Leads.Items.Should().ContainSingle().Which;
@@ -36,12 +39,45 @@ public class LeadCreationHandlerTests
         lead.BranchId.Should().Be(branch.Id);
         lead.ManagerId.Should().BeNull();
         lead.StatusHistory.Should().ContainSingle().Which.ChangedByUserId.Should().BeNull();
+        lead.Consent!.PolicyVersion.Should().Be(1);
+        lead.Consent.GivenAtUtc.Should().Be(TestData.Now);
+    }
+
+    [Fact]
+    public async Task Submit_WithoutConsent_ReturnsConsentRequiredAndCreatesNothing()
+    {
+        var result = await Submit(new SubmitLeadRequestCommand("Anna", "+79991234567", null, null, null, null, null));
+
+        result.Error.Should().Be(ApplicationErrors.PrivacyPolicy.ConsentRequired);
+        _fixture.Leads.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Submit_ConsentToAnEarlierVersion_ReturnsConsentOutdated()
+    {
+        _policies.Publish("Second text");
+
+        var result = await Submit(new SubmitLeadRequestCommand("Anna", "+79991234567", null, null, null, null, 1));
+
+        result.Error.Should().Be(ApplicationErrors.PrivacyPolicy.ConsentOutdated);
+        _fixture.Leads.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Submit_NoPolicyPublished_ReturnsNotPublished()
+    {
+        _policies.Policies.Clear();
+
+        var result = await Submit(new SubmitLeadRequestCommand("Anna", "+79991234567", null, null, null, null, 1));
+
+        result.Error.Should().Be(ApplicationErrors.PrivacyPolicy.NotPublished);
+        _fixture.Leads.Items.Should().BeEmpty();
     }
 
     [Fact]
     public async Task Submit_NoContact_ReturnsContactRequired()
     {
-        var result = await Submit(new SubmitLeadRequestCommand("Anna", " ", null, null, null, null));
+        var result = await Submit(new SubmitLeadRequestCommand("Anna", " ", null, null, null, null, 1));
 
         result.Error.Should().Be(DomainErrors.Lead.ContactRequired);
         _fixture.Leads.Items.Should().BeEmpty();
@@ -53,7 +89,7 @@ public class LeadCreationHandlerTests
         var branch = _fixture.SeedBranch();
         branch.Deactivate();
 
-        var result = await Submit(new SubmitLeadRequestCommand("Anna", "+79991234567", null, null, null, branch.Id));
+        var result = await Submit(new SubmitLeadRequestCommand("Anna", "+79991234567", null, null, null, branch.Id, 1));
 
         result.Error.Should().Be(ApplicationErrors.Branch.Inactive);
     }

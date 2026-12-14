@@ -8,6 +8,7 @@ using AutoElite.Application.Courses.GetCourses;
 using AutoElite.Application.Courses.MoveCourseTopic;
 using AutoElite.Application.Courses.ReactivateCourse;
 using AutoElite.Application.Courses.RemoveCourseTopic;
+using AutoElite.Application.Courses.ShowCourseOnSite;
 using AutoElite.Application.Courses.UpdateCourse;
 using AutoElite.Application.Courses.UpdateCourseTopic;
 using Microsoft.AspNetCore.Mvc;
@@ -82,6 +83,17 @@ public sealed class CoursesController(IDispatcher dispatcher) : ApiControllerBas
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Reactivate(Guid courseId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new ReactivateCourseCommand(courseId), cancellationToken));
+
+    /// <summary>Shows an active course on the public website with its price, or hides it from there.</summary>
+    /// <param name="courseId">The course; it takes the place of the one in the body.</param>
+    /// <param name="command">Whether the website offers the course.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{courseId:guid}/shown-on-site")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ShowOnSite(Guid courseId, ShowCourseOnSiteCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { CourseId = courseId }, cancellationToken));
 
     /// <summary>Adds a topic at the end of the course; the Location header leads to the course.</summary>
     /// <param name="courseId">The course; it takes the place of the one in the body.</param>

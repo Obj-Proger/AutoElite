@@ -66,7 +66,13 @@ public sealed class StudentJourneyTests(ApiFactory api)
         });
 
         // A visitor leaves a request; the manager works it and converts it into the contract of a new student.
-        var publicRequest = new { ContactName = "Мария Белова", Phone = phone, DesiredCategory = LicenseCategory.B };
+        var publicRequest = new
+        {
+            ContactName = "Мария Белова",
+            Phone = phone,
+            DesiredCategory = LicenseCategory.B,
+            ConsentedPolicyVersion = await api.PrivacyPolicyVersionAsync()
+        };
         using var request = await anonymous.SendJsonAsync(HttpMethod.Post, "/api/v1/leads/requests", publicRequest);
         var leads = await manager.GetJsonAsync($"/api/v1/leads?search={Uri.EscapeDataString(phone)}");
         var leadId = leads.GetProperty("items").EnumerateArray().Should().ContainSingle().Which.GetProperty("id").GetGuid();

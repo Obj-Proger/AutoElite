@@ -16,6 +16,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             name.Property(value => value.FirstName).HasMaxLength(FullName.MaxNamePartLength);
             name.Property(value => value.MiddleName).HasMaxLength(FullName.MaxNamePartLength);
         });
+        builder.ComplexProperty(user => user.Consent, consent => consent.MapConsent());
         builder.HasIndex(user => user.Email).IsUnique();
         builder.HasOne<Branch>().WithMany().HasForeignKey(user => user.BranchId).OnDelete(DeleteBehavior.Restrict);
 

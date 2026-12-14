@@ -7,7 +7,9 @@ using AutoElite.Application.Courses.CreateCourse;
 using AutoElite.Application.DrivingRoutes.CreateDrivingRoute;
 using AutoElite.Application.Payments.RefundPayment;
 using AutoElite.Application.Payments.RegisterPayment;
+using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Questions.ImportQuestions;
+using AutoElite.Application.Settings.UpdateSchoolProfile;
 using AutoElite.Application.StudyGroups.CreateStudyGroup;
 using AutoElite.Application.StudyGroups.EnrollInStudyGroup;
 using AutoElite.Application.TestTemplates;
@@ -64,6 +66,12 @@ internal sealed partial class DemoDataSeeder
     {
         var administrator = await RegisterAsync(DemoCatalog.Administrator, null, password, cancellationToken);
         school.Administrator = administrator;
+
+        // The website first: the profile and the privacy policy, which everyone invited later agrees to.
+        await SendAsync(administrator, new UpdateSchoolProfileCommand(
+                DemoCatalog.SchoolName, DemoCatalog.SchoolDescription, DemoCatalog.SchoolPhone, DemoCatalog.SchoolEmail),
+            cancellationToken);
+        _policyVersion = await SendAsync(administrator, new PublishPrivacyPolicyCommand(DemoCatalog.PrivacyPolicy), cancellationToken);
         (school.CentralId, school.CentralGroundId) = await CreateBranchAsync(DemoCatalog.Central);
         (school.NorthId, school.NorthGroundId) = await CreateBranchAsync(DemoCatalog.North);
 

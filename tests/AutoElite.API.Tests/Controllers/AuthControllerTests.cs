@@ -19,8 +19,11 @@ public sealed class AuthControllerTests(ApiFactory api)
     private async Task<(InvitedUser User, AuthTokens Tokens)> SignInAsync(HttpClient client)
     {
         var user = await api.InviteAsync(UserRole.Student);
+        var consentedPolicyVersion = await api.PrivacyPolicyVersionAsync();
         using var accepted = await client.PostAsJsonAsync(
-            "/api/v1/auth/invitation", new { user.UserId, Token = user.InvitationToken, Password }, CancellationToken);
+            "/api/v1/auth/invitation",
+            new { user.UserId, Token = user.InvitationToken, Password, ConsentedPolicyVersion = consentedPolicyVersion },
+            CancellationToken);
         accepted.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         using var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { user.Email, Password }, CancellationToken);

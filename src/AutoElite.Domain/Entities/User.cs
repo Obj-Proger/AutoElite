@@ -57,6 +57,12 @@ public sealed class User : AuditableEntity
     /// </summary>
     public int LeadLimit { get; private set; } = DefaultLeadLimit;
 
+    /// <summary>
+    /// Gets the consent the user gave to the processing of their data when they set up the account from the
+    /// invitation, or <see langword="null"/> for an account set up before the school asked for one.
+    /// </summary>
+    public PersonalDataConsent? Consent { get; private set; }
+
     private User(Guid id, FullName fullName, Email email, PhoneNumber? phone, Guid? branchId, Language preferredLanguage) : base(id)
     {
         FullName = fullName;
@@ -96,6 +102,14 @@ public sealed class User : AuditableEntity
         user.RaiseDomainEvent(new UserRegisteredDomainEvent(user.Id, user.Email.Value, utcNow));
 
         return user;
+    }
+
+    /// <summary>Records the consent the user gave to the processing of their data.</summary>
+    /// <param name="consent">The consent, to the version of the privacy policy the user was shown.</param>
+    public void RecordConsent(PersonalDataConsent consent)
+    {
+        ArgumentNullException.ThrowIfNull(consent);
+        Consent = consent;
     }
 
     /// <summary>

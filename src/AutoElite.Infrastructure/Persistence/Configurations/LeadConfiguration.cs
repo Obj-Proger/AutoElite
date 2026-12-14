@@ -18,6 +18,7 @@ internal sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(lead => lead.LostReason).HasMaxLength(Lead.MaxLostReasonLength);
         builder.HasOne<Branch>().WithMany().HasForeignKey(lead => lead.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(lead => lead.ManagerId).OnDelete(DeleteBehavior.Restrict);
+        builder.ComplexProperty(lead => lead.Consent, consent => consent.MapConsent());
         builder.HasIndex(lead => new { lead.Status, lead.CreatedAtUtc });
         builder.HasIndex(lead => lead.CreatedAtUtc);
 

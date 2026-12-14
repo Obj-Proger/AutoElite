@@ -118,4 +118,7 @@
   <data name="Vehicle.NotFound" xml:space="preserve">
     <value>Vehicle was not found.</value>
   </data>
+  <data name="PrivacyPolicy.NotFound" xml:space="preserve">
+    <value>The school has not published its privacy policy yet.</value>
+  </data>
 </root>

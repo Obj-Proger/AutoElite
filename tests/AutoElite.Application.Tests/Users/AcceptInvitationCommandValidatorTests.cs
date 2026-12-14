@@ -4,7 +4,7 @@ namespace AutoElite.Application.Tests.Users;
 
 public class AcceptInvitationCommandValidatorTests
 {
-    private static readonly AcceptInvitationCommand _valid = new(Guid.CreateVersion7(), "invitation-1", "secret-123");
+    private static readonly AcceptInvitationCommand _valid = new(Guid.CreateVersion7(), "invitation-1", "secret-123", null);
 
     private readonly AcceptInvitationCommandValidator _validator = new();
 

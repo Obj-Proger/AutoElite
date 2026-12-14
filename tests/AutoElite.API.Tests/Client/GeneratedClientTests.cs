@@ -29,7 +29,8 @@ public sealed class GeneratedClientTests(ApiFactory api)
         var client = AutoEliteApiClientFactory.Create(anonymous);
 
         await client.Api.V1.Leads.Requests.PostAsync(
-            new LeadRequest { ContactName = "Олег Смирнов", Phone = phone }, cancellationToken: CancellationToken);
+            new LeadRequest { ContactName = "Олег Смирнов", Phone = phone, ConsentedPolicyVersion = await api.PrivacyPolicyVersionAsync() },
+            cancellationToken: CancellationToken);
         var leads = await manager.GetJsonAsync($"/api/v1/leads?search={Uri.EscapeDataString(phone)}");
 
         leads.GetProperty("totalCount").GetInt32().Should().Be(1);

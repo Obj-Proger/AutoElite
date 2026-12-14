@@ -19,7 +19,7 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -505,6 +505,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
+
+                    b.Property<bool>("IsShownOnSite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_shown_on_site");
 
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -1205,6 +1209,17 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("status");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Consent", "AutoElite.Domain.Entities.Lead.Consent#PersonalDataConsent", b1 =>
+                        {
+                            b1.Property<DateTime>("GivenAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("consent_given_at_utc");
+
+                            b1.Property<int>("PolicyVersion")
+                                .HasColumnType("integer")
+                                .HasColumnName("consent_policy_version");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_leads");
 
@@ -1596,6 +1611,58 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.ToTable("practice_records", (string)null);
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.PrivacyPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<DateTime>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(50000)
+                        .HasColumnType("character varying(50000)")
+                        .HasColumnName("text");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_privacy_policies");
+
+                    b.HasIndex("Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_privacy_policies_version");
+
+                    b.ToTable("privacy_policies", (string)null);
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.PushDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1746,6 +1813,16 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("default_currency");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
                     b.PrimitiveCollection<TimeSpan[]>("LessonReminderLeadTimes")
                         .IsRequired()
                         .HasColumnType("interval[]")
@@ -1762,6 +1839,17 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ModifiedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("phone");
 
                     b.Property<int>("QualityWindowSize")
                         .HasColumnType("integer")
@@ -2483,6 +2571,17 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Consent", "AutoElite.Domain.Entities.User.Consent#PersonalDataConsent", b1 =>
+                        {
+                            b1.Property<DateTime>("GivenAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("consent_given_at_utc");
+
+                            b1.Property<int>("PolicyVersion")
+                                .HasColumnType("integer")
+                                .HasColumnName("consent_policy_version");
+                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "FullName", "AutoElite.Domain.Entities.User.FullName#FullName", b1 =>
                         {

@@ -1,14 +1,23 @@
+using AutoElite.Application.PrivacyPolicies;
+
 namespace AutoElite.Application.Leads.SubmitLeadRequest;
 
-/// <summary>Creates a website lead after checking the chosen branch.</summary>
+/// <summary>Creates a website lead with the consent of the person after checking the consent and the chosen branch.</summary>
 internal sealed class SubmitLeadRequestCommandHandler(
     IRepository<Lead> leadRepository,
     IRepository<Branch> branchRepository,
+    IPrivacyPolicyRepository policyRepository,
     TimeProvider timeProvider) : ICommandHandler<SubmitLeadRequestCommand>
 {
     /// <inheritdoc />
     public async Task<Result> Handle(SubmitLeadRequestCommand command, CancellationToken cancellationToken)
     {
+        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+
+        var consentResult = await PrivacyConsents.RequireAsync(policyRepository, command.ConsentedPolicyVersion, utcNow, cancellationToken);
+        if (consentResult.IsFailure)
+            return consentResult;
+
         var branchResult = await BranchChecks.CheckAsync(branchRepository, command.BranchId, DataScope.SchoolWide, cancellationToken);
         if (branchResult.IsFailure)
             return branchResult;
@@ -26,10 +35,11 @@ internal sealed class SubmitLeadRequestCommandHandler(
             command.Comment,
             command.BranchId,
             null,
-            timeProvider.GetUtcNow().UtcDateTime);
+            utcNow);
         if (leadResult.IsFailure)
             return Result.Failure(leadResult.Error);
 
+        leadResult.Value.RecordConsent(consentResult.Value);
         leadRepository.Add(leadResult.Value);
 
         return Result.Success();

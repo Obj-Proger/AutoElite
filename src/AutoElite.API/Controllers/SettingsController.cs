@@ -1,15 +1,18 @@
 using AutoElite.API.Common;
+using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Settings.GetSchoolSettings;
 using AutoElite.Application.Settings.GetWebsite;
+using AutoElite.Application.Settings.UpdateSchoolProfile;
 using AutoElite.Application.Settings.UpdateSchoolSettings;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
 
 /// <summary>
-/// The settings of the school: read by every signed-in user, changed by administrators; and where the website of the
-/// school is.
+/// The settings of the school: read by every signed-in user, changed by administrators; where the website of the
+/// school is; and what the website says about the school, which administrators change and anyone reads through
+/// <see cref="PublicController"/>.
 /// </summary>
 /// <param name="dispatcher">The dispatcher of commands and queries.</param>
 [Route(ApiRoutes.Prefix + "/settings")]
@@ -37,5 +40,25 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [HttpPut]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateSettings(UpdateSchoolSettingsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Changes what the public website says about the school: its name, description and contacts.</summary>
+    /// <param name="command">The profile.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("profile")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateProfile(UpdateSchoolProfileCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>
+    /// Publishes a new version of the privacy policy; the website forms ask consent to it from now on, and earlier
+    /// consents keep referring to the versions they were given to.
+    /// </summary>
+    /// <param name="command">The text of the policy.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The number of the new version.</returns>
+    [HttpPost("privacy-policy")]
+    [ProducesResponseType<int>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PublishPrivacyPolicy(PublishPrivacyPolicyCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 }

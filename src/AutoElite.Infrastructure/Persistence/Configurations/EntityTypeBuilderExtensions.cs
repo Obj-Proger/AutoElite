@@ -116,4 +116,15 @@ internal static class EntityTypeBuilderExtensions
         address.Property(value => value.City).HasMaxLength(Address.MaxCityLength);
         address.Property(value => value.Street).HasMaxLength(Address.MaxStreetLength);
     }
+
+    /// <summary>
+    /// Maps an optional <see cref="PersonalDataConsent"/> to the columns <c>{prefix}_policy_version</c> and
+    /// <c>{prefix}_given_at_utc</c>, both empty when no consent was given.
+    /// </summary>
+    /// <param name="consent">The builder of the complex property.</param>
+    public static void MapConsent(this ComplexPropertyBuilder<PersonalDataConsent> consent)
+    {
+        consent.Property(value => value.PolicyVersion);
+        consent.Property(value => value.GivenAtUtc);
+    }
 }

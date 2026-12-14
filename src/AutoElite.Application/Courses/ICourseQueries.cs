@@ -18,4 +18,8 @@ public interface ICourseQueries
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The course, or <see langword="null"/> if it does not exist.</returns>
     Task<CourseDetails?> GetAsync(Guid courseId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the active courses shown on the public website, sorted by category and name.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<Settings.PublicCourseItem>> GetShownOnSiteAsync(CancellationToken cancellationToken = default);
 }

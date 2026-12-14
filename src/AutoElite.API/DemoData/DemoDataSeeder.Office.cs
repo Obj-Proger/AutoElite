@@ -35,7 +35,8 @@ internal sealed partial class DemoDataSeeder
         timeline.At(school.UtcOf(today.AddDays(-1), 9, 15), () => SendAsync(
             null,
             new SubmitLeadRequestCommand(
-                "Захарова Ольга", "+79000000123", null, LicenseCategory.B, "Есть ли занятия по выходным?", school.NorthId),
+                "Захарова Ольга", "+79000000123", null, LicenseCategory.B, "Есть ли занятия по выходным?", school.NorthId,
+                _policyVersion),
             cancellationToken));
 
         timeline.At(school.UtcOf(today.AddDays(-6), 10, 0), async () =>

@@ -428,4 +428,32 @@ public class CourseTests
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Course.CannotModifyInactive);
     }
+
+    [Fact]
+    public void Create_IsShownOnSite()
+    {
+        CreateCourse().IsShownOnSite.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ShowOnSite_ActiveCourse_SetsTheFlag()
+    {
+        var course = CreateCourse();
+
+        var result = course.ShowOnSite(false);
+
+        result.IsSuccess.Should().BeTrue();
+        course.IsShownOnSite.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ShowOnSite_InactiveCourse_ReturnsCannotModifyInactive()
+    {
+        var course = CreateInactiveCourse();
+
+        var result = course.ShowOnSite(false);
+
+        result.Error.Should().Be(DomainErrors.Course.CannotModifyInactive);
+        course.IsShownOnSite.Should().BeTrue();
+    }
 }

@@ -57,6 +57,12 @@ public sealed class Lead : AuditableEntity
     /// <summary>Gets the identifier of the responsible manager, or <see langword="null"/> if nobody is assigned.</summary>
     public Guid? ManagerId { get; private set; }
 
+    /// <summary>
+    /// Gets the consent the person gave to the processing of their data when they left the lead on the website, or
+    /// <see langword="null"/> for a lead the school recorded itself, such as from a phone call.
+    /// </summary>
+    public PersonalDataConsent? Consent { get; private set; }
+
     /// <summary>Gets the current funnel status.</summary>
     public LeadStatus Status { get; private set; }
 
@@ -131,6 +137,14 @@ public sealed class Lead : AuditableEntity
         lead.RaiseDomainEvent(new LeadCreatedDomainEvent(lead.Id, branchId, source, utcNow));
 
         return lead;
+    }
+
+    /// <summary>Records the consent the person gave to the processing of their data with the lead.</summary>
+    /// <param name="consent">The consent, to the version of the privacy policy the person was shown.</param>
+    public void RecordConsent(PersonalDataConsent consent)
+    {
+        ArgumentNullException.ThrowIfNull(consent);
+        Consent = consent;
     }
 
     /// <summary>

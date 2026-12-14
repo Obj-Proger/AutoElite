@@ -22,7 +22,7 @@ public class LeadQueryHandlerTests
     {
         var details = new LeadDetails(
             Guid.CreateVersion7(), "Anna", "+79991234567", null, LeadSource.PhoneCall, null, null, LeadStatus.New,
-            null, null, branchId, null, null, null, TestData.Now, [], []);
+            null, null, branchId, null, null, null, TestData.Now, null, null, [], []);
         _queries.Seed(details);
 
         return details;

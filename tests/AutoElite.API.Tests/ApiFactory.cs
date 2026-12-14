@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AutoElite.API.DemoData;
 using AutoElite.Application.Common.Abstractions;
+using AutoElite.Application.PrivacyPolicies;
 using AutoElite.Application.Users;
 using AutoElite.Application.Users.Authentication;
 using AutoElite.Domain.Entities;
@@ -103,6 +104,35 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <returns>The client of the user.</returns>
     public async Task<HttpClient> SignedInClientAsync(params UserRole[] roles) => (await SignInAsync(roles)).Client;
 
+    /// <summary>
+    /// Gives the current version of the privacy policy that the request form asks consent to, publishing a sample one
+    /// first if the school has none yet, as its administrator would.
+    /// </summary>
+    /// <returns>The number of the current version.</returns>
+    public async Task<int> PrivacyPolicyVersionAsync()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var scope = Services.CreateAsyncScope();
+        var policies = scope.ServiceProvider.GetRequiredService<IPrivacyPolicyRepository>();
+        if (await policies.GetCurrentAsync(cancellationToken) is { } current)
+            return current.Version;
+
+        var policy = PrivacyPolicy.Publish(null, "Политика обработки персональных данных для тестов.", DateTime.UtcNow).Value;
+        policies.Add(policy);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
+
+        return policy.Version;
+    }
+
+    private async Task<int?> CurrentPrivacyPolicyVersionAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var current = await scope.ServiceProvider.GetRequiredService<IPrivacyPolicyRepository>()
+            .GetCurrentAsync(TestContext.Current.CancellationToken);
+
+        return current?.Version;
+    }
+
     private async Task<string> InvitationTokenAsync(Guid userId)
     {
         await using var scope = Services.CreateAsyncScope();
@@ -116,8 +146,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var cancellationToken = TestContext.Current.CancellationToken;
         var client = CreateClient();
 
+        // The user agrees to the privacy policy once a test has published one, as the invitation form asks.
+        var consentedPolicyVersion = await CurrentPrivacyPolicyVersionAsync();
         using var accepted = await client.PostAsJsonAsync(
-            "/api/v1/auth/invitation", new { user.UserId, Token = user.InvitationToken, Password }, cancellationToken);
+            "/api/v1/auth/invitation",
+            new { user.UserId, Token = user.InvitationToken, Password, ConsentedPolicyVersion = consentedPolicyVersion },
+            cancellationToken);
         accepted.EnsureSuccessStatusCode();
         using var login = await client.PostAsJsonAsync(
             "/api/v1/auth/login", new { user.Email, Password }, cancellationToken);

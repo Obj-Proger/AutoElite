@@ -580,4 +580,21 @@ public class LeadTests
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.LeadNote.AuthorIdEmpty);
     }
+
+    [Fact]
+    public void Create_HasNoConsent()
+    {
+        CreateLead().Consent.Should().BeNull();
+    }
+
+    [Fact]
+    public void RecordConsent_KeepsTheConsent()
+    {
+        var lead = CreateLead();
+        var consent = PersonalDataConsent.Create(2, _later).Value;
+
+        lead.RecordConsent(consent);
+
+        lead.Consent.Should().Be(consent);
+    }
 }

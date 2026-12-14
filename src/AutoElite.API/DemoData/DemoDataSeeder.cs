@@ -87,6 +87,9 @@ internal sealed partial class DemoDataSeeder(
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
+    // The version of the privacy policy the people of the demo agree to once the administrator has published it.
+    private int? _policyVersion;
+
     private static Email EmailOf(string login) => Email.Create($"{login}@{EmailDomain}").Value;
 
     private async Task<bool> HasDemoDataAsync(CancellationToken cancellationToken)
@@ -123,7 +126,7 @@ internal sealed partial class DemoDataSeeder(
             token = await identity.GenerateInvitationTokenAsync(user.Id, cancellationToken);
         }
 
-        await SendAsync(null, new AcceptInvitationCommand(user.Id, token, password), cancellationToken);
+        await SendAsync(null, new AcceptInvitationCommand(user.Id, token, password, _policyVersion), cancellationToken);
 
         return new DemoCaller(user.Id, branchId, person.Role);
     }

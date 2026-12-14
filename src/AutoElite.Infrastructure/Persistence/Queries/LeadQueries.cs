@@ -68,6 +68,12 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
         if (row is null)
             return null;
 
+        // The consent is read on its own, since the rows of the list do not need it.
+        var consent = await dbContext.Set<Lead>().AsNoTracking()
+            .Where(lead => lead.Id == leadId && lead.Consent != null)
+            .Select(lead => new { lead.Consent!.PolicyVersion, lead.Consent.GivenAtUtc })
+            .FirstOrDefaultAsync(cancellationToken);
+
         var notes = await (
                 from note in dbContext.Set<LeadNote>().AsNoTracking()
                 join author in dbContext.Set<User>() on note.AuthorId equals author.Id
@@ -108,6 +114,7 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
             row.Id, row.ContactName, row.Phone?.Value, row.Email?.Value, row.Source, row.DesiredCategory, row.Comment,
             row.Status, row.LostReason, row.ContractId, row.BranchId, row.BranchName, row.ManagerId,
             PersonNames.Format(row.ManagerLastName, row.ManagerFirstName, row.ManagerMiddleName), row.CreatedAtUtc,
+            consent?.PolicyVersion, consent?.GivenAtUtc,
             [
                 .. notes.Select(note => new LeadNoteItem(
                     note.Id, note.Text, note.AuthorId, PersonNames.Format(note.LastName, note.FirstName, note.MiddleName)!,

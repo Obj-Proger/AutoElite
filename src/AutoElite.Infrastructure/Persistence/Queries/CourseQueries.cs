@@ -1,4 +1,5 @@
 using AutoElite.Application.Courses;
+using AutoElite.Application.Settings;
 using AutoElite.Domain.Enums;
 
 namespace AutoElite.Infrastructure.Persistence.Queries;
@@ -31,7 +32,8 @@ internal sealed class CourseQueries(AutoEliteDbContext dbContext) : ICourseQueri
                 course.TheoryHours,
                 course.PracticeHours,
                 TopicCount = course.Topics.Count,
-                course.IsActive
+                course.IsActive,
+                course.IsShownOnSite
             })
             .ToListAsync(cancellationToken);
 
@@ -39,7 +41,7 @@ internal sealed class CourseQueries(AutoEliteDbContext dbContext) : ICourseQueri
         [
             .. rows.OrderBy(row => row.Category).Select(row => new CourseListItem(
                 row.Id, row.Name, row.Category, row.Amount, row.Currency.Code, row.TheoryHours, row.PracticeHours,
-                row.TopicCount, row.IsActive))
+                row.TopicCount, row.IsActive, row.IsShownOnSite))
         ];
     }
 
@@ -54,7 +56,35 @@ internal sealed class CourseQueries(AutoEliteDbContext dbContext) : ICourseQueri
             ? null
             : new CourseDetails(
                 course.Id, course.Name, course.Category, course.Price.Amount, course.Price.Currency.Code, course.TheoryHours,
-                course.PracticeHours, course.Description, course.IsActive,
+                course.PracticeHours, course.Description, course.IsActive, course.IsShownOnSite,
                 [.. course.Topics.Select(topic => new CourseTopicItem(topic.Id, topic.Position, topic.Title, topic.Description))]);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PublicCourseItem>> GetShownOnSiteAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await dbContext.Set<Course>().AsNoTracking()
+            .Where(course => course.IsActive && course.IsShownOnSite)
+            .OrderBy(course => course.Name)
+            .Select(course => new
+            {
+                course.Id,
+                course.Name,
+                course.Category,
+                course.Price.Amount,
+                course.Price.Currency,
+                course.TheoryHours,
+                course.PracticeHours,
+                course.Description
+            })
+            .ToListAsync(cancellationToken);
+
+        // Sorted by category in memory, for the same reason as the catalog list.
+        return
+        [
+            .. rows.OrderBy(row => row.Category).Select(row => new PublicCourseItem(
+                row.Id, row.Name, row.Category, row.Amount, row.Currency.Code, row.TheoryHours, row.PracticeHours,
+                row.Description))
+        ];
     }
 }

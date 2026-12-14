@@ -463,4 +463,17 @@ public class UserTests
 
         result.Error.Should().Be(DomainErrors.User.CannotModifyInactive);
     }
+
+    [Fact]
+    public void RecordConsent_KeepsTheConsent()
+    {
+        var user = CreateUser();
+        var consent = PersonalDataConsent.Create(1, _later).Value;
+
+        var consentBefore = user.Consent;
+        user.RecordConsent(consent);
+
+        consentBefore.Should().BeNull();
+        user.Consent.Should().Be(consent);
+    }
 }

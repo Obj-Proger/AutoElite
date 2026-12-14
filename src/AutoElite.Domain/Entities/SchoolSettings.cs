@@ -21,6 +21,15 @@ public sealed class SchoolSettings : AuditableEntity
     /// <summary>The time zone of a school that has not chosen one.</summary>
     public const string DefaultTimeZoneId = "Europe/Moscow";
 
+    /// <summary>The name of a school that has not given its own.</summary>
+    public const string DefaultName = "AutoElite";
+
+    /// <summary>The longest name of the school.</summary>
+    public const int MaxNameLength = 200;
+
+    /// <summary>The longest description of the school.</summary>
+    public const int MaxDescriptionLength = 4000;
+
     /// <summary>The most lesson reminders that can be configured.</summary>
     public const int MaxLessonReminders = 3;
 
@@ -44,6 +53,18 @@ public sealed class SchoolSettings : AuditableEntity
 
     // Not read-only, so that the persistence layer can load the stored list into it.
     private List<TimeSpan> _lessonReminderLeadTimes = [];
+
+    /// <summary>Gets the name of the school, which the public website and the letters show.</summary>
+    public string Name { get; private set; } = DefaultName;
+
+    /// <summary>Gets what the public website tells about the school, plain text with paragraphs, if anything.</summary>
+    public string? Description { get; private set; }
+
+    /// <summary>Gets the main phone number of the school for the public website, if given.</summary>
+    public PhoneNumber? Phone { get; private set; }
+
+    /// <summary>Gets the main email address of the school for the public website, if given.</summary>
+    public Email? Email { get; private set; }
 
     /// <summary>Gets the currency offered by default for new courses, contracts and payments.</summary>
     public Currency DefaultCurrency { get; private set; } = null!;
@@ -148,6 +169,30 @@ public sealed class SchoolSettings : AuditableEntity
         Apply(
             defaultCurrency, timeZoneResult.Value, qualityWindowSize, lowRatingThreshold, studentCancellationNotice,
             lessonReminderLeadTimes);
+
+        return Result.Success();
+    }
+
+    /// <summary>Replaces how the school presents itself on the public website. Nothing changes if a value is invalid.</summary>
+    /// <param name="name">The name of the school. Required.</param>
+    /// <param name="description">What the website tells about the school, if anything.</param>
+    /// <param name="phone">The main phone number, if given.</param>
+    /// <param name="email">The main email address, if given.</param>
+    /// <returns>The first validation failure encountered, or success.</returns>
+    public Result UpdateProfile(string? name, string? description, PhoneNumber? phone, Email? email)
+    {
+        var nameResult = Guard.RequiredText(name, MaxNameLength, DomainErrors.SchoolSettings.NameEmpty, DomainErrors.SchoolSettings.NameTooLong);
+        if (nameResult.IsFailure)
+            return Result.Failure(nameResult.Error);
+
+        var descriptionResult = Guard.OptionalText(description, MaxDescriptionLength, DomainErrors.SchoolSettings.DescriptionTooLong);
+        if (descriptionResult.IsFailure)
+            return Result.Failure(descriptionResult.Error);
+
+        Name = nameResult.Value;
+        Description = descriptionResult.Value;
+        Phone = phone;
+        Email = email;
 
         return Result.Success();
     }

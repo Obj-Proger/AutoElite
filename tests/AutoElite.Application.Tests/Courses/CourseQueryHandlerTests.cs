@@ -11,7 +11,7 @@ public class CourseQueryHandlerTests
     private readonly FakeCourseQueries _queries = new();
 
     private static CourseListItem Item(string name, LicenseCategory category) =>
-        new(Guid.CreateVersion7(), name, category, 45000m, "RUB", 134, 56, 10, true);
+        new(Guid.CreateVersion7(), name, category, 45000m, "RUB", 134, 56, 10, true, true);
 
     [Fact]
     public async Task GetCourses_CategoryFilter_PassesIt()
@@ -39,7 +39,7 @@ public class CourseQueryHandlerTests
     public async Task GetCourse_ExistingCourse_ReturnsItWithTopics()
     {
         var details = new CourseDetails(
-            Guid.CreateVersion7(), "Category B", LicenseCategory.B, 45000m, "RUB", 134, 56, null, true,
+            Guid.CreateVersion7(), "Category B", LicenseCategory.B, 45000m, "RUB", 134, 56, null, true, true,
             [new CourseTopicItem(Guid.CreateVersion7(), 1, "Road signs", null)]);
         _queries.Details.Add(details);
 

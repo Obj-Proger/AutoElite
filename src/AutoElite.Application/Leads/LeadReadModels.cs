@@ -78,6 +78,11 @@ public sealed record LeadStatusChangeItem(
 /// <param name="ManagerId">The responsible manager, if any.</param>
 /// <param name="ManagerName">The full name of the manager, if any.</param>
 /// <param name="CreatedAtUtc">When the lead arrived.</param>
+/// <param name="ConsentPolicyVersion">
+/// The version of the privacy policy the person agreed to on the website form, or <see langword="null"/> for a lead the
+/// school recorded itself.
+/// </param>
+/// <param name="ConsentGivenAtUtc">When the person agreed, if they did.</param>
 /// <param name="Notes">The notes, oldest first.</param>
 /// <param name="StatusHistory">The status transitions, oldest first.</param>
 public sealed record LeadDetails(
@@ -96,6 +101,8 @@ public sealed record LeadDetails(
     Guid? ManagerId,
     string? ManagerName,
     DateTime CreatedAtUtc,
+    int? ConsentPolicyVersion,
+    DateTime? ConsentGivenAtUtc,
     IReadOnlyList<LeadNoteItem> Notes,
     IReadOnlyList<LeadStatusChangeItem> StatusHistory);
 

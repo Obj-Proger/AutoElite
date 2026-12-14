@@ -783,9 +783,31 @@ public static class DomainErrors
         public static readonly Error CannotModifyInactive = new("Question.CannotModifyInactive", "An inactive question cannot be modified. Reactivate it first.", ErrorType.Conflict);
     }
 
+    /// <summary>Errors related to the <see cref="Entities.PrivacyPolicy"/> aggregate and the consents to it.</summary>
+    public static class PrivacyPolicy
+    {
+        /// <summary>The text of the policy is null, empty, or whitespace.</summary>
+        public static readonly Error TextEmpty = new("PrivacyPolicy.TextEmpty", "Privacy policy text cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The text of the policy exceeds the maximum allowed length.</summary>
+        public static readonly Error TextTooLong = new("PrivacyPolicy.TextTooLong", "Privacy policy text exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>A consent names a version below the first one.</summary>
+        public static readonly Error VersionOutOfRange = new("PrivacyPolicy.VersionOutOfRange", "Privacy policy version must be 1 or greater.", ErrorType.Validation);
+    }
+
     /// <summary>Errors related to the <see cref="Entities.SchoolSettings"/> aggregate.</summary>
     public static class SchoolSettings
     {
+        /// <summary>The name of the school is null, empty, or whitespace.</summary>
+        public static readonly Error NameEmpty = new("SchoolSettings.NameEmpty", "School name cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The name of the school exceeds the maximum allowed length.</summary>
+        public static readonly Error NameTooLong = new("SchoolSettings.NameTooLong", "School name exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The description of the school exceeds the maximum allowed length.</summary>
+        public static readonly Error DescriptionTooLong = new("SchoolSettings.DescriptionTooLong", "School description exceeds the maximum allowed length.", ErrorType.Validation);
+
         /// <summary>The quality window is below 1 or above the number of grades a contract stores.</summary>
         public static readonly Error QualityWindowOutOfRange = new("SchoolSettings.QualityWindowOutOfRange", "Quality window must be between 1 and 50 lessons.", ErrorType.Validation);
 

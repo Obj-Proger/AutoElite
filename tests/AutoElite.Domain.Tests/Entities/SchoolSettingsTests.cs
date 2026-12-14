@@ -196,4 +196,57 @@ public class SchoolSettingsTests
         result.Error.Should().Be(DomainErrors.SchoolSettings.DuplicateReminder);
         settings.LessonReminderLeadTimes.Should().Equal(TimeSpan.FromHours(24), TimeSpan.FromHours(2));
     }
+
+    [Fact]
+    public void CreateDefault_HasTheDefaultNameAndNoProfile()
+    {
+        var settings = SchoolSettings.CreateDefault(_rub);
+
+        settings.Name.Should().Be(SchoolSettings.DefaultName);
+        settings.Description.Should().BeNull();
+        settings.Phone.Should().BeNull();
+        settings.Email.Should().BeNull();
+    }
+
+    [Fact]
+    public void UpdateProfile_ValidValues_ReplacesTheProfileTrimmed()
+    {
+        var settings = SchoolSettings.CreateDefault(_rub);
+        var phone = PhoneNumber.Create("+79991234567").Value;
+        var email = Email.Create("info@example.com").Value;
+
+        var result = settings.UpdateProfile("  Drive  ", "  We teach  ", phone, email);
+
+        result.IsSuccess.Should().BeTrue();
+        settings.Name.Should().Be("Drive");
+        settings.Description.Should().Be("We teach");
+        settings.Phone.Should().Be(phone);
+        settings.Email.Should().Be(email);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void UpdateProfile_EmptyName_ReturnsNameEmptyAndChangesNothing(string? name)
+    {
+        var settings = SchoolSettings.CreateDefault(_rub);
+
+        var result = settings.UpdateProfile(name, "We teach", null, null);
+
+        result.Error.Should().Be(DomainErrors.SchoolSettings.NameEmpty);
+        settings.Name.Should().Be(SchoolSettings.DefaultName);
+        settings.Description.Should().BeNull();
+    }
+
+    [Fact]
+    public void UpdateProfile_TooLongNameOrDescription_ReturnsTheirErrors()
+    {
+        var settings = SchoolSettings.CreateDefault(_rub);
+
+        var nameResult = settings.UpdateProfile(new string('a', SchoolSettings.MaxNameLength + 1), null, null, null);
+        var descriptionResult = settings.UpdateProfile("Drive", new string('a', SchoolSettings.MaxDescriptionLength + 1), null, null);
+
+        nameResult.Error.Should().Be(DomainErrors.SchoolSettings.NameTooLong);
+        descriptionResult.Error.Should().Be(DomainErrors.SchoolSettings.DescriptionTooLong);
+    }
 }

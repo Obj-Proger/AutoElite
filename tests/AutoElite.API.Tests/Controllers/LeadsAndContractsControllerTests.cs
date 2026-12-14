@@ -28,7 +28,13 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
         using var response = await anonymous.SendJsonAsync(
             HttpMethod.Post,
             "/api/v1/leads/requests",
-            new { ContactName = "Анна Петрова", Phone = "+79990001122", DesiredCategory = LicenseCategory.B });
+            new
+            {
+                ContactName = "Анна Петрова",
+                Phone = "+79990001122",
+                DesiredCategory = LicenseCategory.B,
+                ConsentedPolicyVersion = await api.PrivacyPolicyVersionAsync()
+            });
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }

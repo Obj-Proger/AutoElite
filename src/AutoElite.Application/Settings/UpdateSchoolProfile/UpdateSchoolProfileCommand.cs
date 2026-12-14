@@ -1,0 +1,9 @@
+namespace AutoElite.Application.Settings.UpdateSchoolProfile;
+
+/// <summary>Replaces what the public website says about the school: its name, a description and its contacts.</summary>
+/// <param name="Name">The name of the school.</param>
+/// <param name="Description">A description of the school for the start page of the website, if any.</param>
+/// <param name="Phone">The main phone number in E.164 format, if any; each branch may have its own.</param>
+/// <param name="Email">The email address for questions, if any.</param>
+[RequireRoles(UserRole.Administrator)]
+public sealed record UpdateSchoolProfileCommand(string? Name, string? Description, string? Phone, string? Email) : ICommand;

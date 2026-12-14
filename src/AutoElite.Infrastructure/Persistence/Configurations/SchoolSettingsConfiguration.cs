@@ -21,6 +21,8 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
         builder.HasIndex(Singleton).IsUnique();
         builder.ToTable("school_settings", table => table.HasCheckConstraint("ck_school_settings_singleton", "singleton"));
 
+        builder.Property(settings => settings.Name).HasMaxLength(SchoolSettings.MaxNameLength);
+        builder.Property(settings => settings.Description).HasMaxLength(SchoolSettings.MaxDescriptionLength);
         builder.Property(settings => settings.TimeZoneId).HasMaxLength(EntityTypeBuilderExtensions.TimeZoneIdMaxLength);
         builder.PrimitiveCollection(settings => settings.LessonReminderLeadTimes)
             .HasField("_lessonReminderLeadTimes")

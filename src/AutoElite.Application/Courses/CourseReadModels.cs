@@ -10,6 +10,7 @@ namespace AutoElite.Application.Courses;
 /// <param name="PracticeHours">The practice hours.</param>
 /// <param name="TopicCount">The number of topics in the curriculum.</param>
 /// <param name="IsActive">Whether new contracts and groups may use the course.</param>
+/// <param name="IsShownOnSite">Whether the public website offers the course while it is active.</param>
 public sealed record CourseListItem(
     Guid Id,
     string Name,
@@ -19,7 +20,8 @@ public sealed record CourseListItem(
     int TheoryHours,
     int PracticeHours,
     int TopicCount,
-    bool IsActive);
+    bool IsActive,
+    bool IsShownOnSite);
 
 /// <summary>A topic of a course curriculum.</summary>
 /// <param name="Id">The identifier of the topic.</param>
@@ -38,6 +40,7 @@ public sealed record CourseTopicItem(Guid Id, int Position, string Title, string
 /// <param name="PracticeHours">The practice hours.</param>
 /// <param name="Description">The description, if any.</param>
 /// <param name="IsActive">Whether new contracts and groups may use the course.</param>
+/// <param name="IsShownOnSite">Whether the public website offers the course while it is active.</param>
 /// <param name="Topics">The topics in curriculum order.</param>
 public sealed record CourseDetails(
     Guid Id,
@@ -49,4 +52,5 @@ public sealed record CourseDetails(
     int PracticeHours,
     string? Description,
     bool IsActive,
+    bool IsShownOnSite,
     IReadOnlyList<CourseTopicItem> Topics);
