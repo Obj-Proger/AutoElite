@@ -287,7 +287,7 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         HasPhone = _phone is not null;
         HasEmail = _email is not null;
         Contacts = LessonTexts.DetailsOf(lead.Phone, lead.Email);
-        Details = LeadTexts.DetailsOf(lead.Source, lead.DesiredCategory, lead.CreatedAtUtc);
+        Details = LeadTexts.DetailsOf(lead.SourceName, lead.DesiredCategory, lead.CreatedAtUtc);
         Comment = lead.Comment;
         var status = LeadTexts.StatusOf(lead.Status);
         Status = string.Concat(status[..1].ToUpper(CultureInfo.CurrentCulture), status[1..]);
@@ -299,7 +299,8 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
             _ => StatusTone.Neutral
         };
         State = LessonTexts.DetailsOf(
-            lead.Status == LeadStatus.Lost ? lead.LostReason : null,
+            lead.Status == LeadStatus.Lost ? lead.LostReasonName : null,
+            lead.Status == LeadStatus.Lost ? lead.LostComment : null,
             lead.ManagerName is { } manager ? AppTexts.Format("Lead.Manager", manager) : AppTexts.Get("Lead.NoManager"));
         Notes = [.. (lead.Notes ?? []).OfType<LeadNoteItem>().OrderByDescending(note => note.WrittenAtUtc).Select(NoteOf)];
         IsNew = lead.Status == LeadStatus.New;
@@ -345,16 +346,30 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
 
     private async Task<bool> LoseAsync()
     {
-        var reason = await Shell.Current.DisplayPromptAsync(
-            AppTexts.Get("Lead.LostTitle"),
+        // The reason comes from the school's list, so that the statistics of losses count alike reasons together; a
+        // comment may say more.
+        var reasons = (await _leads.ReadOptionsAsync(SchoolList.LostReasons, CancellationToken.None)).Value
+            .Where(option => option.IsHidden != true && option.Id is not null)
+            .ToList();
+        var chosen = await Shell.Current.DisplayActionSheetAsync(
             AppTexts.Get("Lead.LostReason"),
+            AppTexts.Get("Common.Cancel"),
+            null,
+            [.. reasons.Select(option => option.Name ?? string.Empty)]);
+        var reason = reasons.FirstOrDefault(option => option.Name == chosen);
+        if (reason?.Id is not { } reasonId)
+            return false;
+
+        var comment = await Shell.Current.DisplayPromptAsync(
+            AppTexts.Get("Lead.LostTitle"),
+            AppTexts.Get("Lead.LostComment"),
             AppTexts.Get("Lead.MarkLost"),
             AppTexts.Get("Common.Cancel"),
             maxLength: 500);
-        if (string.IsNullOrWhiteSpace(reason))
+        if (comment is null)
             return false;
 
-        await _leads.MarkLostAsync(_leadId, reason.Trim(), CancellationToken.None);
+        await _leads.MarkLostAsync(_leadId, reasonId, string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(), CancellationToken.None);
 
         return true;
     }

@@ -196,6 +196,45 @@
   <data name="ChatMessage.TooManyAttachments" xml:space="preserve">
     <value>В сообщении может быть не больше 10 вложений.</value>
   </data>
+  <data name="Lead.LostCommentTooLong" xml:space="preserve">
+    <value>Комментарий слишком длинный.</value>
+  </data>
+  <data name="Lead.LostReasonHidden" xml:space="preserve">
+    <value>Эта причина скрыта и больше не предлагается.</value>
+  </data>
+  <data name="Lead.LostReasonNotInList" xml:space="preserve">
+    <value>Выбранный пункт не является причиной потери заявки.</value>
+  </data>
+  <data name="Lead.SourceHidden" xml:space="preserve">
+    <value>Этот источник скрыт и больше не предлагается для новых заявок.</value>
+  </data>
+  <data name="Lead.SourceNotLeadSource" xml:space="preserve">
+    <value>Выбранный пункт не является источником заявок.</value>
+  </data>
+  <data name="ListItem.ListNotDefined" xml:space="preserve">
+    <value>Указан неизвестный список.</value>
+  </data>
+  <data name="ListItem.NameEmpty" xml:space="preserve">
+    <value>Укажите название.</value>
+  </data>
+  <data name="ListItem.NameTooLong" xml:space="preserve">
+    <value>Название слишком длинное.</value>
+  </data>
+  <data name="ListItem.NotFound" xml:space="preserve">
+    <value>Пункт списка не найден.</value>
+  </data>
+  <data name="ListItem.SystemItem" xml:space="preserve">
+    <value>Этот пункт нужен системе: его нельзя скрыть или удалить.</value>
+  </data>
+  <data name="Lists.ItemInUse" xml:space="preserve">
+    <value>Этот пункт уже используется в записях: его можно скрыть, но нельзя удалить.</value>
+  </data>
+  <data name="Lists.NameTaken" xml:space="preserve">
+    <value>В списке уже есть пункт с таким названием.</value>
+  </data>
+  <data name="Lists.OrderMismatch" xml:space="preserve">
+    <value>Новый порядок должен содержать каждый пункт списка ровно один раз.</value>
+  </data>
   <data name="Permissions.ChangesRequired" xml:space="preserve">
     <value>Укажите хотя бы одно изменение прав.</value>
   </data>
@@ -703,12 +742,6 @@
   <data name="Lead.ContractIdEmpty" xml:space="preserve">
     <value>Идентификатор договора не может быть пустым.</value>
   </data>
-  <data name="Lead.LostReasonEmpty" xml:space="preserve">
-    <value>Для потерянного лида нужно указать причину.</value>
-  </data>
-  <data name="Lead.LostReasonTooLong" xml:space="preserve">
-    <value>Причина потери превышает допустимую длину.</value>
-  </data>
   <data name="Lead.ManagerAlreadyAssigned" xml:space="preserve">
     <value>Этот менеджер уже назначен на лид.</value>
   </data>
@@ -735,9 +768,6 @@
   </data>
   <data name="Lead.NotOpen" xml:space="preserve">
     <value>Изменить можно только новый лид или лид в работе.</value>
-  </data>
-  <data name="Lead.SourceNotDefined" xml:space="preserve">
-    <value>Недопустимый источник лида.</value>
   </data>
   <data name="Lead.StatusNotDefined" xml:space="preserve">
     <value>Недопустимый статус лида.</value>

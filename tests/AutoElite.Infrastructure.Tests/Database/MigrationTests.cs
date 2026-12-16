@@ -54,6 +54,48 @@ public sealed class MigrationTests(DatabaseFixture database) : IClassFixture<Dat
         (await ConstraintsAsync(context)).Should().Contain("ex_driving_bookings_student_time");
     }
 
+    [Fact]
+    public async Task AddSchoolLists_ExistingLeads_KeepTheirSourceAndReasonBothWays()
+    {
+        const string before = "20261216103030_AddRolePermissions";
+        var lostId = Guid.CreateVersion7();
+        var newId = Guid.CreateVersion7();
+        await using (var context = database.CreateContext())
+        {
+            var migrator = context.GetService<IMigrator>();
+            await migrator.MigrateAsync(before, cancellationToken: CancellationToken);
+            await context.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO leads (id, contact_name, source, status, lost_reason, created_at_utc)
+                VALUES ({lostId}, 'Анна', 'Referral', 'Lost', 'Дорого', now()), ({newId}, 'Борис', 'WalkIn', 'New', NULL, now())
+                """,
+                CancellationToken);
+            await migrator.MigrateAsync(cancellationToken: CancellationToken);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var lost = await context.Set<Lead>().AsNoTracking().SingleAsync(lead => lead.Id == lostId, CancellationToken);
+            var open = await context.Set<Lead>().AsNoTracking().SingleAsync(lead => lead.Id == newId, CancellationToken);
+
+            lost.SourceId.Should().Be(BuiltInListItems.Referral.Id);
+            lost.LostReasonId.Should().Be(BuiltInListItems.OtherReason.Id);
+            lost.LostComment.Should().Be("Дорого");
+            open.SourceId.Should().Be(BuiltInListItems.WalkIn.Id);
+            open.LostReasonId.Should().BeNull();
+
+            var migrator = context.GetService<IMigrator>();
+            await migrator.MigrateAsync(before, cancellationToken: CancellationToken);
+            var reverted = await context.Database
+                .SqlQuery<string>($"SELECT source || '/' || COALESCE(lost_reason, '-') AS \"Value\" FROM leads ORDER BY contact_name")
+                .ToListAsync(CancellationToken);
+            await context.Database.ExecuteSqlAsync($"DELETE FROM leads WHERE id IN ({lostId}, {newId})", CancellationToken);
+            await migrator.MigrateAsync(cancellationToken: CancellationToken);
+
+            reverted.Should().Equal("Referral/Дорого", "WalkIn/-");
+        }
+    }
+
     private static async Task<List<string>> TablesAsync(AutoEliteDbContext context) =>
         await context.Database
             .SqlQuery<string>($"SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public'")

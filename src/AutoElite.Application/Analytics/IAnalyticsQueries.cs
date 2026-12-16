@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoElite.Application.Analytics;
 
 /// <summary>Reads the reports of the analytics module (M-14).</summary>
@@ -6,8 +8,10 @@ public interface IAnalyticsQueries
 {
     /// <summary>Counts the leads that arrived in the period, by source and by current status.</summary>
     /// <param name="scope">What the report covers.</param>
+    /// <param name="culture">The language the sources are named in.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    Task<LeadStatistics> GetLeadStatisticsAsync(ReportScope scope, CancellationToken cancellationToken = default);
+    Task<LeadStatistics> GetLeadStatisticsAsync(
+        ReportScope scope, CultureInfo culture, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sums the payments confirmed and refunded in each month of the period, months counted in

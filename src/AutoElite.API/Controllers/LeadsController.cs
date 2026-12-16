@@ -43,7 +43,7 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
     /// <summary>Finds leads, a page at a time.</summary>
     /// <param name="search">Text in the name, the phone or the email address.</param>
     /// <param name="status">The status of the leads.</param>
-    /// <param name="source">Where the leads came from.</param>
+    /// <param name="sourceId">The item of the lead sources the leads came from.</param>
     /// <param name="managerId">The responsible manager.</param>
     /// <param name="branchId">The branch.</param>
     /// <param name="category">The licence category the leads want.</param>
@@ -56,7 +56,7 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
     public async Task<IActionResult> GetLeads(
         string? search,
         LeadStatus? status,
-        LeadSource? source,
+        Guid? sourceId,
         Guid? managerId,
         Guid? branchId,
         LicenseCategory? category,
@@ -64,7 +64,7 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
         int pageSize = PageRequest.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
         Respond(await dispatcher.Send(
-            new GetLeadsQuery(search, status, source, managerId, branchId, page, pageSize, category), cancellationToken));
+            new GetLeadsQuery(search, status, sourceId, managerId, branchId, page, pageSize, category), cancellationToken));
 
     /// <summary>Reads a lead with its notes and the history of its status.</summary>
     /// <param name="leadId">The lead.</param>
@@ -129,9 +129,9 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
     public async Task<IActionResult> StartWork(Guid leadId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new StartLeadWorkCommand(leadId), cancellationToken));
 
-    /// <summary>Marks a lead lost, with the reason.</summary>
+    /// <summary>Marks a lead lost, with the reason from the school's list and a comment.</summary>
     /// <param name="leadId">The lead; it takes the place of the one in the body.</param>
-    /// <param name="command">The reason.</param>
+    /// <param name="command">The reason and the comment.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPost("{leadId:guid}/lost")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

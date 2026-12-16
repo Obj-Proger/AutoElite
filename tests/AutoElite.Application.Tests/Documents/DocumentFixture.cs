@@ -66,7 +66,7 @@ internal sealed class DocumentFixture
     public Lead SeedLead(Guid? branchId)
     {
         var phone = PhoneNumber.Create("+79991234567").Value;
-        var lead = Lead.Create("Anna", phone, null, LeadSource.Website, null, null, branchId, null, TestData.Now).Value;
+        var lead = Lead.Create("Anna", phone, null, TestData.Item(BuiltInListItems.Website), null, null, branchId, null, TestData.Now).Value;
         Leads.Seed(lead);
 
         return lead;

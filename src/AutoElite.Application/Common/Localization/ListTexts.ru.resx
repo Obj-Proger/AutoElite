@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- Russian names of the built-in items of school lists: {List}.{Code}. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="LeadSources.Advertising" xml:space="preserve">
+    <value>Реклама</value>
+  </data>
+  <data name="LeadSources.Other" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="LeadSources.PhoneCall" xml:space="preserve">
+    <value>Звонок</value>
+  </data>
+  <data name="LeadSources.Referral" xml:space="preserve">
+    <value>Рекомендация</value>
+  </data>
+  <data name="LeadSources.SocialMedia" xml:space="preserve">
+    <value>Соцсети</value>
+  </data>
+  <data name="LeadSources.WalkIn" xml:space="preserve">
+    <value>Визит в офис</value>
+  </data>
+  <data name="LeadSources.Website" xml:space="preserve">
+    <value>Сайт</value>
+  </data>
+  <data name="LostReasons.ChangedMind" xml:space="preserve">
+    <value>Передумали</value>
+  </data>
+  <data name="LostReasons.NoAnswer" xml:space="preserve">
+    <value>Не выходят на связь</value>
+  </data>
+  <data name="LostReasons.Other" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="LostReasons.OtherSchool" xml:space="preserve">
+    <value>Выбрали другую школу</value>
+  </data>
+  <data name="LostReasons.TooExpensive" xml:space="preserve">
+    <value>Дорого</value>
+  </data>
+</root>

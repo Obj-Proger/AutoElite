@@ -10,9 +10,12 @@ public class LeadTests
     private static readonly Guid _managerId = new("33333333-3333-3333-3333-333333333333");
     private static readonly Guid _otherManagerId = new("44444444-4444-4444-4444-444444444444");
     private static readonly Guid _contractId = new("55555555-5555-5555-5555-555555555555");
+    private static readonly ListItem _website = ListItem.FromBuiltIn(BuiltInListItems.Website);
+    private static readonly ListItem _referral = ListItem.FromBuiltIn(BuiltInListItems.Referral);
+    private static readonly ListItem _otherSchool = ListItem.FromBuiltIn(BuiltInListItems.OtherSchool);
 
     private static Lead CreateLead() =>
-        Lead.Create("Anna", _phone, null, LeadSource.Website, LicenseCategory.B, null, null, null, _now).Value;
+        Lead.Create("Anna", _phone, null, _website, LicenseCategory.B, null, null, null, _now).Value;
 
     private static Lead CreateLeadInProgress()
     {
@@ -25,7 +28,7 @@ public class LeadTests
     private static Lead CreateLostLead()
     {
         var lead = CreateLead();
-        lead.MarkLost("Chose another school", _managerId, _now);
+        lead.MarkLost(_otherSchool, "Chose a school closer to home", _managerId, _now);
 
         return lead;
     }
@@ -41,14 +44,14 @@ public class LeadTests
     [Fact]
     public void Create_ValidData_ReturnsNewLeadWithGivenValues()
     {
-        var result = Lead.Create("  Anna  ", _phone, _email, LeadSource.Referral, LicenseCategory.B, "  Evening group  ", _branchId, _managerId, _now);
+        var result = Lead.Create("  Anna  ", _phone, _email, _referral, LicenseCategory.B, "  Evening group  ", _branchId, _managerId, _now);
 
         result.IsSuccess.Should().BeTrue();
         var lead = result.Value;
         lead.ContactName.Should().Be("Anna");
         lead.Phone.Should().Be(_phone);
         lead.Email.Should().Be(_email);
-        lead.Source.Should().Be(LeadSource.Referral);
+        lead.SourceId.Should().Be(BuiltInListItems.Referral.Id);
         lead.DesiredCategory.Should().Be(LicenseCategory.B);
         lead.Comment.Should().Be("Evening group");
         lead.BranchId.Should().Be(_branchId);
@@ -61,7 +64,7 @@ public class LeadTests
     [Fact]
     public void Create_ValidData_RecordsCreationInStatusHistory()
     {
-        var lead = Lead.Create("Anna", _phone, null, LeadSource.Website, null, null, null, _managerId, _now).Value;
+        var lead = Lead.Create("Anna", _phone, null, _website, null, null, null, _managerId, _now).Value;
 
         var entry = lead.StatusHistory.Should().ContainSingle().Which;
         entry.FromStatus.Should().BeNull();
@@ -74,16 +77,16 @@ public class LeadTests
     [Fact]
     public void Create_ValidData_RaisesLeadCreatedEvent()
     {
-        var lead = Lead.Create("Anna", _phone, null, LeadSource.Website, null, null, _branchId, null, _now).Value;
+        var lead = Lead.Create("Anna", _phone, null, _website, null, null, _branchId, null, _now).Value;
 
         lead.DomainEvents.Should().ContainSingle().Which.Should()
-            .Be(new LeadCreatedDomainEvent(lead.Id, _branchId, LeadSource.Website, _now));
+            .Be(new LeadCreatedDomainEvent(lead.Id, _branchId, BuiltInListItems.Website.Id, _now));
     }
 
     [Fact]
     public void Create_OnlyEmail_ReturnsLead()
     {
-        var result = Lead.Create("Anna", null, _email, LeadSource.Website, null, null, null, null, _now);
+        var result = Lead.Create("Anna", null, _email, _website, null, null, null, null, _now);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Phone.Should().BeNull();
@@ -92,7 +95,7 @@ public class LeadTests
     [Fact]
     public void Create_NoPhoneAndNoEmail_ReturnsContactRequiredError()
     {
-        var result = Lead.Create("Anna", null, null, LeadSource.Website, null, null, null, null, _now);
+        var result = Lead.Create("Anna", null, null, _website, null, null, null, null, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.ContactRequired);
@@ -104,7 +107,7 @@ public class LeadTests
     [InlineData("   ")]
     public void Create_EmptyContactName_ReturnsContactNameEmptyError(string? contactName)
     {
-        var result = Lead.Create(contactName, _phone, null, LeadSource.Website, null, null, null, null, _now);
+        var result = Lead.Create(contactName, _phone, null, _website, null, null, null, null, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.ContactNameEmpty);
@@ -113,7 +116,7 @@ public class LeadTests
     [Fact]
     public void Create_ContactNameTooLong_ReturnsContactNameTooLongError()
     {
-        var result = Lead.Create(new string('a', 201), _phone, null, LeadSource.Website, null, null, null, null, _now);
+        var result = Lead.Create(new string('a', 201), _phone, null, _website, null, null, null, null, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.ContactNameTooLong);
@@ -122,7 +125,7 @@ public class LeadTests
     [Fact]
     public void Create_CommentTooLong_ReturnsCommentTooLongError()
     {
-        var result = Lead.Create("Anna", _phone, null, LeadSource.Website, null, new string('a', 2001), null, null, _now);
+        var result = Lead.Create("Anna", _phone, null, _website, null, new string('a', 2001), null, null, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.CommentTooLong);
@@ -131,26 +134,35 @@ public class LeadTests
     [Fact]
     public void Create_BlankComment_StoresNoComment()
     {
-        var result = Lead.Create("Anna", _phone, null, LeadSource.Website, null, "   ", null, null, _now);
+        var result = Lead.Create("Anna", _phone, null, _website, null, "   ", null, null, _now);
 
         result.Value.Comment.Should().BeNull();
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(99)]
-    public void Create_UndefinedSource_ReturnsSourceNotDefinedError(int rawSource)
+    [Fact]
+    public void Create_ItemOfAnotherList_ReturnsSourceNotLeadSourceError()
     {
-        var result = Lead.Create("Anna", _phone, null, (LeadSource)rawSource, null, null, null, null, _now);
+        var result = Lead.Create("Anna", _phone, null, _otherSchool, null, null, null, null, _now);
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(DomainErrors.Lead.SourceNotDefined);
+        result.Error.Should().Be(DomainErrors.Lead.SourceNotLeadSource);
+    }
+
+    [Fact]
+    public void Create_HiddenSource_ReturnsSourceHiddenError()
+    {
+        var source = ListItem.FromBuiltIn(BuiltInListItems.Advertising);
+        source.Hide();
+
+        var result = Lead.Create("Anna", _phone, null, source, null, null, null, null, _now);
+
+        result.Error.Should().Be(DomainErrors.Lead.SourceHidden);
     }
 
     [Fact]
     public void Create_UndefinedCategory_ReturnsCategoryNotDefinedError()
     {
-        var result = Lead.Create("Anna", _phone, null, LeadSource.Website, (LicenseCategory)99, null, null, null, _now);
+        var result = Lead.Create("Anna", _phone, null, _website, (LicenseCategory)99, null, null, null, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.CategoryNotDefined);
@@ -159,7 +171,7 @@ public class LeadTests
     [Fact]
     public void Create_EmptyBranchId_ReturnsBranchIdEmptyError()
     {
-        var result = Lead.Create("Anna", _phone, null, LeadSource.Website, null, null, Guid.Empty, null, _now);
+        var result = Lead.Create("Anna", _phone, null, _website, null, null, Guid.Empty, null, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.BranchIdEmpty);
@@ -168,7 +180,7 @@ public class LeadTests
     [Fact]
     public void Create_EmptyCreatorId_ReturnsUserIdEmptyError()
     {
-        var result = Lead.Create("Anna", _phone, null, LeadSource.Website, null, null, null, Guid.Empty, _now);
+        var result = Lead.Create("Anna", _phone, null, _website, null, null, null, Guid.Empty, _now);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.UserIdEmpty);
@@ -361,43 +373,63 @@ public class LeadTests
     [Theory]
     [InlineData(LeadStatus.New)]
     [InlineData(LeadStatus.InProgress)]
-    public void MarkLost_OpenLead_MovesToLostWithReason(LeadStatus initialStatus)
+    public void MarkLost_OpenLead_MovesToLostWithReasonAndComment(LeadStatus initialStatus)
     {
         var lead = initialStatus == LeadStatus.New ? CreateLead() : CreateLeadInProgress();
 
-        var result = lead.MarkLost("  Too expensive  ", _managerId, _later);
+        var result = lead.MarkLost(_otherSchool, "  Closer to home  ", _managerId, _later);
 
         result.IsSuccess.Should().BeTrue();
         lead.Status.Should().Be(LeadStatus.Lost);
         lead.IsOpen.Should().BeFalse();
-        lead.LostReason.Should().Be("Too expensive");
-        lead.StatusHistory[^1].Reason.Should().Be("Too expensive");
+        lead.LostReasonId.Should().Be(BuiltInListItems.OtherSchool.Id);
+        lead.LostComment.Should().Be("Closer to home");
+        lead.StatusHistory[^1].Reason.Should().Be("Closer to home");
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void MarkLost_EmptyReason_ReturnsLostReasonEmptyError(string? reason)
+    [Fact]
+    public void MarkLost_NoComment_KeepsOnlyTheReason()
     {
         var lead = CreateLead();
 
-        var result = lead.MarkLost(reason, _managerId, _later);
+        var result = lead.MarkLost(_otherSchool, "   ", _managerId, _later);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(DomainErrors.Lead.LostReasonEmpty);
+        result.IsSuccess.Should().BeTrue();
+        lead.LostReasonId.Should().Be(BuiltInListItems.OtherSchool.Id);
+        lead.LostComment.Should().BeNull();
+    }
+
+    [Fact]
+    public void MarkLost_ItemOfAnotherList_ReturnsLostReasonNotInListError()
+    {
+        var lead = CreateLead();
+
+        var result = lead.MarkLost(_website, null, _managerId, _later);
+
+        result.Error.Should().Be(DomainErrors.Lead.LostReasonNotInList);
         lead.Status.Should().Be(LeadStatus.New);
     }
 
     [Fact]
-    public void MarkLost_ReasonTooLong_ReturnsLostReasonTooLongError()
+    public void MarkLost_HiddenReason_ReturnsLostReasonHiddenError()
+    {
+        var lead = CreateLead();
+        var reason = ListItem.FromBuiltIn(BuiltInListItems.NoAnswer);
+        reason.Hide();
+
+        var result = lead.MarkLost(reason, null, _managerId, _later);
+
+        result.Error.Should().Be(DomainErrors.Lead.LostReasonHidden);
+    }
+
+    [Fact]
+    public void MarkLost_CommentTooLong_ReturnsLostCommentTooLongError()
     {
         var lead = CreateLead();
 
-        var result = lead.MarkLost(new string('a', 501), _managerId, _later);
+        var result = lead.MarkLost(_otherSchool, new string('a', 501), _managerId, _later);
 
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Be(DomainErrors.Lead.LostReasonTooLong);
+        result.Error.Should().Be(DomainErrors.Lead.LostCommentTooLong);
     }
 
     [Fact]
@@ -405,7 +437,7 @@ public class LeadTests
     {
         var lead = CreateLostLead();
 
-        var result = lead.MarkLost("Again", _managerId, _later);
+        var result = lead.MarkLost(_otherSchool, "Again", _managerId, _later);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Be(DomainErrors.Lead.NotOpen);
@@ -420,7 +452,8 @@ public class LeadTests
 
         result.IsSuccess.Should().BeTrue();
         lead.Status.Should().Be(LeadStatus.InProgress);
-        lead.LostReason.Should().BeNull();
+        lead.LostReasonId.Should().BeNull();
+        lead.LostComment.Should().BeNull();
         lead.StatusHistory[^1].FromStatus.Should().Be(LeadStatus.Lost);
     }
 

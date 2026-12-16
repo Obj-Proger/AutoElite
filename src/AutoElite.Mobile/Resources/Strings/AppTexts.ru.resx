@@ -475,9 +475,6 @@
   <data name="Lead.AddNote" xml:space="preserve">
     <value>Добавить заметку</value>
   </data>
-  <data name="Lead.Advertising" xml:space="preserve">
-    <value>реклама</value>
-  </data>
   <data name="Lead.Category" xml:space="preserve">
     <value>категория {0}</value>
   </data>
@@ -504,6 +501,9 @@
   </data>
   <data name="Lead.Lost" xml:space="preserve">
     <value>отказ</value>
+  </data>
+  <data name="Lead.LostComment" xml:space="preserve">
+    <value>Комментарий, если нужно</value>
   </data>
   <data name="Lead.LostReason" xml:space="preserve">
     <value>Почему заявка закрыта?</value>
@@ -532,29 +532,14 @@
   <data name="Lead.Notes" xml:space="preserve">
     <value>Заметки</value>
   </data>
-  <data name="Lead.PhoneCall" xml:space="preserve">
-    <value>звонок</value>
-  </data>
-  <data name="Lead.Referral" xml:space="preserve">
-    <value>рекомендация</value>
-  </data>
   <data name="Lead.Reopen" xml:space="preserve">
     <value>Вернуть в работу</value>
-  </data>
-  <data name="Lead.SocialMedia" xml:space="preserve">
-    <value>соцсети</value>
   </data>
   <data name="Lead.Take" xml:space="preserve">
     <value>Взять в работу</value>
   </data>
   <data name="Lead.Title" xml:space="preserve">
     <value>Заявка</value>
-  </data>
-  <data name="Lead.WalkIn" xml:space="preserve">
-    <value>визит</value>
-  </data>
-  <data name="Lead.Website" xml:space="preserve">
-    <value>сайт</value>
   </data>
   <data name="Leads.Empty" xml:space="preserve">
     <value>Новых заявок и заявок в работе нет.</value>
@@ -814,6 +799,9 @@
   <data name="NewLead.NoName" xml:space="preserve">
     <value>Укажите, как зовут человека.</value>
   </data>
+  <data name="NewLead.NoSource" xml:space="preserve">
+    <value>Выберите, откуда пришла заявка.</value>
+  </data>
   <data name="NewLead.Phone" xml:space="preserve">
     <value>Телефон</value>
   </data>
@@ -824,7 +812,7 @@
     <value>Сохранить заявку</value>
   </data>
   <data name="NewLead.Source" xml:space="preserve">
-    <value>Откуда узнал</value>
+    <value>Откуда пришла заявка</value>
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>Новая заявка</value>

@@ -1,0 +1,16 @@
+namespace AutoElite.Domain.Enums;
+
+/// <summary>
+/// A small list of values that each school keeps in its own words, such as where its leads come from. Every list
+/// starts with the built-in items of <see cref="Entities.BuiltInListItems"/>, which the school can rename, hide and
+/// reorder, and add its own items to.
+/// </summary>
+/// <remarks>The values are stored by name, so members may be reordered but must not be renamed.</remarks>
+public enum SchoolList
+{
+    /// <summary>The channels through which leads arrive.</summary>
+    LeadSources = 1,
+
+    /// <summary>The reasons a lead is lost.</summary>
+    LostReasons = 2
+}

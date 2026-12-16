@@ -8,7 +8,7 @@ namespace AutoElite.Application.Leads.GetLeads;
 /// </summary>
 /// <param name="Search">Text to find in the contact name, phone or email.</param>
 /// <param name="Status">Only leads in this status.</param>
-/// <param name="Source">Only leads from this channel.</param>
+/// <param name="SourceId">Only leads from this item of the lead sources.</param>
 /// <param name="ManagerId">Only leads of this manager.</param>
 /// <param name="BranchId">Only leads of this branch.</param>
 /// <param name="Page">The page number, starting from 1.</param>
@@ -18,7 +18,7 @@ namespace AutoElite.Application.Leads.GetLeads;
 public sealed record GetLeadsQuery(
     string? Search = null,
     LeadStatus? Status = null,
-    LeadSource? Source = null,
+    Guid? SourceId = null,
     Guid? ManagerId = null,
     Guid? BranchId = null,
     int Page = 1,

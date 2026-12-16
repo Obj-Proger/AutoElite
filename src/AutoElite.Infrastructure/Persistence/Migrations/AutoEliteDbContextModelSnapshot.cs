@@ -1169,10 +1169,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
 
-                    b.Property<string>("LostReason")
+                    b.Property<string>("LostComment")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
-                        .HasColumnName("lost_reason");
+                        .HasColumnName("lost_comment");
+
+                    b.Property<Guid?>("LostReasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lost_reason_id");
 
                     b.Property<Guid?>("ManagerId")
                         .HasColumnType("uuid")
@@ -1197,11 +1201,9 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
-                    b.Property<string>("Source")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("source");
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1229,8 +1231,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedAtUtc")
                         .HasDatabaseName("ix_leads_created_at_utc");
 
+                    b.HasIndex("LostReasonId")
+                        .HasDatabaseName("ix_leads_lost_reason_id");
+
                     b.HasIndex("ManagerId")
                         .HasDatabaseName("ix_leads_manager_id");
+
+                    b.HasIndex("SourceId")
+                        .HasDatabaseName("ix_leads_source_id");
 
                     b.HasIndex("Status", "CreatedAtUtc")
                         .HasDatabaseName("ix_leads_status_created_at_utc");
@@ -1372,6 +1380,76 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_lesson_attendance_theory_lesson_id_contract_id");
 
                     b.ToTable("lesson_attendance", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.ListItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CustomName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("custom_name");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system");
+
+                    b.Property<string>("List")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("list");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_list_items");
+
+                    b.HasIndex("List", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_list_items_list_code")
+                        .HasFilter("code IS NOT NULL");
+
+                    b.HasIndex("List", "SortOrder")
+                        .HasDatabaseName("ix_list_items_list_sort_order");
+
+                    b.ToTable("list_items", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Notification", b =>
@@ -3462,11 +3540,24 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_leads_branches_branch_id");
 
+                    b.HasOne("AutoElite.Domain.Entities.ListItem", null)
+                        .WithMany()
+                        .HasForeignKey("LostReasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_leads_list_item_lost_reason_id");
+
                     b.HasOne("AutoElite.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("ManagerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_leads_user_manager_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.ListItem", null)
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_leads_list_item_source_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.LeadNote", b =>

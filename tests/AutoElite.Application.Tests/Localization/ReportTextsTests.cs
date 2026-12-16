@@ -14,7 +14,6 @@ public partial class ReportTextsTests
         .. typeof(ReportTexts).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field.IsLiteral)
             .Select(field => (string)field.GetRawConstantValue()!),
-        .. Enum.GetValues<LeadSource>().Select(source => $"{nameof(LeadSource)}.{source}"),
         .. Enum.GetValues<LeadStatus>().Select(status => $"{nameof(LeadStatus)}.{status}")
     ];
 
@@ -58,7 +57,7 @@ public partial class ReportTextsTests
     [Fact]
     public void Name_WritesEnumValuesInTheCulture()
     {
-        ReportTexts.Name(LeadSource.PhoneCall, CultureInfo.GetCultureInfo("ru")).Should().Be("Звонок");
+        ReportTexts.Name(LeadStatus.New, CultureInfo.GetCultureInfo("ru")).Should().Be("Новая");
         ReportTexts.Name(LeadStatus.InProgress, CultureInfo.GetCultureInfo("en")).Should().Be("In progress");
     }
 }

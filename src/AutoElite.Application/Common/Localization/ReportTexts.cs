@@ -143,11 +143,6 @@ internal static class ReportTexts
     public static string Format(string key, CultureInfo culture, params object?[] arguments) =>
         string.Format(culture, Get(key, culture), arguments);
 
-    /// <summary>Gets the name of a lead source in the culture.</summary>
-    /// <param name="source">The source.</param>
-    /// <param name="culture">The culture of the reader.</param>
-    public static string Name(LeadSource source, CultureInfo culture) => Get($"{nameof(LeadSource)}.{source}", culture);
-
     /// <summary>Gets the name of a lead status in the culture.</summary>
     /// <param name="status">The status.</param>
     /// <param name="culture">The culture of the reader.</param>

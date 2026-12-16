@@ -11,9 +11,9 @@ internal sealed class CreateLeadCommandValidator : AbstractValidator<CreateLeadC
         When(command => !string.IsNullOrWhiteSpace(command.Phone), () => RuleFor(command => command.Phone).ValidPhone());
         When(command => !string.IsNullOrWhiteSpace(command.Email), () => RuleFor(command => command.Email).ValidEmail());
 
-        RuleFor(command => command.Source)
-            .IsInEnum()
-            .WithError(DomainErrors.Lead.SourceNotDefined);
+        RuleFor(command => command.SourceId)
+            .NotEqual(Guid.Empty)
+            .WithError(DomainErrors.Lead.SourceNotLeadSource);
 
         RuleFor(command => command.DesiredCategory)
             .IsInEnum()

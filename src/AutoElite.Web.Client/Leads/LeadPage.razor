@@ -156,7 +156,7 @@
                     <h2 class="title">@L["LeadCard.Details"]</h2>
                     <dl class="facts">
                         <dt>@L["LeadCard.Source"]</dt>
-                        <dd>@L.SourceName(_lead.Source)</dd>
+                        <dd>@_lead.SourceName</dd>
                         <dt>@L["LeadCard.Category"]</dt>
                         <dd>@(_lead.DesiredCategory?.ToString() ?? L["LeadCard.NoCategory"])</dd>
 
@@ -229,10 +229,16 @@
                             <dd>@string.Format(CultureInfo.CurrentCulture, L["LeadCard.ConsentValue"], policyVersion, Moments.Short(L, consentGiven, Time))</dd>
                         }
 
-                        @if (_lead.Status == LeadStatus.Lost && !string.IsNullOrWhiteSpace(_lead.LostReason))
+                        @if (_lead.Status == LeadStatus.Lost && !string.IsNullOrWhiteSpace(_lead.LostReasonName))
                         {
                             <dt>@L["LeadCard.LostReason"]</dt>
-                            <dd>@_lead.LostReason</dd>
+                            <dd>
+                                @_lead.LostReasonName
+                                @if (!string.IsNullOrWhiteSpace(_lead.LostComment))
+                                {
+                                    <span class="cell-line secondary">@_lead.LostComment</span>
+                                }
+                            </dd>
                         }
                         @if (_lead.Status == LeadStatus.Converted)
                         {
@@ -252,8 +258,19 @@
 
 <Dialog IsOpen="_isDeclining" Title="@L["LeadCard.DeclineTitle"]" OnClose="CloseDialogs">
     <EditForm class="form" Model="_decline" OnSubmit="DeclineAsync">
-        <label class="label" for="reason">@L["LeadCard.DeclineReason"]</label>
-        <InputTextArea id="reason" class="field area" rows="3" @bind-Value="_decline.Reason" />
+        <fieldset class="choices">
+            <legend class="label">@L["LeadCard.DeclineReason"]</legend>
+            @foreach (var reason in _reasons)
+            {
+                <label class="choice">
+                    <input type="radio" name="lost-reason" checked="@(_decline.ReasonId == reason.Id)"
+                           @onchange="() => _decline.ReasonId = reason.Id" />
+                    <span>@reason.Name</span>
+                </label>
+            }
+        </fieldset>
+        <label class="label" for="lost-comment">@L["LeadCard.DeclineComment"]</label>
+        <InputTextArea id="lost-comment" class="field area" rows="3" @bind-Value="_decline.Comment" />
         <p class="caption">@L["LeadCard.DeclineHint"]</p>
         @if (_isReasonMissing)
         {
@@ -306,6 +323,7 @@
     private string? _contractHref;
     private List<BranchItem> _branches = [];
     private List<UserListItem> _managers = [];
+    private List<ListItemOption> _reasons = [];
     private Editing _editing;
     private string _choice = string.Empty;
     private bool _isAdministrator;
@@ -472,21 +490,33 @@
 
     private void StopEditing() => _editing = Editing.None;
 
-    private void OpenDecline()
+    private async Task OpenDecline()
     {
-        _decline.Reason = string.Empty;
+        _decline.ReasonId = null;
+        _decline.Comment = string.Empty;
         _isReasonMissing = false;
         _dialogFailure = null;
         _isDeclining = true;
+        try
+        {
+            // The reasons the school offers now, in its order; it may change them while the page is open.
+            _reasons = (await CreateApi().OptionsAsync(SchoolList.LostReasons)).Offered();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
     }
 
     private async Task DeclineAsync()
     {
-        _isReasonMissing = string.IsNullOrWhiteSpace(_decline.Reason);
-        if (_isReasonMissing)
+        _isReasonMissing = _decline.ReasonId is null;
+        if (_decline.ReasonId is not { } reasonId)
             return;
 
-        await RunInDialogAsync(() => CreateApi().Api.V1.Leads[LeadId].Lost.PostAsync(new MarkLeadLostCommand { Reason = _decline.Reason.Trim() }));
+        var comment = string.IsNullOrWhiteSpace(_decline.Comment) ? null : _decline.Comment.Trim();
+        await RunInDialogAsync(() => CreateApi().Api.V1.Leads[LeadId].Lost.PostAsync(
+            new MarkLeadLostCommand { ReasonId = reasonId, Comment = comment }));
     }
 
     private void OpenContact()
@@ -588,7 +618,9 @@
 
     private sealed class DeclineDraft
     {
-        public string Reason { get; set; } = string.Empty;
+        public Guid? ReasonId { get; set; }
+
+        public string Comment { get; set; } = string.Empty;
     }
 
     private sealed class ContactDraft

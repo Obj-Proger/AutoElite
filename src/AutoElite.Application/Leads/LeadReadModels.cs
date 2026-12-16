@@ -3,19 +3,20 @@ namespace AutoElite.Application.Leads;
 /// <summary>The conditions of the lead list; a condition that is <see langword="null"/> does not filter.</summary>
 /// <param name="Search">Text to find in the contact name, phone or email, case-insensitively.</param>
 /// <param name="Status">Only leads in this status.</param>
-/// <param name="Source">Only leads from this channel.</param>
+/// <param name="SourceId">Only leads from this item of the lead sources.</param>
 /// <param name="ManagerId">Only leads of this manager.</param>
 /// <param name="BranchId">Only leads of this branch.</param>
 /// <param name="Category">Only leads that want this licence category.</param>
 public sealed record LeadListFilter(
-    string? Search, LeadStatus? Status, LeadSource? Source, Guid? ManagerId, Guid? BranchId, LicenseCategory? Category = null);
+    string? Search, LeadStatus? Status, Guid? SourceId, Guid? ManagerId, Guid? BranchId, LicenseCategory? Category = null);
 
 /// <summary>A row of the lead list.</summary>
 /// <param name="Id">The identifier of the lead.</param>
 /// <param name="ContactName">The name the person gave.</param>
 /// <param name="Phone">The phone number, if any.</param>
 /// <param name="Email">The email address, if any.</param>
-/// <param name="Source">The channel through which the lead arrived.</param>
+/// <param name="SourceId">The item of the lead sources the lead arrived through.</param>
+/// <param name="SourceName">The name of that item in the reader's language.</param>
 /// <param name="DesiredCategory">The licence category of interest, if known.</param>
 /// <param name="Status">The funnel status.</param>
 /// <param name="BranchId">The branch, if any.</param>
@@ -29,7 +30,8 @@ public sealed record LeadListItem(
     string ContactName,
     string? Phone,
     string? Email,
-    LeadSource Source,
+    Guid SourceId,
+    string SourceName,
     LicenseCategory? DesiredCategory,
     LeadStatus Status,
     Guid? BranchId,
@@ -53,7 +55,7 @@ public sealed record LeadNoteItem(Guid Id, string Text, Guid AuthorId, string Au
 /// <param name="ChangedAtUtc">When the status changed.</param>
 /// <param name="ChangedByUserId">The user who changed it, or <see langword="null"/> for the public form or the system.</param>
 /// <param name="ChangedByName">The full name of that user, if any.</param>
-/// <param name="Reason">The reason, for a lost lead.</param>
+/// <param name="Reason">The comment given with the change, such as why the lead was lost, if any.</param>
 public sealed record LeadStatusChangeItem(
     LeadStatus? FromStatus,
     LeadStatus ToStatus,
@@ -67,11 +69,14 @@ public sealed record LeadStatusChangeItem(
 /// <param name="ContactName">The name the person gave.</param>
 /// <param name="Phone">The phone number, if any.</param>
 /// <param name="Email">The email address, if any.</param>
-/// <param name="Source">The channel through which the lead arrived.</param>
+/// <param name="SourceId">The item of the lead sources the lead arrived through.</param>
+/// <param name="SourceName">The name of that item in the reader's language.</param>
 /// <param name="DesiredCategory">The licence category of interest, if known.</param>
 /// <param name="Comment">The comment, if any.</param>
 /// <param name="Status">The funnel status.</param>
-/// <param name="LostReason">The reason the lead was lost, if it is lost.</param>
+/// <param name="LostReasonId">The item of the lost reasons chosen, if the lead is lost.</param>
+/// <param name="LostReasonName">The name of that item in the reader's language, if the lead is lost.</param>
+/// <param name="LostComment">The comment on why the lead was lost, if any.</param>
 /// <param name="ContractId">The contract the lead was converted into, if any.</param>
 /// <param name="BranchId">The branch, if any.</param>
 /// <param name="BranchName">The name of the branch, if any.</param>
@@ -90,11 +95,14 @@ public sealed record LeadDetails(
     string ContactName,
     string? Phone,
     string? Email,
-    LeadSource Source,
+    Guid SourceId,
+    string SourceName,
     LicenseCategory? DesiredCategory,
     string? Comment,
     LeadStatus Status,
-    string? LostReason,
+    Guid? LostReasonId,
+    string? LostReasonName,
+    string? LostComment,
     Guid? ContractId,
     Guid? BranchId,
     string? BranchName,

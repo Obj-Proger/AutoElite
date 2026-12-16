@@ -123,7 +123,7 @@ public class AnalyticsHandlerTests
     public void LeadStatistics_ConversionRate_IsTheShareOfConvertedLeads()
     {
         var statistics = new LeadStatistics(
-            8, 2, [new LeadSourceStatistics(LeadSource.Website, 3, 1)], [new LeadStatusCount(LeadStatus.New, 6)]);
+            8, 2, [new LeadSourceStatistics(BuiltInListItems.Website.Id, "Website", 3, 1)], [new LeadStatusCount(LeadStatus.New, 6)]);
 
         statistics.ConversionRate.Should().Be(0.25m);
         statistics.BySource.Single().ConversionRate.Should().Be(0.3333m);

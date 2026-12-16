@@ -534,8 +534,11 @@ public static class DomainErrors
         /// <summary>Neither a phone number nor an email address was given.</summary>
         public static readonly Error ContactRequired = new("Lead.ContactRequired", "A phone number or an email address is required.", ErrorType.Validation);
 
-        /// <summary>The source is not a defined <see cref="Enums.LeadSource"/> value.</summary>
-        public static readonly Error SourceNotDefined = new("Lead.SourceNotDefined", "Source is not a valid lead source.", ErrorType.Validation);
+        /// <summary>The source is an item of another list than the lead sources.</summary>
+        public static readonly Error SourceNotLeadSource = new("Lead.SourceNotLeadSource", "The source is not a lead source of the school.", ErrorType.Validation);
+
+        /// <summary>The source is hidden, so it is not offered for new leads.</summary>
+        public static readonly Error SourceHidden = new("Lead.SourceHidden", "This source is no longer offered for new leads.", ErrorType.Validation);
 
         /// <summary>The desired category is not a defined <see cref="Enums.LicenseCategory"/> value.</summary>
         public static readonly Error CategoryNotDefined = new("Lead.CategoryNotDefined", "Desired category is not a valid licence category.", ErrorType.Validation);
@@ -555,11 +558,14 @@ public static class DomainErrors
         /// <summary>The identifier of the user making the change was provided but is an empty GUID.</summary>
         public static readonly Error UserIdEmpty = new("Lead.UserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
 
-        /// <summary>No reason was given for losing the lead.</summary>
-        public static readonly Error LostReasonEmpty = new("Lead.LostReasonEmpty", "A reason is required when a lead is lost.", ErrorType.Validation);
+        /// <summary>The reason for losing the lead is an item of another list than the lost reasons.</summary>
+        public static readonly Error LostReasonNotInList = new("Lead.LostReasonNotInList", "The reason is not a lost reason of the school.", ErrorType.Validation);
 
-        /// <summary>The lost reason exceeds the maximum allowed length.</summary>
-        public static readonly Error LostReasonTooLong = new("Lead.LostReasonTooLong", "Lost reason exceeds the maximum allowed length.", ErrorType.Validation);
+        /// <summary>The reason for losing the lead is hidden, so it is not offered any more.</summary>
+        public static readonly Error LostReasonHidden = new("Lead.LostReasonHidden", "This reason is no longer offered.", ErrorType.Validation);
+
+        /// <summary>The comment on why the lead was lost exceeds the maximum allowed length.</summary>
+        public static readonly Error LostCommentTooLong = new("Lead.LostCommentTooLong", "The comment exceeds the maximum allowed length.", ErrorType.Validation);
 
         /// <summary>The manager is already responsible for the lead.</summary>
         public static readonly Error ManagerAlreadyAssigned = new("Lead.ManagerAlreadyAssigned", "This manager is already assigned to the lead.", ErrorType.Conflict);
@@ -595,6 +601,22 @@ public static class DomainErrors
 
         /// <summary>The identifier of the user making the mark is an empty GUID.</summary>
         public static readonly Error MarkedByUserIdEmpty = new("LessonAttendance.MarkedByUserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.ListItem"/> aggregate.</summary>
+    public static class ListItem
+    {
+        /// <summary>The list is not a defined <see cref="Enums.SchoolList"/> value.</summary>
+        public static readonly Error ListNotDefined = new("ListItem.ListNotDefined", "List is not a valid school list.", ErrorType.Validation);
+
+        /// <summary>The name is null, empty, or whitespace.</summary>
+        public static readonly Error NameEmpty = new("ListItem.NameEmpty", "Name cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The name exceeds the maximum allowed length.</summary>
+        public static readonly Error NameTooLong = new("ListItem.NameTooLong", "Name exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The item is needed by the system and cannot be hidden or deleted.</summary>
+        public static readonly Error SystemItem = new("ListItem.SystemItem", "This item is needed by the system and cannot be hidden or deleted.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.LicensePlate"/> validation.</summary>

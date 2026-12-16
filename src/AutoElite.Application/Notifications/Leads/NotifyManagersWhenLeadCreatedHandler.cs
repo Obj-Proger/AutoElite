@@ -1,5 +1,6 @@
 using AutoElite.Application.Common.Events;
 using AutoElite.Application.Common.Localization;
+using AutoElite.Application.Lists;
 using AutoElite.Application.Users;
 
 namespace AutoElite.Application.Notifications.Leads;
@@ -11,6 +12,7 @@ namespace AutoElite.Application.Notifications.Leads;
 internal sealed class NotifyManagersWhenLeadCreatedHandler(
     IRepository<Lead> leadRepository,
     IUserRoleRepository roleRepository,
+    IListItemRepository listItemRepository,
     Notifier notifier) : IDomainEventHandler<LeadCreatedDomainEvent>
 {
     /// <inheritdoc />
@@ -20,6 +22,8 @@ internal sealed class NotifyManagersWhenLeadCreatedHandler(
         if (lead is not { ManagerId: null, IsOpen: true })
             return;
 
+        var source = await listItemRepository.GetByIdAsync(lead.SourceId, cancellationToken)
+            ?? throw new InvalidOperationException($"The source {lead.SourceId} of the lead {lead.Id} is missing.");
         var managers = await roleRepository.GetActiveHoldersAsync(UserRole.Manager, lead.BranchId, cancellationToken);
 
         notifier.NotifyAll(
@@ -29,6 +33,6 @@ internal sealed class NotifyManagersWhenLeadCreatedHandler(
             NotificationTexts.NewLead,
             domainEvent.OccurredOnUtc,
             lead.ContactName,
-            NotificationTexts.Term(lead.Source));
+            ListItemName.Of(source));
     }
 }

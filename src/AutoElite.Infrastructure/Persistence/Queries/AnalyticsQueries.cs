@@ -1,4 +1,6 @@
+using System.Globalization;
 using AutoElite.Application.Analytics;
+using AutoElite.Application.Lists;
 using AutoElite.Domain.Enums;
 
 namespace AutoElite.Infrastructure.Persistence.Queries;
@@ -15,7 +17,12 @@ namespace AutoElite.Infrastructure.Persistence.Queries;
 internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvider timeProvider) : IAnalyticsQueries
 {
     /// <inheritdoc />
-    public async Task<LeadStatistics> GetLeadStatisticsAsync(ReportScope scope, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// The sources are listed in the order of their list: those offered for new leads always, and a hidden one only if
+    /// leads came from it in the period.
+    /// </remarks>
+    public async Task<LeadStatistics> GetLeadStatisticsAsync(
+        ReportScope scope, CultureInfo culture, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         var (startUtc, endUtc, branchIds) = (scope.Period.StartUtc, scope.Period.EndUtc, BranchIds(scope));
@@ -25,21 +32,28 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
             leads = leads.Where(lead => branchIds.Contains(lead.BranchId));
 
         var counts = await leads
-            .GroupBy(lead => new { lead.Source, lead.Status })
-            .Select(group => new { group.Key.Source, group.Key.Status, Count = group.Count() })
+            .GroupBy(lead => new { lead.SourceId, lead.Status })
+            .Select(group => new { group.Key.SourceId, group.Key.Status, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+        var sources = await dbContext.Set<ListItem>().AsNoTracking()
+            .Where(item => item.List == SchoolList.LeadSources)
+            .OrderBy(item => item.SortOrder)
             .ToListAsync(cancellationToken);
 
-        int Count(Func<LeadSource, LeadStatus, bool> matches) =>
-            counts.Where(count => matches(count.Source, count.Status)).Sum(count => count.Count);
+        int Count(Func<Guid, LeadStatus, bool> matches) =>
+            counts.Where(count => matches(count.SourceId, count.Status)).Sum(count => count.Count);
 
         return new LeadStatistics(
             Count((_, _) => true),
             Count((_, status) => status == LeadStatus.Converted),
             [
-                .. Enum.GetValues<LeadSource>().Select(source => new LeadSourceStatistics(
-                    source,
-                    Count((found, _) => found == source),
-                    Count((found, status) => found == source && status == LeadStatus.Converted)))
+                .. sources
+                    .Where(source => !source.IsHidden || counts.Any(count => count.SourceId == source.Id))
+                    .Select(source => new LeadSourceStatistics(
+                        source.Id,
+                        ListItemName.Of(source).In(culture),
+                        Count((found, _) => found == source.Id),
+                        Count((found, status) => found == source.Id && status == LeadStatus.Converted)))
             ],
             [.. Enum.GetValues<LeadStatus>().Select(status => new LeadStatusCount(status, Count((_, found) => found == status)))]);
     }

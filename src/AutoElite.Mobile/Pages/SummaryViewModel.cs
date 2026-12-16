@@ -247,7 +247,7 @@ public sealed class SummaryViewModel : ViewModel
     private static SummaryRow SourceRow(LeadSourceStatistics source) => new()
     {
         Icon = "inbox",
-        Title = LeadTexts.Capitalized(LeadTexts.SourceOf(source.Source)) ?? AppTexts.Get("Summary.OtherSource"),
+        Title = string.IsNullOrWhiteSpace(source.Source) ? AppTexts.Get("Summary.OtherSource") : source.Source,
         Subtitle = AppTexts.Format("Summary.Converted", source.Converted ?? 0),
         Trailing = (source.Total ?? 0).ToString(CultureInfo.CurrentCulture),
         Detail = PercentOf(ShareOf(source.Converted ?? 0, source.Total ?? 0))

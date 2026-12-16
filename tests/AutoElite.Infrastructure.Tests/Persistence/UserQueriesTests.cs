@@ -84,7 +84,7 @@ public sealed class UserQueriesTests(DatabaseFixture database) : IClassFixture<D
     {
         var user = NewUser("Лидова");
         user.SetLeadLimit(3).IsSuccess.Should().BeTrue();
-        var lead = Lead.Create($"Лид {_marker}", PhoneNumber.Create("+79991112233").Value, null, LeadSource.Website, null, null, null, null,
+        var lead = Lead.Create($"Лид {_marker}", PhoneNumber.Create("+79991112233").Value, null, ListItem.FromBuiltIn(BuiltInListItems.Website), null, null, null, null,
                 FixedClock.Default.UtcNow)
             .Value;
         lead.AssignManager(user.Id, null, FixedClock.Default.UtcNow).IsSuccess.Should().BeTrue();

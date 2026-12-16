@@ -9,10 +9,12 @@ public class LeadNotificationTests
 {
     private readonly NotificationFixture _fixture = new();
     private readonly InMemoryRepository<Lead> _leads = new();
+    private readonly FakeListItemRepository _lists = new();
 
-    private Lead SeedLead(Guid? branchId, LeadSource source = LeadSource.Website)
+    private Lead SeedLead(Guid? branchId, ListItem? source = null)
     {
-        var lead = Lead.Create("Anna", PhoneNumber.Create("+79991234567").Value, null, source, null, null, branchId, null, TestData.Now)
+        var lead = Lead.Create(
+                "Anna", PhoneNumber.Create("+79991234567").Value, null, source ?? _lists.Of(BuiltInListItems.Website), null, null, branchId, null, TestData.Now)
             .Value;
         _leads.Seed(lead);
 
@@ -20,7 +22,7 @@ public class LeadNotificationTests
     }
 
     private Task Created(Lead lead) =>
-        new NotifyManagersWhenLeadCreatedHandler(_leads, _fixture.Roles, _fixture.CreateNotifier()).Handle(
+        new NotifyManagersWhenLeadCreatedHandler(_leads, _fixture.Roles, _lists, _fixture.CreateNotifier()).Handle(
             lead.DomainEvents.OfType<LeadCreatedDomainEvent>().Single(), TestContext.Current.CancellationToken);
 
     private Task Assigned(Lead lead) =>
@@ -43,9 +45,9 @@ public class LeadNotificationTests
         var russian = _fixture.Of(ownManager.Id).Single();
         russian.Type.Should().Be(NotificationType.NewLead);
         russian.Title.Should().Be("Новая заявка");
-        russian.Body.Should().Be("Заявка от Anna. Источник: сайт.");
+        russian.Body.Should().Be("Заявка от Anna. Источник: Сайт.");
         russian.Subject.Should().Be(EntityReference.Create(EntityKind.Lead, lead.Id).Value);
-        _fixture.Of(schoolManager.Id).Single().Body.Should().Be("A request from Anna. Source: website.");
+        _fixture.Of(schoolManager.Id).Single().Body.Should().Be("A request from Anna. Source: Website.");
     }
 
     [Fact]

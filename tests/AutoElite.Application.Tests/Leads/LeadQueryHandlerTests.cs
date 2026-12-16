@@ -21,8 +21,8 @@ public class LeadQueryHandlerTests
     private LeadDetails SeedDetails(Guid? branchId)
     {
         var details = new LeadDetails(
-            Guid.CreateVersion7(), "Anna", "+79991234567", null, LeadSource.PhoneCall, null, null, LeadStatus.New,
-            null, null, branchId, null, null, null, TestData.Now, null, null, [], []);
+            Guid.CreateVersion7(), "Anna", "+79991234567", null, BuiltInListItems.PhoneCall.Id, "Phone call", null, null, LeadStatus.New,
+            null, null, null, null, branchId, null, null, null, TestData.Now, null, null, [], []);
         _queries.Seed(details);
 
         return details;
@@ -35,11 +35,11 @@ public class LeadQueryHandlerTests
         var managerId = Guid.CreateVersion7();
 
         await GetLeads(
-            new GetLeadsQuery(" anna ", LeadStatus.InProgress, LeadSource.Website, managerId, branchId, 3, 10, LicenseCategory.A),
+            new GetLeadsQuery(" anna ", LeadStatus.InProgress, BuiltInListItems.Website.Id, managerId, branchId, 3, 10, LicenseCategory.A),
             TestData.Manager(branchId));
 
         _queries.LastListCall.Should().Be((
-            new LeadListFilter("anna", LeadStatus.InProgress, LeadSource.Website, managerId, branchId, LicenseCategory.A),
+            new LeadListFilter("anna", LeadStatus.InProgress, BuiltInListItems.Website.Id, managerId, branchId, LicenseCategory.A),
             DataScope.ForBranch(branchId),
             new PageRequest(3, 10)));
     }
@@ -76,14 +76,14 @@ public class LeadQueryHandlerTests
     [Fact]
     public void Validator_UndefinedStatusAndEmptyIdentifiers_ReportsEach()
     {
-        var query = new GetLeadsQuery(Status: (LeadStatus)99, Source: (LeadSource)99, ManagerId: Guid.Empty, BranchId: Guid.Empty);
+        var query = new GetLeadsQuery(Status: (LeadStatus)99, SourceId: Guid.Empty, ManagerId: Guid.Empty, BranchId: Guid.Empty);
 
         var codes = new GetLeadsQueryValidator().Validate(query).Errors.Select(failure => failure.ErrorCode);
 
         codes.Should().BeEquivalentTo(new[]
         {
             ApplicationErrors.Lead.StatusNotDefined.Code,
-            DomainErrors.Lead.SourceNotDefined.Code,
+            DomainErrors.Lead.SourceNotLeadSource.Code,
             DomainErrors.Lead.ManagerIdEmpty.Code,
             DomainErrors.Lead.BranchIdEmpty.Code
         });

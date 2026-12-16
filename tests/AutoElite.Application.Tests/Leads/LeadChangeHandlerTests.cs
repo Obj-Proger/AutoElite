@@ -67,7 +67,7 @@ public class LeadChangeHandlerTests
     public async Task UpdateContact_LostLead_ReturnsNotOpen()
     {
         var lead = _fixture.SeedLead();
-        lead.MarkLost("Chose another school", null, TestData.Now);
+        lead.MarkLost(TestData.Item(BuiltInListItems.OtherSchool), null, null, TestData.Now);
 
         var result = await UpdateContact(lead.Id, TestData.Administrator());
 

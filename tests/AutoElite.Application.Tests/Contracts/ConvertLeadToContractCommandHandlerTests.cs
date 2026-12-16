@@ -32,7 +32,7 @@ public class ConvertLeadToContractCommandHandlerTests
     {
         var lead = Lead.Create(
                 "Anna", PhoneNumber.Create("+79991234567").Value, Email.Create("anna@example.com").Value,
-                LeadSource.Website, LicenseCategory.B, null, branchId, null, TestData.Now)
+                TestData.Item(BuiltInListItems.Website), LicenseCategory.B, null, branchId, null, TestData.Now)
             .Value;
         _fixture.Leads.Seed(lead);
 
@@ -107,7 +107,7 @@ public class ConvertLeadToContractCommandHandlerTests
     public async Task Handle_LostLead_ReturnsNotOpenAndRegistersNobody()
     {
         var lead = SeedLead();
-        lead.MarkLost("Moved away", null, TestData.Now);
+        lead.MarkLost(TestData.Item(BuiltInListItems.ChangedMind), "Moved away", null, TestData.Now);
 
         var result = await Handle(Command(lead.Id));
 

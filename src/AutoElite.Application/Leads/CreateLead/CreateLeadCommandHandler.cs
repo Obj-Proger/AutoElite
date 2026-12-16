@@ -1,9 +1,12 @@
+using AutoElite.Application.Lists;
+
 namespace AutoElite.Application.Leads.CreateLead;
 
 /// <summary>Creates the lead in the caller's scope and assigns the responsible manager, if any.</summary>
 internal sealed class CreateLeadCommandHandler(
     IRepository<Lead> leadRepository,
     IRepository<Branch> branchRepository,
+    IListItemRepository listItemRepository,
     LeadManagers leadManagers,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<CreateLeadCommand, Guid>
@@ -29,12 +32,16 @@ internal sealed class CreateLeadCommandHandler(
         if (contactResult.IsFailure)
             return Result.Failure<Guid>(contactResult.Error);
 
+        var source = await listItemRepository.GetByIdAsync(command.SourceId, cancellationToken);
+        if (source is null)
+            return Result.Failure<Guid>(ApplicationErrors.NotFound<ListItem>());
+
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
         var leadResult = Lead.Create(
             command.ContactName,
             contactResult.Value.Phone,
             contactResult.Value.Email,
-            command.Source,
+            source,
             command.DesiredCategory,
             command.Comment,
             branchId,

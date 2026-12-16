@@ -1,3 +1,4 @@
+using System.Globalization;
 using AutoElite.Application.Analytics;
 using AutoElite.Domain.Enums;
 using AutoElite.Infrastructure.Persistence.Queries;
@@ -42,9 +43,9 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
                 branch.Id, _now)
             .Value;
 
-    private static Lead NewLead(Branch branch, LeadSource source) =>
+    private static Lead NewLead(Branch branch, BuiltInListItem source) =>
         Lead.Create(
-                "Пётр Сидоров", null, Email.Create($"{Guid.NewGuid():N}@example.com").Value, source, LicenseCategory.B, null,
+                "Пётр Сидоров", null, Email.Create($"{Guid.NewGuid():N}@example.com").Value, ListItem.FromBuiltIn(source), LicenseCategory.B, null,
                 branch.Id, null, _now)
             .Value;
 
@@ -56,26 +57,29 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
         var student = TrainingRecords.Person("Кузнецов");
         var course = TrainingRecords.NewCourse();
         var contract = TrainingRecords.NewContract(TrainingRecords.Number(), student, course, branch.Id);
-        var converted = NewLead(branch, LeadSource.Website);
+        var converted = NewLead(branch, BuiltInListItems.Website);
         converted.MarkConverted(contract.Id, null, _now).IsSuccess.Should().BeTrue();
-        var open = NewLead(branch, LeadSource.Website);
-        var lost = NewLead(branch, LeadSource.PhoneCall);
-        lost.MarkLost("Дорого", null, _now).IsSuccess.Should().BeTrue();
+        var open = NewLead(branch, BuiltInListItems.Website);
+        var lost = NewLead(branch, BuiltInListItems.PhoneCall);
+        lost.MarkLost(ListItem.FromBuiltIn(BuiltInListItems.TooExpensive), null, null, _now).IsSuccess.Should().BeTrue();
         await SaveAsync(_now, branch, otherBranch, student, course, contract, converted, open, lost,
-            NewLead(otherBranch, LeadSource.Website));
-        await SaveAsync(_start.AddDays(-1), NewLead(branch, LeadSource.Website));
+            NewLead(otherBranch, BuiltInListItems.Website));
+        await SaveAsync(_start.AddDays(-1), NewLead(branch, BuiltInListItems.Website));
         await using var context = database.CreateContext();
 
-        var statistics = await Queries(context).GetLeadStatisticsAsync(Scope(branch.Id), CancellationToken);
+        var statistics = await Queries(context).GetLeadStatisticsAsync(Scope(branch.Id), CultureInfo.GetCultureInfo("ru"), CancellationToken);
 
         statistics.Total.Should().Be(3);
         statistics.Converted.Should().Be(1);
-        statistics.BySource.Select(source => source.Source).Should().Equal(Enum.GetValues<LeadSource>());
-        statistics.BySource.Single(source => source.Source == LeadSource.Website)
-            .Should().Be(new LeadSourceStatistics(LeadSource.Website, 2, 1));
-        statistics.BySource.Single(source => source.Source == LeadSource.PhoneCall)
-            .Should().Be(new LeadSourceStatistics(LeadSource.PhoneCall, 1, 0));
-        statistics.BySource.Single(source => source.Source == LeadSource.Referral).Total.Should().Be(0);
+        // Other tests may add items to the list in the shared database, so only the built-in ones are checked in order.
+        var builtInSources = BuiltInListItems.All.Where(item => item.List == SchoolList.LeadSources).Select(item => item.Id).ToHashSet();
+        statistics.BySource.Select(source => source.SourceId).Where(builtInSources.Contains).Take(2)
+            .Should().Equal(BuiltInListItems.Website.Id, BuiltInListItems.PhoneCall.Id);
+        statistics.BySource.Single(source => source.SourceId == BuiltInListItems.Website.Id)
+            .Should().Be(new LeadSourceStatistics(BuiltInListItems.Website.Id, "Сайт", 2, 1));
+        statistics.BySource.Single(source => source.SourceId == BuiltInListItems.PhoneCall.Id)
+            .Should().Be(new LeadSourceStatistics(BuiltInListItems.PhoneCall.Id, "Звонок", 1, 0));
+        statistics.BySource.Single(source => source.SourceId == BuiltInListItems.Referral.Id).Total.Should().Be(0);
         statistics.ByStatus.Should().Equal(
             new LeadStatusCount(LeadStatus.New, 1),
             new LeadStatusCount(LeadStatus.InProgress, 0),

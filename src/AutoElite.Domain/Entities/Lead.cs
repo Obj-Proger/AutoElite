@@ -1,4 +1,4 @@
-using AutoElite.Domain.Enums;
+﻿using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
 using AutoElite.Domain.ValueObjects;
 
@@ -27,8 +27,8 @@ public sealed class Lead : AuditableEntity
     /// <summary>The longest comment.</summary>
     public const int MaxCommentLength = 2000;
 
-    /// <summary>The longest reason a lead was lost.</summary>
-    public const int MaxLostReasonLength = 500;
+    /// <summary>The longest comment on why a lead was lost.</summary>
+    public const int MaxLostCommentLength = 500;
 
     private readonly List<LeadNote> _notes = [];
     private readonly List<LeadStatusChange> _statusHistory = [];
@@ -42,8 +42,8 @@ public sealed class Lead : AuditableEntity
     /// <summary>Gets the contact email address, or <see langword="null"/> if only a phone number was given.</summary>
     public Email? Email { get; private set; }
 
-    /// <summary>Gets the channel through which the lead arrived.</summary>
-    public LeadSource Source { get; private set; }
+    /// <summary>Gets the identifier of the item of <see cref="SchoolList.LeadSources"/> the lead arrived through.</summary>
+    public Guid SourceId { get; private set; }
 
     /// <summary>Gets the licence category the person is interested in, or <see langword="null"/> if not yet known.</summary>
     public LicenseCategory? DesiredCategory { get; private set; }
@@ -66,8 +66,14 @@ public sealed class Lead : AuditableEntity
     /// <summary>Gets the current funnel status.</summary>
     public LeadStatus Status { get; private set; }
 
-    /// <summary>Gets the reason given when the lead was last marked lost, or <see langword="null"/> if it is not lost.</summary>
-    public string? LostReason { get; private set; }
+    /// <summary>
+    /// Gets the identifier of the item of <see cref="SchoolList.LostReasons"/> chosen when the lead was last marked lost,
+    /// or <see langword="null"/> if it is not lost.
+    /// </summary>
+    public Guid? LostReasonId { get; private set; }
+
+    /// <summary>Gets the comment on why the lead was lost, if any.</summary>
+    public string? LostComment { get; private set; }
 
     /// <summary>Gets the identifier of the contract the lead was converted into, or <see langword="null"/> if not converted.</summary>
     public Guid? ContractId { get; private set; }
@@ -81,10 +87,10 @@ public sealed class Lead : AuditableEntity
     /// <summary>Gets a value indicating whether the lead is still being worked on (new or in progress).</summary>
     public bool IsOpen => Status is LeadStatus.New or LeadStatus.InProgress;
 
-    private Lead(Guid id, LeadContact contact, LeadSource source, Guid? branchId) : base(id)
+    private Lead(Guid id, LeadContact contact, Guid sourceId, Guid? branchId) : base(id)
     {
         ApplyContact(contact);
-        Source = source;
+        SourceId = sourceId;
         BranchId = branchId;
         Status = LeadStatus.New;
     }
@@ -98,7 +104,7 @@ public sealed class Lead : AuditableEntity
     /// <param name="contactName">The name the person gave. Required.</param>
     /// <param name="phone">The validated phone number, if given.</param>
     /// <param name="email">The validated email address, if given.</param>
-    /// <param name="source">The channel through which the lead arrived.</param>
+    /// <param name="source">The item of the lead sources the lead arrived through; it must not be hidden.</param>
     /// <param name="desiredCategory">The licence category of interest, if known.</param>
     /// <param name="comment">A free-text comment, if any.</param>
     /// <param name="branchId">The branch handling the lead, if known.</param>
@@ -109,7 +115,7 @@ public sealed class Lead : AuditableEntity
         string? contactName,
         PhoneNumber? phone,
         Email? email,
-        LeadSource source,
+        ListItem source,
         LicenseCategory? desiredCategory,
         string? comment,
         Guid? branchId,
@@ -120,7 +126,8 @@ public sealed class Lead : AuditableEntity
         if (contactResult.IsFailure)
             return Result.Failure<Lead>(contactResult.Error);
 
-        var sourceResult = Guard.DefinedEnum(source, DomainErrors.Lead.SourceNotDefined);
+        ArgumentNullException.ThrowIfNull(source);
+        var sourceResult = source.CanBeChosenFor(SchoolList.LeadSources, DomainErrors.Lead.SourceNotLeadSource, DomainErrors.Lead.SourceHidden);
         if (sourceResult.IsFailure)
             return Result.Failure<Lead>(sourceResult.Error);
 
@@ -132,9 +139,9 @@ public sealed class Lead : AuditableEntity
         if (actorResult.IsFailure)
             return Result.Failure<Lead>(actorResult.Error);
 
-        var lead = new Lead(Guid.CreateVersion7(), contactResult.Value, source, branchId);
+        var lead = new Lead(Guid.CreateVersion7(), contactResult.Value, source.Id, branchId);
         lead._statusHistory.Add(LeadStatusChange.Record(null, LeadStatus.New, utcNow, createdByUserId, null));
-        lead.RaiseDomainEvent(new LeadCreatedDomainEvent(lead.Id, branchId, source, utcNow));
+        lead.RaiseDomainEvent(new LeadCreatedDomainEvent(lead.Id, branchId, source.Id, utcNow));
 
         return lead;
     }
@@ -219,7 +226,7 @@ public sealed class Lead : AuditableEntity
         return ChangeStatus(LeadStatus.InProgress, changedByUserId, null, utcNow);
     }
 
-    /// <summary>Returns a lost lead to <see cref="LeadStatus.InProgress"/> and clears the lost reason.</summary>
+    /// <summary>Returns a lost lead to <see cref="LeadStatus.InProgress"/> and clears the lost reason and comment.</summary>
     /// <returns>A failure if the lead is not lost, or <paramref name="changedByUserId"/> is an empty GUID.</returns>
     public Result Reopen(Guid? changedByUserId, DateTime utcNow)
     {
@@ -228,28 +235,47 @@ public sealed class Lead : AuditableEntity
 
         var result = ChangeStatus(LeadStatus.InProgress, changedByUserId, null, utcNow);
         if (result.IsSuccess)
-            LostReason = null;
+        {
+            LostReasonId = null;
+            LostComment = null;
+        }
 
         return result;
     }
 
     /// <summary>Marks an open lead as <see cref="LeadStatus.Lost"/>.</summary>
-    /// <param name="reason">Why the lead was lost. Required, so that losses can be analysed.</param>
+    /// <param name="reason">
+    /// The item of the lost reasons that says why. Required, so that losses can be analysed; it must not be hidden.
+    /// </param>
+    /// <param name="comment">More about why, if anything; the status history keeps it with the change.</param>
     /// <param name="changedByUserId">The user making the change, or <see langword="null"/> for the system.</param>
     /// <param name="utcNow">The current UTC time.</param>
-    /// <returns>A failure if the lead is not open, the reason is empty or too long, or the user ID is empty.</returns>
-    public Result MarkLost(string? reason, Guid? changedByUserId, DateTime utcNow)
+    /// <returns>
+    /// A failure if the lead is not open, the reason is not a lost reason or is hidden, the comment is too long, or the
+    /// user ID is empty.
+    /// </returns>
+    public Result MarkLost(ListItem reason, string? comment, Guid? changedByUserId, DateTime utcNow)
     {
+        ArgumentNullException.ThrowIfNull(reason);
+
         if (!IsOpen)
             return Result.Failure(DomainErrors.Lead.NotOpen);
 
-        var reasonResult = Guard.RequiredText(reason, MaxLostReasonLength, DomainErrors.Lead.LostReasonEmpty, DomainErrors.Lead.LostReasonTooLong);
+        var reasonResult = reason.CanBeChosenFor(
+            SchoolList.LostReasons, DomainErrors.Lead.LostReasonNotInList, DomainErrors.Lead.LostReasonHidden);
         if (reasonResult.IsFailure)
-            return Result.Failure(reasonResult.Error);
+            return reasonResult;
 
-        var result = ChangeStatus(LeadStatus.Lost, changedByUserId, reasonResult.Value, utcNow);
+        var commentResult = Guard.OptionalText(comment, MaxLostCommentLength, DomainErrors.Lead.LostCommentTooLong);
+        if (commentResult.IsFailure)
+            return Result.Failure(commentResult.Error);
+
+        var result = ChangeStatus(LeadStatus.Lost, changedByUserId, commentResult.Value, utcNow);
         if (result.IsSuccess)
-            LostReason = reasonResult.Value;
+        {
+            LostReasonId = reason.Id;
+            LostComment = commentResult.Value;
+        }
 
         return result;
     }

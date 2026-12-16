@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 
 namespace AutoElite.API.Tests.Controllers;
@@ -27,7 +28,7 @@ public sealed class AnalyticsControllerTests(ApiFactory api)
     public async Task Administrator_ReadsTheFigures()
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);
-        await admin.CreateAsync("/api/v1/leads", new { ContactName = "Пётр Орлов", Phone = "+79990003344", Source = LeadSource.Referral });
+        await admin.CreateAsync("/api/v1/leads", new { ContactName = "Пётр Орлов", Phone = "+79990003344", SourceId = BuiltInListItems.Referral.Id });
         var period = Period();
 
         var leads = await admin.GetJsonAsync($"/api/v1/analytics/leads?{period}");
@@ -37,8 +38,8 @@ public sealed class AnalyticsControllerTests(ApiFactory api)
         var activity = await admin.GetJsonAsync($"/api/v1/analytics/staff-activity?{period}");
 
         leads.GetProperty("total").GetInt32().Should().BePositive();
-        leads.GetProperty("bySource").EnumerateArray().Select(item => item.GetProperty("source").GetString())
-            .Should().Contain(nameof(LeadSource.Referral));
+        leads.GetProperty("bySource").EnumerateArray().Select(item => item.GetProperty("sourceId").GetGuid())
+            .Should().Contain(BuiltInListItems.Referral.Id);
         revenue.ValueKind.Should().Be(JsonValueKind.Array);
         contracts.TryGetProperty("active", out _).Should().BeTrue();
         workload.ValueKind.Should().Be(JsonValueKind.Array);

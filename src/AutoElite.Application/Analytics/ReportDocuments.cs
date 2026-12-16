@@ -24,7 +24,7 @@ internal static class ReportDocuments
              Column(ReportTexts.ColumnLeads, ReportValueKind.Count, culture),
              Column(ReportTexts.ColumnConverted, ReportValueKind.Count, culture),
              Column(ReportTexts.ColumnConversion, ReportValueKind.Share, culture)],
-            [.. report.BySource.Select(row => Row(ReportTexts.Name(row.Source, culture), row.Total, row.Converted, row.ConversionRate))]);
+            [.. report.BySource.Select(row => Row(row.Source, row.Total, row.Converted, row.ConversionRate))]);
         ReportTable byStatus = new(
             Text(ReportTexts.TableByStatus, culture),
             [Column(ReportTexts.ColumnStatus, ReportValueKind.Text, culture),

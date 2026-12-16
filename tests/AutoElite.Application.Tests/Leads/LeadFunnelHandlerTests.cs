@@ -26,9 +26,11 @@ public class LeadFunnelHandlerTests
             .Handle(new StartLeadWorkCommand(leadId), TestContext.Current.CancellationToken);
     }
 
-    private Task<Result> MarkLost(Guid leadId, string? reason) =>
-        new MarkLeadLostCommandHandler(_fixture.CreateLeadAccess(_manager), _manager, TestData.Clock())
-            .Handle(new MarkLeadLostCommand(leadId, reason), TestContext.Current.CancellationToken);
+    private Task<Result> MarkLost(Guid leadId, Guid? reasonId = null, string? comment = null) =>
+        new MarkLeadLostCommandHandler(_fixture.CreateLeadAccess(_manager), _fixture.Lists, _manager, TestData.Clock())
+            .Handle(
+                new MarkLeadLostCommand(leadId, reasonId ?? BuiltInListItems.NoAnswer.Id, comment),
+                TestContext.Current.CancellationToken);
 
     private Task<Result> Reopen(Guid leadId, FakeCurrentUser? caller = null)
     {
@@ -141,39 +143,63 @@ public class LeadFunnelHandlerTests
     }
 
     [Fact]
-    public async Task MarkLost_WithReason_RecordsTheLoss()
+    public async Task MarkLost_ReasonAndComment_RecordsTheLoss()
     {
         var lead = _fixture.SeedLead();
 
-        var result = await MarkLost(lead.Id, "Too expensive");
+        var result = await MarkLost(lead.Id, BuiltInListItems.TooExpensive.Id, "Found a cheaper course");
 
         result.IsSuccess.Should().BeTrue();
         lead.Status.Should().Be(LeadStatus.Lost);
-        lead.LostReason.Should().Be("Too expensive");
-        lead.StatusHistory[^1].Reason.Should().Be("Too expensive");
+        lead.LostReasonId.Should().Be(BuiltInListItems.TooExpensive.Id);
+        lead.LostComment.Should().Be("Found a cheaper course");
+        lead.StatusHistory[^1].Reason.Should().Be("Found a cheaper course");
     }
 
     [Fact]
-    public async Task MarkLost_WithoutReason_ReturnsLostReasonEmpty()
+    public async Task MarkLost_UnknownReason_ReturnsListItemNotFound()
     {
         var lead = _fixture.SeedLead();
 
-        var result = await MarkLost(lead.Id, " ");
+        var result = await MarkLost(lead.Id, Guid.CreateVersion7());
 
-        result.Error.Should().Be(DomainErrors.Lead.LostReasonEmpty);
+        result.Error.Should().Be(ApplicationErrors.NotFound<ListItem>());
+        lead.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task MarkLost_ItemOfAnotherList_ReturnsLostReasonNotInList()
+    {
+        var lead = _fixture.SeedLead();
+
+        var result = await MarkLost(lead.Id, BuiltInListItems.Referral.Id);
+
+        result.Error.Should().Be(DomainErrors.Lead.LostReasonNotInList);
+    }
+
+    [Fact]
+    public async Task MarkLost_HiddenReason_ReturnsLostReasonHidden()
+    {
+        var lead = _fixture.SeedLead();
+        _fixture.Lists.Of(BuiltInListItems.NoAnswer).Hide();
+
+        var result = await MarkLost(lead.Id, BuiltInListItems.NoAnswer.Id);
+
+        result.Error.Should().Be(DomainErrors.Lead.LostReasonHidden);
     }
 
     [Fact]
     public async Task Reopen_LostLead_ReturnsItToWork()
     {
         var lead = _fixture.SeedLead();
-        await MarkLost(lead.Id, "No answer");
+        await MarkLost(lead.Id);
 
         var result = await Reopen(lead.Id);
 
         result.IsSuccess.Should().BeTrue();
         lead.Status.Should().Be(LeadStatus.InProgress);
-        lead.LostReason.Should().BeNull();
+        lead.LostReasonId.Should().BeNull();
+        lead.LostComment.Should().BeNull();
     }
 
     [Fact]
@@ -181,7 +207,7 @@ public class LeadFunnelHandlerTests
     {
         _fixture.SetLeadLimit(_manager, 1);
         var lead = _fixture.SeedLeadInProgress(_manager);
-        await MarkLost(lead.Id, "No answer");
+        await MarkLost(lead.Id);
         _fixture.SeedLeadInProgress(_manager);
 
         var result = await Reopen(lead.Id);
@@ -195,7 +221,7 @@ public class LeadFunnelHandlerTests
     {
         _fixture.SetLeadLimit(_manager, 1);
         var lead = _fixture.SeedLeadInProgress(_manager);
-        await MarkLost(lead.Id, "No answer");
+        await MarkLost(lead.Id);
         _fixture.SeedLeadInProgress(_manager);
 
         var result = await Reopen(lead.Id, TestData.Administrator());
@@ -217,7 +243,7 @@ public class LeadFunnelHandlerTests
     public async Task AddNote_AnyStage_AddsItWithTheCallerAsAuthor()
     {
         var lead = _fixture.SeedLead();
-        await MarkLost(lead.Id, "No answer");
+        await MarkLost(lead.Id);
 
         var result = await AddNote(lead.Id, "Called twice");
 

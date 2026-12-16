@@ -94,14 +94,26 @@ public sealed class LeadBook(OfflineCache cache, Func<AutoEliteApiClient> create
         createApi().Api.V1.Leads[leadId].Notes.PostAsync(
             new AddLeadNoteCommand { LeadId = leadId, Text = text }, cancellationToken: cancellationToken);
 
-    /// <summary>Marks an open lead lost, with the reason.</summary>
+    /// <summary>Marks an open lead lost, with the reason from the school's list.</summary>
     /// <param name="leadId">The lead.</param>
-    /// <param name="reason">Why the lead was lost.</param>
+    /// <param name="reasonId">The item of the lost reasons that says why.</param>
+    /// <param name="comment">More about why, if anything.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>A task that completes when the lead is lost.</returns>
-    public Task MarkLostAsync(Guid leadId, string reason, CancellationToken cancellationToken) =>
+    public Task MarkLostAsync(Guid leadId, Guid reasonId, string? comment, CancellationToken cancellationToken) =>
         createApi().Api.V1.Leads[leadId].Lost.PostAsync(
-            new MarkLeadLostCommand { LeadId = leadId, Reason = reason }, cancellationToken: cancellationToken);
+            new MarkLeadLostCommand { LeadId = leadId, ReasonId = reasonId, Comment = comment }, cancellationToken: cancellationToken);
+
+    /// <summary>Reads the items of one of the school's lists, such as the sources of leads, named in the user's language.</summary>
+    /// <param name="list">The list.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>Every item in the order of the list, hidden ones marked, from the API or as last read.</returns>
+    public Task<Cached<IReadOnlyList<ListItemOption>>> ReadOptionsAsync(SchoolList list, CancellationToken cancellationToken) =>
+        cache.GetListAsync(
+            $"lists/{list}",
+            token => createApi().Api.V1.Lists[list.ToString()].OptionsPath.GetAsync(cancellationToken: token),
+            ListItemOption.CreateFromDiscriminatorValue,
+            cancellationToken);
 
     /// <summary>Opens a lost lead again.</summary>
     /// <param name="leadId">The lead.</param>

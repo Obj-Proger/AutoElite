@@ -14,15 +14,16 @@ public class LeadCreationHandlerTests
     public LeadCreationHandlerTests() => _policies.Publish();
 
     private Task<Result> Submit(SubmitLeadRequestCommand command) =>
-        new SubmitLeadRequestCommandHandler(_fixture.Leads, _fixture.Branches, _policies, TestData.Clock())
+        new SubmitLeadRequestCommandHandler(_fixture.Leads, _fixture.Branches, _fixture.Lists, _policies, TestData.Clock())
             .Handle(command, TestContext.Current.CancellationToken);
 
     private Task<Result<Guid>> Create(CreateLeadCommand command, FakeCurrentUser caller) =>
-        new CreateLeadCommandHandler(_fixture.Leads, _fixture.Branches, _fixture.CreateLeadManagers(), caller, TestData.Clock())
+        new CreateLeadCommandHandler(
+                _fixture.Leads, _fixture.Branches, _fixture.Lists, _fixture.CreateLeadManagers(), caller, TestData.Clock())
             .Handle(command, TestContext.Current.CancellationToken);
 
-    private static CreateLeadCommand CreateCommand(Guid? branchId = null, Guid? managerId = null) =>
-        new("Anna", "+79991234567", null, LeadSource.PhoneCall, LicenseCategory.B, null, branchId, managerId);
+    private static CreateLeadCommand CreateCommand(Guid? branchId = null, Guid? managerId = null, Guid? sourceId = null) =>
+        new("Anna", "+79991234567", null, sourceId ?? BuiltInListItems.PhoneCall.Id, LicenseCategory.B, null, branchId, managerId);
 
     [Fact]
     public async Task Submit_PublicRequest_CreatesNewWebsiteLeadWithoutAuthor()
@@ -33,7 +34,7 @@ public class LeadCreationHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         var lead = _fixture.Leads.Items.Should().ContainSingle().Which;
-        lead.Source.Should().Be(LeadSource.Website);
+        lead.SourceId.Should().Be(BuiltInListItems.Website.Id);
         lead.Status.Should().Be(LeadStatus.New);
         lead.Email!.Value.Should().Be("anna@example.com");
         lead.BranchId.Should().Be(branch.Id);
@@ -158,10 +159,47 @@ public class LeadCreationHandlerTests
     }
 
     [Fact]
+    public async Task Create_ChosenSource_KeepsIt()
+    {
+        var branch = _fixture.SeedBranch();
+
+        var result = await Create(CreateCommand(branch.Id, sourceId: BuiltInListItems.Referral.Id), TestData.Administrator());
+
+        _fixture.Leads.Items.Single(lead => lead.Id == result.Value).SourceId.Should().Be(BuiltInListItems.Referral.Id);
+    }
+
+    [Fact]
+    public async Task Create_UnknownSource_ReturnsListItemNotFound()
+    {
+        var result = await Create(CreateCommand(sourceId: Guid.CreateVersion7()), TestData.Administrator());
+
+        result.Error.Should().Be(ApplicationErrors.NotFound<ListItem>());
+        _fixture.Leads.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Create_ItemOfAnotherList_ReturnsSourceNotLeadSource()
+    {
+        var result = await Create(CreateCommand(sourceId: BuiltInListItems.TooExpensive.Id), TestData.Administrator());
+
+        result.Error.Should().Be(DomainErrors.Lead.SourceNotLeadSource);
+    }
+
+    [Fact]
+    public async Task Create_HiddenSource_ReturnsSourceHidden()
+    {
+        _fixture.Lists.Of(BuiltInListItems.Advertising).Hide();
+
+        var result = await Create(CreateCommand(sourceId: BuiltInListItems.Advertising.Id), TestData.Administrator());
+
+        result.Error.Should().Be(DomainErrors.Lead.SourceHidden);
+    }
+
+    [Fact]
     public void CreateValidator_InvalidValues_ReportsEach()
     {
         var command = new CreateLeadCommand(
-            "Anna", "8 999", "not-an-email", (LeadSource)99, (LicenseCategory)99, null, Guid.Empty, Guid.Empty);
+            "Anna", "8 999", "not-an-email", Guid.Empty, (LicenseCategory)99, null, Guid.Empty, Guid.Empty);
 
         var codes = new CreateLeadCommandValidator().Validate(command).Errors.Select(failure => failure.ErrorCode);
 
@@ -169,7 +207,7 @@ public class LeadCreationHandlerTests
         {
             DomainErrors.PhoneNumber.InvalidFormat.Code,
             DomainErrors.Email.InvalidFormat.Code,
-            DomainErrors.Lead.SourceNotDefined.Code,
+            DomainErrors.Lead.SourceNotLeadSource.Code,
             DomainErrors.Lead.CategoryNotDefined.Code,
             DomainErrors.Lead.BranchIdEmpty.Code,
             DomainErrors.Lead.ManagerIdEmpty.Code

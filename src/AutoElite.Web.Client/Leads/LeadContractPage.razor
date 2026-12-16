@@ -157,8 +157,8 @@
     private LeadNoteItem? LastNote => _lead?.Notes?.OrderByDescending(note => note.WrittenAtUtc).FirstOrDefault();
 
     private string LeadLine => _lead?.CreatedAtUtc is { } created
-        ? $"{L.SourceName(_lead.Source)} · {Moments.Short(L, created, Time)}"
-        : L.SourceName(_lead?.Source);
+        ? $"{_lead.SourceName} · {Moments.Short(L, created, Time)}"
+        : _lead?.SourceName ?? string.Empty;
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()

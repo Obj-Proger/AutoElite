@@ -39,7 +39,7 @@ internal sealed class ExportReportQueryHandler(
         var document = query.Kind switch
         {
             ReportKind.LeadStatistics =>
-                ReportDocuments.Leads(await analyticsQueries.GetLeadStatisticsAsync(scope, cancellationToken), details, culture),
+                ReportDocuments.Leads(await analyticsQueries.GetLeadStatisticsAsync(scope, culture, cancellationToken), details, culture),
             ReportKind.Revenue =>
                 ReportDocuments.Revenue(await analyticsQueries.GetRevenueAsync(scope, cancellationToken), details, culture),
             ReportKind.ContractSummary => ReportDocuments.Contracts(

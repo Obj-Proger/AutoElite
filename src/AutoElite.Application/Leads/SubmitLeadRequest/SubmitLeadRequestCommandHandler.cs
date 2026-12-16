@@ -1,11 +1,16 @@
+using AutoElite.Application.Lists;
 using AutoElite.Application.PrivacyPolicies;
 
 namespace AutoElite.Application.Leads.SubmitLeadRequest;
 
-/// <summary>Creates a website lead with the consent of the person after checking the consent and the chosen branch.</summary>
+/// <summary>
+/// Creates a website lead with the consent of the person after checking the consent and the chosen branch. Its source is
+/// the built-in website item, which cannot be hidden.
+/// </summary>
 internal sealed class SubmitLeadRequestCommandHandler(
     IRepository<Lead> leadRepository,
     IRepository<Branch> branchRepository,
+    IListItemRepository listItemRepository,
     IPrivacyPolicyRepository policyRepository,
     TimeProvider timeProvider) : ICommandHandler<SubmitLeadRequestCommand>
 {
@@ -26,11 +31,14 @@ internal sealed class SubmitLeadRequestCommandHandler(
         if (contactResult.IsFailure)
             return Result.Failure(contactResult.Error);
 
+        var website = await listItemRepository.GetByIdAsync(BuiltInListItems.Website.Id, cancellationToken)
+            ?? throw new InvalidOperationException("The built-in website source is missing; the database migrations create it.");
+
         var leadResult = Lead.Create(
             command.ContactName,
             contactResult.Value.Phone,
             contactResult.Value.Email,
-            LeadSource.Website,
+            website,
             command.DesiredCategory,
             command.Comment,
             command.BranchId,

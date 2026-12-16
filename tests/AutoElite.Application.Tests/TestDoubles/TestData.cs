@@ -20,6 +20,9 @@ internal static class TestData
     public static Branch NewBranch(string name = "Central") =>
         Branch.Create(name, Address.Create("Yekaterinburg", "Lenina 1").Value, null, "Asia/Yekaterinburg").Value;
 
+    /// <summary>Creates a fresh copy of a built-in list item, as the migration stores it.</summary>
+    public static ListItem Item(BuiltInListItem builtIn) => ListItem.FromBuiltIn(builtIn);
+
     public static Course NewCourse(string name = "Category B") =>
         Course.Create(name, LicenseCategory.B, Money.Create(45000m, Currency.Create("RUB").Value).Value, 134, 56, null).Value;
 

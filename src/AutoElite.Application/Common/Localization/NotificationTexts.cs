@@ -17,7 +17,7 @@ internal static class NotificationTexts
 {
     /// <summary>
     /// A lead without a manager arrived: <c>{0}</c> is the contact name, <c>{1}</c> the source, a
-    /// <see cref="Term(LeadSource)"/>.
+    /// <see cref="Lists.ListItemName"/>, which names itself in the recipient's language.
     /// </summary>
     public const string NewLead = "NewLead";
 
@@ -147,10 +147,6 @@ internal static class NotificationTexts
     /// <param name="amount">The amount.</param>
     /// <param name="currency">The ISO 4217 code of the currency.</param>
     public static NotificationMoney Money(decimal amount, string currency) => new(amount, currency);
-
-    /// <summary>Gets a body value that is written in the recipient's language.</summary>
-    /// <param name="source">The source of a lead.</param>
-    public static NotificationTerm Term(LeadSource source) => new($"{nameof(LeadSource)}.{source}");
 
     /// <summary>Gets a body value that is written in the recipient's language.</summary>
     /// <param name="kind">The kind of an exam.</param>

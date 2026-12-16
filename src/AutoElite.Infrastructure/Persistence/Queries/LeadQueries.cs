@@ -1,6 +1,7 @@
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.Common.Pagination;
 using AutoElite.Application.Leads;
+using AutoElite.Application.Lists;
 using AutoElite.Domain.Enums;
 using AutoElite.Infrastructure.Persistence.Configurations;
 
@@ -29,8 +30,8 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
         if (filter.Status is { } status)
             leads = leads.Where(lead => lead.Status == status);
 
-        if (filter.Source is { } source)
-            leads = leads.Where(lead => lead.Source == source);
+        if (filter.SourceId is { } sourceId)
+            leads = leads.Where(lead => lead.SourceId == sourceId);
 
         if (filter.ManagerId is { } managerId)
             leads = leads.Where(lead => lead.ManagerId == managerId);
@@ -46,7 +47,7 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
         LeadListItem[] items =
         [
             .. rows.Select(row => new LeadListItem(
-                row.Id, row.ContactName, row.Phone?.Value, row.Email?.Value, row.Source, row.DesiredCategory, row.Status,
+                row.Id, row.ContactName, row.Phone?.Value, row.Email?.Value, row.SourceId, row.SourceName, row.DesiredCategory, row.Status,
                 row.BranchId, row.BranchName, row.ManagerId,
                 PersonNames.Format(row.ManagerLastName, row.ManagerFirstName, row.ManagerMiddleName), row.CreatedAtUtc,
                 row.Comment))
@@ -111,8 +112,8 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
             .ToListAsync(cancellationToken);
 
         return new LeadDetails(
-            row.Id, row.ContactName, row.Phone?.Value, row.Email?.Value, row.Source, row.DesiredCategory, row.Comment,
-            row.Status, row.LostReason, row.ContractId, row.BranchId, row.BranchName, row.ManagerId,
+            row.Id, row.ContactName, row.Phone?.Value, row.Email?.Value, row.SourceId, row.SourceName, row.DesiredCategory,
+            row.Comment, row.Status, row.LostReasonId, row.LostReasonName, row.LostComment, row.ContractId, row.BranchId, row.BranchName, row.ManagerId,
             PersonNames.Format(row.ManagerLastName, row.ManagerFirstName, row.ManagerMiddleName), row.CreatedAtUtc,
             consent?.PolicyVersion, consent?.GivenAtUtc,
             [
@@ -133,17 +134,25 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
         from branch in branches.DefaultIfEmpty()
         join manager in dbContext.Set<User>() on lead.ManagerId equals (Guid?)manager.Id into managers
         from manager in managers.DefaultIfEmpty()
+        join source in dbContext.Set<ListItem>() on lead.SourceId equals source.Id
+        join reason in dbContext.Set<ListItem>() on lead.LostReasonId equals (Guid?)reason.Id into reasons
+        from reason in reasons.DefaultIfEmpty()
         select new LeadRow
         {
             Id = lead.Id,
             ContactName = lead.ContactName,
             Phone = lead.Phone,
             Email = lead.Email,
-            Source = lead.Source,
+            SourceId = lead.SourceId,
+            SourceCode = source.Code,
+            SourceCustomName = source.CustomName,
             DesiredCategory = lead.DesiredCategory,
             Comment = lead.Comment,
             Status = lead.Status,
-            LostReason = lead.LostReason,
+            LostReasonId = lead.LostReasonId,
+            LostReasonCode = reason == null ? null : reason.Code,
+            LostReasonCustomName = reason == null ? null : reason.CustomName,
+            LostComment = lead.LostComment,
             ContractId = lead.ContractId,
             BranchId = lead.BranchId,
             BranchName = branch == null ? null : branch.Name,
@@ -165,7 +174,14 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
 
         public Email? Email { get; init; }
 
-        public LeadSource Source { get; init; }
+        public Guid SourceId { get; init; }
+
+        public string? SourceCode { get; init; }
+
+        public string? SourceCustomName { get; init; }
+
+        /// <summary>Gets the name of the source in the language of the request.</summary>
+        public string SourceName => new ListItemName(SchoolList.LeadSources, SourceCode, SourceCustomName).ToString();
 
         public LicenseCategory? DesiredCategory { get; init; }
 
@@ -173,7 +189,17 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
 
         public LeadStatus Status { get; init; }
 
-        public string? LostReason { get; init; }
+        public Guid? LostReasonId { get; init; }
+
+        public string? LostReasonCode { get; init; }
+
+        public string? LostReasonCustomName { get; init; }
+
+        public string? LostComment { get; init; }
+
+        /// <summary>Gets the name of the lost reason in the language of the request, if the lead is lost.</summary>
+        public string? LostReasonName =>
+            LostReasonId is null ? null : new ListItemName(SchoolList.LostReasons, LostReasonCode, LostReasonCustomName).ToString();
 
         public Guid? ContractId { get; init; }
 

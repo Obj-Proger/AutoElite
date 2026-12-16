@@ -12,7 +12,10 @@ internal static class Shares
 /// <summary>The leads that arrived in the period (FR-2.7, FR-14.2).</summary>
 /// <param name="Total">The leads that arrived.</param>
 /// <param name="Converted">Of them, the leads converted to a contract by now.</param>
-/// <param name="BySource">The leads by source, every source listed.</param>
+/// <param name="BySource">
+/// The leads by source, in the order of the list: every source offered for new leads, and a hidden one if leads came
+/// from it.
+/// </param>
 /// <param name="ByStatus">The leads by their current status, every status listed.</param>
 public sealed record LeadStatistics(
     int Total, int Converted, IReadOnlyList<LeadSourceStatistics> BySource, IReadOnlyList<LeadStatusCount> ByStatus)
@@ -22,10 +25,11 @@ public sealed record LeadStatistics(
 }
 
 /// <summary>The leads of one source.</summary>
-/// <param name="Source">The source.</param>
+/// <param name="SourceId">The item of the lead sources.</param>
+/// <param name="Source">The name of the source in the reader's language.</param>
 /// <param name="Total">The leads that arrived from it.</param>
 /// <param name="Converted">Of them, the leads converted by now.</param>
-public sealed record LeadSourceStatistics(LeadSource Source, int Total, int Converted)
+public sealed record LeadSourceStatistics(Guid SourceId, string Source, int Total, int Converted)
 {
     /// <summary>Gets the share of converted leads, or <see langword="null"/> if none arrived.</summary>
     public decimal? ConversionRate => Shares.Of(Converted, Total);

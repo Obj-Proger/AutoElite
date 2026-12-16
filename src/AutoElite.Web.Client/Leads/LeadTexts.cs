@@ -3,7 +3,7 @@ using Microsoft.Extensions.Localization;
 
 namespace AutoElite.Web.Leads;
 
-/// <summary>The words of a lead in the language of the user, as the application names them: its status and its source.</summary>
+/// <summary>The words of a lead in the language of the user, as the application names them: its status and the tone of its badge.</summary>
 internal static class LeadTexts
 {
     /// <summary>Gives the name of the status of a lead, for its badge.</summary>
@@ -27,20 +27,5 @@ internal static class LeadTexts
         LeadStatus.Converted => "success",
         LeadStatus.Lost => "danger",
         _ => string.Empty
-    };
-
-    /// <summary>Gives the name of the channel a lead came through.</summary>
-    /// <param name="L">The texts of the site.</param>
-    /// <param name="source">The channel.</param>
-    /// <returns>The name, such as «Звонок».</returns>
-    public static string SourceName(this IStringLocalizer<WebTexts> L, LeadSource? source) => source switch
-    {
-        LeadSource.Website => L["Lead.Website"],
-        LeadSource.PhoneCall => L["Lead.PhoneCall"],
-        LeadSource.WalkIn => L["Lead.WalkIn"],
-        LeadSource.Referral => L["Lead.Referral"],
-        LeadSource.SocialMedia => L["Lead.SocialMedia"],
-        LeadSource.Advertising => L["Lead.Advertising"],
-        _ => L["Lead.Other"]
     };
 }

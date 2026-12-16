@@ -123,7 +123,7 @@ public sealed class LeadsViewModel(LeadBook leads, UserSession session) : ViewMo
         {
             Name = name,
             Contacts = LessonTexts.DetailsOf(lead.Phone, lead.Email),
-            Details = LeadTexts.DetailsOf(lead.Source, lead.DesiredCategory, lead.CreatedAtUtc),
+            Details = LeadTexts.DetailsOf(lead.SourceName, lead.DesiredCategory, lead.CreatedAtUtc),
             OpenCommand = new Command(async () => await Routes.OpenAsync(
                 Routes.Lead, new Dictionary<string, object> { [LeadViewModel.LeadParameter] = new LeadRequest(leadId, name) }))
         };

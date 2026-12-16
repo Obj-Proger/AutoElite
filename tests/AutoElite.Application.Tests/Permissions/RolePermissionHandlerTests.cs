@@ -1,7 +1,6 @@
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Permissions.GetRolePermissions;
 using AutoElite.Application.Permissions.UpdateRolePermissions;
-using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 
 namespace AutoElite.Application.Tests.Permissions;

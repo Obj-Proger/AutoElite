@@ -15,7 +15,9 @@ internal sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
 
         builder.Property(lead => lead.ContactName).HasMaxLength(Lead.MaxContactNameLength);
         builder.Property(lead => lead.Comment).HasMaxLength(Lead.MaxCommentLength);
-        builder.Property(lead => lead.LostReason).HasMaxLength(Lead.MaxLostReasonLength);
+        builder.Property(lead => lead.LostComment).HasMaxLength(Lead.MaxLostCommentLength);
+        builder.HasOne<ListItem>().WithMany().HasForeignKey(lead => lead.SourceId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ListItem>().WithMany().HasForeignKey(lead => lead.LostReasonId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Branch>().WithMany().HasForeignKey(lead => lead.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(lead => lead.ManagerId).OnDelete(DeleteBehavior.Restrict);
         builder.ComplexProperty(lead => lead.Consent, consent => consent.MapConsent());
@@ -48,7 +50,7 @@ internal sealed class LeadStatusChangeConfiguration : IEntityTypeConfiguration<L
     public void Configure(EntityTypeBuilder<LeadStatusChange> builder)
     {
         builder.ConfigureChild("lead_status_changes", LeadConfiguration.LeadKey);
-        builder.Property(change => change.Reason).HasMaxLength(Lead.MaxLostReasonLength);
+        builder.Property(change => change.Reason).HasMaxLength(Lead.MaxLostCommentLength);
         builder.HasOne<User>().WithMany().HasForeignKey(change => change.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

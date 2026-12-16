@@ -1,3 +1,4 @@
+using System.Globalization;
 using AutoElite.Application.Analytics;
 
 namespace AutoElite.Application.Tests.TestDoubles;
@@ -9,9 +10,13 @@ internal sealed class FakeAnalyticsQueries : IAnalyticsQueries
 
     public Guid? LastCourseId { get; private set; }
 
-    public Task<LeadStatistics> GetLeadStatisticsAsync(ReportScope scope, CancellationToken cancellationToken = default)
+    public CultureInfo? LastCulture { get; private set; }
+
+    public Task<LeadStatistics> GetLeadStatisticsAsync(
+        ReportScope scope, CultureInfo culture, CancellationToken cancellationToken = default)
     {
         LastScope = scope;
+        LastCulture = culture;
 
         return Task.FromResult(new LeadStatistics(0, 0, [], []));
     }

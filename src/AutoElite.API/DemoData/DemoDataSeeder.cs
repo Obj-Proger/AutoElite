@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using AutoElite.API.Authentication;
 using AutoElite.Application.Documents.AttachDocument;
+using AutoElite.Application.PrivacyPolicies;
 using AutoElite.Application.Users;
 using AutoElite.Application.Users.AcceptInvitation;
 using AutoElite.Application.Users.SetMyPhoto;
@@ -124,6 +125,11 @@ internal sealed partial class DemoDataSeeder(
             await identity.CreateAccountAsync(user.Id, user.Email, cancellationToken);
             await services.GetRequiredService<IUnitOfWork>().SaveChangesAsync(cancellationToken);
             token = await identity.GenerateInvitationTokenAsync(user.Id, cancellationToken);
+
+            // The administrator registers before the demo school publishes its policy; a database where a policy is
+            // already published asks them to agree to that one.
+            _policyVersion ??= (await services.GetRequiredService<IPrivacyPolicyRepository>().GetCurrentAsync(cancellationToken))
+                ?.Version;
         }
 
         await SendAsync(null, new AcceptInvitationCommand(user.Id, token, password, _policyVersion), cancellationToken);

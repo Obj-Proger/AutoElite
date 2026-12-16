@@ -1,4 +1,5 @@
 using System.Net;
+using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 
 namespace AutoElite.API.Tests.Controllers;
@@ -45,7 +46,7 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);
         var courseId = await CreateCourseAsync(admin);
         var leadId = await admin.CreateAsync(
-            "/api/v1/leads", new { ContactName = "Иван Сидоров", Phone = "+79990002233", Source = LeadSource.PhoneCall });
+            "/api/v1/leads", new { ContactName = "Иван Сидоров", Phone = "+79990002233", SourceId = BuiltInListItems.PhoneCall.Id });
         var studentEmail = $"{Guid.NewGuid():N}@example.com";
 
         using var started = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{leadId}/start-work");
@@ -87,15 +88,17 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);
         var leadId = await admin.CreateAsync(
-            "/api/v1/leads", new { ContactName = "Ольга Ким", Email = "olga.kim@example.com", Source = LeadSource.Website });
+            "/api/v1/leads", new { ContactName = "Ольга Ким", Email = "olga.kim@example.com", SourceId = BuiltInListItems.Website.Id });
 
-        using var lost = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{leadId}/lost", new { Reason = "Дорого" });
+        using var lost = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{leadId}/lost", new { ReasonId = BuiltInListItems.TooExpensive.Id, Comment = "Нашли дешевле" });
         var lostLead = await admin.GetJsonAsync($"/api/v1/leads/{leadId}");
         using var reopened = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{leadId}/reopen");
         var reopenedLead = await admin.GetJsonAsync($"/api/v1/leads/{leadId}");
 
         lost.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        lostLead.GetProperty("lostReason").GetString().Should().Be("Дорого");
+        lostLead.GetProperty("lostReasonId").GetGuid().Should().Be(BuiltInListItems.TooExpensive.Id);
+        lostLead.GetProperty("lostReasonName").GetString().Should().NotBeNullOrWhiteSpace();
+        lostLead.GetProperty("lostComment").GetString().Should().Be("Нашли дешевле");
         reopened.StatusCode.Should().Be(HttpStatusCode.NoContent);
         reopenedLead.GetProperty("status").GetString().Should().NotBe(nameof(LeadStatus.Lost));
     }
@@ -107,9 +110,9 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
         var (manager, managerUser) = await api.SignInAsync(UserRole.Manager);
         using var managerClient = manager;
         var first = await admin.CreateAsync(
-            "/api/v1/leads", new { ContactName = "Пётр Первый", Phone = "+79990003344", Source = LeadSource.PhoneCall });
+            "/api/v1/leads", new { ContactName = "Пётр Первый", Phone = "+79990003344", SourceId = BuiltInListItems.PhoneCall.Id });
         var second = await admin.CreateAsync(
-            "/api/v1/leads", new { ContactName = "Павел Второй", Phone = "+79990003355", Source = LeadSource.PhoneCall });
+            "/api/v1/leads", new { ContactName = "Павел Второй", Phone = "+79990003355", SourceId = BuiltInListItems.PhoneCall.Id });
 
         using var limited = await admin.SendJsonAsync(
             HttpMethod.Put, $"/api/v1/users/{managerUser.UserId}/lead-limit", new { LeadLimit = 1 });

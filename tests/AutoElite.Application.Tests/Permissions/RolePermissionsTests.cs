@@ -7,6 +7,8 @@ public class RolePermissionsTests
 {
     private readonly FakeRolePermissionRepository _choices = new();
 
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     private IPermissions For(params UserRole[] roles) => _choices.For(FakeCurrentUser.SignedIn(roles));
 
     [Fact]
@@ -14,9 +16,9 @@ public class RolePermissionsTests
     {
         var permissions = For(UserRole.Manager);
 
-        (await permissions.IsGrantedAsync(UserRole.Manager, Permission.RefundPayments)).Should().BeTrue();
-        (await permissions.IsGrantedAsync(UserRole.DrivingInstructor, Permission.ViewStudentContacts)).Should().BeTrue();
-        (await permissions.IsGrantedAsync(UserRole.Student, Permission.RefundPayments)).Should().BeFalse();
+        (await permissions.IsGrantedAsync(UserRole.Manager, Permission.RefundPayments, Ct)).Should().BeTrue();
+        (await permissions.IsGrantedAsync(UserRole.DrivingInstructor, Permission.ViewStudentContacts, Ct)).Should().BeTrue();
+        (await permissions.IsGrantedAsync(UserRole.Student, Permission.RefundPayments, Ct)).Should().BeFalse();
     }
 
     [Fact]
@@ -24,13 +26,13 @@ public class RolePermissionsTests
     {
         _choices.With(UserRole.Manager, Permission.RefundPayments, false);
 
-        (await For(UserRole.Manager).IsGrantedAsync(UserRole.Manager, Permission.RefundPayments)).Should().BeFalse();
+        (await For(UserRole.Manager).IsGrantedAsync(UserRole.Manager, Permission.RefundPayments, Ct)).Should().BeFalse();
     }
 
     [Fact]
     public async Task IsGranted_Administrator_AlwaysReturnsTrue()
     {
-        (await For(UserRole.Administrator).IsGrantedAsync(UserRole.Administrator, Permission.ViewRevenue)).Should().BeTrue();
+        (await For(UserRole.Administrator).IsGrantedAsync(UserRole.Administrator, Permission.ViewRevenue, Ct)).Should().BeTrue();
     }
 
     [Fact]
@@ -38,7 +40,7 @@ public class RolePermissionsTests
     {
         var permissions = For(UserRole.Student);
 
-        (await permissions.AllowsAsync(Permission.RefundPayments, [UserRole.Manager])).Should().BeFalse();
+        (await permissions.AllowsAsync(Permission.RefundPayments, [UserRole.Manager], Ct)).Should().BeFalse();
     }
 
     [Fact]
@@ -47,9 +49,9 @@ public class RolePermissionsTests
         _choices.With(UserRole.DrivingInstructor, Permission.ViewStudentContacts, false);
         var permissions = For(UserRole.DrivingInstructor, UserRole.Manager);
 
-        (await permissions.AllowsAsync(Permission.ViewStudentContacts, [UserRole.DrivingInstructor, UserRole.Manager]))
+        (await permissions.AllowsAsync(Permission.ViewStudentContacts, [UserRole.DrivingInstructor, UserRole.Manager], Ct))
             .Should().BeTrue();
-        (await permissions.AllowsAsync(Permission.ViewStudentContacts, [UserRole.DrivingInstructor])).Should().BeFalse();
+        (await permissions.AllowsAsync(Permission.ViewStudentContacts, [UserRole.DrivingInstructor], Ct)).Should().BeFalse();
     }
 
     [Fact]
@@ -57,7 +59,7 @@ public class RolePermissionsTests
     {
         _choices.With(UserRole.Manager, Permission.ViewRevenue, false);
 
-        var granted = await For(UserRole.Manager).GrantedToAsync([UserRole.Manager]);
+        var granted = await For(UserRole.Manager).GrantedToAsync([UserRole.Manager], Ct);
 
         granted.Should().Equal(
             Permission.ChangeContractPrice, Permission.TerminateContract, Permission.RefundPayments, Permission.CancelPayments,
@@ -68,7 +70,7 @@ public class RolePermissionsTests
     [Fact]
     public async Task GrantedTo_Administrator_ListsEveryPermission()
     {
-        var granted = await For(UserRole.Administrator).GrantedToAsync([UserRole.Administrator]);
+        var granted = await For(UserRole.Administrator).GrantedToAsync([UserRole.Administrator], Ct);
 
         granted.Should().BeEquivalentTo(Enum.GetValues<Permission>());
     }
@@ -76,6 +78,6 @@ public class RolePermissionsTests
     [Fact]
     public async Task GrantedTo_Student_ListsNothing()
     {
-        (await For(UserRole.Student).GrantedToAsync([UserRole.Student])).Should().BeEmpty();
+        (await For(UserRole.Student).GrantedToAsync([UserRole.Student], Ct)).Should().BeEmpty();
     }
 }

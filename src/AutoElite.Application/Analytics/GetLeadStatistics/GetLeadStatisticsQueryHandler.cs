@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoElite.Application.Analytics.GetLeadStatistics;
 
 /// <summary>Resolves what the report covers and reads it.</summary>
@@ -11,6 +13,6 @@ internal sealed class GetLeadStatisticsQueryHandler(ReportScopes reportScopes, I
         if (scopeResult.IsFailure)
             return Result.Failure<LeadStatistics>(scopeResult.Error);
 
-        return Result.Success(await analyticsQueries.GetLeadStatisticsAsync(scopeResult.Value, cancellationToken));
+        return Result.Success(await analyticsQueries.GetLeadStatisticsAsync(scopeResult.Value, CultureInfo.CurrentUICulture, cancellationToken));
     }
 }

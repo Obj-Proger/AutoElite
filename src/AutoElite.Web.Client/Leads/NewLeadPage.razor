@@ -26,10 +26,11 @@
         <InputText id="email" class="field" type="email" autocomplete="off" @bind-Value="_form.Email" />
 
         <label class="label" for="source">@L["NewLead.Source"]</label>
-        <InputSelect id="source" class="field" @bind-Value="_form.Source">
-            @foreach (var source in Enum.GetValues<LeadSource>())
+        <InputSelect id="source" class="field" @bind-Value="_form.SourceId">
+            <option value="">@L["NewLead.ChooseSource"]</option>
+            @foreach (var source in _sources)
             {
-                <option value="@source">@L.SourceName(source)</option>
+                <option value="@source.Id">@source.Name</option>
             }
         </InputSelect>
 
@@ -65,6 +66,10 @@
         {
             <p class="error" role="alert">@L["NewLead.Missing"]</p>
         }
+        @if (_isSourceMissing)
+        {
+            <p class="error" role="alert">@L["NewLead.SourceMissing"]</p>
+        }
         <Problems Failure="_failure" />
         <button class="button" type="submit" disabled="@_isBusy">@L["NewLead.Submit"]</button>
     </EditForm>
@@ -73,8 +78,10 @@
 @code {
     private readonly Draft _form = new();
     private List<BranchItem> _branches = [];
+    private List<ListItemOption> _sources = [];
     private bool _isAdministrator;
     private bool _isMissing;
+    private bool _isSourceMissing;
     private bool _isBusy;
     private Exception? _failure;
 
@@ -87,12 +94,13 @@
     {
         _isAdministrator = AuthenticationState is not null
             && (await AuthenticationState).User.IsInRole(WebRoles.Administrator);
-        if (!_isAdministrator)
-            return;
 
         try
         {
-            _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+            // The sources the school offers, in its order; a hidden one is no longer chosen for new leads.
+            _sources = (await CreateApi().OptionsAsync(SchoolList.LeadSources)).Offered();
+            if (_isAdministrator)
+                _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -104,8 +112,9 @@
     {
         _isMissing = string.IsNullOrWhiteSpace(_form.Name)
             || (string.IsNullOrWhiteSpace(_form.Phone) && string.IsNullOrWhiteSpace(_form.Email));
+        _isSourceMissing = !Guid.TryParse(_form.SourceId, out var sourceId);
         _failure = null;
-        if (_isMissing)
+        if (_isMissing || _isSourceMissing)
             return;
 
         _isBusy = true;
@@ -116,7 +125,7 @@
                 ContactName = _form.Name.Trim(),
                 Phone = Optional(_form.Phone),
                 Email = Optional(_form.Email),
-                Source = _form.Source,
+                SourceId = sourceId,
                 DesiredCategory = Enum.TryParse<LicenseCategory>(_form.Category, out var category) ? category : null,
                 Comment = Optional(_form.Comment),
                 BranchId = Guid.TryParse(_form.BranchId, out var branchId) ? branchId : null
@@ -144,7 +153,7 @@
 
         public string Email { get; set; } = string.Empty;
 
-        public LeadSource Source { get; set; } = LeadSource.PhoneCall;
+        public string SourceId { get; set; } = string.Empty;
 
         public string Category { get; set; } = string.Empty;
 

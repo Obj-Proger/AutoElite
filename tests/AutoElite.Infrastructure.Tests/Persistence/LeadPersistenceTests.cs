@@ -22,11 +22,12 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
     private static DateTime Now => FixedClock.Default.UtcNow;
 
     private Lead NewLead(
-        string name = "Анна", Guid? branchId = null, LeadSource source = LeadSource.Website, string? phone = "+79991112233",
+        string name = "Анна", Guid? branchId = null, BuiltInListItem? source = null, string? phone = "+79991112233",
         string? email = null, LicenseCategory category = LicenseCategory.B) =>
         Lead.Create(
                 $"{name} {_marker}", phone is null ? null : PhoneNumber.Create(phone).Value,
-                email is null ? null : Email.Create(email).Value, source, category, "Хочет учиться вечером",
+                email is null ? null : Email.Create(email).Value,
+                ListItem.FromBuiltIn(source ?? BuiltInListItems.Website), category, "Хочет учиться вечером",
                 branchId, null, Now)
             .Value;
 
@@ -96,13 +97,14 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
             tracked.StartWork(author.Id, Now).IsSuccess.Should().BeTrue();
             tracked.AddNote("Перезвонить в понедельник", author.Id, Now).IsSuccess.Should().BeTrue();
         });
-        await ChangeAsync(lead.Id, tracked => tracked.MarkLost("Выбрал другую школу", author.Id, Now).IsSuccess.Should().BeTrue());
+        await ChangeAsync(lead.Id, tracked => tracked.MarkLost(ListItem.FromBuiltIn(BuiltInListItems.OtherSchool), "Ближе к дому", author.Id, Now).IsSuccess.Should().BeTrue());
 
         var loaded = await LoadAsync(lead.Id);
         loaded.Notes.Should().ContainSingle().Which.Text.Should().Be("Перезвонить в понедельник");
         loaded.StatusHistory.Select(change => change.ToStatus)
             .Should().BeEquivalentTo(new[] { LeadStatus.New, LeadStatus.InProgress, LeadStatus.Lost });
-        loaded.LostReason.Should().Be("Выбрал другую школу");
+        loaded.LostReasonId.Should().Be(BuiltInListItems.OtherSchool.Id);
+        loaded.LostComment.Should().Be("Ближе к дому");
     }
 
     [Fact]
@@ -190,7 +192,7 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
             .Value;
         var otherBranch = Branch.Create($"Other {_marker}", Address.Create("Пермь", "ул. Мира, 3").Value, null, "Asia/Yekaterinburg")
             .Value;
-        var ofBranch = NewLead("Галина", branch.Id, LeadSource.PhoneCall);
+        var ofBranch = NewLead("Галина", branch.Id, BuiltInListItems.PhoneCall);
         var withoutBranch = NewLead("Дмитрий");
         var ofOtherBranch = NewLead("Елена", otherBranch.Id, category: LicenseCategory.A);
         await SaveAsync(null, branch, otherBranch, ofBranch, withoutBranch, ofOtherBranch);
@@ -203,7 +205,7 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
                 .Items.Select(item => item.Id);
 
         (await IdsAsync(Filter(_marker) with { Status = LeadStatus.InProgress })).Should().Equal(withoutBranch.Id);
-        (await IdsAsync(Filter(_marker) with { Source = LeadSource.PhoneCall })).Should().Equal(ofBranch.Id);
+        (await IdsAsync(Filter(_marker) with { SourceId = BuiltInListItems.PhoneCall.Id })).Should().Equal(ofBranch.Id);
         (await IdsAsync(Filter(_marker) with { BranchId = otherBranch.Id })).Should().Equal(ofOtherBranch.Id);
         (await IdsAsync(Filter(_marker) with { Category = LicenseCategory.A })).Should().Equal(ofOtherBranch.Id);
         (await IdsAsync(Filter(_marker), DataScope.ForBranch(branch.Id))).Should().BeEquivalentTo(new[] { ofBranch.Id, withoutBranch.Id });
@@ -227,7 +229,7 @@ public sealed class LeadPersistenceTests(DatabaseFixture database) : IClassFixtu
         await ChangeAsync(lost.Id, tracked =>
         {
             tracked.AssignManager(manager.Id, null, Now).IsSuccess.Should().BeTrue();
-            tracked.MarkLost("Дорого", null, Now).IsSuccess.Should().BeTrue();
+            tracked.MarkLost(ListItem.FromBuiltIn(BuiltInListItems.TooExpensive), null, null, Now).IsSuccess.Should().BeTrue();
         });
         await ChangeAsync(assigned.Id, tracked => tracked.AssignManager(manager.Id, null, Now).IsSuccess.Should().BeTrue());
         await ChangeAsync(ofOther.Id, tracked =>

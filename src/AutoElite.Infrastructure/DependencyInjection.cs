@@ -8,6 +8,7 @@ using AutoElite.Application.DrivingRoutes;
 using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Exams;
 using AutoElite.Application.Leads;
+using AutoElite.Application.Lists;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Payments;
 using AutoElite.Application.Permissions;
@@ -112,6 +113,7 @@ public static class DependencyInjection
         services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<IRepository<Lead>, LeadRepository>();
         services.AddScoped<ILeadQueries, LeadQueries>();
+        services.AddScoped<IListItemQueries, ListItemQueries>();
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IRepository<Course>>(provider => provider.GetRequiredService<ICourseRepository>());
         services.AddScoped<ICourseQueries, CourseQueries>();
@@ -164,6 +166,8 @@ public static class DependencyInjection
         services.AddScoped<IEmailQueue, EmailQueue>();
         services.AddScoped<IRepository<Payment>, PaymentRepository>();
         services.AddScoped<IPaymentQueries, PaymentQueries>();
+        services.AddScoped<IListItemRepository, ListItemRepository>();
+        services.AddScoped<IRepository<ListItem>>(provider => provider.GetRequiredService<IListItemRepository>());
         services.AddScoped<IStaffTaskRepository, StaffTaskRepository>();
         services.AddScoped<IRepository<StaffTask>>(provider => provider.GetRequiredService<IStaffTaskRepository>());
         services.AddScoped<IStaffTaskQueries, StaffTaskQueries>();

@@ -91,27 +91,6 @@
   <data name="LeadAssigned.Title" xml:space="preserve">
     <value>Вам назначена заявка</value>
   </data>
-  <data name="LeadSource.Advertising" xml:space="preserve">
-    <value>реклама</value>
-  </data>
-  <data name="LeadSource.Other" xml:space="preserve">
-    <value>другое</value>
-  </data>
-  <data name="LeadSource.PhoneCall" xml:space="preserve">
-    <value>звонок</value>
-  </data>
-  <data name="LeadSource.Referral" xml:space="preserve">
-    <value>рекомендация</value>
-  </data>
-  <data name="LeadSource.SocialMedia" xml:space="preserve">
-    <value>соцсети</value>
-  </data>
-  <data name="LeadSource.WalkIn" xml:space="preserve">
-    <value>визит в офис</value>
-  </data>
-  <data name="LeadSource.Website" xml:space="preserve">
-    <value>сайт</value>
-  </data>
   <data name="LowDrivingLessonRating.Body" xml:space="preserve">
     <value>Занятие по вождению {2:d MMMM 'в' HH:mm} оценено на {3} из 5. Студент: {0}. Инструктор: {1}.</value>
   </data>

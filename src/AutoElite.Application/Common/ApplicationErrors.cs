@@ -278,6 +278,21 @@ public static class ApplicationErrors
             "Permissions.DuplicateChange", "Each permission of a role can be changed only once per request.");
     }
 
+    /// <summary>Errors of the school's lists.</summary>
+    public static class Lists
+    {
+        /// <summary>Another item of the list already has the name, in one of the supported languages.</summary>
+        public static readonly Error NameTaken = Error.Conflict("Lists.NameTaken", "The list already has an item with this name.");
+
+        /// <summary>Records refer to the item, so it can only be hidden.</summary>
+        public static readonly Error ItemInUse = Error.Conflict(
+            "Lists.ItemInUse", "Records refer to this item, so it can be hidden but not deleted.");
+
+        /// <summary>The new order does not name every item of the list exactly once.</summary>
+        public static readonly Error OrderMismatch = Error.Validation(
+            "Lists.OrderMismatch", "The new order must name every item of the list exactly once.");
+    }
+
     /// <summary>Errors of payment queries.</summary>
     public static class Payment
     {

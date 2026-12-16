@@ -5,6 +5,7 @@ using AutoElite.Application.Leads.MarkLeadLost;
 using AutoElite.Application.Leads.StartLeadWork;
 using AutoElite.Application.Leads.SubmitLeadRequest;
 using AutoElite.Application.StudyGroups.EnrollInStudyGroup;
+using AutoElite.Domain.Entities;
 
 namespace AutoElite.API.DemoData;
 
@@ -20,17 +21,17 @@ internal sealed partial class DemoDataSeeder
         var today = school.Today;
 
         // A lead created by the administrator waits for a manager; one created by a manager is theirs.
-        Task<Guid> Lead(DemoCaller caller, string name, string? phone, string? email, LeadSource source, string? comment, Guid branchId) =>
+        Task<Guid> Lead(DemoCaller caller, string name, string? phone, string? email, BuiltInListItem source, string? comment, Guid branchId) =>
             SendAsync(
-                caller, new CreateLeadCommand(name, phone, email, source, LicenseCategory.B, comment, branchId, null), cancellationToken);
+                caller, new CreateLeadCommand(name, phone, email, source.Id, LicenseCategory.B, comment, branchId, null), cancellationToken);
 
         timeline.At(school.UtcOf(today.AddDays(-2), 14, 10), () => Lead(
-            school.Administrator, "Ковалёва Ирина", "+79000000121", null, LeadSource.Website,
+            school.Administrator, "Ковалёва Ирина", "+79000000121", null, BuiltInListItems.Website,
             "Хочу учиться на автомате, удобно по вечерам после работы.", school.CentralId));
         timeline.At(school.UtcOf(today.AddDays(-1), 11, 30), () => Lead(
-            school.Administrator, "Гусев Павел", null, "pavel.gusev@example.com", LeadSource.Website, null, school.CentralId));
+            school.Administrator, "Гусев Павел", null, "pavel.gusev@example.com", BuiltInListItems.Website, null, school.CentralId));
         timeline.At(school.UtcOf(today.AddDays(-1), 18, 45), () => Lead(
-            school.Manager, "Егорова Светлана", "+79000000122", null, LeadSource.PhoneCall, "Звонила, спрашивала про рассрочку.",
+            school.Manager, "Егорова Светлана", "+79000000122", null, BuiltInListItems.PhoneCall, "Звонила, спрашивала про рассрочку.",
             school.CentralId));
         timeline.At(school.UtcOf(today.AddDays(-1), 9, 15), () => SendAsync(
             null,
@@ -42,7 +43,7 @@ internal sealed partial class DemoDataSeeder
         timeline.At(school.UtcOf(today.AddDays(-6), 10, 0), async () =>
         {
             var leadId = await Lead(
-                school.Manager, "Тихонов Артём", "+79000000124", null, LeadSource.Referral, "Посоветовал Смирнов Олег.", school.CentralId);
+                school.Manager, "Тихонов Артём", "+79000000124", null, BuiltInListItems.Referral, "Посоветовал Смирнов Олег.", school.CentralId);
             await SendAsync(school.Manager, new StartLeadWorkCommand(leadId), cancellationToken);
             await SendAsync(
                 school.Manager, new AddLeadNoteCommand(leadId, "Перезвонить в пятницу: хочет начать с первого числа."), cancellationToken);
@@ -50,23 +51,23 @@ internal sealed partial class DemoDataSeeder
         timeline.At(school.UtcOf(today.AddDays(-3), 16, 0), async () =>
         {
             var leadId = await Lead(
-                school.NorthManager, "Алиев Тимур", "+79000000125", null, LeadSource.PhoneCall, "Нужна категория B, есть опыт вождения.",
+                school.NorthManager, "Алиев Тимур", "+79000000125", null, BuiltInListItems.PhoneCall, "Нужна категория B, есть опыт вождения.",
                 school.NorthId);
             await SendAsync(school.NorthManager, new StartLeadWorkCommand(leadId), cancellationToken);
         });
         timeline.At(school.UtcOf(today.AddDays(-10), 12, 0), async () =>
         {
             var leadId = await Lead(
-                school.Administrator, "Белов Игорь", "+79000000126", null, LeadSource.Advertising, null, school.CentralId);
+                school.Administrator, "Белов Игорь", "+79000000126", null, BuiltInListItems.Advertising, null, school.CentralId);
             await SendAsync(school.Manager, new StartLeadWorkCommand(leadId), cancellationToken);
-            await SendAsync(school.Manager, new MarkLeadLostCommand(leadId, "Выбрал автошколу ближе к дому."), cancellationToken);
+            await SendAsync(school.Manager, new MarkLeadLostCommand(leadId, BuiltInListItems.OtherSchool.Id, "Выбрал автошколу ближе к дому."), cancellationToken);
         });
 
         // The new student came from the website: the manager took the lead on, then drew up the contract from it and
         // enrolled him in the group.
         var convertedLead = Guid.Empty;
         timeline.At(school.UtcOf(today.AddDays(-4), 20, 40), async () => convertedLead = await Lead(
-            school.Administrator, "Новиков Дмитрий", "+79000000113", null, LeadSource.Website, "Хочу на автомат, начать как можно скорее.",
+            school.Administrator, "Новиков Дмитрий", "+79000000113", null, BuiltInListItems.Website, "Хочу на автомат, начать как можно скорее.",
             school.CentralId));
         timeline.At(school.UtcOf(today.AddDays(-3), 10, 0), () => SendAsync(
             school.Manager, new StartLeadWorkCommand(convertedLead), cancellationToken));

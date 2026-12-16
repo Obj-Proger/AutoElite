@@ -21,6 +21,9 @@ internal sealed class LeadFixture
 
     public FakeUserRoleRepository Roles { get; }
 
+    /// <summary>Gets the school lists, holding the built-in items.</summary>
+    public FakeListItemRepository Lists { get; } = new();
+
     public LeadManagers CreateLeadManagers() => new(new StaffMembers(Users, Roles));
 
     public LeadAccess CreateLeadAccess(FakeCurrentUser caller) => new(Leads, caller);
@@ -62,7 +65,7 @@ internal sealed class LeadFixture
 
     public Lead SeedLead(Guid? branchId = null)
     {
-        var lead = Lead.Create("Anna", PhoneNumber.Create("+79991234567").Value, null, LeadSource.PhoneCall, null, null, branchId, null, TestData.Now)
+        var lead = Lead.Create("Anna", PhoneNumber.Create("+79991234567").Value, null, Lists.Of(BuiltInListItems.PhoneCall), null, null, branchId, null, TestData.Now)
             .Value;
         lead.ClearDomainEvents();
         Leads.Seed(lead);

@@ -979,9 +979,6 @@
   <data name="Layout.SignOutFailed" xml:space="preserve">
     <value>Не удалось выйти: сервер недоступен. Попробуйте ещё раз.</value>
   </data>
-  <data name="Lead.Advertising" xml:space="preserve">
-    <value>Реклама</value>
-  </data>
   <data name="Lead.Converted" xml:space="preserve">
     <value>Договор</value>
   </data>
@@ -993,24 +990,6 @@
   </data>
   <data name="Lead.New" xml:space="preserve">
     <value>Новая</value>
-  </data>
-  <data name="Lead.Other" xml:space="preserve">
-    <value>Другое</value>
-  </data>
-  <data name="Lead.PhoneCall" xml:space="preserve">
-    <value>Звонок</value>
-  </data>
-  <data name="Lead.Referral" xml:space="preserve">
-    <value>Рекомендация</value>
-  </data>
-  <data name="Lead.SocialMedia" xml:space="preserve">
-    <value>Соцсети</value>
-  </data>
-  <data name="Lead.WalkIn" xml:space="preserve">
-    <value>Визит</value>
-  </data>
-  <data name="Lead.Website" xml:space="preserve">
-    <value>Сайт</value>
   </data>
   <data name="LeadCard.AddNote" xml:space="preserve">
     <value>Добавить заметку</value>
@@ -1051,11 +1030,14 @@
   <data name="LeadCard.Decline" xml:space="preserve">
     <value>Отказ</value>
   </data>
+  <data name="LeadCard.DeclineComment" xml:space="preserve">
+    <value>Комментарий (необязательно)</value>
+  </data>
   <data name="LeadCard.DeclineHint" xml:space="preserve">
-    <value>Причина попадает в статистику отказов.</value>
+    <value>Причина попадает в статистику отказов, комментарий остаётся в карточке заявки.</value>
   </data>
   <data name="LeadCard.DeclineMissing" xml:space="preserve">
-    <value>Укажите причину.</value>
+    <value>Выберите причину.</value>
   </data>
   <data name="LeadCard.DeclineReason" xml:space="preserve">
     <value>Почему заявка закрыта?</value>
@@ -1438,6 +1420,9 @@
   <data name="NewLead.Category" xml:space="preserve">
     <value>Категория</value>
   </data>
+  <data name="NewLead.ChooseSource" xml:space="preserve">
+    <value>Выберите, откуда пришла заявка</value>
+  </data>
   <data name="NewLead.Comment" xml:space="preserve">
     <value>Комментарий</value>
   </data>
@@ -1470,6 +1455,9 @@
   </data>
   <data name="NewLead.Source" xml:space="preserve">
     <value>Источник</value>
+  </data>
+  <data name="NewLead.SourceMissing" xml:space="preserve">
+    <value>Выберите, откуда пришла заявка.</value>
   </data>
   <data name="NewLead.Submit" xml:space="preserve">
     <value>Создать заявку</value>

@@ -112,27 +112,6 @@
   <data name="InstructorWorkload.Title" xml:space="preserve">
     <value>Instructor workload</value>
   </data>
-  <data name="LeadSource.Advertising" xml:space="preserve">
-    <value>Advertising</value>
-  </data>
-  <data name="LeadSource.Other" xml:space="preserve">
-    <value>Other</value>
-  </data>
-  <data name="LeadSource.PhoneCall" xml:space="preserve">
-    <value>Phone call</value>
-  </data>
-  <data name="LeadSource.Referral" xml:space="preserve">
-    <value>Referral</value>
-  </data>
-  <data name="LeadSource.SocialMedia" xml:space="preserve">
-    <value>Social media</value>
-  </data>
-  <data name="LeadSource.WalkIn" xml:space="preserve">
-    <value>Office visit</value>
-  </data>
-  <data name="LeadSource.Website" xml:space="preserve">
-    <value>Website</value>
-  </data>
   <data name="LeadStatistics.Title" xml:space="preserve">
     <value>Leads and conversion</value>
   </data>
