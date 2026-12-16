@@ -67,8 +67,9 @@
     // The theme the user chose, read when the menu opens.
     private SiteTheme _theme;
 
+    // A user who must set up the sign-in code first may not read documents yet, their photo among them.
     private static Guid? PhotoOf(ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirst(WebClaims.PhotoDocumentId)?.Value, out var photo) ? photo : null;
+        !user.HasClaim(claim => claim.Type == WebClaims.TwoFactorSetup) && Guid.TryParse(user.FindFirst(WebClaims.PhotoDocumentId)?.Value, out var photo) ? photo : null;
 
     private string Pressed(SiteTheme theme) => theme == _theme ? "true" : "false";
 
