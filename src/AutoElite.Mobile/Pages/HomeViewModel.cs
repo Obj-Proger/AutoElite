@@ -299,6 +299,13 @@ public sealed partial class HomeViewModel : ViewModel
         set => SetProperty(ref field, value);
     }
 
+    /// <summary>Gets a value indicating whether the office may open the summary, as the school allows its role.</summary>
+    public bool CanSeeSummary
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the user is a member of the staff, who has tasks.</summary>
     public bool IsStaff
     {
@@ -435,6 +442,8 @@ public sealed partial class HomeViewModel : ViewModel
             IsStaff = profile.Value.Roles?.Any(role => role is UserRole.Administrator or UserRole.Manager
                 or UserRole.DrivingInstructor or UserRole.TheoryInstructor) == true;
             IsManager = profile.Value.Roles?.Any(role => role is UserRole.Administrator or UserRole.Manager) == true;
+            CanSeeSummary = IsManager && (UserSession.Holds(profile.Value, Permission.ViewAnalytics)
+                || UserSession.Holds(profile.Value, Permission.ViewRevenue));
             if (profile.IsFromCache)
                 offlineSince = profile.SavedAt;
         }

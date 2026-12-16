@@ -82,8 +82,8 @@ public sealed class LessonRow
     /// <summary>Gets the day of the lesson under its time: today, tomorrow or a date.</summary>
     public required string Day { get; init; }
 
-    /// <summary>Gets the command that opens the lesson.</summary>
-    public required Command Command { get; init; }
+    /// <summary>Gets the command that opens the lesson, or <see langword="null"/> when nothing can be done with it.</summary>
+    public required Command? Command { get; init; }
 }
 
 /// <summary>Makes the cards of the page of today out of the lessons of the user.</summary>

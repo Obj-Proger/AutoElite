@@ -96,6 +96,40 @@ public sealed class UserSession(
             UserProfile.CreateFromDiscriminatorValue,
             cancellationToken);
 
+    /// <summary>
+    /// Tells whether the user may take an action that the school allows or forbids for each role, so that the
+    /// application offers only what works for them; the API checks the same on every request.
+    /// </summary>
+    /// <param name="permission">The action.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>
+    /// Whether the profile, from the API or the device, allows it; <see langword="true"/> when the profile cannot be read,
+    /// so that the API decides.
+    /// </returns>
+    public async Task<bool> HoldsAsync(Permission permission, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Holds((await GetProfileAsync(cancellationToken)).Value, permission);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException
+            or InvalidOperationException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Tells whether a profile allows an action; the administrator holds every one.</summary>
+    /// <param name="profile">The profile of the user.</param>
+    /// <param name="permission">The action.</param>
+    /// <returns>Whether the user may take the action.</returns>
+    public static bool Holds(UserProfile profile, Permission permission)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        return profile.Roles?.Contains(UserRole.Administrator) == true || profile.Permissions?.Contains(permission) == true;
+    }
+
     /// <summary>Counts the actions that wait to be sent, which signing out would lose.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The number of actions.</returns>

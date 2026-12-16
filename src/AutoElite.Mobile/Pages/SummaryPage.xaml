@@ -66,26 +66,37 @@
                     Style="{StaticResource SecondaryButton}"
                     Text="{l:Text Summary.Report}"
                     Command="{Binding ReportCommand}"
+                    IsVisible="{Binding CanDownload}"
                     HorizontalOptions="Start" />
 
                 <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
 
                 <controls:AdaptiveGrid MinItemWidth="240" MaxColumns="4" Spacing="12">
-                    <controls:StatTile Title="{l:Text Summary.Revenue}" Value="{Binding Revenue}" Detail="{Binding RevenueDetails}" />
                     <controls:StatTile
+                        Title="{l:Text Summary.Revenue}"
+                        Value="{Binding Revenue}"
+                        Detail="{Binding RevenueDetails}"
+                        IsVisible="{Binding ShowsRevenue}" />
+                    <controls:StatTile
+                        IsVisible="{Binding ShowsReports}"
                         Title="{l:Text Summary.Leads}"
                         Value="{Binding Leads}"
                         Detail="{Binding Conversion}"
                         Progress="{Binding ConversionProgress}" />
                     <controls:StatTile
+                        IsVisible="{Binding ShowsReports}"
                         Title="{l:Text Summary.Contracts}"
                         Value="{Binding Contracts}"
                         Detail="{Binding Completion}"
                         Progress="{Binding CompletionProgress}" />
-                    <controls:StatTile Title="{l:Text Summary.Lessons}" Value="{Binding Lessons}" Detail="{Binding LessonDetails}" />
+                    <controls:StatTile
+                        Title="{l:Text Summary.Lessons}"
+                        Value="{Binding Lessons}"
+                        Detail="{Binding LessonDetails}"
+                        IsVisible="{Binding ShowsReports}" />
                 </controls:AdaptiveGrid>
 
-                <controls:AdaptiveGrid MinItemWidth="340" MaxColumns="3" Spacing="16">
+                <controls:AdaptiveGrid MinItemWidth="340" MaxColumns="3" Spacing="16" IsVisible="{Binding ShowsReports}">
                     <VerticalStackLayout Spacing="8">
                         <Label Style="{StaticResource Title}" Text="{l:Text Summary.Sources}" />
                         <Label Style="{StaticResource Secondary}" Text="{l:Text Summary.NoLeads}" IsVisible="{Binding HasNoSources}" />

@@ -321,8 +321,9 @@ public sealed class LessonEntries(
     /// </summary>
     /// <param name="item">The slot with its booking.</param>
     /// <param name="waiting">The slots and lessons with a change that waits to be sent.</param>
+    /// <param name="canBook">Whether the school allows the user to book students and cancel their bookings.</param>
     /// <returns>The card, or <see langword="null"/> for a withdrawn slot or one without its times.</returns>
-    public ScheduleEntry? ManagedDrivingSlot(DrivingScheduleItem item, ISet<Guid> waiting)
+    public ScheduleEntry? ManagedDrivingSlot(DrivingScheduleItem item, ISet<Guid> waiting, bool canBook)
     {
         ArgumentNullException.ThrowIfNull(waiting);
         if (item is not { Slot: { Id: { } slotId, StartUtc: { } start, EndUtc: { } end, Status: { } slotStatus } slot }
@@ -337,7 +338,7 @@ public sealed class LessonEntries(
         var isWaiting = waiting.Contains(slotId);
         var time = LessonTexts.TimeOf(start, end);
         var actions = new List<EntryAction>();
-        if (!isBooked && slotStatus == DrivingSlotStatus.Available && start > now && !isWaiting)
+        if (canBook && !isBooked && slotStatus == DrivingSlotStatus.Available && start > now && !isWaiting)
         {
             var request = new BookStudentRequest(
                 slotId, LessonTexts.DetailsOf(time, slot.InstructorName, slot.VehicleName), slot.Category, slot.Transmission);
@@ -347,7 +348,7 @@ public sealed class LessonEntries(
                     Routes.BookStudent, new Dictionary<string, object> { [BookStudentViewModel.SlotParameter] = request }))));
         }
 
-        if (booking is { Status: DrivingBookingStatus.Active } && start > now && !isWaiting)
+        if (canBook && booking is { Status: DrivingBookingStatus.Active } && start > now && !isWaiting)
             actions.Add(new EntryAction(AppTexts.Get("Lesson.Cancel"), new Command(async () => await CancelBookingAsync(slotId))));
 
         if (isBooked && booking!.StudentId is { } studentId)

@@ -20,13 +20,19 @@ public sealed class PaymentViewModel : ViewModel, IQueryAttributable
     private static readonly PaymentMethod[] _methods = [PaymentMethod.Cash, PaymentMethod.BankCard, PaymentMethod.BankTransfer];
 
     private readonly StudentDirectory _directory;
+    private readonly SchoolRules _rules;
     private PaymentRequest? _request;
+
+    // The ways of paying offered, those of the office that the school accepts.
+    private IReadOnlyList<PaymentMethod> _offered = _methods;
 
     /// <summary>Initializes a new instance of the <see cref="PaymentViewModel"/> class.</summary>
     /// <param name="directory">The students of the school and their contracts.</param>
-    public PaymentViewModel(StudentDirectory directory)
+    /// <param name="rules">The rules of the school, with the ways it takes money.</param>
+    public PaymentViewModel(StudentDirectory directory, SchoolRules rules)
     {
         _directory = directory;
+        _rules = rules;
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
         Purpose = AppTexts.Get("Payment.DefaultPurpose");
     }
@@ -53,8 +59,11 @@ public sealed class PaymentViewModel : ViewModel, IQueryAttributable
     } = string.Empty;
 
     /// <summary>Gets the ways of paying, in the language of the user.</summary>
-    public IReadOnlyList<string> Methods { get; } =
-        [AppTexts.Get("Payment.Cash"), AppTexts.Get("Payment.BankCard"), AppTexts.Get("Payment.BankTransfer")];
+    public IReadOnlyList<string> Methods
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [.. _methods.Select(NameOf)];
 
     /// <summary>Gets or sets the position of the way of paying chosen.</summary>
     public int MethodIndex
@@ -117,6 +126,24 @@ public sealed class PaymentViewModel : ViewModel, IQueryAttributable
         Currency = request.Currency ?? string.Empty;
         Amount = request.Debt > 0 ? request.Debt.ToString("0.##", CultureInfo.CurrentCulture) : string.Empty;
         Message = null;
+        _ = ReadMethodsAsync();
+    }
+
+    private static string NameOf(PaymentMethod method) => AppTexts.Get($"Payment.{method}");
+
+    // Offers only the ways the school accepts; when the settings cannot be read, the API refuses a way it does not take.
+    private async Task ReadMethodsAsync()
+    {
+        if (await _rules.ReadAcceptedPaymentMethodsAsync(CancellationToken.None) is not { } accepted)
+            return;
+
+        var offered = _methods.Where(accepted.Contains).ToList();
+        if (offered.Count == 0)
+            return;
+
+        _offered = offered;
+        Methods = [.. offered.Select(NameOf)];
+        MethodIndex = 0;
     }
 
     private static bool TryParseAmount(string text, out double amount)
@@ -144,7 +171,7 @@ public sealed class PaymentViewModel : ViewModel, IQueryAttributable
         Message = null;
         try
         {
-            var method = _methods[Math.Clamp(MethodIndex, 0, _methods.Length - 1)];
+            var method = _offered[Math.Clamp(MethodIndex, 0, _offered.Count - 1)];
             await _directory.RegisterPaymentAsync(
                 request.ContractId, amount, method, Purpose.Trim(), IsReceived, CancellationToken.None);
             await Shell.Current.GoToAsync("..");

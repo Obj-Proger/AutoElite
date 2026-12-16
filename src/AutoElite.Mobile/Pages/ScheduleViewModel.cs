@@ -488,7 +488,8 @@ public sealed class ScheduleViewModel : ViewModel
             if (IsManagerOnly(roles))
             {
                 var slots = await _instructorSchedule.ReadDrivingWeekAsync(week, CancellationToken.None);
-                entries.AddRange(slots.Value.Select(slot => _entries.ManagedDrivingSlot(slot, waiting)).OfType<ScheduleEntry>());
+                var canBook = await _session.HoldsAsync(Permission.ManageDrivingBookings, CancellationToken.None);
+                entries.AddRange(slots.Value.Select(slot => _entries.ManagedDrivingSlot(slot, waiting, canBook)).OfType<ScheduleEntry>());
                 var lessons = await _instructorSchedule.ReadTheoryWeekAsync(week, CancellationToken.None);
                 entries.AddRange(lessons.Value.Select(LessonEntries.ManagedTheoryLesson).OfType<ScheduleEntry>());
                 offlineSince = Earliest(offlineSince, slots.IsFromCache ? slots.SavedAt : null);

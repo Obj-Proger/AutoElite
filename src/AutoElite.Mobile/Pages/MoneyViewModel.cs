@@ -4,6 +4,7 @@ using AutoElite.Client.Offline;
 using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
+using AutoElite.Mobile.Session;
 using Microsoft.Kiota.Abstractions;
 
 namespace AutoElite.Mobile.Pages;
@@ -24,15 +25,18 @@ public sealed class MoneyViewModel : ViewModel, IQueryAttributable
     public const string DebtsView = "debts";
 
     private readonly OfficeMoney _money;
+    private readonly UserSession _session;
 
     // Whether the lists have been read once, so that the empty view is not announced before.
     private bool _isLoaded;
 
     /// <summary>Initializes a new instance of the <see cref="MoneyViewModel"/> class.</summary>
     /// <param name="money">The money of the school.</param>
-    public MoneyViewModel(OfficeMoney money)
+    /// <param name="session">The user, whose permissions decide whether a payment can be cancelled.</param>
+    public MoneyViewModel(OfficeMoney money, UserSession session)
     {
         _money = money;
+        _session = session;
         ShowWaitingCommand = new Command(() => ShowsDebts = false);
         ShowDebtsCommand = new Command(() => ShowsDebts = true);
         RefreshCommand = new Command(async () => await RefreshAsync());
@@ -252,13 +256,16 @@ public sealed class MoneyViewModel : ViewModel, IQueryAttributable
     {
         var confirm = AppTexts.Get("Payment.Confirm");
         var student = AppTexts.Get("Money.OpenStudent");
-        var cancel = AppTexts.Get("Money.CancelPayment");
+        // Cancelling is offered only when the school allows it to the user's role.
+        var cancel = await _session.HoldsAsync(Permission.CancelPayments, CancellationToken.None)
+            ? AppTexts.Get("Money.CancelPayment")
+            : null;
         string[] choices = studentId is null ? [confirm] : [confirm, student];
         var choice = await Shell.Current.DisplayActionSheetAsync(
             AppTexts.Format("Money.PaymentOf", amount, name), AppTexts.Get("Common.Cancel"), cancel, choices);
         if (choice == confirm)
             await ConfirmAsync(paymentId, amount);
-        else if (choice == cancel)
+        else if (cancel is not null && choice == cancel)
             await CancelAsync(paymentId, amount);
         else if (choice == student && studentId is { } id)
             await OpenStudentAsync(id, name);

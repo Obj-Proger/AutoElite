@@ -3,6 +3,7 @@ using AutoElite.Client.Api.Models;
 using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
+using AutoElite.Mobile.Session;
 using Microsoft.Kiota.Abstractions;
 
 namespace AutoElite.Mobile.Pages;
@@ -22,15 +23,21 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
     private readonly StudentDirectory _directory;
     private readonly Chats _chats;
     private readonly TimeProvider _timeProvider;
+    private readonly UserSession _session;
     private Guid _studentId;
+
+    // Whether the school allows the user to move and cancel the lessons of a student.
+    private bool _canBook;
 
     /// <summary>Initializes a new instance of the <see cref="ManagedStudentViewModel"/> class.</summary>
     /// <param name="directory">The students of the school.</param>
     /// <param name="chats">The chats, to write to the student.</param>
+    /// <param name="session">The user, whose permissions decide whether the lessons can be moved or cancelled.</param>
     /// <param name="timeProvider">The clock.</param>
-    public ManagedStudentViewModel(StudentDirectory directory, Chats chats, TimeProvider timeProvider)
+    public ManagedStudentViewModel(StudentDirectory directory, Chats chats, UserSession session, TimeProvider timeProvider)
     {
         _directory = directory;
+        _session = session;
         _chats = chats;
         _timeProvider = timeProvider;
         WriteCommand = new Command(async () => await WriteAsync());
@@ -190,6 +197,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
         {
             var lessons = await _directory.ReadLessonsAheadAsync(_studentId, CancellationToken.None);
             var now = _timeProvider.GetUtcNow();
+            _canBook = await _session.HoldsAsync(Permission.ManageDrivingBookings, CancellationToken.None);
             Lessons = [.. lessons.Value.Select(item => LessonOf(item, now)).OfType<LessonRow>()];
 
             return lessons.IsFromCache && (savedAt is null || lessons.SavedAt < savedAt) ? lessons.SavedAt : savedAt;
@@ -218,7 +226,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             Subtitle = LessonTexts.DetailsOf(slot.InstructorName, slot.TrainingGroundName),
             Time = start.ToLocalTime().ToString("t", CultureInfo.CurrentCulture),
             Day = TodayCards.DayWordOf(start, now),
-            Command = new Command(async () => await ChooseAsync(request))
+            Command = _canBook ? new Command(async () => await ChooseAsync(request)) : null
         };
     }
 

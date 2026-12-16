@@ -3,6 +3,7 @@ using AutoElite.Client.Api.Models;
 using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
+using AutoElite.Mobile.Session;
 using Microsoft.Kiota.Abstractions;
 
 namespace AutoElite.Mobile.Pages;
@@ -16,15 +17,18 @@ namespace AutoElite.Mobile.Pages;
 /// </summary>
 public sealed class SummaryViewModel : ViewModel
 {
+    private readonly UserSession _session;
     private readonly SchoolSummary _summary;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Initializes a new instance of the <see cref="SummaryViewModel"/> class.</summary>
     /// <param name="summary">The figures of the school.</param>
+    /// <param name="session">The user, whose permissions decide which figures and reports they see.</param>
     /// <param name="timeProvider">The clock, for the periods.</param>
-    public SummaryViewModel(SchoolSummary summary, TimeProvider timeProvider)
+    public SummaryViewModel(SchoolSummary summary, UserSession session, TimeProvider timeProvider)
     {
         _summary = summary;
+        _session = session;
         _timeProvider = timeProvider;
         ShowPeriodCommand = new Command<string>(async period => await ShowAsync(Enum.Parse<SummaryPeriod>(period)));
         RefreshCommand = new Command(async () => await RefreshAsync());
@@ -205,6 +209,27 @@ public sealed class SummaryViewModel : ViewModel
         }
     }
 
+    /// <summary>Gets a value indicating whether the school allows the user to see the revenue.</summary>
+    public bool ShowsRevenue
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = true;
+
+    /// <summary>Gets a value indicating whether the school allows the user the reports on leads, contracts and work.</summary>
+    public bool ShowsReports
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = true;
+
+    /// <summary>Gets a value indicating whether the school allows the user to download the reports.</summary>
+    public bool CanDownload
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = true;
+
     /// <summary>Gets the command that reads the figures again.</summary>
     public Command RefreshCommand { get; }
 
@@ -300,32 +325,42 @@ public sealed class SummaryViewModel : ViewModel
         Days = string.Create(culture, $"{from.ToString("d MMMM", culture)} — {to.ToString("d MMMM yyyy", culture)}");
         try
         {
-            var leads = await _summary.ReadLeadsAsync(from, to, CancellationToken.None);
-            var revenue = await _summary.ReadRevenueAsync(from, to, CancellationToken.None);
-            var contracts = await _summary.ReadContractsAsync(from, to, CancellationToken.None);
-            var workload = await _summary.ReadWorkloadAsync(from, to, CancellationToken.None);
-            var staff = await _summary.ReadStaffAsync(from, to, CancellationToken.None);
+            // Only the figures the school allows the user are read: the revenue apart from the other reports.
+            ShowsRevenue = await _session.HoldsAsync(Permission.ViewRevenue, CancellationToken.None);
+            ShowsReports = await _session.HoldsAsync(Permission.ViewAnalytics, CancellationToken.None);
+            CanDownload = await _session.HoldsAsync(Permission.ExportReports, CancellationToken.None);
+            var leads = ShowsReports ? await _summary.ReadLeadsAsync(from, to, CancellationToken.None) : null;
+            var revenue = ShowsRevenue ? await _summary.ReadRevenueAsync(from, to, CancellationToken.None) : null;
+            var contracts = ShowsReports ? await _summary.ReadContractsAsync(from, to, CancellationToken.None) : null;
+            var workload = ShowsReports ? await _summary.ReadWorkloadAsync(from, to, CancellationToken.None) : null;
+            var staff = ShowsReports ? await _summary.ReadStaffAsync(from, to, CancellationToken.None) : null;
             if (period != Period)
                 return;
 
-            ShowMoney(revenue.Value);
-            ShowLeads(leads.Value);
-            ShowContracts(contracts.Value);
-            ShowWork(workload.Value);
-            Staff =
-            [
-                .. staff.Value.Where(member => (member.Assigned ?? 0) > 0 || (member.Overdue ?? 0) > 0)
-                    .OrderByDescending(member => member.Overdue ?? 0)
-                    .ThenBy(member => member.Name, StringComparer.CurrentCulture)
-                    .Select(StaffRow)
-            ];
+            if (revenue is not null)
+                ShowMoney(revenue.Value);
+
+            if (leads is not null && contracts is not null && workload is not null && staff is not null)
+            {
+                ShowLeads(leads.Value);
+                ShowContracts(contracts.Value);
+                ShowWork(workload.Value);
+                Staff =
+                [
+                    .. staff.Value.Where(member => (member.Assigned ?? 0) > 0 || (member.Overdue ?? 0) > 0)
+                        .OrderByDescending(member => member.Overdue ?? 0)
+                        .ThenBy(member => member.Name, StringComparer.CurrentCulture)
+                        .Select(StaffRow)
+                ];
+            }
+
             DateTimeOffset?[] savedAt =
             [
-                leads.IsFromCache ? leads.SavedAt : null,
-                revenue.IsFromCache ? revenue.SavedAt : null,
-                contracts.IsFromCache ? contracts.SavedAt : null,
-                workload.IsFromCache ? workload.SavedAt : null,
-                staff.IsFromCache ? staff.SavedAt : null
+                leads is { IsFromCache: true } ? leads.SavedAt : null,
+                revenue is { IsFromCache: true } ? revenue.SavedAt : null,
+                contracts is { IsFromCache: true } ? contracts.SavedAt : null,
+                workload is { IsFromCache: true } ? workload.SavedAt : null,
+                staff is { IsFromCache: true } ? staff.SavedAt : null
             ];
             Notice = savedAt.Where(saved => saved is not null).Min() is { } oldest
                 ? AppTexts.Format("Summary.Offline", oldest.ToLocalTime().ToString("g", culture))
@@ -398,9 +433,10 @@ public sealed class SummaryViewModel : ViewModel
             ("InstructorWorkload", AppTexts.Get("Summary.Instructors")),
             ("StaffActivity", AppTexts.Get("Summary.Staff"))
         ];
+        var shown = kinds.Where(kind => kind.Kind == "Revenue" ? ShowsRevenue : ShowsReports).ToList();
         var kindName = await Shell.Current.DisplayActionSheetAsync(
-            AppTexts.Get("Summary.Report"), AppTexts.Get("Common.Cancel"), null, [.. kinds.Select(kind => kind.Name)]);
-        var chosen = kinds.FirstOrDefault(kind => kind.Name == kindName);
+            AppTexts.Get("Summary.Report"), AppTexts.Get("Common.Cancel"), null, [.. shown.Select(kind => kind.Name)]);
+        var chosen = shown.FirstOrDefault(kind => kind.Name == kindName);
         if (chosen.Name is null)
             return;
 
