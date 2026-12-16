@@ -16,7 +16,20 @@ window.autoElitePage = {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
-    }
+    },
+
+    // Copies a text, such as the key of the authenticator app, to the clipboard; false when the browser refused.
+    copyText: async text => {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            return false;
+        }
+    },
+
+    // Prints the page, such as the recovery codes that the print styles leave alone on it.
+    print: () => window.print()
 };
 
 // Escape closes the open dialog even when the focus has left it, as it does when a step of the dialog replaces the

@@ -1,0 +1,68 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A code from the authenticator app that an action asks for before it is done, such as issuing new recovery codes; the
+    action is done as soon as the six digits are typed or pasted, unless it turns something off, which takes the button.
+*@
+<div class="code-prompt">
+    <label class="label" for="@_id">@Label</label>
+    <div class="inline">
+        <input id="@_id" class="field code-text code-short" type="text" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" pattern="[0-9]*" placeholder="······" value="@_code" @oninput="TypeAsync" />
+        <button class="button small @(IsDanger ? "danger" : null)" type="button" disabled="@(IsBusy || _code.Length != CodeLength)"
+                @onclick="SubmitAsync">
+            @Submit
+        </button>
+        <button class="button secondary small" type="button" @onclick="OnCancel">@L["Account.Cancel"]</button>
+    </div>
+    <Problems Failure="Failure" />
+</div>
+
+@code {
+    private const int CodeLength = 6;
+
+    private readonly string _id = "code-" + Guid.NewGuid().ToString("N")[..8];
+    private string _code = string.Empty;
+
+    /// <summary>Gets or sets the label of the field.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the text of the button that does the action.</summary>
+    [Parameter, EditorRequired]
+    public string Submit { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the action cannot be undone in a click, such as turning off.</summary>
+    [Parameter]
+    public bool IsDanger { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the action is being done.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets the failure of the action, if it failed.</summary>
+    [Parameter]
+    public Exception? Failure { get; set; }
+
+    /// <summary>Gets or sets what receives the code.</summary>
+    [Parameter]
+    public EventCallback<string> OnSubmit { get; set; }
+
+    /// <summary>Gets or sets what is told when the user gives up the action.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private async Task TypeAsync(ChangeEventArgs change)
+    {
+        _code = new string((change.Value as string ?? string.Empty).Where(char.IsAsciiDigit).Take(CodeLength).ToArray());
+        if (_code.Length == CodeLength && !IsBusy && !IsDanger)
+            await SubmitAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        var code = _code;
+        _code = string.Empty;
+        await OnSubmit.InvokeAsync(code);
+    }
+}

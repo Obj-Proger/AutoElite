@@ -13,14 +13,116 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Account.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Account.ChangePassword" xml:space="preserve">
+    <value>Change the password</value>
+  </data>
+  <data name="Account.CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="Account.Disable" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="Account.DisableCode" xml:space="preserve">
+    <value>To turn off, enter the code from the app</value>
+  </data>
   <data name="Account.Email" xml:space="preserve">
     <value>Email</value>
+  </data>
+  <data name="Account.Enable" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Account.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Account.EndOthers" xml:space="preserve">
+    <value>End all but this one</value>
+  </data>
+  <data name="Account.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Account.NewCodesText" xml:space="preserve">
+    <value>The old codes no longer work. Save the new ones: they won't be shown again.</value>
+  </data>
+  <data name="Account.NewPhone" xml:space="preserve">
+    <value>New phone? Move the AutoElite entry in the app, or ask a school administrator to reset sign-in with a code.</value>
+  </data>
+  <data name="Account.Now" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="Account.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Account.PasswordChanged" xml:space="preserve">
+    <value>The password is changed; the other sessions have ended.</value>
+  </data>
+  <data name="Account.PasswordText" xml:space="preserve">
+    <value>After the password changes, all other sessions end.</value>
+  </data>
+  <data name="Account.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Account.RecoveryCodes" xml:space="preserve">
+    <value>Recovery codes</value>
+  </data>
+  <data name="Account.RecoveryCodesLeft" xml:space="preserve">
+    <value>{0} of 10 left.</value>
+  </data>
+  <data name="Account.RecoveryCodesText" xml:space="preserve">
+    <value>If the phone isn't at hand, sign in with one of these codes. Each code works once.</value>
+  </data>
+  <data name="Account.RenewCode" xml:space="preserve">
+    <value>To issue new codes, enter the code from the app</value>
+  </data>
+  <data name="Account.RenewCodes" xml:space="preserve">
+    <value>Issue new ones</value>
   </data>
   <data name="Account.Roles" xml:space="preserve">
     <value>Roles</value>
   </data>
+  <data name="Account.SavePassword" xml:space="preserve">
+    <value>Save the password</value>
+  </data>
+  <data name="Account.Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="Account.SessionsText" xml:space="preserve">
+    <value>Where you are signed in now. If a device is unfamiliar, end its session and change the password.</value>
+  </data>
+  <data name="Account.ThisDevice" xml:space="preserve">
+    <value>this device</value>
+  </data>
   <data name="Account.Title" xml:space="preserve">
     <value>Account</value>
+  </data>
+  <data name="Account.TwoFactor" xml:space="preserve">
+    <value>Sign-in with a code</value>
+  </data>
+  <data name="Account.TwoFactorGraceText" xml:space="preserve">
+    <value>The school requires sign-in with a code for your role. Sign-ins left without it: {0}.</value>
+  </data>
+  <data name="Account.TwoFactorOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Account.TwoFactorOffText" xml:space="preserve">
+    <value>Sign-in can also ask for a code from an app on the phone, so that whoever learns the password can't open the account.</value>
+  </data>
+  <data name="Account.TwoFactorOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Account.TwoFactorOnText" xml:space="preserve">
+    <value>Besides the password, sign-in asks for a six-digit code from the authenticator app on the phone.</value>
+  </data>
+  <data name="Account.TwoFactorRequired" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="Account.TwoFactorRequiredText" xml:space="preserve">
+    <value>The school has made it required for your role.</value>
+  </data>
+  <data name="Account.UnknownDevice" xml:space="preserve">
+    <value>Unknown device</value>
   </data>
   <data name="AccountMenu.Account" xml:space="preserve">
     <value>Account</value>
@@ -3234,6 +3336,87 @@
   </data>
   <data name="TheoryLessonStatus.Scheduled" xml:space="preserve">
     <value>Scheduled</value>
+  </data>
+  <data name="TwoFactor.AlreadyOn" xml:space="preserve">
+    <value>Sign-in with a code is already on for your account.</value>
+  </data>
+  <data name="TwoFactor.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="TwoFactor.CodeText" xml:space="preserve">
+    <value>The app shows a new six-digit code for AutoElite every 30 seconds.</value>
+  </data>
+  <data name="TwoFactor.CodeTitle" xml:space="preserve">
+    <value>3. Enter the code from the app</value>
+  </data>
+  <data name="TwoFactor.CodesAfter" xml:space="preserve">
+    <value>The codes will appear once the code from the app is accepted.</value>
+  </data>
+  <data name="TwoFactor.CodesFileName" xml:space="preserve">
+    <value>autoelite-recovery-codes.txt</value>
+  </data>
+  <data name="TwoFactor.CodesFileNote" xml:space="preserve">
+    <value>Each code works once. Keep them where nobody else can see them.</value>
+  </data>
+  <data name="TwoFactor.CodesFileTitle" xml:space="preserve">
+    <value>AutoElite recovery codes for {0}</value>
+  </data>
+  <data name="TwoFactor.CodesText" xml:space="preserve">
+    <value>If you lose the phone, sign in with one of them. Each code works once, and they won't be shown again.</value>
+  </data>
+  <data name="TwoFactor.CodesTitle" xml:space="preserve">
+    <value>4. Save the recovery codes</value>
+  </data>
+  <data name="TwoFactor.Connected" xml:space="preserve">
+    <value>The code is right: the app is connected.</value>
+  </data>
+  <data name="TwoFactor.Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="TwoFactor.CopyKey" xml:space="preserve">
+    <value>Copy the key</value>
+  </data>
+  <data name="TwoFactor.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="TwoFactor.Download" xml:space="preserve">
+    <value>Download .txt</value>
+  </data>
+  <data name="TwoFactor.Enable" xml:space="preserve">
+    <value>Turn on sign-in with a code</value>
+  </data>
+  <data name="TwoFactor.Heading" xml:space="preserve">
+    <value>Turning on sign-in with a code</value>
+  </data>
+  <data name="TwoFactor.InstallText" xml:space="preserve">
+    <value>Any authenticator app: Google Authenticator, Microsoft Authenticator, 2FAS, Aegis or another.</value>
+  </data>
+  <data name="TwoFactor.InstallTitle" xml:space="preserve">
+    <value>1. Install the app</value>
+  </data>
+  <data name="TwoFactor.Lead" xml:space="preserve">
+    <value>Four steps, about two minutes. Until you finish, sign-in stays as it was.</value>
+  </data>
+  <data name="TwoFactor.ManualKey" xml:space="preserve">
+    <value>Won't scan? Enter the key by hand</value>
+  </data>
+  <data name="TwoFactor.Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="TwoFactor.QrAlt" xml:space="preserve">
+    <value>QR code of the key for the authenticator app</value>
+  </data>
+  <data name="TwoFactor.RequiredLead" xml:space="preserve">
+    <value>The school requires sign-in with a code for your role. Set it up to go on: four steps, about two minutes.</value>
+  </data>
+  <data name="TwoFactor.Saved" xml:space="preserve">
+    <value>The codes are saved</value>
+  </data>
+  <data name="TwoFactor.ScanTitle" xml:space="preserve">
+    <value>2. Scan the QR code</value>
+  </data>
+  <data name="TwoFactor.Title" xml:space="preserve">
+    <value>Sign-in with a code</value>
   </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Access</value>

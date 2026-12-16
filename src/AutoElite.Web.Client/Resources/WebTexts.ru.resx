@@ -13,14 +13,116 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Account.Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Account.ChangePassword" xml:space="preserve">
+    <value>Сменить пароль</value>
+  </data>
+  <data name="Account.CurrentPassword" xml:space="preserve">
+    <value>Текущий пароль</value>
+  </data>
+  <data name="Account.Disable" xml:space="preserve">
+    <value>Отключить</value>
+  </data>
+  <data name="Account.DisableCode" xml:space="preserve">
+    <value>Чтобы отключить, введите код из приложения</value>
+  </data>
   <data name="Account.Email" xml:space="preserve">
     <value>Электронная почта</value>
+  </data>
+  <data name="Account.Enable" xml:space="preserve">
+    <value>Включить</value>
+  </data>
+  <data name="Account.End" xml:space="preserve">
+    <value>Завершить</value>
+  </data>
+  <data name="Account.EndOthers" xml:space="preserve">
+    <value>Завершить все, кроме этого</value>
+  </data>
+  <data name="Account.Name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="Account.NewCodesText" xml:space="preserve">
+    <value>Старые коды больше не действуют. Сохраните новые — повторно мы их не покажем.</value>
+  </data>
+  <data name="Account.NewPhone" xml:space="preserve">
+    <value>Новый телефон? Перенесите запись AutoElite в приложении или попросите администратора школы сбросить вход по коду.</value>
+  </data>
+  <data name="Account.Now" xml:space="preserve">
+    <value>сейчас</value>
+  </data>
+  <data name="Account.Password" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+  <data name="Account.PasswordChanged" xml:space="preserve">
+    <value>Пароль изменён, остальные сеансы завершены.</value>
+  </data>
+  <data name="Account.PasswordText" xml:space="preserve">
+    <value>После смены пароля все остальные сеансы завершаются.</value>
+  </data>
+  <data name="Account.Profile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="Account.RecoveryCodes" xml:space="preserve">
+    <value>Коды восстановления</value>
+  </data>
+  <data name="Account.RecoveryCodesLeft" xml:space="preserve">
+    <value>Осталось {0} из 10.</value>
+  </data>
+  <data name="Account.RecoveryCodesText" xml:space="preserve">
+    <value>Если телефона под рукой нет, войдите одним из этих кодов. Каждый код действует один раз.</value>
+  </data>
+  <data name="Account.RenewCode" xml:space="preserve">
+    <value>Чтобы выпустить новые коды, введите код из приложения</value>
+  </data>
+  <data name="Account.RenewCodes" xml:space="preserve">
+    <value>Выпустить новые</value>
   </data>
   <data name="Account.Roles" xml:space="preserve">
     <value>Роли</value>
   </data>
+  <data name="Account.SavePassword" xml:space="preserve">
+    <value>Сохранить пароль</value>
+  </data>
+  <data name="Account.Sessions" xml:space="preserve">
+    <value>Сеансы</value>
+  </data>
+  <data name="Account.SessionsText" xml:space="preserve">
+    <value>Где сейчас выполнен вход. Если какое-то устройство вам незнакомо, завершите его сеанс и смените пароль.</value>
+  </data>
+  <data name="Account.ThisDevice" xml:space="preserve">
+    <value>это устройство</value>
+  </data>
   <data name="Account.Title" xml:space="preserve">
     <value>Учётная запись</value>
+  </data>
+  <data name="Account.TwoFactor" xml:space="preserve">
+    <value>Вход по коду</value>
+  </data>
+  <data name="Account.TwoFactorGraceText" xml:space="preserve">
+    <value>Школа требует вход по коду для вашей роли. Входов без него осталось: {0}.</value>
+  </data>
+  <data name="Account.TwoFactorOff" xml:space="preserve">
+    <value>Выключен</value>
+  </data>
+  <data name="Account.TwoFactorOffText" xml:space="preserve">
+    <value>При входе можно спрашивать ещё и код из приложения на телефоне — тогда учётную запись не откроет тот, кто узнал пароль.</value>
+  </data>
+  <data name="Account.TwoFactorOn" xml:space="preserve">
+    <value>Включён</value>
+  </data>
+  <data name="Account.TwoFactorOnText" xml:space="preserve">
+    <value>При входе, кроме пароля, нужен шестизначный код из приложения-аутентификатора на телефоне.</value>
+  </data>
+  <data name="Account.TwoFactorRequired" xml:space="preserve">
+    <value>Обязателен</value>
+  </data>
+  <data name="Account.TwoFactorRequiredText" xml:space="preserve">
+    <value>Для вашей роли школа сделала его обязательным.</value>
+  </data>
+  <data name="Account.UnknownDevice" xml:space="preserve">
+    <value>Неизвестное устройство</value>
   </data>
   <data name="AccountMenu.Account" xml:space="preserve">
     <value>Учётная запись</value>
@@ -3234,6 +3336,87 @@
   </data>
   <data name="TheoryLessonStatus.Scheduled" xml:space="preserve">
     <value>Запланировано</value>
+  </data>
+  <data name="TwoFactor.AlreadyOn" xml:space="preserve">
+    <value>Вход по коду в вашей учётной записи уже включён.</value>
+  </data>
+  <data name="TwoFactor.Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="TwoFactor.CodeText" xml:space="preserve">
+    <value>Приложение показывает для AutoElite новый шестизначный код каждые 30 секунд.</value>
+  </data>
+  <data name="TwoFactor.CodeTitle" xml:space="preserve">
+    <value>3. Введите код из приложения</value>
+  </data>
+  <data name="TwoFactor.CodesAfter" xml:space="preserve">
+    <value>Коды появятся, когда код из приложения будет принят.</value>
+  </data>
+  <data name="TwoFactor.CodesFileName" xml:space="preserve">
+    <value>autoelite-recovery-codes.txt</value>
+  </data>
+  <data name="TwoFactor.CodesFileNote" xml:space="preserve">
+    <value>Каждый код действует один раз. Храните их там, где их никто не увидит.</value>
+  </data>
+  <data name="TwoFactor.CodesFileTitle" xml:space="preserve">
+    <value>Коды восстановления AutoElite для {0}</value>
+  </data>
+  <data name="TwoFactor.CodesText" xml:space="preserve">
+    <value>Если телефон потеряется, войдите одним из них. Каждый код действует один раз, повторно мы их не покажем.</value>
+  </data>
+  <data name="TwoFactor.CodesTitle" xml:space="preserve">
+    <value>4. Сохраните коды восстановления</value>
+  </data>
+  <data name="TwoFactor.Connected" xml:space="preserve">
+    <value>Код верный — приложение подключено.</value>
+  </data>
+  <data name="TwoFactor.Copied" xml:space="preserve">
+    <value>Скопировано</value>
+  </data>
+  <data name="TwoFactor.CopyKey" xml:space="preserve">
+    <value>Скопировать ключ</value>
+  </data>
+  <data name="TwoFactor.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="TwoFactor.Download" xml:space="preserve">
+    <value>Скачать .txt</value>
+  </data>
+  <data name="TwoFactor.Enable" xml:space="preserve">
+    <value>Включить вход по коду</value>
+  </data>
+  <data name="TwoFactor.Heading" xml:space="preserve">
+    <value>Включение входа по коду</value>
+  </data>
+  <data name="TwoFactor.InstallText" xml:space="preserve">
+    <value>Любое приложение-аутентификатор: Google Authenticator, Microsoft Authenticator, 2FAS, Aegis или другое.</value>
+  </data>
+  <data name="TwoFactor.InstallTitle" xml:space="preserve">
+    <value>1. Установите приложение</value>
+  </data>
+  <data name="TwoFactor.Lead" xml:space="preserve">
+    <value>Четыре шага, около двух минут. Пока вы не закончите, вход остаётся прежним.</value>
+  </data>
+  <data name="TwoFactor.ManualKey" xml:space="preserve">
+    <value>Не сканируется? Введите ключ вручную</value>
+  </data>
+  <data name="TwoFactor.Print" xml:space="preserve">
+    <value>Распечатать</value>
+  </data>
+  <data name="TwoFactor.QrAlt" xml:space="preserve">
+    <value>QR-код ключа для приложения-аутентификатора</value>
+  </data>
+  <data name="TwoFactor.RequiredLead" xml:space="preserve">
+    <value>Школа требует вход по коду для вашей роли. Чтобы продолжить работу, настройте его: четыре шага, около двух минут.</value>
+  </data>
+  <data name="TwoFactor.Saved" xml:space="preserve">
+    <value>Коды сохранены</value>
+  </data>
+  <data name="TwoFactor.ScanTitle" xml:space="preserve">
+    <value>2. Отсканируйте QR-код</value>
+  </data>
+  <data name="TwoFactor.Title" xml:space="preserve">
+    <value>Вход по коду</value>
   </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Доступ</value>

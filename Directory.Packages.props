@@ -77,6 +77,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Localization" Version="10.0.16" />
+    <!-- The QR code of the authenticator app's key on the page of setting up sign-in with a code (MIT). -->
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
   <!--
     Microsoft.Data.Sqlite (MIT), with the SQLite library (public domain) built for each platform, keeps the offline data

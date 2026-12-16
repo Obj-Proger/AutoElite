@@ -1,0 +1,171 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Sign-in with a code on the account page: whether it is on, whether the school requires it, and turning it on or, when
+    the school does not require it, off with a code from the app; and, while it is on, the recovery codes left and new
+    ones issued in place of the old with a code from the app.
+*@
+<section class="card">
+    <div class="row-between">
+        <h3>@L["Account.TwoFactor"]</h3>
+        @if (Status.Enabled == true)
+        {
+            <span class="badge success">@L["Account.TwoFactorOn"]</span>
+        }
+        else if (Status.Required == true)
+        {
+            <span class="badge warning">@L["Account.TwoFactorRequired"]</span>
+        }
+        else
+        {
+            <span class="badge muted">@L["Account.TwoFactorOff"]</span>
+        }
+    </div>
+    @if (Status.Enabled == true)
+    {
+        <p class="secondary">
+            @L["Account.TwoFactorOnText"]
+            @if (Status.Required == true)
+            {
+                @(" " + L["Account.TwoFactorRequiredText"])
+            }
+        </p>
+        <p class="caption">@L["Account.NewPhone"]</p>
+        @if (Status.Required != true)
+        {
+            @if (_action == CodeAction.Disable)
+            {
+                <CodePrompt Label="@L["Account.DisableCode"]" Submit="@L["Account.Disable"]" IsDanger="true" IsBusy="_isBusy"
+                            Failure="_failure" OnSubmit="DisableAsync" OnCancel="CloseAction" />
+            }
+            else
+            {
+                <div class="inline">
+                    <button class="button secondary small" type="button" @onclick="() => Open(CodeAction.Disable)">@L["Account.Disable"]</button>
+                </div>
+            }
+        }
+    }
+    else
+    {
+        <p class="secondary">
+            @if (Status.Required == true)
+            {
+                @string.Format(CultureInfo.CurrentCulture, L["Account.TwoFactorGraceText"], Status.GraceSignInsLeft ?? 0)
+            }
+            else
+            {
+                @L["Account.TwoFactorOffText"]
+            }
+        </p>
+        <div class="inline">
+            <a class="button small" href="account/two-factor">@L["Account.Enable"]</a>
+        </div>
+    }
+</section>
+
+@if (Status.Enabled == true)
+{
+    <section class="card wide">
+        <div class="row-between">
+            <div>
+                <h3>@L["Account.RecoveryCodes"]</h3>
+                <p class="secondary">
+                    @L["Account.RecoveryCodesText"]
+                    @string.Format(CultureInfo.CurrentCulture, L["Account.RecoveryCodesLeft"], Status.RecoveryCodesLeft ?? 0)
+                </p>
+            </div>
+            @if (_action != CodeAction.Renew && _codes is null)
+            {
+                <button class="button secondary small" type="button" @onclick="() => Open(CodeAction.Renew)">@L["Account.RenewCodes"]</button>
+            }
+        </div>
+        @if (_action == CodeAction.Renew)
+        {
+            <CodePrompt Label="@L["Account.RenewCode"]" Submit="@L["Account.RenewCodes"]" IsBusy="_isBusy" Failure="_failure"
+                        OnSubmit="RenewAsync" OnCancel="CloseAction" />
+        }
+        @if (_codes is { } codes)
+        {
+            <p class="banner" role="status">
+                <Icon Name="triangle-alert" />
+                <span>@L["Account.NewCodesText"]</span>
+            </p>
+            <RecoveryCodesList Codes="codes" />
+        }
+    </section>
+}
+
+@code {
+    private CodeAction _action;
+    private IReadOnlyList<string>? _codes;
+    private Exception? _failure;
+    private bool _isBusy;
+
+    // The action that waits for a code from the app.
+    private enum CodeAction
+    {
+        None,
+        Disable,
+        Renew
+    }
+
+    /// <summary>Gets or sets where sign-in with a code stands for the user.</summary>
+    [Parameter, EditorRequired]
+    public TwoFactorStatus Status { get; set; } = null!;
+
+    /// <summary>Gets or sets what is told once sign-in with a code changed, so that the page reads it again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private void Open(CodeAction action)
+    {
+        _action = action;
+        _failure = null;
+        _codes = null;
+    }
+
+    private void CloseAction()
+    {
+        _action = CodeAction.None;
+        _failure = null;
+    }
+
+    private Task DisableAsync(string code) =>
+        RunAsync(async () =>
+        {
+            await CreateApi().Api.V1.Me.TwoFactor.Disable.PostAsync(new DisableTwoFactorCommand { Code = code });
+            _codes = null;
+        });
+
+    private Task RenewAsync(string code) =>
+        RunAsync(async () =>
+        {
+            var codes = await CreateApi().Api.V1.Me.TwoFactor.RecoveryCodes.PostAsync(new RenewRecoveryCodesCommand { Code = code });
+            _codes = codes?.Codes ?? [];
+        });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+            _action = CodeAction.None;
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

@@ -1,0 +1,57 @@
+@using System.Globalization
+@using System.Security.Claims
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The recovery codes just issued, which are shown this once: in two columns, with a way to save them as a text file and
+    to print them; printing leaves them alone on the page.
+*@
+<div class="codes code-text">
+    @foreach (var recoveryCode in Codes)
+    {
+        <span>@recoveryCode</span>
+    }
+</div>
+<div class="inline no-print">
+    <a class="button secondary small" href="@FileAddress" download="@L["TwoFactor.CodesFileName"]">@L["TwoFactor.Download"]</a>
+    <button class="button secondary small" type="button" @onclick="PrintAsync">@L["TwoFactor.Print"]</button>
+</div>
+
+@code {
+    /// <summary>Gets or sets the codes.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Codes { get; set; } = [];
+
+    /// <summary>Gets or sets the state of the signed-in user, whose email address the file names.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string _email = string.Empty;
+
+    // The codes as a text file to save, with a line on what they are.
+    private string FileAddress
+    {
+        get
+        {
+            var text = string.Join(
+                "\r\n",
+                [
+                    string.Format(CultureInfo.CurrentCulture, L["TwoFactor.CodesFileTitle"], _email), string.Empty, .. Codes,
+                    string.Empty, L["TwoFactor.CodesFileNote"]
+                ]);
+
+            return "data:text/plain;charset=utf-8," + Uri.EscapeDataString(text);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is not null)
+            _email = (await AuthenticationState).User.FindFirst(ClaimTypes.Email)?.Value ?? string.Empty;
+    }
+
+    private async Task PrintAsync() => await JS.InvokeVoidAsync("autoElitePage.print");
+}

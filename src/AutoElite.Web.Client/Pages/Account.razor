@@ -1,22 +1,80 @@
 @page "/account"
 @attribute [Authorize]
 @using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
 @inject IStringLocalizer<WebTexts> L
 
-@* The account of the signed-in user: their name, email address and roles, and the theme of the site. *@
+@*
+    The account of the signed-in user: their name, email address and roles, the theme of the site, the password, sign-in
+    with a code and its recovery codes, and the sessions on their devices.
+*@
 <PageHeader Title="@L["Account.Title"]" />
 
 <AuthorizeView>
     <section class="page">
-        <h2 class="title">@context.User.Identity?.Name</h2>
-        <div class="card">
-            <span class="caption">@L["Account.Email"]</span>
-            <span>@context.User.FindFirst(ClaimTypes.Email)?.Value</span>
-            <span class="caption">@L["Account.Roles"]</span>
-            <span>@string.Join(", ", context.User.FindAll(ClaimTypes.Role).Select(role => L.RoleName(role.Value)))</span>
-        </div>
-        <div class="card">
-            <ThemePicker />
+        <div class="account-grid">
+            <section class="card">
+                <h3>@L["Account.Profile"]</h3>
+                <dl class="facts">
+                    <dt>@L["Account.Name"]</dt>
+                    <dd><span class="fact-value">@context.User.Identity?.Name</span></dd>
+                    <dt>@L["Account.Email"]</dt>
+                    <dd><span class="fact-value">@context.User.FindFirst(ClaimTypes.Email)?.Value</span></dd>
+                    <dt>@L["Account.Roles"]</dt>
+                    <dd><span class="fact-value">@string.Join(", ", context.User.FindAll(ClaimTypes.Role).Select(role => L.RoleName(role.Value)))</span></dd>
+                </dl>
+            </section>
+            <section class="card">
+                <ThemePicker />
+            </section>
+
+            <PasswordCard OnChanged="LoadSessionsAsync" />
+            @if (_twoFactor is { } twoFactor)
+            {
+                <TwoFactorCards Status="twoFactor" OnChanged="LoadTwoFactorAsync" />
+            }
+            @if (_sessions is { } sessions)
+            {
+                <SessionsCard Sessions="sessions" OnChanged="LoadSessionsAsync" />
+            }
+            @if (_failure is not null)
+            {
+                <div class="wide">
+                    <Problems Failure="_failure" />
+                </div>
+            }
         </div>
     </section>
 </AuthorizeView>
+
+@code {
+    private TwoFactorStatus? _twoFactor;
+    private IReadOnlyList<SessionDetails>? _sessions;
+    private Exception? _failure;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTwoFactorAsync();
+        await LoadSessionsAsync();
+    }
+
+    private Task LoadTwoFactorAsync() => LoadAsync(async api => _twoFactor = await api.Api.V1.Me.TwoFactor.GetAsync());
+
+    private Task LoadSessionsAsync() => LoadAsync(async api => _sessions = await api.Api.V1.Me.Sessions.GetAsync() ?? []);
+
+    private async Task LoadAsync(Func<AutoEliteApiClient, Task> load)
+    {
+        try
+        {
+            await load(CreateApi());
+            _failure = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+}

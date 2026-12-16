@@ -2,29 +2,37 @@
 @using Microsoft.AspNetCore.Components.Sections
 @implements IDisposable
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider Authentication
 @inject IStringLocalizer<WebTexts> L
 
 @*
     The frame of the pages of a signed-in user, as the mobile application frames its tabs: the menu of their sections
     at the left, wide from 1000 pixels, a rail of icons from 600 and a drawer behind a button below; above the page a
     bar with its heading and actions, the bell of the notifications and the avatar, which opens the menu of the
-    account. A visitor who is not signed in sees the bar with a way to sign in.
+    account. A visitor who is not signed in sees the bar with a way to sign in. A user who must set up the sign-in code
+    before anything else is taken to its page, and the frame shows them no menu and no bell until they have.
 *@
 <div class="frame @(_isMenuOpen ? "menu-open" : null)">
     <AuthorizeView>
         <Authorized>
-            <SiteMenu Id="site-menu" />
-            <button class="menu-scrim" type="button" tabindex="-1" aria-label="@L["Menu.Close"]" @onclick="CloseMenu"></button>
+            @if (!_mustSetUpTwoFactor)
+            {
+                <SiteMenu Id="site-menu" />
+                <button class="menu-scrim" type="button" tabindex="-1" aria-label="@L["Menu.Close"]" @onclick="CloseMenu"></button>
+            }
         </Authorized>
     </AuthorizeView>
     <div class="frame-main">
         <header class="appbar">
             <AuthorizeView>
                 <Authorized>
-                    <button class="icon-button menu-button" type="button" aria-controls="site-menu"
-                            aria-expanded="@(_isMenuOpen ? "true" : "false")" aria-label="@L["Menu.Open"]" @onclick="OpenMenu">
-                        <Icon Name="menu" />
-                    </button>
+                    @if (!_mustSetUpTwoFactor)
+                    {
+                        <button class="icon-button menu-button" type="button" aria-controls="site-menu"
+                                aria-expanded="@(_isMenuOpen ? "true" : "false")" aria-label="@L["Menu.Open"]" @onclick="OpenMenu">
+                            <Icon Name="menu" />
+                        </button>
+                    }
                 </Authorized>
                 <NotAuthorized>
                     <a class="site-brand" href="">
@@ -42,7 +50,10 @@
             <div class="appbar-tools">
                 <AuthorizeView>
                     <Authorized>
-                        <NotificationBell />
+                        @if (!_mustSetUpTwoFactor)
+                        {
+                            <NotificationBell />
+                        }
                         <AccountMenu />
                     </Authorized>
                     <NotAuthorized>
@@ -61,19 +72,56 @@
     // Whether the drawer of the menu is open on a narrow screen.
     private bool _isMenuOpen;
 
-    /// <inheritdoc />
-    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+    // Whether the signed-in user may do nothing but set up the sign-in code.
+    private bool _mustSetUpTwoFactor;
 
     /// <inheritdoc />
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        Authentication.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        await CheckTwoFactorAsync(Authentication.GetAuthenticationStateAsync());
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Authentication.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> state) =>
+        _ = InvokeAsync(async () =>
+        {
+            await CheckTwoFactorAsync(state);
+            StateHasChanged();
+        });
+
+    // Takes a user who must set up the sign-in code to its page from any other.
+    private async Task CheckTwoFactorAsync(Task<AuthenticationState> state)
+    {
+        _mustSetUpTwoFactor = (await state).User.HasClaim(claim => claim.Type == WebClaims.TwoFactorSetup);
+        GoToTwoFactorSetupIfRequired();
+    }
+
+    private void GoToTwoFactorSetupIfRequired()
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        if (!_mustSetUpTwoFactor || path.StartsWith("/" + AfterSignIn.TwoFactorPage, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        Navigation.NavigateTo(
+            $"{AfterSignIn.TwoFactorPage}?returnUrl={Uri.EscapeDataString(AfterSignIn.SafeReturnUrl(path))}", replace: true);
+    }
 
     private void OpenMenu() => _isMenuOpen = true;
 
     private void CloseMenu() => _isMenuOpen = false;
 
-    // Opening a section closes the drawer.
+    // Opening a section closes the drawer; a user who must set up the sign-in code is kept on its page.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        GoToTwoFactorSetupIfRequired();
         if (!_isMenuOpen)
             return;
 

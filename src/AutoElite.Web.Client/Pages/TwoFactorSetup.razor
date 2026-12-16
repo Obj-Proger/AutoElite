@@ -1,0 +1,236 @@
+@page "/account/two-factor"
+@attribute [Authorize]
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Client.Authentication
+@using Microsoft.JSInterop
+@inject Func<AutoEliteApiClient> CreateApi
+@inject BrowserSession Session
+@inject WebAuthenticationState Authentication
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Turning on sign-in with a code, in four steps on one page: install an authenticator app, scan the QR code of the key
+    (or type the key), enter the code the app shows, and save the ten recovery codes, which are shown this once. Until the
+    code is accepted, sign-in stays as it was. A user whom the school requires to sign in with a code and who has used up
+    the sign-ins without it comes here and can open nothing else until the code is set up.
+*@
+<PageHeader Title="@L["TwoFactor.Title"]" />
+
+<section class="page narrow-list">
+    @if (!_isRequired)
+    {
+        <a class="settings-back caption" href="account">‹ @L["Account.Title"]</a>
+    }
+    <div class="settings-head">
+        <div>
+            <h2>@L["TwoFactor.Heading"]</h2>
+            <p>@(_isRequired ? L["TwoFactor.RequiredLead"] : L["TwoFactor.Lead"])</p>
+        </div>
+    </div>
+
+    @if (_status?.Enabled == true && _codes is null)
+    {
+        <section class="card">
+            <p>@L["TwoFactor.AlreadyOn"]</p>
+            <a class="button secondary" href="account">@L["Account.Title"]</a>
+        </section>
+    }
+    else if (_key is null)
+    {
+        @if (_failure is null)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+        <Problems Failure="_failure" />
+    }
+    else
+    {
+        <section class="card">
+            <h3>@L["TwoFactor.InstallTitle"]</h3>
+            <p class="secondary">@L["TwoFactor.InstallText"]</p>
+        </section>
+
+        @if (_key is { } key)
+        {
+            <section class="card">
+                <h3>@L["TwoFactor.ScanTitle"]</h3>
+                <div class="qr-row">
+                    <img class="qr" src="@_qr" width="184" height="184" alt="@L["TwoFactor.QrAlt"]" />
+                    <div class="qr-key">
+                        <span class="caption">@L["TwoFactor.ManualKey"]</span>
+                        <span class="key code-text">@Grouped(key.Key)</span>
+                        <button class="link-button" type="button" @onclick="CopyKeyAsync">
+                            @(_isCopied ? L["TwoFactor.Copied"] : L["TwoFactor.CopyKey"])
+                        </button>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <section class="card">
+            <h3>@L["TwoFactor.CodeTitle"]</h3>
+            @if (_codes is null)
+            {
+                <p class="secondary">@L["TwoFactor.CodeText"]</p>
+                <label class="visually-hidden" for="setup-code">@L["SignIn.Code"]</label>
+                <input id="setup-code" class="field otp-field start" type="text" inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="6" pattern="[0-9]*" placeholder="······" value="@_code" @oninput="TypeCodeAsync" />
+                <Problems Failure="_failure" />
+            }
+            else
+            {
+                <p class="success-text">
+                    <Icon Name="check" Class="small" />
+                    @L["TwoFactor.Connected"]
+                </p>
+            }
+        </section>
+
+        <section class="card recovery-codes @(_codes is null ? "waiting" : null)">
+            <h3>@L["TwoFactor.CodesTitle"]</h3>
+            <p class="secondary">@L["TwoFactor.CodesText"]</p>
+            @if (_codes is { } codes)
+            {
+                <RecoveryCodesList Codes="codes" />
+            }
+            else
+            {
+                <p class="caption">@L["TwoFactor.CodesAfter"]</p>
+            }
+        </section>
+
+        <div class="inline no-print">
+            @if (_codes is null)
+            {
+                <button class="button" type="button" disabled="@(_isBusy || _code.Length != CodeLength)" @onclick="EnableAsync">
+                    @L["TwoFactor.Enable"]
+                </button>
+                @if (!_isRequired)
+                {
+                    <a class="button secondary" href="account">@L["TwoFactor.Cancel"]</a>
+                }
+            }
+            else
+            {
+                <label class="choice">
+                    <input type="checkbox" @bind="_hasSaved" />
+                    @L["TwoFactor.Saved"]
+                </label>
+                <button class="button" type="button" disabled="@(_isBusy || !_hasSaved)" @onclick="FinishAsync">@L["TwoFactor.Done"]</button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private const int CodeLength = 6;
+
+    private TwoFactorStatus? _status;
+    private TwoFactorSetupKey? _key;
+    private string? _qr;
+    private string _code = string.Empty;
+    private IReadOnlyList<string>? _codes;
+    private Exception? _failure;
+    private bool _isRequired;
+    private bool _isBusy;
+    private bool _isCopied;
+    private bool _hasSaved;
+    private ClaimsPrincipal _user = new();
+
+    /// <summary>Gets or sets the page of the site to open once the code is set up.</summary>
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    /// <summary>Gets or sets the state of the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is not null)
+            _user = (await AuthenticationState).User;
+
+        _isRequired = _user.HasClaim(claim => claim.Type == WebClaims.TwoFactorSetup);
+        try
+        {
+            var twoFactor = CreateApi().Api.V1.Me.TwoFactor;
+            _status = await twoFactor.GetAsync();
+            if (_status?.Enabled == true)
+                return;
+
+            _key = await twoFactor.Setup.PostAsync();
+            if (_key?.AuthenticatorUri is { Length: > 0 } uri)
+                _qr = QrCodes.DataUrl(uri);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    // The key in groups of four letters, as it is easier to read and type.
+    private static string Grouped(string? key) =>
+        string.Join(' ', (key ?? string.Empty).Chunk(4).Select(group => new string(group)));
+
+    private async Task CopyKeyAsync()
+    {
+        if (_key?.Key is { } key)
+            _isCopied = await JS.InvokeAsync<bool>("autoElitePage.copyText", key);
+    }
+
+    // Sends the code as soon as its six digits are typed or pasted.
+    private async Task TypeCodeAsync(ChangeEventArgs change)
+    {
+        _code = new string((change.Value as string ?? string.Empty).Where(char.IsAsciiDigit).Take(CodeLength).ToArray());
+        if (_code.Length == CodeLength && !_isBusy)
+            await EnableAsync();
+    }
+
+    private async Task EnableAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var codes = await CreateApi().Api.V1.Me.TwoFactor.PostAsync(new EnableTwoFactorCommand { Code = _code });
+            _codes = codes?.Codes ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+            _code = string.Empty;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // A token that only let the user set up the code is renewed into a full one, and the site opens as usual.
+    private async Task FinishAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            if (_isRequired)
+                await Session.RenewNowAsync(CancellationToken.None);
+
+            var state = await Authentication.RefreshAsync();
+            var returnUrl = ReturnUrl is null && !_isRequired ? "/account" : AfterSignIn.SafeReturnUrl(ReturnUrl);
+            Navigation.NavigateTo(AfterSignIn.Next(state.User, returnUrl));
+        }
+        catch (HttpRequestException exception)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

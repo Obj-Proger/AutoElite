@@ -1,0 +1,99 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Where the user is signed in: each session with its device, address and last activity, this one marked; any other can
+    be ended, or all of them at once. An unknown device is a reason to end its session and change the password.
+*@
+<section class="card wide">
+    <div class="row-between">
+        <div>
+            <h3>@L["Account.Sessions"]</h3>
+            <p class="secondary">@L["Account.SessionsText"]</p>
+        </div>
+        @if (Sessions.Count(session => session.IsCurrent != true) > 0)
+        {
+            <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="EndOthersAsync">@L["Account.EndOthers"]</button>
+        }
+    </div>
+    <Problems Failure="_failure" />
+    <ul class="sessions">
+        @foreach (var session in Sessions.OrderByDescending(session => session.IsCurrent == true).ThenByDescending(session => session.LastActiveAtUtc))
+        {
+            <li class="session">
+                <span class="session-icon" aria-hidden="true"><Icon Name="@IconOf(session)" /></span>
+                <div class="session-text">
+                    <span class="session-name">
+                        @(string.IsNullOrWhiteSpace(session.DeviceName) ? L["Account.UnknownDevice"] : session.DeviceName)
+                        @if (session.IsCurrent == true)
+                        {
+                            <span class="session-here">@L["Account.ThisDevice"]</span>
+                        }
+                    </span>
+                    <span class="caption">@DetailsOf(session)</span>
+                </div>
+                @if (session.IsCurrent != true && session.Id is { } id)
+                {
+                    <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="() => EndAsync(id)">@L["Account.End"]</button>
+                }
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    private Exception? _failure;
+    private bool _isBusy;
+
+    /// <summary>Gets or sets the sessions of the user.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SessionDetails> Sessions { get; set; } = [];
+
+    /// <summary>Gets or sets what is told once a session is ended, so that the page reads the sessions again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    // A browser is named by the browser and the system, such as "Chrome · Windows"; an application by its device.
+    private static string IconOf(SessionDetails session) =>
+        session.DeviceName?.Contains(" · ", StringComparison.Ordinal) == true ? "monitor" : "smartphone";
+
+    private string DetailsOf(SessionDetails session)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(session.Address))
+            parts.Add(session.Address);
+
+        if (session.IsCurrent == true)
+            parts.Add(L["Account.Now"]);
+        else if (session.LastActiveAtUtc is { } lastActive)
+            parts.Add(Moments.Short(L, lastActive, Time));
+
+        return string.Join(" · ", parts);
+    }
+
+    private Task EndAsync(Guid id) => RunAsync(() => CreateApi().Api.V1.Me.Sessions[id].DeleteAsync());
+
+    private Task EndOthersAsync() => RunAsync(() => CreateApi().Api.V1.Me.Sessions.DeleteAsync());
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}
