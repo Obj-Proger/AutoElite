@@ -96,7 +96,9 @@ public sealed class DemoDataTests(ApiFactory api)
             var lostLead = await manager.GetJsonAsync($"/api/v1/leads?status=Lost&search={Uri.EscapeDataString("Белов Игорь")}");
             lostLead.GetProperty("items").GetArrayLength().Should().Be(1);
             (await manager.GetJsonAsync("/api/v1/me/two-factor")).GetProperty("enabled").GetBoolean().Should().BeTrue();
-            (await newcomer.GetJsonAsync("/api/v1/me")).GetProperty("signatureAgreementToAccept").GetInt32().Should().Be(1);
+            // The tests share one database, where another may have published a newer edition: the one in force is to accept.
+            var edition = (await newcomer.GetJsonAsync("/api/v1/me/signature-agreement")).GetProperty("edition").GetInt32();
+            (await newcomer.GetJsonAsync("/api/v1/me")).GetProperty("signatureAgreementToAccept").GetInt32().Should().Be(edition);
             (await first.GetJsonAsync("/api/v1/me")).GetProperty("signatureAgreementToAccept").ValueKind
                 .Should().Be(System.Text.Json.JsonValueKind.Null);
         }
