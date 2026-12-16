@@ -10,42 +10,127 @@
     Shell.NavBarIsVisible="False">
 
     <!--
-        Signing in to the school, in the frame of the pages before signing in: the school, the email and the password
-        under their captions, why it failed, then signing in and choosing another school.
+        Signing in to the school, in the frame of the pages before signing in, one step at a time: the email address and
+        the password; the code of the authenticator app, with the choice to spare this phone the code for a while; a
+        recovery code in its place; or the notice that sign-in is closed for a while, with a way to set a new password.
     -->
     <controls:AuthFrame>
-        <VerticalStackLayout Spacing="16">
-            <Label Style="{StaticResource Overline}" Text="{Binding School}" />
-            <Label Style="{StaticResource Headline}" Text="{l:Text SignIn.Title}" />
-            <VerticalStackLayout Spacing="6">
-                <Label Style="{StaticResource Caption}" Text="{l:Text SignIn.Email}" />
-                <Border Style="{StaticResource Field}">
+        <Grid>
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsPasswordStep}">
+                <Label Style="{StaticResource Overline}" Text="{Binding School}" />
+                <Label Style="{StaticResource Headline}" Text="{l:Text SignIn.Title}" />
+                <VerticalStackLayout Spacing="6">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text SignIn.Email}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry
+                            Text="{Binding Email}"
+                            Keyboard="Email"
+                            IsSpellCheckEnabled="False"
+                            IsTextPredictionEnabled="False"
+                            ReturnType="Next" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="6">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text SignIn.Password}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry
+                            Text="{Binding Password}"
+                            IsPassword="True"
+                            ReturnType="Go"
+                            ReturnCommand="{Binding SignInCommand}" />
+                    </Border>
+                </VerticalStackLayout>
+                <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
+                <Button Text="{l:Text SignIn.Submit}" Command="{Binding SignInCommand}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text SignIn.ChangeSchool}"
+                    Command="{Binding ChangeSchoolCommand}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsSecondStep}">
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding IsCodeStep}">
+                    <Label Style="{StaticResource Headline}" Text="{l:Text SignIn.CodeTitle}" />
+                    <Label Style="{StaticResource Secondary}" Text="{l:Text SignIn.CodeLead}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding IsRecoveryStep}">
+                    <Label Style="{StaticResource Headline}" Text="{l:Text SignIn.RecoveryTitle}" />
+                    <Label Style="{StaticResource Secondary}" Text="{l:Text SignIn.RecoveryLead}" />
+                </VerticalStackLayout>
+                <Border Style="{StaticResource Field}" IsVisible="{Binding IsCodeStep}">
                     <Entry
-                        Text="{Binding Email}"
-                        Keyboard="Email"
+                        AutomationId="SignInCode"
+                        Text="{Binding Code}"
+                        Keyboard="Numeric"
+                        MaxLength="6"
+                        Placeholder="000000"
+                        FontSize="24"
+                        CharacterSpacing="10"
+                        HorizontalTextAlignment="Center"
                         IsSpellCheckEnabled="False"
                         IsTextPredictionEnabled="False"
-                        ReturnType="Next" />
-                </Border>
-            </VerticalStackLayout>
-            <VerticalStackLayout Spacing="6">
-                <Label Style="{StaticResource Caption}" Text="{l:Text SignIn.Password}" />
-                <Border Style="{StaticResource Field}">
-                    <Entry
-                        Text="{Binding Password}"
-                        IsPassword="True"
                         ReturnType="Go"
-                        ReturnCommand="{Binding SignInCommand}" />
+                        ReturnCommand="{Binding SubmitCodeCommand}" />
                 </Border>
+                <Border Style="{StaticResource Field}" IsVisible="{Binding IsRecoveryStep}">
+                    <Entry
+                        Text="{Binding RecoveryCode}"
+                        Placeholder="XXXXX-XXXXX"
+                        FontSize="18"
+                        HorizontalTextAlignment="Center"
+                        Keyboard="Plain"
+                        IsSpellCheckEnabled="False"
+                        IsTextPredictionEnabled="False"
+                        ReturnType="Go"
+                        ReturnCommand="{Binding SubmitCodeCommand}" />
+                </Border>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding CanRememberDevice}">
+                    <CheckBox IsChecked="{Binding RememberDevice}" Color="{DynamicResource Accent}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding RememberDeviceText}" VerticalOptions="Center">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnRememberTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+                <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
+                <Button Text="{l:Text SignIn.Submit}" Command="{Binding SubmitCodeCommand}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <Button
+                    Style="{StaticResource LinkButton}"
+                    Text="{l:Text SignIn.UseRecoveryCode}"
+                    Command="{Binding UseRecoveryCodeCommand}"
+                    IsVisible="{Binding IsCodeStep}" />
+                <Button
+                    Style="{StaticResource LinkButton}"
+                    Text="{l:Text SignIn.UseAppCode}"
+                    Command="{Binding UseAppCodeCommand}"
+                    IsVisible="{Binding IsRecoveryStep}" />
+                <Button
+                    Style="{StaticResource LinkButton}"
+                    TextColor="{DynamicResource TextSecondary}"
+                    Text="{l:Text SignIn.OtherAccount}"
+                    Command="{Binding OtherAccountCommand}" />
             </VerticalStackLayout>
-            <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
-            <Button Text="{l:Text SignIn.Submit}" Command="{Binding SignInCommand}" />
-            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <Button
-                Style="{StaticResource SecondaryButton}"
-                Text="{l:Text SignIn.ChangeSchool}"
-                Command="{Binding ChangeSchoolCommand}" />
-        </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsLockedStep}">
+                <Label Style="{StaticResource Headline}" Text="{l:Text SignIn.LockedTitle}" />
+                <Label Style="{StaticResource Secondary}" Text="{Binding LockedText}" />
+                <controls:NoticeBanner Text="{Binding Notice}" Tone="Success" />
+                <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text SignIn.RestorePassword}"
+                    Command="{Binding RestorePasswordCommand}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                <Label Style="{StaticResource Caption}" Text="{l:Text SignIn.LockedHint}" />
+                <Button
+                    Style="{StaticResource LinkButton}"
+                    TextColor="{DynamicResource TextSecondary}"
+                    Text="{l:Text SignIn.OtherAccount}"
+                    Command="{Binding OtherAccountCommand}" />
+            </VerticalStackLayout>
+        </Grid>
     </controls:AuthFrame>
 
 </ContentPage>

@@ -43,6 +43,8 @@ public static class MauiProgram
         builder.Services.AddSingleton(SecureStorage.Default);
         builder.Services.AddSingleton<ISecretStore, SecureStorageSecretStore>();
         builder.Services.AddSingleton<IAuthSessionStore, SecretAuthSessionStore>();
+        builder.Services.AddSingleton<ITrustedDeviceStore, SecretTrustedDeviceStore>();
+        builder.Services.AddSingleton(new ClientDeviceName(DeviceNameOf));
 
         // The address of the API is the one the user gave, read again for every client of the API.
         builder.Services.AddAutoEliteClient(() => ApiAddress.Current);
@@ -139,6 +141,10 @@ public static class MauiProgram
         builder.Services.AddTransient<PhotoViewerViewModel>();
         builder.Services.AddTransient<SecurityPage>();
         builder.Services.AddTransient<SecurityViewModel>();
+        builder.Services.AddTransient<TwoFactorSetupPage>();
+        builder.Services.AddTransient<TwoFactorSetupViewModel>();
+        builder.Services.AddTransient<AgreementPage>();
+        builder.Services.AddTransient<AgreementViewModel>();
         builder.Services.AddTransient<StudyPage>();
         builder.Services.AddTransient<SchedulePage>();
         builder.Services.AddTransient<ScheduleViewModel>();
@@ -194,5 +200,13 @@ public static class MauiProgram
 #endif
 
         return builder.Build();
+    }
+
+    // The name the sessions of this phone are listed under, such as «Pixel 8»; the platform when the model is unknown.
+    private static string? DeviceNameOf()
+    {
+        var model = DeviceInfo.Current.Model;
+
+        return string.IsNullOrWhiteSpace(model) || model == "unknown" ? DeviceInfo.Current.Platform.ToString() : model.Trim();
     }
 }

@@ -1,4 +1,5 @@
 using AutoElite.Mobile.Session;
+using Microsoft.Kiota.Abstractions;
 
 namespace AutoElite.Mobile.Pages;
 
@@ -32,11 +33,27 @@ public partial class StartPage : ContentPage
         Dispatcher.Dispatch(async () => await ChooseAsync());
     }
 
+    // A user who signed in but left before setting up the code the school requires of them goes back to its setup;
+    // the profile on the device tells it without a network.
+    private async Task<bool> MustSetUpTwoFactorAsync()
+    {
+        try
+        {
+            return (await _session.GetProfileAsync(CancellationToken.None)).Value.MustSetUpTwoFactor == true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     private async Task ChooseAsync()
     {
         if (ApiAddress.Saved is null)
             await Routes.GoToAsync(Routes.School);
+        else if (!await _session.IsSignedInAsync(CancellationToken.None))
+            await Routes.GoToAsync(Routes.SignIn);
         else
-            await Routes.GoToAsync(await _session.IsSignedInAsync(CancellationToken.None) ? Routes.Home : Routes.SignIn);
+            await Routes.GoToAsync(await MustSetUpTwoFactorAsync() ? Routes.TwoFactor : Routes.Home);
     }
 }

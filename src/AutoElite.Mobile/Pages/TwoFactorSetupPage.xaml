@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.TwoFactorSetupPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:TwoFactorSetupViewModel"
+    Title="{l:Text TwoFactor.Title}">
+
+    <!--
+        The setup of the sign-in code on this phone: the authenticator app opened with the key, or the key typed by hand;
+        the first code of the app; then the recovery codes, to share to a safe place and confirm as kept. A user the
+        school requires it of has no way back here, only signing out.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="560">
+            <Label Style="{StaticResource Secondary}" Text="{Binding Lead}" />
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Warning" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsSettingUp}">
+                <Button Text="{l:Text TwoFactor.OpenAuthenticator}" Command="{Binding OpenAuthenticatorCommand}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Style="{StaticResource Caption}" Text="{l:Text TwoFactor.ManualKey}" />
+                        <Border
+                            BackgroundColor="{DynamicResource Background}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="12,10">
+                            <Label
+                                Text="{Binding Key}"
+                                FontSize="16"
+                                CharacterSpacing="1.5"
+                                HorizontalTextAlignment="Center"
+                                LineBreakMode="WordWrap" />
+                        </Border>
+                        <Button
+                            Style="{StaticResource LinkButton}"
+                            Text="{l:Text TwoFactor.CopyKey}"
+                            Command="{Binding CopyKeyCommand}" />
+                        <Label
+                            Style="{StaticResource Caption}"
+                            TextColor="{DynamicResource Success}"
+                            HorizontalTextAlignment="Center"
+                            Text="{l:Text TwoFactor.KeyCopied}"
+                            IsVisible="{Binding IsKeyCopied}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Style="{StaticResource Title}" Text="{l:Text TwoFactor.CodeTitle}" />
+                        <Label Style="{StaticResource Caption}" Text="{l:Text TwoFactor.CodeHint}" />
+                        <Border Style="{StaticResource Field}">
+                            <Entry
+                                AutomationId="SetupCode"
+                                Text="{Binding Code}"
+                                Keyboard="Numeric"
+                                MaxLength="6"
+                                Placeholder="000000"
+                                FontSize="24"
+                                CharacterSpacing="10"
+                                HorizontalTextAlignment="Center"
+                                ReturnType="Go"
+                                ReturnCommand="{Binding ConfirmCommand}" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text TwoFactor.Confirm}"
+                    Command="{Binding ConfirmCommand}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding HasCodes}">
+                <controls:NoticeBanner Text="{l:Text TwoFactor.On}" Tone="Success" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Style="{StaticResource Title}" Text="{l:Text RecoveryCodes.Title}" />
+                        <Label Style="{StaticResource Caption}" Text="{l:Text RecoveryCodes.Hint}" />
+                        <FlexLayout BindableLayout.ItemsSource="{Binding RecoveryCodes}" Wrap="Wrap" JustifyContent="SpaceBetween">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Label
+                                        FlexLayout.Basis="50%"
+                                        Text="{Binding .}"
+                                        FontSize="16"
+                                        CharacterSpacing="1"
+                                        Padding="0,6" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <Button
+                            Style="{StaticResource SecondaryButton}"
+                            Text="{l:Text RecoveryCodes.Share}"
+                            Command="{Binding ShareCodesCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <CheckBox IsChecked="{Binding AreCodesKept}" Color="{DynamicResource Accent}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{l:Text RecoveryCodes.Kept}" VerticalOptions="Center">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnKeptTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+                <Button Text="{l:Text TwoFactor.Done}" Command="{Binding DoneCommand}" />
+            </VerticalStackLayout>
+
+            <Button
+                Style="{StaticResource LinkButton}"
+                TextColor="{DynamicResource TextSecondary}"
+                Text="{l:Text TwoFactor.SignOut}"
+                Command="{Binding SignOutCommand}"
+                IsVisible="{Binding IsRequired}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

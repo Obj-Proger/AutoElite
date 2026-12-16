@@ -6,6 +6,18 @@ public enum SignInOutcome
     /// <summary>The user is signed in.</summary>
     SignedIn,
 
+    /// <summary>The password was right; the code from the authenticator app or a recovery code must follow.</summary>
+    CodeRequired,
+
+    /// <summary>Sign-in is closed for a while after too many wrong passwords or codes.</summary>
+    LockedOut,
+
+    /// <summary>The code from the authenticator app or the recovery code is wrong; the user may try again.</summary>
+    WrongCode,
+
+    /// <summary>The sign-in waited too long for its code and starts again from the password.</summary>
+    CodeExpired,
+
     /// <summary>The email address or the password is wrong.</summary>
     WrongCredentials,
 

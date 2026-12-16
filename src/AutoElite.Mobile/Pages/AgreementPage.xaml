@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.AgreementPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:AgreementViewModel"
+    Shell.NavBarIsVisible="False">
+
+    <!--
+        The signature agreement after signing in: why it is asked, the text folded to its first paragraphs with a link
+        that opens it whole, then accepting it or leaving it for later.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="24,48,24,32" Spacing="16" MaximumWidthRequest="560">
+            <Label Style="{StaticResource Headline}" HorizontalTextAlignment="Center" Text="{l:Text Agreement.Title}" />
+            <Label Style="{StaticResource Secondary}" HorizontalTextAlignment="Center" Text="{l:Text Agreement.Lead}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                <VerticalStackLayout Spacing="10">
+                    <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Heading}" />
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Paragraphs}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label Style="{StaticResource Secondary}" Text="{Binding .}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+            <Button
+                Style="{StaticResource LinkButton}"
+                TextColor="{DynamicResource TextSecondary}"
+                Text="{Binding OpenText}"
+                Command="{Binding OpenCommand}"
+                IsVisible="{Binding IsFolded}" />
+            <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
+            <Button Text="{l:Text Agreement.Accept}" Command="{Binding AcceptCommand}" />
+            <Button Style="{StaticResource SecondaryButton}" Text="{l:Text Agreement.Later}" Command="{Binding LaterCommand}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

@@ -1,3 +1,4 @@
+using AutoElite.Client;
 using AutoElite.Client.Api;
 using AutoElite.Client.Api.Models;
 using AutoElite.Client.Authentication;
@@ -36,40 +37,58 @@ public sealed class UserSession(
     public Task<bool> IsSignedInAsync(CancellationToken cancellationToken) => sessions.IsSignedInAsync(cancellationToken);
 
     /// <summary>
-    /// Signs in a student, an instructor, a manager or an administrator and makes the offline data on the device theirs;
-    /// a user who holds none of these roles in the school is signed out again.
+    /// Signs in a student, an instructor, a manager or an administrator with the email address and the password. When the
+    /// password was right the code from the authenticator app may have to follow (<see cref="CompleteSignInAsync"/>);
+    /// once the session has started, the offline data on the device becomes the user's, and a user who holds none of
+    /// the roles of the application in the school is signed out again.
     /// </summary>
     /// <param name="email">The email address.</param>
     /// <param name="password">The password.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    /// <returns>How signing in ended.</returns>
-    public async Task<SignInOutcome> SignInAsync(string email, string password, CancellationToken cancellationToken)
+    /// <returns>Where the sign-in stands.</returns>
+    public Task<SignInResult> SignInAsync(string email, string password, CancellationToken cancellationToken) =>
+        StepAsync(() => sessions.SignInAsync(email, password, cancellationToken), cancellationToken);
+
+    /// <summary>Completes a sign-in with the code from the authenticator app or a recovery code.</summary>
+    /// <param name="email">The email address the sign-in started with.</param>
+    /// <param name="challenge">The challenge of the step that asked for the code.</param>
+    /// <param name="code">The six digits of the app or a recovery code.</param>
+    /// <param name="rememberDevice">Whether this device is spared the code at the next sign-ins.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>Where the sign-in stands.</returns>
+    public Task<SignInResult> CompleteSignInAsync(
+        string email, string challenge, string code, bool rememberDevice, CancellationToken cancellationToken) =>
+        StepAsync(() => sessions.CompleteSignInAsync(email, challenge, code, rememberDevice, cancellationToken), cancellationToken);
+
+    // Sends a step of the sign-in and, once the session has started, reads the profile of the user.
+    private async Task<SignInResult> StepAsync(Func<Task<SignInStep>> send, CancellationToken cancellationToken)
     {
         UserProfile? profile;
         try
         {
-            await sessions.SignInAsync(email, password, cancellationToken);
+            var step = await send();
+            switch (step.Status)
+            {
+                case SignInStatus.CodeRequired:
+                    return new SignInResult(SignInOutcome.CodeRequired, step.Challenge, TrustedDeviceDays: step.TrustedDeviceDays);
+                case SignInStatus.LockedOut:
+                    return new SignInResult(SignInOutcome.LockedOut, LockedUntil: step.LockedUntil);
+            }
+
             profile = await createApi().Api.V1.Me.GetAsync(cancellationToken: cancellationToken);
         }
         catch (ApiException exception)
         {
             await sessions.SignOutAsync(cancellationToken);
 
-            return exception.ResponseStatusCode switch
-            {
-                400 or 401 => SignInOutcome.WrongCredentials,
-                403 => SignInOutcome.Blocked,
-                429 => SignInOutcome.TooManyAttempts,
-                >= 500 => SignInOutcome.Unreachable,
-                _ => SignInOutcome.Failed
-            };
+            return SignInResult.Of(OutcomeOf(exception));
         }
         catch (Exception exception) when (exception is HttpRequestException
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             await sessions.SignOutAsync(cancellationToken);
 
-            return SignInOutcome.Unreachable;
+            return SignInResult.Of(SignInOutcome.Unreachable);
         }
 
         if (profile is not { Id: { } userId, Roles: { } roles }
@@ -78,12 +97,55 @@ public sealed class UserSession(
         {
             await sessions.SignOutAsync(cancellationToken);
 
-            return SignInOutcome.NotForThisApp;
+            return SignInResult.Of(SignInOutcome.NotForThisApp);
         }
 
         await offline.ClaimAsync(userId, cancellationToken);
 
-        return SignInOutcome.SignedIn;
+        return new SignInResult(
+            SignInOutcome.SignedIn,
+            MustSetUpTwoFactor: profile.MustSetUpTwoFactor == true,
+            HasAgreementToAccept: profile.SignatureAgreementToAccept is not null);
+    }
+
+    // A refused code is told apart from a refused password by the code of the problem the API answered.
+    private static SignInOutcome OutcomeOf(ApiException exception) =>
+        ApiProblems.CodeOf(exception) switch
+        {
+            "Account.CodeInvalid" => SignInOutcome.WrongCode,
+            "Account.SignInChallengeInvalid" => SignInOutcome.CodeExpired,
+            _ => exception.ResponseStatusCode switch
+            {
+                400 or 401 => SignInOutcome.WrongCredentials,
+                403 => SignInOutcome.Blocked,
+                429 => SignInOutcome.TooManyAttempts,
+                >= 500 => SignInOutcome.Unreachable,
+                _ => SignInOutcome.Failed
+            }
+        };
+
+    /// <summary>
+    /// Asks the API to email a link that sets a new password; it answers the same whether or not the address has an
+    /// account, so that it tells nobody which addresses do.
+    /// </summary>
+    /// <param name="email">The email address of the account.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the API has taken the request.</returns>
+    public Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Auth.Password.Forgot.PostAsync(
+            new RequestPasswordResetCommand { Email = email }, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// Renews the session at once, as after the user set up the sign-in code: the API then gives a full session in
+    /// place of one that let them only set it up. The profile is read again.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The profile of the user, which tells whether a signature agreement waits to be accepted.</returns>
+    public async Task<UserProfile> RenewAsync(CancellationToken cancellationToken)
+    {
+        await sessions.RenewNowAsync(cancellationToken);
+
+        return (await GetProfileAsync(cancellationToken)).Value;
     }
 
     /// <summary>Reads the profile of the signed-in user from the API or, without a network, from the device.</summary>

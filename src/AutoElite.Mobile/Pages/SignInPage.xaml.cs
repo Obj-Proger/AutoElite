@@ -19,4 +19,8 @@ public partial class SignInPage : ContentPage
         base.OnAppearing();
         _viewModel.Refresh();
     }
+
+    // The caption beside the box turns it too, as a small box alone is hard to hit.
+    private void OnRememberTapped(object? sender, TappedEventArgs e) =>
+        _viewModel.RememberDevice = !_viewModel.RememberDevice;
 }

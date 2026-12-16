@@ -16,6 +16,8 @@
     <ShellContent ContentTemplate="{DataTemplate pages:StartPage}" Route="start" />
     <ShellContent ContentTemplate="{DataTemplate pages:SchoolPage}" Route="school" />
     <ShellContent ContentTemplate="{DataTemplate pages:SignInPage}" Route="sign-in" />
+    <ShellContent ContentTemplate="{DataTemplate pages:TwoFactorSetupPage}" Route="two-factor" />
+    <ShellContent ContentTemplate="{DataTemplate pages:AgreementPage}" Route="agreement" />
 
     <TabBar Route="main">
         <Tab Title="{l:Text Tab.Home}" Icon="tab_home.png" Route="home">

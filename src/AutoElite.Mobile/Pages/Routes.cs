@@ -15,6 +15,15 @@ internal static class Routes
     /// <summary>The tabs of the signed-in user.</summary>
     public const string Main = "main";
 
+    /// <summary>The route of the setup of the sign-in code that the school requires before anything else.</summary>
+    public const string TwoFactor = "two-factor";
+
+    /// <summary>The route of the signature agreement offered after signing in.</summary>
+    public const string Agreement = "agreement";
+
+    /// <summary>The route of the setup of the sign-in code, opened from the security of the account.</summary>
+    public const string TwoFactorSetup = "two-factor-setup";
+
     /// <summary>The home page of the signed-in user, the first tab.</summary>
     public const string Home = Main + "/home";
 
@@ -184,6 +193,16 @@ internal static class Routes
     /// <param name="route">The route of the page.</param>
     /// <returns>A task that completes when the page is shown.</returns>
     public static Task OpenAsync(string route) => Shell.Current.GoToAsync(route);
+
+    /// <summary>
+    /// Gives where a signed-in user goes: to the setup of the sign-in code if the school requires it of them, then to
+    /// the signature agreement if an edition waits to be accepted, otherwise home.
+    /// </summary>
+    /// <param name="mustSetUpTwoFactor">Whether the user must set up the sign-in code first.</param>
+    /// <param name="hasAgreementToAccept">Whether an edition of the signature agreement waits to be accepted.</param>
+    /// <returns>The route.</returns>
+    public static string AfterSignIn(bool mustSetUpTwoFactor, bool hasAgreementToAccept) =>
+        mustSetUpTwoFactor ? TwoFactor : hasAgreementToAccept ? Agreement : Home;
 
     /// <summary>Opens a page over the current one and passes it parameters, which need no escaping.</summary>
     /// <param name="route">The route of the page.</param>

@@ -9,7 +9,8 @@ namespace AutoElite.Mobile.Session;
 /// <summary>
 /// The account of the signed-in user: their name, phone and the language of their notifications, their photo, a new
 /// email address, which the API confirms by a link sent to it, and a new password, after which only this device stays
-/// signed in. These need the network; the API checks every value again.
+/// signed in; the setup of the sign-in code and the signature agreement. These need the network;
+/// the API checks every value again.
 /// </summary>
 /// <param name="createApi">Creates the client of the API.</param>
 /// <param name="sessions">The session of the signed-in user.</param>
@@ -97,4 +98,52 @@ public sealed class UserAccount(Func<AutoEliteApiClient> createApi, AuthSessionM
     /// <returns>A task that completes when the password is changed.</returns>
     public Task ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken) =>
         sessions.ChangePasswordAsync(currentPassword, newPassword, cancellationToken);
+
+    /// <summary>Reads whether the user signs in with a code, whether their role must and how many recovery codes are left.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The state of the sign-in code.</returns>
+    public async Task<TwoFactorStatus> GetTwoFactorAsync(CancellationToken cancellationToken) =>
+        await createApi().Api.V1.Me.TwoFactor.GetAsync(cancellationToken: cancellationToken)
+            ?? throw new InvalidOperationException("The API answered without the state of the sign-in code.");
+
+    /// <summary>
+    /// Gives a new key for the authenticator app, which the sign-in code is set up with once the first code of the app
+    /// is confirmed; a key given before and never confirmed is replaced.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The key and the otpauth link that opens the authenticator app with it.</returns>
+    public async Task<TwoFactorSetupKey> StartTwoFactorSetupAsync(CancellationToken cancellationToken) =>
+        await createApi().Api.V1.Me.TwoFactor.Setup.PostAsync(cancellationToken: cancellationToken)
+            ?? throw new InvalidOperationException("The API answered without the key.");
+
+    /// <summary>Turns the sign-in code on with the first code of the authenticator app.</summary>
+    /// <param name="code">The six digits of the app.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The recovery codes, which the API shows only this once.</returns>
+    public async Task<IReadOnlyList<string>> EnableTwoFactorAsync(string code, CancellationToken cancellationToken) =>
+        (await createApi().Api.V1.Me.TwoFactor.PostAsync(new EnableTwoFactorCommand { Code = code }, cancellationToken: cancellationToken))
+            ?.Codes ?? [];
+
+    /// <summary>Reads the edition of the signature agreement in force and whether the user accepted it.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The agreement, or <see langword="null"/> when the school has none.</returns>
+    public async Task<MySignatureAgreement?> GetSignatureAgreementAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await createApi().Api.V1.Me.SignatureAgreement.GetAsync(cancellationToken: cancellationToken);
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode == 404)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Accepts an edition of the signature agreement.</summary>
+    /// <param name="edition">The edition the user read.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the agreement is accepted.</returns>
+    public Task AcceptSignatureAgreementAsync(int edition, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Me.SignatureAgreement.PostAsync(
+            new AcceptSignatureAgreementCommand { Edition = edition }, cancellationToken: cancellationToken);
 }

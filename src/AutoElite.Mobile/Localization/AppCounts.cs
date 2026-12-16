@@ -1,0 +1,52 @@
+using System.Globalization;
+
+namespace AutoElite.Mobile.Localization;
+
+/// <summary>
+/// Numbers with the word they count, in the form the language asks for: Russian has three forms (1 день, 2 дня, 5 дней),
+/// English two. Each form is a text of its own, named by its own key.
+/// </summary>
+public static class AppCounts
+{
+    // The forms of a counted word.
+    private enum Form
+    {
+        One,
+        Few,
+        Many
+    }
+
+    /// <summary>Gives a number of days, such as "30 days".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Days(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.DayOne", count),
+        Form.Few => AppTexts.Format("Count.DayFew", count),
+        _ => AppTexts.Format("Count.DayMany", count)
+    };
+
+    /// <summary>Gives a number of minutes, such as "12 minutes".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Minutes(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.MinuteOne", count),
+        Form.Few => AppTexts.Format("Count.MinuteFew", count),
+        _ => AppTexts.Format("Count.MinuteMany", count)
+    };
+
+    // The form of the word for the number, by the rules of the language of the application.
+    private static Form FormOf(int count)
+    {
+        if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ru")
+            return count == 1 ? Form.One : Form.Many;
+
+        var lastTwo = Math.Abs(count) % 100;
+        var last = lastTwo % 10;
+
+        return last == 1 && lastTwo != 11 ? Form.One
+            : last is >= 2 and <= 4 && lastTwo is < 12 or > 14 ? Form.Few
+            : Form.Many;
+    }
+}

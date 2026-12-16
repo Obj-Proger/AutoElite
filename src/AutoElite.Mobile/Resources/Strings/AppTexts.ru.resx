@@ -37,6 +37,21 @@
   <data name="Action.Rating" xml:space="preserve">
     <value>Оценка занятия</value>
   </data>
+  <data name="Agreement.Accept" xml:space="preserve">
+    <value>Принимаю</value>
+  </data>
+  <data name="Agreement.Later" xml:space="preserve">
+    <value>Позже</value>
+  </data>
+  <data name="Agreement.Lead" xml:space="preserve">
+    <value>Школа подписывает договоры и акты в приложении. Без соглашения подписывать документы здесь нельзя.</value>
+  </data>
+  <data name="Agreement.OpenWhole" xml:space="preserve">
+    <value>Открыть полностью · редакция {0}</value>
+  </data>
+  <data name="Agreement.Title" xml:space="preserve">
+    <value>Электронная подпись</value>
+  </data>
   <data name="Attendance.Hint" xml:space="preserve">
     <value>Выключите тех, кто не пришёл.</value>
   </data>
@@ -285,6 +300,24 @@
   </data>
   <data name="Contracts.Unavailable" xml:space="preserve">
     <value>Не удалось загрузить договоры: нет связи с автошколой.</value>
+  </data>
+  <data name="Count.DayFew" xml:space="preserve">
+    <value>{0} дня</value>
+  </data>
+  <data name="Count.DayMany" xml:space="preserve">
+    <value>{0} дней</value>
+  </data>
+  <data name="Count.DayOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="Count.MinuteFew" xml:space="preserve">
+    <value>{0} минуты</value>
+  </data>
+  <data name="Count.MinuteMany" xml:space="preserve">
+    <value>{0} минут</value>
+  </data>
+  <data name="Count.MinuteOne" xml:space="preserve">
+    <value>{0} минуту</value>
   </data>
   <data name="Documents.Add" xml:space="preserve">
     <value>Добавить документ</value>
@@ -1504,6 +1537,24 @@
   <data name="Rating.Two" xml:space="preserve">
     <value>2 — плохо</value>
   </data>
+  <data name="RecoveryCodes.Hint" xml:space="preserve">
+    <value>Если телефон потеряется, войдите одним из них. Каждый код действует один раз, и показываются они только сейчас.</value>
+  </data>
+  <data name="RecoveryCodes.Kept" xml:space="preserve">
+    <value>Коды сохранены</value>
+  </data>
+  <data name="RecoveryCodes.New" xml:space="preserve">
+    <value>Новые коды восстановления</value>
+  </data>
+  <data name="RecoveryCodes.Share" xml:space="preserve">
+    <value>Сохранить в надёжное место</value>
+  </data>
+  <data name="RecoveryCodes.ShareText" xml:space="preserve">
+    <value>Коды восстановления AutoElite ({0}). Каждый действует один раз.</value>
+  </data>
+  <data name="RecoveryCodes.Title" xml:space="preserve">
+    <value>Коды восстановления</value>
+  </data>
   <data name="Refusal.Conflict" xml:space="preserve">
     <value>расписание за это время изменилось</value>
   </data>
@@ -1870,20 +1921,62 @@
   <data name="SignIn.ChangeSchool" xml:space="preserve">
     <value>Сменить автошколу</value>
   </data>
+  <data name="SignIn.CodeExpired" xml:space="preserve">
+    <value>Вход занял слишком много времени. Введите пароль ещё раз.</value>
+  </data>
+  <data name="SignIn.CodeLead" xml:space="preserve">
+    <value>Откройте приложение-аутентификатор и введите шестизначный код для AutoElite.</value>
+  </data>
+  <data name="SignIn.CodeTitle" xml:space="preserve">
+    <value>Код из приложения</value>
+  </data>
   <data name="SignIn.Email" xml:space="preserve">
     <value>Электронная почта</value>
   </data>
   <data name="SignIn.Failed" xml:space="preserve">
     <value>Не удалось войти. Попробуйте позже.</value>
   </data>
+  <data name="SignIn.LockedForAWhile" xml:space="preserve">
+    <value>Пароль или код слишком много раз подряд введены неверно. Попробуйте позже.</value>
+  </data>
+  <data name="SignIn.LockedHint" xml:space="preserve">
+    <value>Если это были не вы, после входа смените пароль и проверьте сеансы. Администратор школы может открыть вход раньше.</value>
+  </data>
+  <data name="SignIn.LockedTitle" xml:space="preserve">
+    <value>Вход на время закрыт</value>
+  </data>
+  <data name="SignIn.LockedUntil" xml:space="preserve">
+    <value>Пароль или код слишком много раз подряд введены неверно. Вход откроется в {0} — через {1}.</value>
+  </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Введите почту и пароль.</value>
+  </data>
+  <data name="SignIn.MissingCode" xml:space="preserve">
+    <value>Введите код.</value>
   </data>
   <data name="SignIn.NotForThisApp" xml:space="preserve">
     <value>У вашей учётной записи пока нет роли в автошколе. Обратитесь к её администратору.</value>
   </data>
+  <data name="SignIn.OtherAccount" xml:space="preserve">
+    <value>Другая учётная запись</value>
+  </data>
   <data name="SignIn.Password" xml:space="preserve">
     <value>Пароль</value>
+  </data>
+  <data name="SignIn.RecoveryLead" xml:space="preserve">
+    <value>Введите один из кодов, сохранённых при включении входа по коду. Каждый код действует один раз.</value>
+  </data>
+  <data name="SignIn.RecoveryTitle" xml:space="preserve">
+    <value>Код восстановления</value>
+  </data>
+  <data name="SignIn.RememberDevice" xml:space="preserve">
+    <value>Не спрашивать на этом телефоне {0}</value>
+  </data>
+  <data name="SignIn.ResetSent" xml:space="preserve">
+    <value>Если у адреса {0} есть учётная запись, на него отправлена ссылка для нового пароля.</value>
+  </data>
+  <data name="SignIn.RestorePassword" xml:space="preserve">
+    <value>Восстановить пароль</value>
   </data>
   <data name="SignIn.Submit" xml:space="preserve">
     <value>Войти</value>
@@ -1896,6 +1989,15 @@
   </data>
   <data name="SignIn.Unreachable" xml:space="preserve">
     <value>Нет связи с автошколой. Проверьте интернет и попробуйте снова.</value>
+  </data>
+  <data name="SignIn.UseAppCode" xml:space="preserve">
+    <value>Ввести код из приложения</value>
+  </data>
+  <data name="SignIn.UseRecoveryCode" xml:space="preserve">
+    <value>Нет кода? Войти кодом восстановления</value>
+  </data>
+  <data name="SignIn.WrongCode" xml:space="preserve">
+    <value>Код неверный или устарел. Попробуйте следующий.</value>
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Неверная почта или пароль.</value>
@@ -2382,6 +2484,54 @@
   </data>
   <data name="Today.Tomorrow" xml:space="preserve">
     <value>завтра</value>
+  </data>
+  <data name="TwoFactor.AlreadyOn" xml:space="preserve">
+    <value>Вход по коду уже включён.</value>
+  </data>
+  <data name="TwoFactor.CodeHint" xml:space="preserve">
+    <value>Приложение показывает для AutoElite новый шестизначный код каждые 30 секунд.</value>
+  </data>
+  <data name="TwoFactor.CodeMissing" xml:space="preserve">
+    <value>Введите шесть цифр кода.</value>
+  </data>
+  <data name="TwoFactor.CodeTitle" xml:space="preserve">
+    <value>Код из приложения</value>
+  </data>
+  <data name="TwoFactor.Confirm" xml:space="preserve">
+    <value>Подтвердить</value>
+  </data>
+  <data name="TwoFactor.CopyKey" xml:space="preserve">
+    <value>Скопировать ключ</value>
+  </data>
+  <data name="TwoFactor.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="TwoFactor.KeyCopied" xml:space="preserve">
+    <value>Ключ скопирован.</value>
+  </data>
+  <data name="TwoFactor.Lead" xml:space="preserve">
+    <value>QR-код на этом телефоне не отсканировать — подключите приложение-аутентификатор одной кнопкой или введите ключ вручную.</value>
+  </data>
+  <data name="TwoFactor.ManualKey" xml:space="preserve">
+    <value>Ключ для ручного ввода</value>
+  </data>
+  <data name="TwoFactor.NoAuthenticator" xml:space="preserve">
+    <value>Приложение-аутентификатор не открылось. Установите его, например Google Authenticator, 2FAS или Aegis, или введите ключ вручную.</value>
+  </data>
+  <data name="TwoFactor.On" xml:space="preserve">
+    <value>Вход по коду включён.</value>
+  </data>
+  <data name="TwoFactor.OpenAuthenticator" xml:space="preserve">
+    <value>Открыть приложение-аутентификатор</value>
+  </data>
+  <data name="TwoFactor.RequiredLead" xml:space="preserve">
+    <value>Школа требует вход по коду для вашей роли. Чтобы продолжить, настройте его: подключите приложение-аутентификатор одной кнопкой или введите ключ вручную.</value>
+  </data>
+  <data name="TwoFactor.SignOut" xml:space="preserve">
+    <value>Выйти</value>
+  </data>
+  <data name="TwoFactor.Title" xml:space="preserve">
+    <value>Вход по коду</value>
   </data>
   <data name="Website.Title" xml:space="preserve">
     <value>Сайт школы</value>
