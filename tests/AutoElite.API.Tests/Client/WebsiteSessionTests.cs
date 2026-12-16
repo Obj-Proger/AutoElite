@@ -210,6 +210,8 @@ public sealed class WebsiteSessionTests(ApiFactory api)
         step.Status.Should().Be(SignInStatus.CodeRequired);
         step.TrustedDeviceDays.Should().Be(30);
         SessionOf(page).IsSignedIn.Should().BeFalse();
+        var wrongCode = () => SessionOf(page).CompleteSignInAsync(step.Challenge!, "000000", rememberDevice: false, CancellationToken);
+        ApiProblems.CodeOf((await wrongCode.Should().ThrowAsync<ApiException>()).Which).Should().Be("Account.CodeInvalid");
         (await SessionOf(page).CompleteSignInAsync(step.Challenge!, TestTotp.Code(key), rememberDevice: true, CancellationToken))
             .Should().Be(SignInStep.SignedIn);
         (await ReadOwnEmailAsync(page)).Should().Be(user.Email);

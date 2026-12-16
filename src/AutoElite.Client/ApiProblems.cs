@@ -27,6 +27,27 @@ public static class ApiProblems
         return messages;
     }
 
+    /// <summary>
+    /// Gives the code of an error, such as <c>Account.CodeInvalid</c>, for a client that answers some errors in its own
+    /// way rather than by showing the message.
+    /// </summary>
+    /// <param name="exception">The error.</param>
+    /// <returns>The code, or <see langword="null"/> when the API gave none.</returns>
+    public static string? CodeOf(ApiException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        if (exception is not ProblemDetails problem || !problem.AdditionalData.TryGetValue("code", out var code))
+            return null;
+
+        return code switch
+        {
+            string text => text,
+            UntypedString untyped => untyped.GetValue(),
+            JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
+            _ => null
+        };
+    }
+
     // The failed fields are in the "errors" extension of the problem, each with its message.
     private static IEnumerable<string> FieldMessagesOf(ProblemDetails problem)
     {
