@@ -13,6 +13,7 @@ public class GetStudentProgressQueryHandlerTests
 
     private readonly FakeStudentCardQueries _queries = new();
     private readonly FakeCurrentUser _instructor = FakeCurrentUser.SignedIn(UserRole.DrivingInstructor);
+    private readonly FakeRolePermissionRepository _choices = new();
 
     private static StudentCardContract Contract()
     {
@@ -33,7 +34,7 @@ public class GetStudentProgressQueryHandlerTests
     }
 
     private Task<Result<StudentProgress>> Handle() =>
-        new GetStudentProgressQueryHandler(_queries, _instructor, TestData.Clock())
+        new GetStudentProgressQueryHandler(_queries, _instructor, _choices.For(_instructor), TestData.Clock())
             .Handle(new GetStudentProgressQuery(_studentId), TestContext.Current.CancellationToken);
 
     private void SeedCard() =>
@@ -55,6 +56,20 @@ public class GetStudentProgressQueryHandlerTests
         contract.Group!.LessonsAttended.Should().Be(10);
         contract.Tests.LastAttempt!.CorrectAnswerCount.Should().BeNull();
         _queries.LastUtcNow.Should().Be(TestData.Now);
+    }
+
+    [Fact]
+    public async Task Handle_SchoolHidesContactsFromDrivingInstructors_ReadsTheProgressWithoutEmailAndPhone()
+    {
+        SeedCard();
+        _queries.Taught.Add((_studentId, _instructor.UserId!.Value));
+        _choices.With(UserRole.DrivingInstructor, Permission.ViewStudentContacts, false);
+
+        var result = await Handle();
+
+        result.Value.Email.Should().BeNull();
+        result.Value.Phone.Should().BeNull();
+        result.Value.LastName.Should().Be("Ivanov");
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace AutoElite.Application.Analytics.ExportReport;
 
 /// <summary>
 /// Reads the report, lays it out in the caller's language with the period, the branch and the time it was made, and
-/// renders it.
+/// renders it. Besides the permission to export, the caller needs the permission to see the report itself.
 /// </summary>
 internal sealed class ExportReportQueryHandler(
     ReportScopes reportScopes,
@@ -15,11 +15,18 @@ internal sealed class ExportReportQueryHandler(
     IRepository<Branch> branchRepository,
     IUserRepository userRepository,
     ICurrentUser currentUser,
+    IPermissions permissions,
     TimeProvider timeProvider) : IQueryHandler<ExportReportQuery, ReportFile>
 {
+    private static readonly UserRole[] _reportRoles = [UserRole.Administrator, UserRole.Manager];
+
     /// <inheritdoc />
     public async Task<Result<ReportFile>> Handle(ExportReportQuery query, CancellationToken cancellationToken)
     {
+        var viewPermission = query.Kind == ReportKind.Revenue ? Permission.ViewRevenue : Permission.ViewAnalytics;
+        if (!await permissions.AllowsAsync(viewPermission, _reportRoles, cancellationToken))
+            return Result.Failure<ReportFile>(ApplicationErrors.Auth.PermissionNotGranted);
+
         var scopeResult = await reportScopes.ResolveAsync(query, cancellationToken);
         if (scopeResult.IsFailure)
             return Result.Failure<ReportFile>(scopeResult.Error);

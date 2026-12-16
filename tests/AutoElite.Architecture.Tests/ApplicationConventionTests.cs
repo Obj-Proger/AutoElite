@@ -74,6 +74,17 @@ public class ApplicationConventionTests
     }
 
     [Fact]
+    public void Requests_RequiringAPermission_AlsoRequireRoles()
+    {
+        var unrestricted = Layers.ClassesImplementing(Layers.Application, typeof(IRequest<>))
+            .Where(type => type.GetCustomAttribute<RequirePermissionAttribute>() is not null
+                && type.GetCustomAttribute<RequireRolesAttribute>() is null)
+            .Select(type => type.Name);
+
+        unrestricted.Should().BeEmpty("a permission narrows the roles of a request, so the request must name them");
+    }
+
+    [Fact]
     public void PagedQueries_HaveAPagedQueryValidator()
     {
         var validatedQueries = Layers.Application.GetTypes()

@@ -14,6 +14,7 @@ using AutoElite.Application.Notifications;
 using AutoElite.Application.Notifications.DrivingLessons;
 using AutoElite.Application.Notifications.StaffTasks;
 using AutoElite.Application.Payments;
+using AutoElite.Application.Permissions;
 using AutoElite.Application.Questions;
 using AutoElite.Application.Settings;
 using AutoElite.Application.StaffTasks;
@@ -54,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<UserRegistration>();
         services.AddScoped<StaffMembers>();
         services.AddScoped<SchoolSettingsProvider>();
+        services.AddScoped<IPermissions, RolePermissions>();
         services.AddScoped<CoursePrice>();
         services.AddScoped<LeadAccess>();
         services.AddScoped<LeadManagers>();

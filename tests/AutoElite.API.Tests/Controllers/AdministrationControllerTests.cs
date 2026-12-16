@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using AutoElite.Domain.Enums;
@@ -136,5 +137,54 @@ public sealed class AdministrationControllerTests(ApiFactory api)
         var website = await student.GetJsonAsync("/api/v1/settings/website");
 
         website.GetProperty("address").GetString().Should().Be("http://localhost:5173/");
+    }
+
+    [Fact]
+    public async Task Administrator_ForbidsManagersToSeeRevenue_AndManagersLoseItAtOnce()
+    {
+        using var admin = await api.SignedInClientAsync(UserRole.Administrator);
+        using var manager = await api.SignedInClientAsync(UserRole.Manager);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var period = string.Create(CultureInfo.InvariantCulture, $"from={today.AddDays(-1):yyyy-MM-dd}&to={today:yyyy-MM-dd}");
+        var forbid = new { Changes = new[] { new { Role = UserRole.Manager, Permission = Permission.ViewRevenue, IsGranted = false } } };
+        var restore = new { Changes = new[] { new { Role = UserRole.Manager, Permission = Permission.ViewRevenue, IsGranted = true } } };
+
+        try
+        {
+            using var changed = await admin.SendJsonAsync(HttpMethod.Put, "/api/v1/settings/permissions", forbid);
+            var matrix = await admin.GetJsonAsync("/api/v1/settings/permissions");
+            using var revenue = await manager.GetAsync($"/api/v1/analytics/revenue?{period}", CancellationToken);
+            using var leads = await manager.GetAsync($"/api/v1/analytics/leads?{period}", CancellationToken);
+            var profile = await manager.GetJsonAsync("/api/v1/me");
+
+            changed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var setting = matrix.GetProperty("permissions").EnumerateArray()
+                .Single(item => item.GetProperty("permission").GetString() == nameof(Permission.ViewRevenue));
+            var managerValue = setting.GetProperty("roles")[0];
+            managerValue.GetProperty("role").GetString().Should().Be(nameof(UserRole.Manager));
+            managerValue.GetProperty("isGranted").GetBoolean().Should().BeFalse();
+            managerValue.GetProperty("grantedByDefault").GetBoolean().Should().BeTrue();
+            revenue.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await revenue.ReadJsonAsync()).GetProperty("code").GetString().Should().Be("Auth.PermissionNotGranted");
+            leads.StatusCode.Should().Be(HttpStatusCode.OK);
+            profile.GetProperty("permissions").EnumerateArray().Select(item => item.GetString())
+                .Should().Contain(nameof(Permission.ViewAnalytics)).And.NotContain(nameof(Permission.ViewRevenue));
+        }
+        finally
+        {
+            using var restored = await admin.SendJsonAsync(HttpMethod.Put, "/api/v1/settings/permissions", restore);
+            restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+    }
+
+    [Fact]
+    public async Task Manager_CannotChangePermissions()
+    {
+        using var manager = await api.SignedInClientAsync(UserRole.Manager);
+        var change = new { Changes = new[] { new { Role = UserRole.Manager, Permission = Permission.ViewRevenue, IsGranted = true } } };
+
+        using var response = await manager.SendJsonAsync(HttpMethod.Put, "/api/v1/settings/permissions", change);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

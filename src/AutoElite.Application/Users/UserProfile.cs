@@ -14,6 +14,10 @@ namespace AutoElite.Application.Users;
 /// <param name="ZoneBranchIds">The other branches of the user's work zone besides their own.</param>
 /// <param name="PreferredLanguage">The language of notifications and emails.</param>
 /// <param name="Roles">The roles the user holds.</param>
+/// <param name="Permissions">
+/// The permissions the school allows any of the user's roles, so that clients can hide what the user may not do; all of
+/// them for an administrator.
+/// </param>
 public sealed record UserProfile(
     Guid Id,
     string LastName,
@@ -27,4 +31,5 @@ public sealed record UserProfile(
     bool WorksInAllBranches,
     IReadOnlyList<Guid> ZoneBranchIds,
     Language PreferredLanguage,
-    IReadOnlyList<UserRole> Roles);
+    IReadOnlyList<UserRole> Roles,
+    IReadOnlyList<Permission> Permissions);

@@ -79,6 +79,9 @@
   <data name="Auth.Forbidden" xml:space="preserve">
     <value>У вас нет прав на это действие.</value>
   </data>
+  <data name="Auth.PermissionNotGranted" xml:space="preserve">
+    <value>Школа не разрешила это действие для вашей роли.</value>
+  </data>
   <data name="Auth.Unauthenticated" xml:space="preserve">
     <value>Необходимо войти в систему.</value>
   </data>
@@ -192,6 +195,12 @@
   </data>
   <data name="ChatMessage.TooManyAttachments" xml:space="preserve">
     <value>В сообщении может быть не больше 10 вложений.</value>
+  </data>
+  <data name="Permissions.ChangesRequired" xml:space="preserve">
+    <value>Укажите хотя бы одно изменение прав.</value>
+  </data>
+  <data name="Permissions.DuplicateChange" xml:space="preserve">
+    <value>Каждое право роли можно изменить только один раз в запросе.</value>
   </data>
   <data name="Practice.CountOutOfRange" xml:space="preserve">
     <value>За раз можно получить от 1 до 50 вопросов.</value>
@@ -987,6 +996,18 @@
   </data>
   <data name="Report.PeriodTooLong" xml:space="preserve">
     <value>Отчёт может охватывать не более трёх лет.</value>
+  </data>
+  <data name="RolePermission.NotApplicable" xml:space="preserve">
+    <value>Это право нельзя изменить для этой роли.</value>
+  </data>
+  <data name="RolePermission.NotFound" xml:space="preserve">
+    <value>Настройка права не найдена.</value>
+  </data>
+  <data name="RolePermission.PermissionNotDefined" xml:space="preserve">
+    <value>Указано неизвестное право.</value>
+  </data>
+  <data name="RolePermission.RoleNotDefined" xml:space="preserve">
+    <value>Указана неизвестная роль.</value>
   </data>
   <data name="Schedule.PeriodTooLong" xml:space="preserve">
     <value>Период расписания может длиться не более 92 дней.</value>

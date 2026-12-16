@@ -7,4 +7,5 @@ namespace AutoElite.Application.Payments.RefundPayment;
 /// <param name="PaymentId">The identifier of the payment.</param>
 /// <param name="Reason">Why the money is returned. Required.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.RefundPayments)]
 public sealed record RefundPaymentCommand(Guid PaymentId, string? Reason) : ICommand;

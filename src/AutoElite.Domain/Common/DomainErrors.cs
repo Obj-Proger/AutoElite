@@ -796,6 +796,19 @@ public static class DomainErrors
         public static readonly Error VersionOutOfRange = new("PrivacyPolicy.VersionOutOfRange", "Privacy policy version must be 1 or greater.", ErrorType.Validation);
     }
 
+    /// <summary>Errors related to the <see cref="Entities.RolePermission"/> entity.</summary>
+    public static class RolePermission
+    {
+        /// <summary>The role is not a defined <see cref="Enums.UserRole"/> value.</summary>
+        public static readonly Error RoleNotDefined = new("RolePermission.RoleNotDefined", "Role is not a valid user role.", ErrorType.Validation);
+
+        /// <summary>The permission is not a defined <see cref="Enums.Permission"/> value.</summary>
+        public static readonly Error PermissionNotDefined = new("RolePermission.PermissionNotDefined", "Permission is not a valid permission.", ErrorType.Validation);
+
+        /// <summary>The permission does not apply to the role, or the role is the administrator, who holds every permission.</summary>
+        public static readonly Error NotApplicable = new("RolePermission.NotApplicable", "This permission cannot be changed for this role.", ErrorType.Validation);
+    }
+
     /// <summary>Errors related to the <see cref="Entities.SchoolSettings"/> aggregate.</summary>
     public static class SchoolSettings
     {

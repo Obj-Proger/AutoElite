@@ -10,6 +10,7 @@ namespace AutoElite.Application.Users.UpdateUserDetails;
 /// <param name="MiddleName">The middle name; empty removes it.</param>
 /// <param name="Phone">The phone number in E.164 format; empty removes it.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageUsers)]
 public sealed record UpdateUserDetailsCommand(
     Guid UserId,
     string? LastName,

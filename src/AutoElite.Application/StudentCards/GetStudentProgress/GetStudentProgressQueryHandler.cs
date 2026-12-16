@@ -4,13 +4,17 @@ namespace AutoElite.Application.StudentCards.GetStudentProgress;
 
 /// <summary>
 /// Reads the card of a student the caller teaches and keeps what an instructor needs; a student the caller does not
-/// teach is reported as not found, like one who does not exist. Counts of a test in progress are hidden (FR-7.7).
+/// teach is reported as not found, like one who does not exist. Counts of a test in progress are hidden (FR-7.7), and
+/// so are the email and the phone when the school does not let the caller's role see the contacts of students.
 /// </summary>
 internal sealed class GetStudentProgressQueryHandler(
     IStudentCardQueries cardQueries,
     ICurrentUser currentUser,
+    IPermissions permissions,
     TimeProvider timeProvider) : IQueryHandler<GetStudentProgressQuery, StudentProgress>
 {
+    private static readonly UserRole[] _instructorRoles = [UserRole.DrivingInstructor, UserRole.TheoryInstructor];
+
     /// <inheritdoc />
     public async Task<Result<StudentProgress>> Handle(GetStudentProgressQuery query, CancellationToken cancellationToken)
     {
@@ -21,13 +25,15 @@ internal sealed class GetStudentProgressQueryHandler(
         if (card is null)
             return Result.Failure<StudentProgress>(ApplicationErrors.NotFound<User>());
 
+        var showsContacts = await permissions.AllowsAsync(Permission.ViewStudentContacts, _instructorRoles, cancellationToken);
+
         return new StudentProgress(
             card.StudentId,
             card.LastName,
             card.FirstName,
             card.MiddleName,
-            card.Email,
-            card.Phone,
+            showsContacts ? card.Email : null,
+            showsContacts ? card.Phone : null,
             card.PhotoDocumentId,
             [.. card.Contracts.Select(Progress)]);
     }

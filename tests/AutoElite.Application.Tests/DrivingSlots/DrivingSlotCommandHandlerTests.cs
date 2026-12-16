@@ -15,6 +15,7 @@ public class DrivingSlotCommandHandlerTests
     private static readonly DateTime _start = DrivingSlotFixture.SlotStart;
 
     private readonly DrivingSlotFixture _fixture = new();
+    private readonly FakeRolePermissionRepository _choices = new();
 
     private static FakeCurrentUser DrivingInstructor(Guid? branchId) => new()
     {
@@ -32,12 +33,13 @@ public class DrivingSlotCommandHandlerTests
                 TestContext.Current.CancellationToken);
 
     private Task<Result> Book(DrivingSlot slot, FakeCurrentUser? caller = null, Guid? contractId = null) =>
-        new BookDrivingSlotCommandHandler(_fixture.Slots, _fixture.Contracts, caller ?? _fixture.Student, TestData.Clock())
+        new BookDrivingSlotCommandHandler(
+                _fixture.Slots, _fixture.Contracts, caller ?? _fixture.Student, _choices.For(caller ?? _fixture.Student), TestData.Clock())
             .Handle(new BookDrivingSlotCommand(slot.Id, contractId ?? _fixture.Contract.Id), TestContext.Current.CancellationToken);
 
     private Task<Result> Cancel(DrivingSlot slot, FakeCurrentUser caller, DateTime? now = null) =>
         new CancelDrivingBookingCommandHandler(
-                _fixture.Slots, _fixture.Contracts, new SchoolSettingsProvider(_fixture.Settings), caller,
+                _fixture.Slots, _fixture.Contracts, new SchoolSettingsProvider(_fixture.Settings), caller, _choices.For(caller),
                 new FixedTimeProvider(new DateTimeOffset(now ?? TestData.Now)))
             .Handle(new CancelDrivingBookingCommand(slot.Id, "Feeling unwell"), TestContext.Current.CancellationToken);
 
@@ -222,6 +224,31 @@ public class DrivingSlotCommandHandlerTests
     }
 
     [Fact]
+    public async Task Book_ManagerWhoseSchoolForbidsManagingBookings_ReturnsPermissionNotGranted()
+    {
+        var branchId = Guid.CreateVersion7();
+        var contract = _fixture.SeedContract("branch@example.com", Transmission.Manual, branchId);
+        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+        var slot = _fixture.SeedSlot();
+
+        var result = await Book(slot, TestData.Manager(branchId), contract.Id);
+
+        result.Error.Should().Be(ApplicationErrors.Auth.PermissionNotGranted);
+        slot.Status.Should().Be(DrivingSlotStatus.Available);
+    }
+
+    [Fact]
+    public async Task Book_StudentWhileManagersMayNotManageBookings_BooksTheSlot()
+    {
+        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+        var slot = _fixture.SeedSlot();
+
+        var result = await Book(slot);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Book_ManagerForAStudentOfAnotherBranch_ReturnsContractNotFound()
     {
         var contract = _fixture.SeedContract("other-branch@example.com", Transmission.Manual, Guid.CreateVersion7());
@@ -318,6 +345,21 @@ public class DrivingSlotCommandHandlerTests
         var result = await Cancel(slot, TestData.Manager(branchId), _start.AddHours(-1));
 
         result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Cancel_ManagerWhoseSchoolForbidsManagingBookings_ReturnsPermissionNotGranted()
+    {
+        var branchId = Guid.CreateVersion7();
+        var contract = _fixture.SeedContract("branch@example.com", Transmission.Manual, branchId);
+        var slot = _fixture.SeedSlot();
+        slot.Book(contract, TestData.Now);
+        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+
+        var result = await Cancel(slot, TestData.Manager(branchId), _start.AddHours(-1));
+
+        result.Error.Should().Be(ApplicationErrors.Auth.PermissionNotGranted);
+        slot.Status.Should().Be(DrivingSlotStatus.Booked);
     }
 
     [Fact]

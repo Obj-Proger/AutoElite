@@ -60,4 +60,21 @@ public class AuthorizationRequirementTests
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*ContradictoryCommand*");
     }
+
+    [Fact]
+    public void For_RequestWithRolesAndAPermission_ReadsBoth()
+    {
+        var requirement = AuthorizationRequirement.For(typeof(RefundLikeCommand));
+
+        requirement.Roles.Should().Equal(UserRole.Manager, UserRole.Administrator);
+        requirement.Permission.Should().Be(Permission.RefundPayments);
+    }
+
+    [Fact]
+    public void For_RequestWithAPermissionButNoRoles_Throws()
+    {
+        var act = () => AuthorizationRequirement.For(typeof(PermissionWithoutRolesCommand));
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*PermissionWithoutRolesCommand*");
+    }
 }

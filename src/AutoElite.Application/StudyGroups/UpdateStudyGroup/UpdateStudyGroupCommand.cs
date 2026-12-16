@@ -8,6 +8,7 @@ namespace AutoElite.Application.StudyGroups.UpdateStudyGroup;
 /// <param name="EndDate">The planned last day of training, later than the start.</param>
 /// <param name="Capacity">The maximum number of students, from 1 to 100.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageStudyGroups)]
 public sealed record UpdateStudyGroupCommand(
     Guid GroupId,
     string? Name,

@@ -73,8 +73,8 @@ public sealed record StudentCardTests(int Attempts, int Passed, int Failed, Test
 /// <param name="LastName">The last name.</param>
 /// <param name="FirstName">The first name.</param>
 /// <param name="MiddleName">The middle name, if any.</param>
-/// <param name="Email">The email address.</param>
-/// <param name="Phone">The phone, if any.</param>
+/// <param name="Email">The email address; hidden if the school does not let the caller's role see contacts.</param>
+/// <param name="Phone">The phone, if any; hidden like the email.</param>
 /// <param name="PhotoDocumentId">The photo, if any.</param>
 /// <param name="Contracts">The contracts, the latest first.</param>
 public sealed record StudentProgress(
@@ -82,7 +82,7 @@ public sealed record StudentProgress(
     string LastName,
     string FirstName,
     string? MiddleName,
-    string Email,
+    string? Email,
     string? Phone,
     Guid? PhotoDocumentId,
     IReadOnlyList<StudentProgressContract> Contracts);

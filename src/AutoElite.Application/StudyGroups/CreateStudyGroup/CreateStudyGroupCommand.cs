@@ -12,6 +12,7 @@ namespace AutoElite.Application.StudyGroups.CreateStudyGroup;
 /// <param name="Capacity">The maximum number of students, from 1 to 100.</param>
 /// <param name="BranchId">The branch; empty for the manager's branch.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageStudyGroups)]
 public sealed record CreateStudyGroupCommand(
     string? Name,
     Guid CourseId,

@@ -1,4 +1,7 @@
 using AutoElite.API.Common;
+using AutoElite.Application.Permissions;
+using AutoElite.Application.Permissions.GetRolePermissions;
+using AutoElite.Application.Permissions.UpdateRolePermissions;
 using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Settings.GetSchoolSettings;
@@ -12,7 +15,7 @@ namespace AutoElite.API.Controllers;
 /// <summary>
 /// The settings of the school: read by every signed-in user, changed by administrators; where the website of the
 /// school is; and what the website says about the school, which administrators change and anyone reads through
-/// <see cref="PublicController"/>.
+/// <see cref="PublicController"/>; and which permissions the school allows each role.
 /// </summary>
 /// <param name="dispatcher">The dispatcher of commands and queries.</param>
 [Route(ApiRoutes.Prefix + "/settings")]
@@ -60,5 +63,21 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [HttpPost("privacy-policy")]
     [ProducesResponseType<int>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PublishPrivacyPolicy(PublishPrivacyPolicyCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Reads every permission the school can allow or forbid, with what each role holds now.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The permissions grouped by area, with their roles.</returns>
+    [HttpGet("permissions")]
+    [ProducesResponseType<RolePermissionMatrix>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRolePermissions(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetRolePermissionsQuery(), cancellationToken));
+
+    /// <summary>Changes whether roles hold permissions; the pairs not listed keep what they hold.</summary>
+    /// <param name="command">The changes.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("permissions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateRolePermissions(UpdateRolePermissionsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 }

@@ -6,4 +6,5 @@ namespace AutoElite.Application.Users.ResendInvitation;
 /// </summary>
 /// <param name="UserId">The identifier of the invited user.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageUsers)]
 public sealed record ResendInvitationCommand(Guid UserId) : ICommand;

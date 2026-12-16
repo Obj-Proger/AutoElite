@@ -14,6 +14,7 @@ public class ExportReportQueryHandlerTests
     private readonly FakeUserRepository _users = new();
     private readonly FakeAnalyticsQueries _queries = new();
     private readonly FakeReportRenderer _renderer = new();
+    private readonly FakeRolePermissionRepository _choices = new();
 
     /// <summary>A branch in Asia/Yekaterinburg, five hours ahead of UTC.</summary>
     private readonly Branch _branch = TestData.NewBranch();
@@ -36,8 +37,30 @@ public class ExportReportQueryHandlerTests
         var localTimes = new LocalTimes(_branches, new FakeSchoolSettingsRepository());
 
         return new ExportReportQueryHandler(
-                new ReportScopes(_branches, localTimes, caller), _queries, _renderer, _branches, _users, caller, TestData.Clock())
+                new ReportScopes(_branches, localTimes, caller), _queries, _renderer, _branches, _users, caller, _choices.For(caller),
+                TestData.Clock())
             .Handle(new ExportReportQuery(kind, _from, _to, format), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Export_RevenueByManagerWhoseSchoolHidesRevenue_ReturnsPermissionNotGranted()
+    {
+        _choices.With(UserRole.Manager, Permission.ViewRevenue, false);
+
+        var result = await Export(SeedManager(Language.English), ReportKind.Revenue, ReportFormat.Excel);
+
+        result.Error.Should().Be(ApplicationErrors.Auth.PermissionNotGranted);
+        _renderer.LastDocument.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Export_LeadsByManagerWhoseSchoolHidesOnlyRevenue_ExportsTheReport()
+    {
+        _choices.With(UserRole.Manager, Permission.ViewRevenue, false);
+
+        var result = await Export(SeedManager(Language.English), ReportKind.LeadStatistics, ReportFormat.Excel);
+
+        result.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -78,7 +101,8 @@ public class ExportReportQueryHandlerTests
         var localTimes = new LocalTimes(_branches, new FakeSchoolSettingsRepository());
 
         var result = await new ExportReportQueryHandler(
-                new ReportScopes(_branches, localTimes, caller), _queries, _renderer, _branches, _users, caller, TestData.Clock())
+                new ReportScopes(_branches, localTimes, caller), _queries, _renderer, _branches, _users, caller, _choices.For(caller),
+                TestData.Clock())
             .Handle(
                 new ExportReportQuery(ReportKind.Revenue, _from, _to, ReportFormat.Pdf, Guid.CreateVersion7()),
                 TestContext.Current.CancellationToken);

@@ -7,4 +7,5 @@ namespace AutoElite.Application.Users.DeactivateUser;
 /// </summary>
 /// <param name="UserId">The identifier of the user.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageUsers)]
 public sealed record DeactivateUserCommand(Guid UserId) : ICommand;

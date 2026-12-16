@@ -7,4 +7,5 @@ namespace AutoElite.Application.Payments.CancelPayment;
 /// <param name="PaymentId">The identifier of the payment.</param>
 /// <param name="Reason">Why the payment is cancelled. Required.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.CancelPayments)]
 public sealed record CancelPaymentCommand(Guid PaymentId, string? Reason) : ICommand;

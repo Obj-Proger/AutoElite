@@ -18,7 +18,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
             ? null
             : new UserProfile(
                 row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.PhotoDocumentId,
-                row.BranchId, row.BranchName, row.WorksInAllBranches, row.ZoneBranchIds, row.PreferredLanguage, row.Roles);
+                row.BranchId, row.BranchName, row.WorksInAllBranches, row.ZoneBranchIds, row.PreferredLanguage, row.Roles, []);
     }
 
     /// <inheritdoc />

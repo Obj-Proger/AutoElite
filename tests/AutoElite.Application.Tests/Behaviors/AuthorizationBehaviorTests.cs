@@ -14,9 +14,11 @@ public class AuthorizationBehaviorTests
         return Task.FromResult(response);
     }
 
+    private readonly FakeRolePermissionRepository _choices = new();
+
     private Task<Result> Handle<TRequest>(TRequest request, ICurrentUser currentUser)
         where TRequest : IRequest<Result> =>
-        new AuthorizationBehavior<TRequest, Result>(currentUser)
+        new AuthorizationBehavior<TRequest, Result>(currentUser, _choices.For(currentUser))
             .Handle(request, () => Next(Result.Success()), CancellationToken.None);
 
     [Fact]
@@ -114,11 +116,60 @@ public class AuthorizationBehaviorTests
     [Fact]
     public async Task Handle_QueryFromUserWithoutTheRole_ReturnsTypedFailure()
     {
-        var behavior = new AuthorizationBehavior<AdministratorQuery, Result<int>>(FakeCurrentUser.SignedIn(UserRole.Manager));
+        var caller = FakeCurrentUser.SignedIn(UserRole.Manager);
+        var behavior = new AuthorizationBehavior<AdministratorQuery, Result<int>>(caller, _choices.For(caller));
 
         var result = await behavior.Handle(new AdministratorQuery(), () => Next(Result.Success(1)), CancellationToken.None);
 
         result.Error.Should().Be(ApplicationErrors.Auth.Forbidden);
         _nextCalled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_PermissionRequestFromManagerWithTheDefault_CallsNext()
+    {
+        var result = await Handle(new RefundLikeCommand(), FakeCurrentUser.SignedIn(UserRole.Manager));
+
+        result.IsSuccess.Should().BeTrue();
+        _nextCalled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_PermissionRequestFromManagerWhoseSchoolForbidsIt_ReturnsPermissionNotGrantedAndSkipsNext()
+    {
+        _choices.With(UserRole.Manager, Permission.RefundPayments, false);
+
+        var result = await Handle(new RefundLikeCommand(), FakeCurrentUser.SignedIn(UserRole.Manager));
+
+        result.Error.Should().Be(ApplicationErrors.Auth.PermissionNotGranted);
+        _nextCalled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_PermissionRequestFromAdministratorWhileManagersMayNot_CallsNext()
+    {
+        _choices.With(UserRole.Manager, Permission.RefundPayments, false);
+
+        var result = await Handle(new RefundLikeCommand(), FakeCurrentUser.SignedIn(UserRole.Administrator));
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_PermissionRequestFromRequiredRoleItDoesNotApplyTo_CallsNext()
+    {
+        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+
+        var result = await Handle(new BookingLikeCommand(), FakeCurrentUser.SignedIn(UserRole.Student));
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_PermissionRequestFromUserWithoutTheRoles_ReturnsForbidden()
+    {
+        var result = await Handle(new RefundLikeCommand(), FakeCurrentUser.SignedIn(UserRole.DrivingInstructor));
+
+        result.Error.Should().Be(ApplicationErrors.Auth.Forbidden);
     }
 }

@@ -85,6 +85,9 @@
   <data name="Question.NotFound" xml:space="preserve">
     <value>Question was not found.</value>
   </data>
+  <data name="RolePermission.NotFound" xml:space="preserve">
+    <value>The permission setting was not found.</value>
+  </data>
   <data name="SchoolSettings.NotFound" xml:space="preserve">
     <value>School settings were not found.</value>
   </data>

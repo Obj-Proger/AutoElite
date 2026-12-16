@@ -9,5 +9,6 @@ namespace AutoElite.Application.Analytics.GetContractSummary;
 /// <param name="BranchId">The branch to report on; the whole school if not given, a manager's own branch for them.</param>
 /// <param name="CourseId">Only contracts for this course, if given.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ViewAnalytics)]
 public sealed record GetContractSummaryQuery(DateOnly From, DateOnly To, Guid? BranchId = null, Guid? CourseId = null)
     : IQuery<ContractSummary>, IReportQuery;

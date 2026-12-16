@@ -6,4 +6,5 @@ namespace AutoElite.Application.Users.ReactivateUser;
 /// </summary>
 /// <param name="UserId">The identifier of the user.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageUsers)]
 public sealed record ReactivateUserCommand(Guid UserId) : ICommand;

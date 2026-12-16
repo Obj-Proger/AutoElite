@@ -10,6 +10,7 @@ using AutoElite.Application.Exams;
 using AutoElite.Application.Leads;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Payments;
+using AutoElite.Application.Permissions;
 using AutoElite.Application.Practice;
 using AutoElite.Application.PrivacyPolicies;
 using AutoElite.Application.Questions;
@@ -106,6 +107,8 @@ public static class DependencyInjection
         services.AddScoped<IRepository<User>>(provider => provider.GetRequiredService<IUserRepository>());
         services.AddScoped<IUserRoleRepository, UserRoleRepository>();
         services.AddScoped<IRepository<UserRoleAssignment>>(provider => provider.GetRequiredService<IUserRoleRepository>());
+        services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
+        services.AddScoped<IRepository<RolePermission>>(provider => provider.GetRequiredService<IRolePermissionRepository>());
         services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<IRepository<Lead>, LeadRepository>();
         services.AddScoped<ILeadQueries, LeadQueries>();

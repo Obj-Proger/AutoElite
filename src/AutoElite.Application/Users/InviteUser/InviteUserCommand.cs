@@ -15,6 +15,7 @@ namespace AutoElite.Application.Users.InviteUser;
 /// <param name="Roles">The roles to grant, at least one.</param>
 /// <param name="PreferredLanguage">The language of the invitation, notifications and emails.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageUsers)]
 public sealed record InviteUserCommand(
     string? LastName,
     string? FirstName,

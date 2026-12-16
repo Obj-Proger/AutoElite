@@ -7,4 +7,5 @@ namespace AutoElite.Application.StudyGroups.EnrollInStudyGroup;
 /// <param name="GroupId">The identifier of the group.</param>
 /// <param name="ContractId">The identifier of the contract.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ManageStudyGroups)]
 public sealed record EnrollInStudyGroupCommand(Guid GroupId, Guid ContractId) : ICommand<Guid>;

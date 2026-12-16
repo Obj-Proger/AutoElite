@@ -11,6 +11,7 @@ namespace AutoElite.Application.Analytics.ExportReport;
 /// <param name="BranchId">The branch to report on; the whole school if not given, a manager's own branch for them.</param>
 /// <param name="CourseId">For the contract report, only contracts for this course, if given.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ExportReports)]
 public sealed record ExportReportQuery(
     ReportKind Kind,
     DateOnly From,

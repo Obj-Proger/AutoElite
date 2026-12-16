@@ -2,10 +2,11 @@ namespace AutoElite.Application.Common.Behaviors;
 
 /// <summary>
 /// Rejects a request before validation if the caller is anonymous and the request is not open to anonymous callers,
-/// if the caller lacks every role the request requires, or if the request is reserved for the system and the caller
-/// is a person. Requests are closed by default.
+/// if the caller lacks every role the request requires, if the request is reserved for the system and the caller
+/// is a person, or if the request requires a permission that none of the caller's required roles holds.
+/// Requests are closed by default.
 /// </summary>
-internal sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser currentUser)
+internal sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser currentUser, IPermissions permissions)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
 {
@@ -22,18 +23,31 @@ internal sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser cu
 
             var error = currentUser.IsAuthenticated() ? ApplicationErrors.Auth.Forbidden : ApplicationErrors.Auth.Unauthenticated;
 
-            return Task.FromResult(FailureResponseFactory<TResponse>.Create(error));
+            return Fail(error);
         }
 
         if (_requirement.AllowsAnonymous)
             return next();
 
         if (!currentUser.IsAuthenticated())
-            return Task.FromResult(FailureResponseFactory<TResponse>.Create(ApplicationErrors.Auth.Unauthenticated));
+            return Fail(ApplicationErrors.Auth.Unauthenticated);
 
         if (_requirement.Roles.Count > 0 && !_requirement.Roles.Any(currentUser.IsInRole))
-            return Task.FromResult(FailureResponseFactory<TResponse>.Create(ApplicationErrors.Auth.Forbidden));
+            return Fail(ApplicationErrors.Auth.Forbidden);
 
-        return next();
+        return _requirement.Permission is { } permission
+            ? CheckPermissionAsync(permission, next, cancellationToken)
+            : next();
     }
+
+    private async Task<TResponse> CheckPermissionAsync(
+        Permission permission, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    {
+        if (await permissions.AllowsAsync(permission, _requirement.Roles, cancellationToken))
+            return await next();
+
+        return FailureResponseFactory<TResponse>.Create(ApplicationErrors.Auth.PermissionNotGranted);
+    }
+
+    private static Task<TResponse> Fail(Error error) => Task.FromResult(FailureResponseFactory<TResponse>.Create(error));
 }

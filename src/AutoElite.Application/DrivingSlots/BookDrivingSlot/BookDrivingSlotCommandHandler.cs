@@ -4,14 +4,18 @@ namespace AutoElite.Application.DrivingSlots.BookDrivingSlot;
 
 /// <summary>
 /// Checks that the contract is the caller's own or, for a manager or an administrator, inside their branch scope, and
-/// that its student is free at that time, and books the slot.
+/// that its student is free at that time, and books the slot. A manager books for a student only while the school
+/// allows managers to manage bookings.
 /// </summary>
 internal sealed class BookDrivingSlotCommandHandler(
     IDrivingSlotRepository slotRepository,
     IContractRepository contractRepository,
     ICurrentUser currentUser,
+    IPermissions permissions,
     TimeProvider timeProvider) : ICommandHandler<BookDrivingSlotCommand>
 {
+    private static readonly UserRole[] _staffRoles = [UserRole.Administrator, UserRole.Manager];
+
     /// <inheritdoc />
     public async Task<Result> Handle(BookDrivingSlotCommand command, CancellationToken cancellationToken)
     {
@@ -25,6 +29,9 @@ internal sealed class BookDrivingSlotCommandHandler(
         var isStaff = currentUser.IsInRole(UserRole.Manager) || currentUser.IsInRole(UserRole.Administrator);
         if (!isOwn && !(isStaff && DataScope.For(currentUser).Includes(contract.BranchId)))
             return Result.Failure(ApplicationErrors.NotFound<Contract>());
+
+        if (!isOwn && !await permissions.AllowsAsync(Permission.ManageDrivingBookings, _staffRoles, cancellationToken))
+            return Result.Failure(ApplicationErrors.Auth.PermissionNotGranted);
 
         var slot = await slotRepository.GetByIdAsync(command.SlotId, cancellationToken);
         if (slot is null)

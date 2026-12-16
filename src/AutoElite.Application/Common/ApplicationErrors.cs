@@ -266,6 +266,18 @@ public static class ApplicationErrors
             "StudyGroup.ContractOfAnotherBranch", "The contract belongs to another branch than the group.");
     }
 
+    /// <summary>Errors of the permission settings of roles.</summary>
+    public static class Permissions
+    {
+        /// <summary>The request lists no changes.</summary>
+        public static readonly Error ChangesRequired = Error.Validation(
+            "Permissions.ChangesRequired", "List at least one change of a permission.");
+
+        /// <summary>The request changes the same permission of the same role twice.</summary>
+        public static readonly Error DuplicateChange = Error.Validation(
+            "Permissions.DuplicateChange", "Each permission of a role can be changed only once per request.");
+    }
+
     /// <summary>Errors of payment queries.</summary>
     public static class Payment
     {
@@ -496,5 +508,9 @@ public static class ApplicationErrors
 
         /// <summary>The signed-in user does not have a role that the request requires.</summary>
         public static readonly Error Forbidden = Error.Forbidden("Auth.Forbidden", "You do not have permission to perform this action.");
+
+        /// <summary>The user's role may perform the action only if the school allows it, and the school does not.</summary>
+        public static readonly Error PermissionNotGranted = Error.Forbidden(
+            "Auth.PermissionNotGranted", "The school does not allow this action for your role.");
     }
 }

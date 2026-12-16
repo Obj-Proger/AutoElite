@@ -7,4 +7,5 @@ namespace AutoElite.Application.Contracts.ChangeContractPrice;
 /// <param name="ContractId">The identifier of the contract.</param>
 /// <param name="PriceAmount">The new price in the contract currency, greater than zero.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[RequirePermission(Permission.ChangeContractPrice)]
 public sealed record ChangeContractPriceCommand(Guid ContractId, decimal PriceAmount) : ICommand;
