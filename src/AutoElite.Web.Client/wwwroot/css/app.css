@@ -698,6 +698,11 @@ button {
     accent-color: var(--color-accent);
 }
 
+/* A heading that follows a list of choices, such as the work zone under the roles, starts a part of its own. */
+.choice + .title {
+    margin-top: var(--space-lg);
+}
+
 .inline {
     display: flex;
     flex-wrap: wrap;
