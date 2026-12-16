@@ -11,6 +11,9 @@ public sealed class AdministrationControllerTests(ApiFactory api)
 {
     private static readonly UserRole[] _studentRole = [UserRole.Student];
 
+    // Cash alone, the payment methods a change of the money settings sends.
+    private static readonly string[] _cashOnly = ["Cash"];
+
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -121,7 +124,7 @@ public sealed class AdministrationControllerTests(ApiFactory api)
 
         using var practiced = await admin.PutAsJsonAsync("/api/v1/settings/practice", practice, CancellationToken);
         using var moneyed = await admin.PutAsJsonAsync(
-            "/api/v1/settings/money", new { DefaultCurrency = currency, AcceptedPaymentMethods = new[] { "Cash" } }, CancellationToken);
+            "/api/v1/settings/money", new { DefaultCurrency = currency, AcceptedPaymentMethods = _cashOnly }, CancellationToken);
         var read = await admin.GetJsonAsync("/api/v1/settings");
         using var noMethods = await admin.PutAsJsonAsync(
             "/api/v1/settings/money", new { DefaultCurrency = currency, AcceptedPaymentMethods = Array.Empty<string>() }, CancellationToken);
@@ -148,7 +151,7 @@ public sealed class AdministrationControllerTests(ApiFactory api)
         using var manager = await api.SignedInClientAsync(UserRole.Manager);
 
         using var response = await manager.PutAsJsonAsync(
-            "/api/v1/settings/money", new { DefaultCurrency = "RUB", AcceptedPaymentMethods = new[] { "Cash" } }, CancellationToken);
+            "/api/v1/settings/money", new { DefaultCurrency = "RUB", AcceptedPaymentMethods = _cashOnly }, CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
