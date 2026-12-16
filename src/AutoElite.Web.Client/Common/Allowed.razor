@@ -1,0 +1,38 @@
+@using AutoElite.Client.Api.Models
+
+@*
+    Shows its content only to a user whom the school allows an action, such as the button that takes it; anyone else
+    sees the content of Otherwise, if any. The API checks the same on every request.
+*@
+@if (_isAllowed)
+{
+    @ChildContent
+}
+else
+{
+    @Otherwise
+}
+
+@code {
+    private bool _isAllowed;
+
+    /// <summary>Gets or sets the action the content is for.</summary>
+    [Parameter, EditorRequired]
+    public Permission To { get; set; }
+
+    /// <summary>Gets or sets what a user who may take the action sees.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Gets or sets what a user who may not take the action sees instead.</summary>
+    [Parameter]
+    public RenderFragment? Otherwise { get; set; }
+
+    /// <summary>Gets or sets who is signed in.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync() =>
+        _isAllowed = AuthenticationState is not null && (await AuthenticationState).User.Holds(To);
+}

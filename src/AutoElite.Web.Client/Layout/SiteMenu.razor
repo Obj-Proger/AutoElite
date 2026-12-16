@@ -15,7 +15,7 @@
         <span class="site-name">AutoElite</span>
     </a>
     <AuthorizeView>
-        @foreach (var group in SiteSections.Of(context.User.IsInRole).GroupBy(item => item.Group))
+        @foreach (var group in SiteSections.Of(context.User).GroupBy(item => item.Group))
         {
             @if (HeadingOf(group.Key) is { } heading)
             {
@@ -73,7 +73,7 @@
             return;
 
         var user = (await AuthenticationState).User;
-        if (SiteSections.Of(user.IsInRole).Any(item => item.Counter == SiteCounter.NewLeads))
+        if (SiteSections.Of(user).Any(item => item.Counter == SiteCounter.NewLeads))
             await NewLeads.FollowAsync();
     }
 

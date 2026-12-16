@@ -226,7 +226,7 @@
                         <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
                         <button class="button" type="button" @onclick="() => Go(Step.Complete)">@L["Schedule.Complete"]</button>
                     }
-                    else if (!_isStaff)
+                    else if (!_canBook)
                     {
                         <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
                     }
@@ -257,6 +257,9 @@
     private Guid? _shown;
     private Guid? _userId;
     private bool _isStaff;
+
+    // Whether the office may book the slot for a student and cancel the booking, as the school allows the role.
+    private bool _canBook;
     private bool _isDrivingInstructor;
     private string? _missing;
     private Step _step;
@@ -313,6 +316,7 @@
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
         _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+        _canBook = _isStaff && user.Holds(Permission.ManageDrivingBookings);
         _isDrivingInstructor = user.IsInRole(WebRoles.DrivingInstructor);
     }
 

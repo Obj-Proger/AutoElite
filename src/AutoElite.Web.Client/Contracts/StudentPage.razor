@@ -162,7 +162,9 @@
                                     @ContractTexts.Sum(_contract.PriceAmount, _contract.Currency)
                                     @if (IsActive)
                                     {
-                                        <button class="link-button" type="button" @onclick="() => Edit(Editing.Price)">@L["LeadCard.Change"]</button>
+                                        <Allowed To="Permission.ChangeContractPrice">
+                                            <button class="link-button" type="button" @onclick="() => Edit(Editing.Price)">@L["LeadCard.Change"]</button>
+                                        </Allowed>
                                     }
                                 </span>
                             </dd>
@@ -194,7 +196,9 @@
                                 {
                                     <button class="link-button" type="button" @onclick="() => Edit(Editing.Complete)">@L["StudentCard.Complete"]</button>
                                 }
-                                <button class="link-button danger" type="button" @onclick="() => Edit(Editing.Terminate)">@L["StudentCard.Terminate"]</button>
+                                <Allowed To="Permission.TerminateContract">
+                                    <button class="link-button danger" type="button" @onclick="() => Edit(Editing.Terminate)">@L["StudentCard.Terminate"]</button>
+                                </Allowed>
                             </div>
                             @if (!HasStarted)
                             {

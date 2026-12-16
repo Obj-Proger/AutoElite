@@ -11,10 +11,12 @@
     phone, their role and whether they are active; a manager sees the users of their branch, as the API decides.
 *@
 <PageHeader Title="@L["Users.Title"]" Subtitle="@L["Users.Lead"]">
-    <a class="button" href="users/new">
-        <Icon Name="plus" Class="small" />
-        @L["Users.Invite"]
-    </a>
+    <Allowed To="Permission.ManageUsers">
+        <a class="button" href="users/new">
+            <Icon Name="plus" Class="small" />
+            @L["Users.Invite"]
+        </a>
+    </Allowed>
 </PageHeader>
 
 <section class="page">

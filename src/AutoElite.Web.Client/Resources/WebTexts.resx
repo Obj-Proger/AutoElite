@@ -3334,4 +3334,37 @@
   <data name="Vehicles.YearRange" xml:space="preserve">
     <value>Enter the year of the car, from 1950 to next year.</value>
   </data>
+  <data name="Zone.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Zone.AllBranches" xml:space="preserve">
+    <value>All branches</value>
+  </data>
+  <data name="Zone.Hint" xml:space="preserve">
+    <value>Leads, students, payments, schedule and chats of these branches. The manager does not see the rest.</value>
+  </data>
+  <data name="Zone.Main" xml:space="preserve">
+    <value>Main branch</value>
+  </data>
+  <data name="Zone.MainHint" xml:space="preserve">
+    <value>New leads and records of the manager are tied to it.</value>
+  </data>
+  <data name="Zone.MissingMain" xml:space="preserve">
+    <value>Choose the main branch.</value>
+  </data>
+  <data name="Zone.MissingOthers" xml:space="preserve">
+    <value>Mark at least two branches, or choose «One branch».</value>
+  </data>
+  <data name="Zone.NoMain" xml:space="preserve">
+    <value>No main branch</value>
+  </data>
+  <data name="Zone.One" xml:space="preserve">
+    <value>One branch</value>
+  </data>
+  <data name="Zone.Several" xml:space="preserve">
+    <value>Several</value>
+  </data>
+  <data name="Zone.Title" xml:space="preserve">
+    <value>Work zone of the manager</value>
+  </data>
 </root>

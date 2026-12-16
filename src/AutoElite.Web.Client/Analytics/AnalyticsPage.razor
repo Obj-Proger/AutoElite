@@ -20,16 +20,18 @@
     workbook for the same period. The report, the period and the branch are kept in the address of the page.
 *@
 <PageHeader Title="@L["Analytics.Title"]">
-    <button class="button" type="button" @onclick="() => _isDownloading = true">
-        <Icon Name="file-text" Class="small" />
-        @L["Analytics.Download"]
-    </button>
+    <Allowed To="Permission.ExportReports">
+        <button class="button" type="button" @onclick="() => _isDownloading = true">
+            <Icon Name="file-text" Class="small" />
+            @L["Analytics.Download"]
+        </button>
+    </Allowed>
 </PageHeader>
 
 <section class="page">
     <div class="filters">
         <div class="segments" role="group" aria-label="@L["Analytics.Report"]">
-            @foreach (var report in _reports)
+            @foreach (var report in _shown)
             {
                 <button type="button" aria-pressed="@(report == ReportChoice ? "true" : "false")" @onclick="() => Open(report: report)">
                     @ReportName(report)
@@ -380,6 +382,9 @@
     private ReportFormat _format = ReportFormat.Pdf;
     private DateOnly _today;
     private bool _isAdministrator;
+
+    // The reports the user may see, in the order of _reports.
+    private List<AnalyticsReport> _shown = [];
     private bool _isLoading;
     private bool _hasFailed;
     private bool _isDownloading;
@@ -414,7 +419,8 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private AnalyticsReport ReportChoice => Enum.TryParse<AnalyticsReport>(Report, out var report) && _reports.Contains(report) ? report : AnalyticsReport.LeadStatistics;
+    private AnalyticsReport ReportChoice =>
+        Enum.TryParse<AnalyticsReport>(Report, out var report) && _shown.Contains(report) ? report : _shown.FirstOrDefault(AnalyticsReport.LeadStatistics);
 
     private string PeriodChoice => AnalyticsPeriod.ChoiceOf(PeriodParameter);
 
@@ -449,6 +455,8 @@
     {
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        // The revenue is a report of its own that the school may allow without the others, or the others without it.
+        _shown = [.. _reports.Where(report => user.Holds(report == AnalyticsReport.Revenue ? Permission.ViewRevenue : Permission.ViewAnalytics))];
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
 
         try

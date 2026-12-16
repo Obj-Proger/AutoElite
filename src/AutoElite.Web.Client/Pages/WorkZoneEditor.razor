@@ -1,0 +1,172 @@
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The work zone of a manager: one branch, several, or every branch. The leads, students, payments, schedule and chats
+    of these branches are what the manager sees. The main branch is the one new leads and records of the manager are tied
+    to; with several branches it is one of them. An administrator changes the zone; anyone else reads it.
+*@
+<h2 class="title">@L["Zone.Title"]</h2>
+@if (!CanChange)
+{
+    <p>@ZoneText</p>
+}
+else
+{
+    <p class="caption">@L["Zone.Hint"]</p>
+    <div class="segments stretch" role="group" aria-label="@L["Zone.Title"]">
+        @foreach (var mode in Enum.GetValues<ZoneMode>())
+        {
+            var choice = mode;
+            <button type="button" aria-pressed="@(_mode == choice ? "true" : "false")" @onclick="() => _mode = choice">
+                @L[$"Zone.{choice}"]
+            </button>
+        }
+    </div>
+    @if (_mode == ZoneMode.Several)
+    {
+        <div class="chips">
+            @foreach (var branch in Branches)
+            {
+                var id = branch.Id!.Value;
+                var isChosen = _chosen.Contains(id);
+                <label class="chip @(isChosen ? "on" : null)">
+                    <input type="checkbox" checked="@isChosen" @onchange="change => Choose(id, change.Value is true)" />
+                    @branch.Name
+                </label>
+            }
+        </div>
+    }
+    <label class="label" for="zone-main">@L["Zone.Main"]</label>
+    <div class="inline">
+        <select id="zone-main" class="field grow" value="@(_mainId?.ToString() ?? string.Empty)" @onchange="ChooseMain">
+            @if (_mode == ZoneMode.All || _mainId is null)
+            {
+                <option value="">@L["Zone.NoMain"]</option>
+            }
+            @foreach (var branch in MainChoices)
+            {
+                <option value="@branch.Id">@branch.Name</option>
+            }
+        </select>
+        <button class="button secondary" type="button" disabled="@IsBusy" @onclick="SaveAsync">@L["UserCard.Save"]</button>
+    </div>
+    <p class="caption">@L["Zone.MainHint"]</p>
+    @if (_missing is not null)
+    {
+        <p class="error" role="alert">@_missing</p>
+    }
+}
+
+@code {
+    private UserDetails? _source;
+    private ZoneMode _mode;
+    private Guid? _mainId;
+    private HashSet<Guid> _chosen = [];
+    private string? _missing;
+
+    // How wide the zone is.
+    private enum ZoneMode
+    {
+        One,
+        Several,
+        All
+    }
+
+    /// <summary>Gets or sets the user as they are saved.</summary>
+    [Parameter, EditorRequired]
+    public UserDetails User { get; set; } = null!;
+
+    /// <summary>Gets or sets the branches of the school.</summary>
+    [Parameter]
+    public IReadOnlyList<BranchItem> Branches { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the one who reads the card may change the zone.</summary>
+    [Parameter]
+    public bool CanChange { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a change of the user is being saved.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets what saves the zone; the card runs it and tells how it went.</summary>
+    [Parameter]
+    public EventCallback<SetUserWorkZoneCommand> OnSave { get; set; }
+
+    // The main branch of several is one of the chosen; of one, any branch.
+    private IEnumerable<BranchItem> MainChoices =>
+        _mode == ZoneMode.Several ? Branches.Where(branch => _chosen.Contains(branch.Id!.Value)) : Branches;
+
+    // Such as «Центральный, Северный» or «Все филиалы».
+    private string ZoneText
+    {
+        get
+        {
+            if (User.WorksInAllBranches == true)
+                return L["Zone.AllBranches"];
+
+            var ids = new List<Guid?> { User.BranchId };
+            ids.AddRange(User.ZoneBranchIds ?? []);
+            var names = ids.Select(id => Branches.FirstOrDefault(branch => branch.Id == id)?.Name ?? (id == User.BranchId ? User.BranchName : null))
+                .OfType<string>().ToList();
+
+            return names.Count > 0 ? string.Join(", ", names) : L["Invite.NoBranch"];
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // A render of the card passes the same user again; only a user read anew replaces what is being chosen.
+        if (ReferenceEquals(_source, User))
+            return;
+
+        _source = User;
+        _missing = null;
+        _mainId = User.BranchId;
+        _chosen = [.. (User.ZoneBranchIds ?? []).OfType<Guid>()];
+        if (_mainId is { } main)
+            _chosen.Add(main);
+
+        _mode = User.WorksInAllBranches == true ? ZoneMode.All : _chosen.Count > 1 ? ZoneMode.Several : ZoneMode.One;
+    }
+
+    private void Choose(Guid branchId, bool isChosen)
+    {
+        if (isChosen)
+        {
+            _chosen.Add(branchId);
+            _mainId ??= branchId;
+        }
+        else
+        {
+            _chosen.Remove(branchId);
+            if (_mainId == branchId)
+                _mainId = _chosen.Count > 0 ? Branches.First(branch => _chosen.Contains(branch.Id!.Value)).Id : null;
+        }
+    }
+
+    private void ChooseMain(ChangeEventArgs change)
+    {
+        _mainId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+        if (_mainId is { } main)
+            _chosen.Add(main);
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = _mode != ZoneMode.All && _mainId is null ? L["Zone.MissingMain"].Value
+            : _mode == ZoneMode.Several && _chosen.Count < 2 ? L["Zone.MissingOthers"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        await OnSave.InvokeAsync(new SetUserWorkZoneCommand
+        {
+            UserId = User.Id,
+            BranchId = _mainId,
+            WorksInAllBranches = _mode == ZoneMode.All,
+            OtherBranchIds = _mode == ZoneMode.Several ? [.. _chosen.Where(id => id != _mainId).Cast<Guid?>()] : []
+        });
+    }
+}

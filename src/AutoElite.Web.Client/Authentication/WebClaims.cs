@@ -11,4 +11,10 @@ public static class WebClaims
 
     /// <summary>The name of the branch of the user, when they belong to one.</summary>
     public const string BranchName = "autoelite:branch";
+
+    /// <summary>
+    /// An action beyond the main work of the user's roles that the school allows them, one claim for each, named as
+    /// <see cref="AutoElite.Client.Api.Models.Permission"/> names it.
+    /// </summary>
+    public const string Permission = "autoelite:permission";
 }

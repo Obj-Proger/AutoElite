@@ -1,10 +1,13 @@
+using System.Security.Claims;
+using AutoElite.Client.Api.Models;
 using AutoElite.Web.Authentication;
 
 namespace AutoElite.Web.Layout;
 
 /// <summary>
-/// The sections of the site in the order of its menu. Each section names the roles that see it; the API checks the
-/// same roles on every request, so the menu only spares a user the sections that are not for them.
+/// The sections of the site in the order of its menu. Each section names the roles that see it, and the actions the school
+/// must allow them, if any; the API checks the same on every request, so the menu only spares a user the sections that
+/// are not for them.
 /// </summary>
 public static class SiteSections
 {
@@ -21,6 +24,8 @@ public static class SiteSections
 
     private static readonly string[] _students = [WebRoles.Student];
 
+    private static readonly Permission[] _reports = [Permission.ViewAnalytics, Permission.ViewRevenue];
+
     /// <summary>Gets every section of the site.</summary>
     public static IReadOnlyList<SiteSection> All { get; } =
     [
@@ -32,7 +37,7 @@ public static class SiteSections
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),
         new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staffAndInstructors),
         new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staffAndTheory),
-        new("analytics", "chart-column", L => L["Menu.Analytics"], SiteMenuGroup.Work, _staff),
+        new("analytics", "chart-column", L => L["Menu.Analytics"], SiteMenuGroup.Work, _staff, Permissions: _reports),
         new("courses", "file-text", L => L["Menu.Courses"], SiteMenuGroup.Catalogs, _administrators),
         new("vehicles", "car", L => L["Menu.Vehicles"], SiteMenuGroup.Catalogs, _administratorsAndDriving),
         new("grounds", "navigation", L => L["Menu.Grounds"], SiteMenuGroup.Catalogs, _administratorsAndDriving),
@@ -41,9 +46,13 @@ public static class SiteSections
         new("settings", "settings", L => L["Menu.Settings"], SiteMenuGroup.School, _administrators)
     ];
 
-    /// <summary>Gives the sections that a user with the given roles sees, in the order of the menu.</summary>
-    /// <param name="hasRole">Tells whether the user has a role.</param>
+    /// <summary>Gives the sections that a user sees, in the order of the menu.</summary>
+    /// <param name="user">The signed-in user.</param>
     /// <returns>The sections of the user.</returns>
-    public static IReadOnlyList<SiteSection> Of(Func<string, bool> hasRole) =>
-        [.. All.Where(section => section.Roles.Any(hasRole)).OrderBy(section => section.Group)];
+    public static IReadOnlyList<SiteSection> Of(ClaimsPrincipal user) =>
+    [
+        .. All
+            .Where(section => section.Roles.Any(user.IsInRole) && (section.Permissions is null || section.Permissions.Any(user.Holds)))
+            .OrderBy(section => section.Group)
+    ];
 }

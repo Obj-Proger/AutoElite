@@ -527,6 +527,18 @@ button {
     color: var(--color-text);
 }
 
+/* Segments that take the width of their card, such as the work zone of a manager. */
+.segments.stretch {
+    display: flex;
+    flex-wrap: nowrap;
+    align-self: stretch;
+}
+
+.segments.stretch button {
+    flex: 1 1 auto;
+    padding: 0 10px;
+}
+
 .segments button[aria-pressed="true"] {
     color: var(--color-text);
     font-weight: 600;

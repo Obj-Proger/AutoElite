@@ -100,12 +100,21 @@
                 <div class="dialog-actions">
                     @if (payment.Status == PaymentStatus.Registered)
                     {
-                        <button class="button secondary" type="button" @onclick="() => Go(Step.Cancel)">@L["Payments.Cancel"]</button>
+                        <Allowed To="Permission.CancelPayments">
+                            <button class="button secondary" type="button" @onclick="() => Go(Step.Cancel)">@L["Payments.Cancel"]</button>
+                        </Allowed>
                         <button class="button" type="button" disabled="@_isBusy" @onclick="ConfirmAsync">@L["Payments.Confirm"]</button>
                     }
                     else if (payment.Status == PaymentStatus.Confirmed)
                     {
-                        <button class="button secondary" type="button" @onclick="() => Go(Step.Refund)">@L["Payments.Refund"]</button>
+                        <Allowed To="Permission.RefundPayments">
+                            <ChildContent>
+                                <button class="button secondary" type="button" @onclick="() => Go(Step.Refund)">@L["Payments.Refund"]</button>
+                            </ChildContent>
+                            <Otherwise>
+                                <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                            </Otherwise>
+                        </Allowed>
                     }
                     else
                     {

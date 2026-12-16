@@ -1,6 +1,7 @@
 @page "/users/{UserId:guid}"
 @attribute [Authorize(Roles = WebRoles.Staff)]
 @using System.Globalization
+@using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
@@ -58,18 +59,28 @@
         <div class="cards">
             <div class="card">
                 <h2 class="title">@L["UserCard.Details"]</h2>
-                <EditForm class="form" Model="_details" OnSubmit="SaveDetailsAsync">
-                    <label class="label" for="last-name">@L["Person.LastName"]</label>
-                    <InputText id="last-name" class="field" autocomplete="off" @bind-Value="_details.LastName" />
-                    <label class="label" for="first-name">@L["Person.FirstName"]</label>
-                    <InputText id="first-name" class="field" autocomplete="off" @bind-Value="_details.FirstName" />
-                    <label class="label" for="middle-name">@L["Person.MiddleName"]</label>
-                    <InputText id="middle-name" class="field" autocomplete="off" @bind-Value="_details.MiddleName" />
-                    <label class="label" for="phone">@L["Person.Phone"]</label>
-                    <InputText id="phone" class="field" type="tel" placeholder="+79991234567" autocomplete="off"
-                               @bind-Value="_details.Phone" />
-                    <button class="button" type="submit" disabled="@_isBusy">@L["UserCard.Save"]</button>
-                </EditForm>
+                @if (_canManage)
+                {
+                    <EditForm class="form" Model="_details" OnSubmit="SaveDetailsAsync">
+                        <label class="label" for="last-name">@L["Person.LastName"]</label>
+                        <InputText id="last-name" class="field" autocomplete="off" @bind-Value="_details.LastName" />
+                        <label class="label" for="first-name">@L["Person.FirstName"]</label>
+                        <InputText id="first-name" class="field" autocomplete="off" @bind-Value="_details.FirstName" />
+                        <label class="label" for="middle-name">@L["Person.MiddleName"]</label>
+                        <InputText id="middle-name" class="field" autocomplete="off" @bind-Value="_details.MiddleName" />
+                        <label class="label" for="phone">@L["Person.Phone"]</label>
+                        <InputText id="phone" class="field" type="tel" placeholder="+79991234567" autocomplete="off"
+                                   @bind-Value="_details.Phone" />
+                        <button class="button" type="submit" disabled="@_isBusy">@L["UserCard.Save"]</button>
+                    </EditForm>
+                }
+                else
+                {
+                    <dl class="facts">
+                        <dt>@L["Person.Phone"]</dt>
+                        <dd><span class="fact-value">@(string.IsNullOrWhiteSpace(_user.Phone) ? "—" : _user.Phone)</span></dd>
+                    </dl>
+                }
             </div>
 
             <div class="card">
@@ -90,25 +101,32 @@
                     <p>@string.Join(", ", _roles.Where(HasRole).Select(role => L.RoleName(role)))</p>
                 }
 
-                <h2 class="title">@L["Person.Branch"]</h2>
-                @if (_isAdministrator)
+                @if (HasRole(WebRoles.Manager))
                 {
-                    <div class="inline">
-                        <select class="field grow" aria-label="@L["Person.Branch"]" @bind="_branchId">
-                            <option value="">@L["Invite.NoBranch"]</option>
-                            @foreach (var branch in _branches)
-                            {
-                                <option value="@branch.Id">@branch.Name</option>
-                            }
-                        </select>
-                        <button class="button secondary" type="button" disabled="@_isBusy" @onclick="SaveBranchAsync">
-                            @L["UserCard.Save"]
-                        </button>
-                    </div>
+                    <WorkZoneEditor User="_user" Branches="_branches" CanChange="_isAdministrator" IsBusy="_isBusy" OnSave="SaveZoneAsync" />
                 }
                 else
                 {
-                    <p>@(_user.BranchName ?? L["Invite.NoBranch"])</p>
+                    <h2 class="title">@L["Person.Branch"]</h2>
+                    @if (_isAdministrator)
+                    {
+                        <div class="inline">
+                            <select class="field grow" aria-label="@L["Person.Branch"]" @bind="_branchId">
+                                <option value="">@L["Invite.NoBranch"]</option>
+                                @foreach (var branch in _branches)
+                                {
+                                    <option value="@branch.Id">@branch.Name</option>
+                                }
+                            </select>
+                            <button class="button secondary" type="button" disabled="@_isBusy" @onclick="SaveBranchAsync">
+                                @L["UserCard.Save"]
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <p>@(_user.BranchName ?? L["Invite.NoBranch"])</p>
+                    }
                 }
 
                 @if (HasRole(WebRoles.Manager))
@@ -137,6 +155,8 @@
                 }
             </div>
 
+            @if (_canManage)
+            {
             <div class="card">
                 <h2 class="title">@L["UserCard.Access"]</h2>
                 @if (_user.HasAcceptedInvitation != true && _user.IsActive == true)
@@ -176,6 +196,7 @@
                     </button>
                 }
             </div>
+            }
         </div>
     }
 </section>
@@ -190,6 +211,9 @@
     private readonly Details _details = new();
     private UserDetails? _user;
     private List<BranchItem> _branches = [];
+
+    // Whether the user may change the details and the access of users, as the school allows the role.
+    private bool _canManage;
     private string _branchId = string.Empty;
     private int _leadLimit;
     private bool _isAdministrator;
@@ -212,14 +236,15 @@
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
-        _isAdministrator = AuthenticationState is not null
-            && (await AuthenticationState).User.IsInRole(WebRoles.Administrator);
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _canManage = user.Holds(Permission.ManageUsers);
         _loadFailure = null;
         try
         {
             await LoadAsync();
-            if (_isAdministrator)
-                _branches = await CreateApi().Api.V1.Branches.GetAsync() ?? [];
+            // The names of the branches of the zone are read by anyone; only an administrator chooses among them.
+            _branches = await CreateApi().Api.V1.Branches.GetAsync() ?? [];
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -290,6 +315,9 @@
                 BranchId = Guid.TryParse(_branchId, out var branchId) ? branchId : null
             }),
             L["UserCard.Saved"]);
+
+    private Task SaveZoneAsync(SetUserWorkZoneCommand zone) =>
+        ChangeAsync(() => CreateApi().Api.V1.Users[UserId].WorkZone.PutAsync(zone), L["UserCard.Saved"]);
 
     private Task SaveLeadLimitAsync() =>
         ChangeAsync(

@@ -15,7 +15,7 @@
     A group opens on its own page; the office forms a new one here. The conditions are kept in the address of the page.
 *@
 <PageHeader Title="@L["Groups.Title"]">
-    @if (_isStaff)
+    @if (_canManage)
     {
         <button class="button" type="button" @onclick="() => _isCreating = true">
             <Icon Name="plus" Class="small" />
@@ -155,6 +155,9 @@
     private DateOnly _today;
     private bool _isAdministrator;
     private bool _isStaff;
+
+    // Whether the user may create and change groups and enrol or withdraw students, as the school allows the role.
+    private bool _canManage;
     private bool _isCreating;
     private bool _isLoading;
     private bool _hasFailed;
@@ -193,6 +196,7 @@
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
         _isStaff = _isAdministrator || user.IsInRole(WebRoles.Manager);
+        _canManage = _isStaff && user.Holds(Permission.ManageStudyGroups);
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
 
         try

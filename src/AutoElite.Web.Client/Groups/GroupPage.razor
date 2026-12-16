@@ -31,7 +31,7 @@
                 @L["Schedule.NewLesson"]
             </button>
         }
-        else if (_isStaff && IsActive && FreePlaces > 0)
+        else if (_canManage && IsActive && FreePlaces > 0)
         {
             <button class="button" type="button" @onclick="() => _editing = Editing.Enroll">
                 <Icon Name="plus" Class="small" />
@@ -77,7 +77,7 @@
                                         }
                                         <span class="caption">@MemberLine(member)</span>
                                     </span>
-                                    @if (_isStaff)
+                                    @if (_canManage)
                                     {
                                         <button class="link-button danger" type="button" @onclick="() => Withdraw(member)">@L["Groups.Withdraw"]</button>
                                     }
@@ -199,7 +199,7 @@
                             <dd>@_group.BranchName</dd>
                         }
                     </dl>
-                    @if (_isStaff)
+                    @if (_canManage)
                     {
                     <div class="fact-actions">
                         @if (IsActive)
@@ -262,6 +262,9 @@
     private DateOnly _today;
     private bool _isAdministrator;
     private bool _isStaff;
+
+    // Whether the user may create and change groups and enrol or withdraw students, as the school allows the role.
+    private bool _canManage;
     private Guid? _userId;
     private bool _hasFailed;
     private bool _isBusy;
@@ -333,6 +336,7 @@
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
         _isStaff = _isAdministrator || user.IsInRole(WebRoles.Manager);
+        _canManage = _isStaff && user.Holds(Permission.ManageStudyGroups);
         _userId = user.IsInRole(WebRoles.TheoryInstructor) && Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
     }

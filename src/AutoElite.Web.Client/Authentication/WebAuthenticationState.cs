@@ -11,7 +11,7 @@ namespace AutoElite.Web.Authentication;
 
 /// <summary>
 /// Tells the components who is signed in: the user of the <see cref="BrowserSession"/>, with their name, email
-/// address, roles, photo and branch from their profile, which the API gives; nobody when the session cannot be
+/// address, roles, permissions, photo and branch from their profile, which the API gives; nobody when the session cannot be
 /// restored or the API cannot be reached. The state is read again whenever the session changes.
 /// </summary>
 internal sealed class WebAuthenticationState : AuthenticationStateProvider, IDisposable
@@ -83,6 +83,8 @@ internal sealed class WebAuthenticationState : AuthenticationStateProvider, IDis
             claims.AddRange((profile.Roles ?? []).OfType<UserRole>().Select(role => new Claim(ClaimTypes.Role, role.ToString())));
             if (profile.PhotoDocumentId is { } photo)
                 claims.Add(new Claim(WebClaims.PhotoDocumentId, photo.ToString("D", CultureInfo.InvariantCulture)));
+            claims.AddRange((profile.Permissions ?? []).OfType<Permission>()
+                .Select(permission => new Claim(WebClaims.Permission, permission.ToString())));
             if (!string.IsNullOrWhiteSpace(profile.BranchName))
                 claims.Add(new Claim(WebClaims.BranchName, profile.BranchName));
 

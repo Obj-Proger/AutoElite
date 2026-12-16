@@ -3334,4 +3334,37 @@
   <data name="Vehicles.YearRange" xml:space="preserve">
     <value>Укажите год выпуска — от 1950 до следующего года.</value>
   </data>
+  <data name="Zone.All" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="Zone.AllBranches" xml:space="preserve">
+    <value>Все филиалы</value>
+  </data>
+  <data name="Zone.Hint" xml:space="preserve">
+    <value>Заявки, ученики, платежи, расписание и чаты этих филиалов. Остальное менеджер не видит.</value>
+  </data>
+  <data name="Zone.Main" xml:space="preserve">
+    <value>Основной филиал</value>
+  </data>
+  <data name="Zone.MainHint" xml:space="preserve">
+    <value>К нему привязываются новые заявки и записи менеджера.</value>
+  </data>
+  <data name="Zone.MissingMain" xml:space="preserve">
+    <value>Выберите основной филиал.</value>
+  </data>
+  <data name="Zone.MissingOthers" xml:space="preserve">
+    <value>Отметьте хотя бы два филиала или выберите «Один филиал».</value>
+  </data>
+  <data name="Zone.NoMain" xml:space="preserve">
+    <value>Без основного</value>
+  </data>
+  <data name="Zone.One" xml:space="preserve">
+    <value>Один филиал</value>
+  </data>
+  <data name="Zone.Several" xml:space="preserve">
+    <value>Несколько</value>
+  </data>
+  <data name="Zone.Title" xml:space="preserve">
+    <value>Зона работы менеджера</value>
+  </data>
 </root>

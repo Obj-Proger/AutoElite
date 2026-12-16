@@ -23,6 +23,6 @@
             return;
         }
 
-        Navigation.NavigateTo(SiteSections.Of(user.IsInRole).FirstOrDefault()?.Href ?? "account", replace: true);
+        Navigation.NavigateTo(SiteSections.Of(user).FirstOrDefault()?.Href ?? "account", replace: true);
     }
 }
