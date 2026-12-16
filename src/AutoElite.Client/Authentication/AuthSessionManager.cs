@@ -221,7 +221,7 @@ public sealed class AuthSessionManager(
     private async Task<SignInStep> KeepAsync(string email, SignInOutcome? outcome, CancellationToken cancellationToken)
     {
         if (outcome?.Status != SignInStatus.SignedIn)
-            return SignInStep.Of(outcome?.Status, outcome?.Challenge, outcome?.LockedUntilUtc);
+            return SignInStep.Of(outcome?.Status, outcome?.Challenge, outcome?.LockedUntilUtc, outcome?.TrustedDeviceDays);
 
         await store.SaveAsync(SessionOf(outcome.Tokens), cancellationToken);
         if (trustedDevices is not null && outcome.TrustedDevice is { Value: { } device, ExpiresAtUtc: { } expiresAt })

@@ -10,8 +10,13 @@ namespace AutoElite.API.Common;
 /// <param name="AccessToken">The access token, when the user is signed in; the website keeps it in memory only.</param>
 /// <param name="Challenge">The challenge to send with the code, when the code is required.</param>
 /// <param name="LockedUntilUtc">Until when sign-in is closed, in UTC, when it is.</param>
+/// <param name="TrustedDeviceDays">
+/// For how many days a browser the user marks at the code step is spared the code, when a code is required; 0 when the
+/// school does not let browsers be remembered.
+/// </param>
 public sealed record BrowserSignIn(
     SignInStatus Status,
     IssuedToken? AccessToken = null,
     IssuedToken? Challenge = null,
-    DateTime? LockedUntilUtc = null);
+    DateTime? LockedUntilUtc = null,
+    int? TrustedDeviceDays = null);

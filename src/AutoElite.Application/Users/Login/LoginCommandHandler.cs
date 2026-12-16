@@ -56,7 +56,11 @@ internal sealed class LoginCommandHandler(
         if (twoFactor.Enabled)
         {
             if (!await trustedDevices.IsTrustedAsync(user.Id, command.TrustedDevice, utcNow, cancellationToken))
-                return SignInOutcome.CodeRequired(await signInChallenges.CreateAsync(user.Id, utcNow, cancellationToken));
+            {
+                var challenge = await signInChallenges.CreateAsync(user.Id, utcNow, cancellationToken);
+
+                return SignInOutcome.CodeRequired(challenge, (int)settings.TrustedDeviceLifetime.TotalDays);
+            }
         }
         else if (settings.RequiresTwoFactor(await userRoleRepository.GetRolesAsync(user.Id, cancellationToken)))
         {

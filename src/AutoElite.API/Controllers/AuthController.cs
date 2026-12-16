@@ -3,6 +3,7 @@ using AutoElite.API.Hosting;
 using AutoElite.Application.Common;
 using AutoElite.Application.Users.AcceptInvitation;
 using AutoElite.Application.Users.Authentication;
+using AutoElite.Application.Users.ChangePassword;
 using AutoElite.Application.Users.CompleteSignIn;
 using AutoElite.Application.Users.ConfirmEmailChange;
 using AutoElite.Application.Users.Login;
@@ -133,6 +134,24 @@ public sealed class AuthController(IDispatcher dispatcher) : ApiControllerBase
         return RespondToWebsite(result);
     }
 
+    /// <summary>
+    /// Changes the password of the user signed in on the website, as <c>me/password</c> does: all sessions end, and the
+    /// website goes on in a new one, whose refresh token replaces the old one in the cookie.
+    /// </summary>
+    /// <param name="command">The current and the new password.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The access token of the new session.</returns>
+    [HttpPost("browser/password")]
+    [EnableRateLimiting(ApiRateLimiting.SensitivePolicy)]
+    [ProducesResponseType<BrowserAccess>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> BrowserChangePassword(ChangePasswordCommand command, CancellationToken cancellationToken)
+    {
+        if (!BrowserSessionCookie.IsFromWebsite(Request))
+            return Failure(ApplicationErrors.Auth.Forbidden);
+
+        return RespondToWebsite(await dispatcher.Send(command, cancellationToken));
+    }
+
     /// <summary>Ends the session of the website and removes its cookie; it always succeeds.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPost("browser/logout")]
@@ -207,7 +226,8 @@ public sealed class AuthController(IDispatcher dispatcher) : ApiControllerBase
         if (outcome.Tokens is { } tokens)
             BrowserSessionCookie.Write(Response, tokens.RefreshToken);
 
-        return Ok(new BrowserSignIn(outcome.Status, outcome.Tokens?.AccessToken, outcome.Challenge, outcome.LockedUntilUtc));
+        return Ok(new BrowserSignIn(
+            outcome.Status, outcome.Tokens?.AccessToken, outcome.Challenge, outcome.LockedUntilUtc, outcome.TrustedDeviceDays));
     }
 
     // Keeps the refresh token of a renewed session in the cookie and answers the access token only.

@@ -208,6 +208,7 @@ public sealed class WebsiteSessionTests(ApiFactory api)
 
         var step = await SessionOf(page).SignInAsync(user.Email, ApiFactory.Password, CancellationToken);
         step.Status.Should().Be(SignInStatus.CodeRequired);
+        step.TrustedDeviceDays.Should().Be(30);
         SessionOf(page).IsSignedIn.Should().BeFalse();
         (await SessionOf(page).CompleteSignInAsync(step.Challenge!, TestTotp.Code(key), rememberDevice: true, CancellationToken))
             .Should().Be(SignInStep.SignedIn);
@@ -217,5 +218,29 @@ public sealed class WebsiteSessionTests(ApiFactory api)
         await SessionOf(page).SignOutAsync(CancellationToken);
         await using var later = Page(browser);
         (await SessionOf(later).SignInAsync(user.Email, ApiFactory.Password, CancellationToken)).Should().Be(SignInStep.SignedIn);
+    }
+
+    [Fact]
+    public async Task PasswordChange_EndsTheOtherSessions_AndThePageGoesOnInANewOne()
+    {
+        var user = await StudentAsync();
+        var browser = new CookieContainer();
+        var otherBrowser = new CookieContainer();
+        await using var page = Page(browser);
+        await using var otherPage = Page(otherBrowser);
+        await SessionOf(page).SignInAsync(user.Email, ApiFactory.Password, CancellationToken);
+        await SessionOf(otherPage).SignInAsync(user.Email, ApiFactory.Password, CancellationToken);
+        var cookie = CookieOf(browser);
+        var otherToken = await SessionOf(otherPage).GetAccessTokenAsync(CancellationToken);
+        const string NewPassword = "Another-password-9";
+
+        await SessionOf(page).ChangePasswordAsync(ApiFactory.Password, NewPassword, CancellationToken);
+
+        CookieOf(browser).Should().NotBeNullOrEmpty().And.NotBe(cookie);
+        (await ReadOwnEmailAsync(page)).Should().Be(user.Email);
+        (await SessionOf(page).RenewNowAsync(CancellationToken)).Should().NotBeNull();
+        (await SessionOf(otherPage).RenewAsync(otherToken!, CancellationToken)).Should().BeNull();
+        await using var later = Page(new CookieContainer());
+        (await SessionOf(later).SignInAsync(user.Email, NewPassword, CancellationToken)).Should().Be(SignInStep.SignedIn);
     }
 }

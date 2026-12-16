@@ -27,12 +27,17 @@ public enum SignInStatus
 /// <param name="TrustedDevice">
 /// The token that spares this device the code at later sign-ins, when the user asked for it and the school allows it.
 /// </param>
+/// <param name="TrustedDeviceDays">
+/// For how many days a device the user marks at the code step is spared the code, when a code is required; 0 when the
+/// school does not let devices be remembered.
+/// </param>
 public sealed record SignInOutcome(
     SignInStatus Status,
     AuthTokens? Tokens = null,
     IssuedToken? Challenge = null,
     DateTime? LockedUntilUtc = null,
-    IssuedToken? TrustedDevice = null)
+    IssuedToken? TrustedDevice = null,
+    int? TrustedDeviceDays = null)
 {
     /// <summary>The user is signed in.</summary>
     /// <param name="tokens">The tokens of the session.</param>
@@ -42,7 +47,9 @@ public sealed record SignInOutcome(
 
     /// <summary>The code is required.</summary>
     /// <param name="challenge">The challenge to present with the code.</param>
-    public static SignInOutcome CodeRequired(IssuedToken challenge) => new(SignInStatus.CodeRequired, Challenge: challenge);
+    /// <param name="trustedDeviceDays">For how many days a marked device is spared the code; 0 when it cannot be marked.</param>
+    public static SignInOutcome CodeRequired(IssuedToken challenge, int trustedDeviceDays) =>
+        new(SignInStatus.CodeRequired, Challenge: challenge, TrustedDeviceDays: trustedDeviceDays);
 
     /// <summary>Sign-in is closed.</summary>
     /// <param name="lockedUntilUtc">Until when, in UTC.</param>

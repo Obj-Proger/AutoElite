@@ -145,6 +145,35 @@ public sealed class BrowserSession(
     public async Task<string?> RenewNowAsync(CancellationToken cancellationToken) =>
         _access is { } access ? await RenewAsync(access.Token, cancellationToken) : null;
 
+    /// <summary>
+    /// Changes the password of the signed-in user. All sessions end, on every device, and this page goes on in a new one,
+    /// whose refresh token the API keeps in its cookie.
+    /// </summary>
+    /// <param name="currentPassword">The current password.</param>
+    /// <param name="newPassword">The new password.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <exception cref="InvalidOperationException">Nobody is signed in.</exception>
+    /// <exception cref="ApiException">The API refused the change; its problem tells why.</exception>
+    public async Task ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        var accessToken = await GetAccessTokenAsync(cancellationToken)
+            ?? throw new InvalidOperationException("Nobody is signed in to change the password.");
+
+        await _renewal.WaitAsync(cancellationToken);
+        try
+        {
+            var answer = await createAuthenticationApi().Api.V1.Auth.Browser.Password.PostAsync(
+                new ChangePasswordCommand { CurrentPassword = currentPassword, NewPassword = newPassword },
+                request => request.Headers.Add("Authorization", $"Bearer {accessToken}"),
+                cancellationToken);
+            _access = AccessOf(answer?.AccessToken);
+        }
+        finally
+        {
+            _renewal.Release();
+        }
+    }
+
     /// <inheritdoc />
     public async Task<string?> RenewAsync(string staleAccessToken, CancellationToken cancellationToken)
     {
@@ -178,7 +207,7 @@ public sealed class BrowserSession(
         {
             var answer = await send(createAuthenticationApi());
             if (answer?.Status != SignInStatus.SignedIn)
-                return SignInStep.Of(answer?.Status, answer?.Challenge, answer?.LockedUntilUtc);
+                return SignInStep.Of(answer?.Status, answer?.Challenge, answer?.LockedUntilUtc, answer?.TrustedDeviceDays);
 
             _access = AccessOf(answer.AccessToken);
             _isRestored = true;

@@ -172,6 +172,7 @@ public class LoginCommandHandlerTests
 
         result.Value.Status.Should().Be(SignInStatus.CodeRequired);
         result.Value.Tokens.Should().BeNull();
+        result.Value.TrustedDeviceDays.Should().Be((int)SchoolSettings.DefaultTrustedDeviceLifetime.TotalDays);
         _challenges.Challenges[result.Value.Challenge!.Value].UserId.Should().Be(user.Id);
         _refreshTokens.Tokens.Should().BeEmpty();
     }
