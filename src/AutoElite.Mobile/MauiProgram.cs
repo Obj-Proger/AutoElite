@@ -141,6 +141,8 @@ public static class MauiProgram
         builder.Services.AddTransient<PhotoViewerViewModel>();
         builder.Services.AddTransient<SecurityPage>();
         builder.Services.AddTransient<SecurityViewModel>();
+        builder.Services.AddTransient<PasswordPage>();
+        builder.Services.AddTransient<PasswordViewModel>();
         builder.Services.AddTransient<TwoFactorSetupPage>();
         builder.Services.AddTransient<TwoFactorSetupViewModel>();
         builder.Services.AddTransient<AgreementPage>();

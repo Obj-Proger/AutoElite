@@ -9,7 +9,7 @@ namespace AutoElite.Mobile.Session;
 /// <summary>
 /// The account of the signed-in user: their name, phone and the language of their notifications, their photo, a new
 /// email address, which the API confirms by a link sent to it, and a new password, after which only this device stays
-/// signed in; the setup of the sign-in code and the signature agreement. These need the network;
+/// signed in; the sign-in code, its recovery codes, the sessions and the signature agreement. These need the network;
 /// the API checks every value again.
 /// </summary>
 /// <param name="createApi">Creates the client of the API.</param>
@@ -123,6 +123,40 @@ public sealed class UserAccount(Func<AutoEliteApiClient> createApi, AuthSessionM
     public async Task<IReadOnlyList<string>> EnableTwoFactorAsync(string code, CancellationToken cancellationToken) =>
         (await createApi().Api.V1.Me.TwoFactor.PostAsync(new EnableTwoFactorCommand { Code = code }, cancellationToken: cancellationToken))
             ?.Codes ?? [];
+
+    /// <summary>Turns the sign-in code off, which the school allows only where the role of the user does not require it.</summary>
+    /// <param name="code">A code of the authenticator app or a recovery code.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the code is off.</returns>
+    public Task DisableTwoFactorAsync(string code, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Me.TwoFactor.Disable.PostAsync(new DisableTwoFactorCommand { Code = code }, cancellationToken: cancellationToken);
+
+    /// <summary>Replaces the recovery codes with new ones; the old ones stop working.</summary>
+    /// <param name="code">A code of the authenticator app or a recovery code.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The new recovery codes, which the API shows only this once.</returns>
+    public async Task<IReadOnlyList<string>> RenewRecoveryCodesAsync(string code, CancellationToken cancellationToken) =>
+        (await createApi().Api.V1.Me.TwoFactor.RecoveryCodes.PostAsync(
+            new RenewRecoveryCodesCommand { Code = code }, cancellationToken: cancellationToken))?.Codes ?? [];
+
+    /// <summary>Lists the sessions of the user, on this device and the others.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The sessions.</returns>
+    public async Task<IReadOnlyList<SessionDetails>> ListSessionsAsync(CancellationToken cancellationToken) =>
+        await createApi().Api.V1.Me.Sessions.GetAsync(cancellationToken: cancellationToken) ?? [];
+
+    /// <summary>Ends a session on another device, which is asked for the password again.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the session is ended.</returns>
+    public Task EndSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Me.Sessions[sessionId].DeleteAsync(cancellationToken: cancellationToken);
+
+    /// <summary>Ends every session of the user but the one of this device.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the sessions are ended.</returns>
+    public Task EndOtherSessionsAsync(CancellationToken cancellationToken) =>
+        createApi().Api.V1.Me.Sessions.DeleteAsync(cancellationToken: cancellationToken);
 
     /// <summary>Reads the edition of the signature agreement in force and whether the user accepted it.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>

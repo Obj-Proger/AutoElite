@@ -24,6 +24,9 @@ internal static class Routes
     /// <summary>The route of the setup of the sign-in code, opened from the security of the account.</summary>
     public const string TwoFactorSetup = "two-factor-setup";
 
+    /// <summary>The route of the password and the email address, opened from the security of the account.</summary>
+    public const string Password = "password";
+
     /// <summary>The home page of the signed-in user, the first tab.</summary>
     public const string Home = Main + "/home";
 

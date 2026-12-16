@@ -9,72 +9,103 @@
     x:DataType="pages:SecurityViewModel"
     Title="{l:Text Security.Title}">
 
-    <!-- The password and the email address, opened from the profile: each field under its caption. -->
+    <!--
+        The security of the account, opened from the profile: a row to the password and the email address; a card of the
+        sign-in code with its badge and its action; a row of the recovery codes, renewed with a code and then shown
+        once; the sessions, this phone first, the others each with a way to end it, and one to end them all.
+    -->
     <ScrollView>
-        <controls:PageColumn Padding="20,12,20,32" Spacing="24" MaximumWidthRequest="560">
-            <VerticalStackLayout Spacing="14">
-                <Label
-                    Style="{StaticResource Overline}"
-                    TextColor="{DynamicResource TextMuted}"
-                    Text="{l:Text Security.Password}" />
-                <VerticalStackLayout Spacing="6">
-                    <Label Style="{StaticResource Caption}" Text="{l:Text Security.CurrentPassword}" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry Text="{Binding CurrentPassword}" IsPassword="True" ReturnType="Next" />
-                    </Border>
-                </VerticalStackLayout>
-                <VerticalStackLayout Spacing="6">
-                    <Label Style="{StaticResource Caption}" Text="{l:Text Password.New}" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry Text="{Binding NewPassword}" IsPassword="True" ReturnType="Next" />
-                    </Border>
-                    <Label Style="{StaticResource Caption}" Text="{l:Text Password.Rules}" />
-                </VerticalStackLayout>
-                <VerticalStackLayout Spacing="6">
-                    <Label Style="{StaticResource Caption}" Text="{l:Text Password.Repeat}" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry
-                            Text="{Binding RepeatedPassword}"
-                            IsPassword="True"
-                            ReturnType="Go"
-                            ReturnCommand="{Binding ChangePasswordCommand}" />
-                    </Border>
-                </VerticalStackLayout>
-                <Label Style="{StaticResource Caption}" Text="{l:Text Security.OtherDevices}" />
-                <controls:NoticeBanner Text="{Binding PasswordMessage}" />
-                <Button Text="{l:Text Security.ChangePassword}" Command="{Binding ChangePasswordCommand}" />
-            </VerticalStackLayout>
+        <controls:PageColumn Padding="20,12,20,32" Spacing="12" MaximumWidthRequest="560">
+            <controls:NoticeBanner Text="{Binding Message}" Tone="{Binding MessageTone}" />
 
-            <VerticalStackLayout Spacing="14">
-                <Label
-                    Style="{StaticResource Overline}"
-                    TextColor="{DynamicResource TextMuted}"
-                    Text="{l:Text Security.Email}" />
-                <VerticalStackLayout Spacing="6">
-                    <Label Style="{StaticResource Caption}" Text="{l:Text Security.NewEmail}" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry
-                            Text="{Binding NewEmail}"
-                            Keyboard="Email"
-                            IsSpellCheckEnabled="False"
-                            IsTextPredictionEnabled="False"
-                            ReturnType="Next" />
-                    </Border>
+            <Border Style="{StaticResource Card}" Padding="0">
+                <controls:MenuRow
+                    Icon="lock"
+                    Title="{l:Text Security.Password}"
+                    Value="{l:Text Security.Change}"
+                    Command="{Binding PasswordCommand}" />
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Style="{StaticResource Title}" Text="{l:Text Security.TwoFactor}" VerticalOptions="Center" />
+                        <controls:StatusPill Grid.Column="1" Text="{Binding TwoFactorState}" Tone="{Binding TwoFactorTone}" />
+                    </Grid>
+                    <Label Style="{StaticResource Caption}" Text="{Binding TwoFactorHint}" />
+                    <Button
+                        Text="{l:Text Security.TurnOn}"
+                        Command="{Binding TurnOnCommand}"
+                        IsVisible="{Binding CanTurnOn}"
+                        Margin="0,4,0,0" />
+                    <Button
+                        Style="{StaticResource SecondaryButton}"
+                        Text="{l:Text Security.TurnOff}"
+                        Command="{Binding TurnOffCommand}"
+                        IsVisible="{Binding CanTurnOff}"
+                        Margin="0,4,0,0" />
                 </VerticalStackLayout>
-                <VerticalStackLayout Spacing="6">
-                    <Label Style="{StaticResource Caption}" Text="{l:Text Security.CurrentPassword}" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry
-                            Text="{Binding EmailPassword}"
-                            IsPassword="True"
-                            ReturnType="Go"
-                            ReturnCommand="{Binding ChangeEmailCommand}" />
-                    </Border>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Padding="0" IsVisible="{Binding IsTwoFactorOn}">
+                <controls:MenuRow
+                    Icon="hash"
+                    Title="{l:Text RecoveryCodes.Title}"
+                    Value="{Binding RecoveryCodesLeft}"
+                    Command="{Binding RenewCodesCommand}" />
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasNewCodes}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Style="{StaticResource Title}" Text="{l:Text RecoveryCodes.New}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text RecoveryCodes.Hint}" />
+                    <FlexLayout BindableLayout.ItemsSource="{Binding NewCodes}" Wrap="Wrap" JustifyContent="SpaceBetween">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label FlexLayout.Basis="50%" Text="{Binding .}" FontSize="16" CharacterSpacing="1" Padding="0,6" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <Button
+                        Style="{StaticResource SecondaryButton}"
+                        Text="{l:Text RecoveryCodes.Share}"
+                        Command="{Binding ShareCodesCommand}" />
+                    <Button Text="{l:Text RecoveryCodes.Kept}" Command="{Binding CodesKeptCommand}" />
                 </VerticalStackLayout>
-                <Label Style="{StaticResource Caption}" Text="{l:Text Security.EmailHint}" />
-                <controls:NoticeBanner Text="{Binding EmailMessage}" />
-                <Button Text="{l:Text Security.ChangeEmail}" Command="{Binding ChangeEmailCommand}" />
-            </VerticalStackLayout>
+            </Border>
+
+            <Label
+                Style="{StaticResource Overline}"
+                TextColor="{DynamicResource TextMuted}"
+                Text="{l:Text Security.Sessions}"
+                Margin="4,12,4,0" />
+            <Border Style="{StaticResource Card}" Padding="16,4">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:SessionEntry">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,10">
+                                <controls:AppIcon Name="{Binding Icon}" Size="20" Color="{DynamicResource TextSecondary}" VerticalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontFamily="TextMedium" FontSize="15" />
+                                    <Label Style="{StaticResource Caption}" Text="{Binding Details}" />
+                                </VerticalStackLayout>
+                                <Button
+                                    Grid.Column="2"
+                                    Style="{StaticResource LinkButton}"
+                                    TextColor="{DynamicResource Danger}"
+                                    Text="{l:Text Security.End}"
+                                    Command="{Binding EndCommand}"
+                                    IsVisible="{Binding CanEnd}" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </Border>
+            <Button
+                Style="{StaticResource SecondaryButton}"
+                Text="{l:Text Security.EndOthers}"
+                Command="{Binding EndOthersCommand}"
+                IsVisible="{Binding HasOtherSessions}" />
 
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
         </controls:PageColumn>

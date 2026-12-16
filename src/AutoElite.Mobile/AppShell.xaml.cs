@@ -43,6 +43,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.NewChat, typeof(NewChatPage));
         Routing.RegisterRoute(Routes.Contracts, typeof(ContractsPage));
         Routing.RegisterRoute(Routes.Security, typeof(SecurityPage));
+        Routing.RegisterRoute(Routes.Password, typeof(PasswordPage));
         Routing.RegisterRoute(Routes.TwoFactorSetup, typeof(TwoFactorSetupPage));
         Routing.RegisterRoute(Routes.BookStudent, typeof(BookStudentPage));
         Routing.RegisterRoute(Routes.ManagedStudent, typeof(ManagedStudentPage));
