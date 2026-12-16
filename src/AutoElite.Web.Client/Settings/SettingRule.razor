@@ -1,0 +1,53 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One rule of a section of the settings: its name and a hint on the left, the control on the right. A rule changed
+    and not yet saved is marked with a gold dot and says under the hint what it was.
+*@
+<div class="rule @(Stack ? "stack" : null) @(Was is null ? null : "changed")">
+    <div>
+        @if (For is null)
+        {
+            <div class="rule-name">@Name</div>
+        }
+        else
+        {
+            <label class="rule-name" for="@For">@Name</label>
+        }
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <div class="rule-hint">@Hint</div>
+        }
+        @if (Was is not null)
+        {
+            <div class="rule-was">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Settings.Was"], Was)</div>
+        }
+    </div>
+    <div class="rule-control">@ChildContent</div>
+</div>
+
+@code {
+    /// <summary>Gets or sets the name of the rule.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what the rule does, if it needs saying.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>Gets or sets the saved value while the rule is changed, or <see langword="null"/> while it is not.</summary>
+    [Parameter]
+    public string? Was { get; set; }
+
+    /// <summary>Gets or sets the identifier of the field the name labels, if the control is one field.</summary>
+    [Parameter]
+    public string? For { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the control goes under the name, for a wide one.</summary>
+    [Parameter]
+    public bool Stack { get; set; }
+
+    /// <summary>Gets or sets the control.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

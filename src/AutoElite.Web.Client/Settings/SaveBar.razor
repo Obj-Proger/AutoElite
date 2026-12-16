@@ -1,0 +1,38 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The bar under a section of the settings while some of its rules are changed: how many, and the buttons that
+    cancel the changes or save them. It stays at the bottom of the window, so that it is at hand on a long section.
+*@
+@if (Changes > 0)
+{
+    <div class="savebar" role="region" aria-label="@L["Settings.Unsaved"]">
+        <span class="savebar-text">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Settings.Changed"], Changes)</span>
+        <div class="inline">
+            <button class="button secondary small" type="button" disabled="@IsBusy" @onclick="OnCancel">@L["LeadCard.Cancel"]</button>
+            <button class="button small" type="button" disabled="@(IsBusy || !CanSave)" @onclick="OnSave">@L["LeadCard.Save"]</button>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Gets or sets how many rules are changed and not yet saved.</summary>
+    [Parameter]
+    public int Changes { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the changes are being saved.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the changes can be saved; a section with a wrong value says why.</summary>
+    [Parameter]
+    public bool CanSave { get; set; } = true;
+
+    /// <summary>Gets or sets what puts the rules back as they were saved.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>Gets or sets what saves the changes.</summary>
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+}

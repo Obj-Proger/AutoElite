@@ -1,3 +1,4 @@
+using AutoElite.Domain.Enums;
 using AutoElite.Infrastructure.Persistence.Repositories;
 
 namespace AutoElite.Infrastructure.Tests.Persistence;
@@ -29,7 +30,9 @@ public sealed class SchoolSettingsPersistenceTests(DatabaseFixture database) : I
         await using (var context = database.CreateContext())
         {
             var settings = await new SchoolSettingsRepository(context).GetAsync(CancellationToken);
-            settings!.Update(euros, "Asia/Yekaterinburg", 5, 3, TimeSpan.FromHours(12), [TimeSpan.FromHours(3), TimeSpan.FromDays(1)])
+            settings!.UpdateProfile(settings.Name, null, null, null, "Asia/Yekaterinburg").IsSuccess.Should().BeTrue();
+            settings.UpdateMoney(euros, [PaymentMethod.Online, PaymentMethod.Cash]).IsSuccess.Should().BeTrue();
+            settings.UpdatePractice(TimeSpan.FromHours(12), [TimeSpan.FromHours(3), TimeSpan.FromDays(1)], 5, 3)
                 .IsSuccess.Should().BeTrue();
             await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
         }
@@ -43,6 +46,7 @@ public sealed class SchoolSettingsPersistenceTests(DatabaseFixture database) : I
         loaded.LowRatingThreshold.Should().Be(3);
         loaded.StudentCancellationNotice.Should().Be(TimeSpan.FromHours(12));
         loaded.LessonReminderLeadTimes.Should().Equal(TimeSpan.FromDays(1), TimeSpan.FromHours(3));
+        loaded.AcceptedPaymentMethods.Should().Equal(PaymentMethod.Cash, PaymentMethod.Online);
     }
 
     [Fact]

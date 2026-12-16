@@ -866,6 +866,12 @@ public static class DomainErrors
 
         /// <summary>The time zone is not an IANA identifier known to the system.</summary>
         public static readonly Error TimeZoneUnknown = new("SchoolSettings.TimeZoneUnknown", "Time zone must be a known IANA identifier, e.g. Europe/Moscow.", ErrorType.Validation);
+
+        /// <summary>No way of taking money is chosen.</summary>
+        public static readonly Error NoPaymentMethods = new("SchoolSettings.NoPaymentMethods", "At least one payment method must be accepted.", ErrorType.Validation);
+
+        /// <summary>A payment method is not a defined <see cref="Enums.PaymentMethod"/> value.</summary>
+        public static readonly Error PaymentMethodNotDefined = new("SchoolSettings.PaymentMethodNotDefined", "Payment method is not valid.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>

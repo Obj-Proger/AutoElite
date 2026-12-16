@@ -137,7 +137,7 @@ public class SendRemindersTests
     public async Task RemindersTurnedOff_RemindsNobody()
     {
         var settings = SchoolSettings.CreateDefault(Currency.Create("RUB").Value);
-        settings.Update(settings.DefaultCurrency, settings.TimeZoneId, 10, 2, TimeSpan.FromHours(24), []).IsSuccess.Should().BeTrue();
+        settings.UpdatePractice(TimeSpan.FromHours(24), [], 10, 2).IsSuccess.Should().BeTrue();
         _fixture.Settings.Settings = settings;
         SeedBookedSlot(_dayAheadStart, _now.AddHours(-2));
 

@@ -1,0 +1,78 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The lists of the school, grouped by the work they are for: how many items each has and the first of them. Each
+    list opens on a page of its own, where its items are added, renamed, hidden and put in order.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["Settings.Section.Lists"]</h2>
+        <p>@L["Lists.Lead"]</p>
+    </div>
+</div>
+
+@if (_hasFailed)
+{
+    <p class="error" role="alert">@L["Settings.Failed"]</p>
+}
+else if (_lists is null)
+{
+    <p class="secondary">@L["Layout.Loading"]</p>
+}
+else
+{
+    <div class="school-lists">
+        <section class="card">
+            <div class="group">@L["Lists.GroupLeads"]</div>
+            @foreach (var (list, items) in _lists)
+            {
+                <a class="school-list-link" href="settings/lists/@list">
+                    <b>@L[$"Lists.{list}"]</b>
+                    <span>@Preview(items)</span>
+                </a>
+            }
+        </section>
+    </div>
+    <p class="caption">@L["Lists.Catalogs"]</p>
+}
+
+@code {
+    // How many of the first items the overview names.
+    private const int Named = 3;
+
+    private List<(SchoolList List, List<ListItemDetails> Items)>? _lists;
+    private bool _hasFailed;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var api = CreateApi().Api.V1.Lists;
+            var lists = new List<(SchoolList, List<ListItemDetails>)>();
+            foreach (var list in Enum.GetValues<SchoolList>())
+                lists.Add((list, await api[list.ToString()].GetAsync() ?? []));
+
+            _lists = lists;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // Such as «7 · Сайт, Звонок, Визит в офис… · скрыто: 1».
+    private string Preview(List<ListItemDetails> items)
+    {
+        var shown = items.Where(item => item.IsHidden != true).ToList();
+        var names = string.Join(", ", shown.Take(Named).Select(item => item.Name));
+        var text = $"{shown.Count.ToString(CultureInfo.CurrentCulture)} · {names}{(shown.Count > Named ? "…" : string.Empty)}";
+        var hidden = items.Count - shown.Count;
+
+        return hidden > 0 ? $"{text} · {string.Format(CultureInfo.CurrentCulture, L["Lists.HiddenCount"], hidden)}" : text;
+    }
+}

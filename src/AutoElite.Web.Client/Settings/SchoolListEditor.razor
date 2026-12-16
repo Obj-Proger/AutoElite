@@ -1,0 +1,230 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A list of the school with its items in the order the forms show them. The order changes by dragging an item by its
+    handle; each change is saved at once. A built-in item can be renamed, and gets its standard name back when the name
+    is cleared; an item that records use can only be hidden, so that they keep it while new records no longer offer it.
+    The system item that the website's form sets itself can only be renamed.
+*@
+<a class="settings-back caption" href="settings/lists">‹ @L["Settings.Section.Lists"]</a>
+
+<div class="settings-head">
+    <div>
+        <h2>@L[$"Lists.{ListName}"]</h2>
+        <p>@L[$"Lists.{ListName}.Lead"]</p>
+    </div>
+</div>
+
+@if (!Enum.TryParse<SchoolList>(ListName, out _))
+{
+    <p class="error" role="alert">@L["Lists.Unknown"]</p>
+}
+else if (_hasFailed)
+{
+    <p class="error" role="alert">@L["Settings.Failed"]</p>
+}
+else if (_items is null)
+{
+    <p class="secondary">@L["Layout.Loading"]</p>
+}
+else
+{
+    <section class="card list-editor">
+        <div class="list-row head">
+            <span></span>
+            <span>@L["Lists.Name"]</span>
+            <span>@L[$"Lists.{ListName}.Used"]</span>
+            <span></span>
+        </div>
+        @foreach (var item in _items)
+        {
+            var current = item;
+            <div class="list-row @(item.IsHidden == true ? "hidden-item" : null) @(_dragged == item ? "dragging" : null) @(_target == item && _dragged != item ? "drop-target" : null)"
+                 draggable="@(_editing is null ? "true" : "false")"
+                 @ondragstart="() => _dragged = current" @ondragenter="() => _target = current"
+                 @ondragend="() => { _dragged = null; _target = null; }" @ondrop="() => DropAsync(current)"
+                 ondragover="event.preventDefault()">
+                <span class="grip" aria-hidden="true">⋮⋮</span>
+                @if (_editing == item)
+                {
+                    <span class="inline">
+                        <input class="field" maxlength="100" placeholder="@item.DefaultName" @bind="_name" @bind:event="oninput"
+                               aria-label="@L["Lists.Name"]" @onkeydown="key => KeyAsync(key, current)" />
+                        <button class="button small" type="button" disabled="@_isBusy" @onclick="() => RenameAsync(current)">@L["Lists.Done"]</button>
+                        <button class="link-button" type="button" @onclick="() => _editing = null">@L["LeadCard.Cancel"]</button>
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        @item.Name
+                        @if (item.IsSystem == true)
+                        {
+                            <span class="badge muted">@L["Lists.System"]</span>
+                        }
+                        else if (item.IsBuiltIn != true)
+                        {
+                            <span class="badge accent">@L["Lists.Added"]</span>
+                        }
+                        else if (item.DefaultName is { } standard && standard != item.Name)
+                        {
+                            <span class="badge muted" title="@L["Lists.StandardName"]">@standard</span>
+                        }
+                        @if (item.IsHidden == true)
+                        {
+                            <span class="badge muted">@L["Lists.Hidden"]</span>
+                        }
+                    </span>
+                }
+                <span class="caption">@(item.UsageCount is > 0 ? item.UsageCount.Value.ToString(CultureInfo.CurrentCulture) : L["Lists.NotUsed"])</span>
+                <span class="list-actions">
+                    @if (_editing != item)
+                    {
+                        <button class="link-button" type="button" @onclick="() => StartRename(current)">@L["Lists.Rename"]</button>
+                        @if (item.IsSystem == true)
+                        {
+                        }
+                        else if (item.IsHidden == true)
+                        {
+                            <button class="link-button" type="button" disabled="@_isBusy" @onclick="() => ShowAsync(current)">@L["Lists.Show"]</button>
+                        }
+                        else if (item.UsageCount is > 0 || item.IsBuiltIn == true)
+                        {
+                            <button class="link-button" type="button" disabled="@_isBusy" @onclick="() => HideAsync(current)">@L["Lists.Hide"]</button>
+                        }
+                        @if (item.IsSystem != true && item.UsageCount is not > 0)
+                        {
+                            <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="() => DeleteAsync(current)">@L["Lists.Delete"]</button>
+                        }
+                    }
+                </span>
+            </div>
+        }
+        <form class="list-add inline" @onsubmit="AddAsync">
+            <input class="field" maxlength="100" placeholder="@L[$"Lists.{ListName}.New"]" aria-label="@L[$"Lists.{ListName}.New"]"
+                   @bind="_newName" @bind:event="oninput" />
+            <button class="button secondary small" type="submit" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_newName))">@L["Lists.Add"]</button>
+        </form>
+    </section>
+    <Problems Failure="_failure" />
+    <p class="caption">@L["Lists.Hint"]</p>
+}
+
+@code {
+    private List<ListItemDetails>? _items;
+    private ListItemDetails? _editing;
+    private ListItemDetails? _dragged;
+    private ListItemDetails? _target;
+    private string _name = string.Empty;
+    private string _newName = string.Empty;
+    private bool _isBusy;
+    private bool _hasFailed;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the list, the name of a <see cref="SchoolList"/>.</summary>
+    [Parameter, EditorRequired]
+    public string ListName { get; set; } = string.Empty;
+
+    private AutoElite.Client.Api.Api.V1.Lists.Item.WithListItemRequestBuilder Api => CreateApi().Api.V1.Lists[ListName];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _items = null;
+        _editing = null;
+        if (Enum.TryParse<SchoolList>(ListName, out _))
+            await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            _items = await Api.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    // Runs a change of the list, then reads it again; a failure is shown under the list.
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void StartRename(ListItemDetails item)
+    {
+        _editing = item;
+        _name = item.Name ?? string.Empty;
+    }
+
+    private async Task KeyAsync(KeyboardEventArgs key, ListItemDetails item)
+    {
+        if (key.Key == "Enter")
+            await RenameAsync(item);
+        else if (key.Key == "Escape")
+            _editing = null;
+    }
+
+    private async Task RenameAsync(ListItemDetails item)
+    {
+        var name = string.IsNullOrWhiteSpace(_name) ? null : _name.Trim();
+        await ChangeAsync(() => Api.Items[item.Id!.Value].PutAsync(new RenameListItemCommand { Name = name }));
+        if (_failure is null)
+            _editing = null;
+    }
+
+    private Task HideAsync(ListItemDetails item) => ChangeAsync(() => Api.Items[item.Id!.Value].Hide.PostAsync());
+
+    private Task ShowAsync(ListItemDetails item) => ChangeAsync(() => Api.Items[item.Id!.Value].Show.PostAsync());
+
+    private Task DeleteAsync(ListItemDetails item) => ChangeAsync(() => Api.Items[item.Id!.Value].DeleteAsync());
+
+    private async Task AddAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newName))
+            return;
+
+        var name = _newName.Trim();
+        await ChangeAsync(() => Api.Items.PostAsync(new AddListItemCommand { Name = name }));
+        if (_failure is null)
+            _newName = string.Empty;
+    }
+
+    // Puts the dragged item in the place of the one it is dropped on, and saves the new order of the whole list.
+    private async Task DropAsync(ListItemDetails target)
+    {
+        var dragged = _dragged;
+        _dragged = null;
+        _target = null;
+        if (_items is null || dragged is null || dragged == target)
+            return;
+
+        var order = _items.ToList();
+        order.Remove(dragged);
+        order.Insert(order.IndexOf(target) + (_items.IndexOf(dragged) < _items.IndexOf(target) ? 1 : 0), dragged);
+        _items = order;
+        await ChangeAsync(() => Api.Order.PutAsync(new ReorderListItemsCommand { ItemIds = [.. order.Select(item => item.Id)] }));
+    }
+}

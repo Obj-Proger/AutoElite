@@ -1237,6 +1237,84 @@
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
+  <data name="Lists.Add" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Lists.Added" xml:space="preserve">
+    <value>добавлен школой</value>
+  </data>
+  <data name="Lists.Catalogs" xml:space="preserve">
+    <value>Филиалы, курсы, автомобили и маршруты ведутся в справочниках.</value>
+  </data>
+  <data name="Lists.Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Lists.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Lists.GroupLeads" xml:space="preserve">
+    <value>Заявки</value>
+  </data>
+  <data name="Lists.Hidden" xml:space="preserve">
+    <value>скрыт</value>
+  </data>
+  <data name="Lists.HiddenCount" xml:space="preserve">
+    <value>скрыто: {0}</value>
+  </data>
+  <data name="Lists.Hide" xml:space="preserve">
+    <value>Скрыть</value>
+  </data>
+  <data name="Lists.Hint" xml:space="preserve">
+    <value>Порядок меняется перетаскиванием за ручку. Используемый вариант можно только скрыть: старые записи его сохранят, новые не предложат. Если стереть название стандартного варианта, вернётся стандартное.</value>
+  </data>
+  <data name="Lists.Lead" xml:space="preserve">
+    <value>Варианты, которые предлагают формы школы. Новое название меняется везде, и в старых записях.</value>
+  </data>
+  <data name="Lists.LeadSources" xml:space="preserve">
+    <value>Источники заявок</value>
+  </data>
+  <data name="Lists.LeadSources.Lead" xml:space="preserve">
+    <value>Откуда приходят заявки: их предлагает форма новой заявки, по ним считает аналитика.</value>
+  </data>
+  <data name="Lists.LeadSources.New" xml:space="preserve">
+    <value>Новый источник</value>
+  </data>
+  <data name="Lists.LeadSources.Used" xml:space="preserve">
+    <value>Заявок</value>
+  </data>
+  <data name="Lists.LostReasons" xml:space="preserve">
+    <value>Причины отказа</value>
+  </data>
+  <data name="Lists.LostReasons.Lead" xml:space="preserve">
+    <value>Почему заявка закрыта отказом: менеджер выбирает причину при отказе.</value>
+  </data>
+  <data name="Lists.LostReasons.New" xml:space="preserve">
+    <value>Новая причина</value>
+  </data>
+  <data name="Lists.LostReasons.Used" xml:space="preserve">
+    <value>Заявок</value>
+  </data>
+  <data name="Lists.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Lists.NotUsed" xml:space="preserve">
+    <value>нет</value>
+  </data>
+  <data name="Lists.Rename" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+  <data name="Lists.Show" xml:space="preserve">
+    <value>Показать</value>
+  </data>
+  <data name="Lists.StandardName" xml:space="preserve">
+    <value>Стандартное название</value>
+  </data>
+  <data name="Lists.System" xml:space="preserve">
+    <value>системный</value>
+  </data>
+  <data name="Lists.Unknown" xml:space="preserve">
+    <value>Такого списка нет.</value>
+  </data>
   <data name="Menu.Analytics" xml:space="preserve">
     <value>Аналитика</value>
   </data>
@@ -1701,6 +1779,108 @@
   </data>
   <data name="Payments.TotalsRefunded" xml:space="preserve">
     <value>Возвращено</value>
+  </data>
+  <data name="Permission.CancelPayments" xml:space="preserve">
+    <value>Отменять платежи</value>
+  </data>
+  <data name="Permission.CancelPayments.Hint" xml:space="preserve">
+    <value>Ещё не подтверждённые.</value>
+  </data>
+  <data name="Permission.ChangeContractPrice" xml:space="preserve">
+    <value>Менять цену договора</value>
+  </data>
+  <data name="Permission.ChangeContractPrice.Hint" xml:space="preserve">
+    <value>Скидки и доплаты.</value>
+  </data>
+  <data name="Permission.ExportReports" xml:space="preserve">
+    <value>Выгружать отчёты</value>
+  </data>
+  <data name="Permission.ExportReports.Hint" xml:space="preserve">
+    <value>Файлами.</value>
+  </data>
+  <data name="Permission.ManageDrivingBookings" xml:space="preserve">
+    <value>Записывать учеников на вождение</value>
+  </data>
+  <data name="Permission.ManageDrivingBookings.Hint" xml:space="preserve">
+    <value>И отменять их записи.</value>
+  </data>
+  <data name="Permission.ManageStudyGroups" xml:space="preserve">
+    <value>Вести учебные группы</value>
+  </data>
+  <data name="Permission.ManageStudyGroups.Hint" xml:space="preserve">
+    <value>Создавать группы, зачислять и отчислять.</value>
+  </data>
+  <data name="Permission.ManageUsers" xml:space="preserve">
+    <value>Управлять учётными записями учеников</value>
+  </data>
+  <data name="Permission.ManageUsers.Hint" xml:space="preserve">
+    <value>Приглашать, изменять, отключать.</value>
+  </data>
+  <data name="Permission.RefundPayments" xml:space="preserve">
+    <value>Возвращать платежи</value>
+  </data>
+  <data name="Permission.RefundPayments.Hint" xml:space="preserve">
+    <value>Только подтверждённые.</value>
+  </data>
+  <data name="Permission.TerminateContract" xml:space="preserve">
+    <value>Расторгать договор</value>
+  </data>
+  <data name="Permission.TerminateContract.Hint" xml:space="preserve">
+    <value>До окончания обучения.</value>
+  </data>
+  <data name="Permission.ViewAnalytics" xml:space="preserve">
+    <value>Смотреть отчёты</value>
+  </data>
+  <data name="Permission.ViewAnalytics.Hint" xml:space="preserve">
+    <value>Заявки, договоры, загрузка, активность.</value>
+  </data>
+  <data name="Permission.ViewRevenue" xml:space="preserve">
+    <value>Видеть выручку</value>
+  </data>
+  <data name="Permission.ViewRevenue.Hint" xml:space="preserve">
+    <value>Отчёт о выручке.</value>
+  </data>
+  <data name="Permission.ViewStudentContacts" xml:space="preserve">
+    <value>Видеть контакты учеников</value>
+  </data>
+  <data name="Permission.ViewStudentContacts.Hint" xml:space="preserve">
+    <value>Телефон и почта в карточке прогресса.</value>
+  </data>
+  <data name="PermissionArea.Contracts" xml:space="preserve">
+    <value>Договоры</value>
+  </data>
+  <data name="PermissionArea.Payments" xml:space="preserve">
+    <value>Платежи</value>
+  </data>
+  <data name="PermissionArea.Reports" xml:space="preserve">
+    <value>Отчёты</value>
+  </data>
+  <data name="PermissionArea.Schedule" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="PermissionArea.Students" xml:space="preserve">
+    <value>Ученики</value>
+  </data>
+  <data name="PermissionArea.Users" xml:space="preserve">
+    <value>Пользователи</value>
+  </data>
+  <data name="Permissions.Action" xml:space="preserve">
+    <value>Действие</value>
+  </data>
+  <data name="Permissions.Hint" xml:space="preserve">
+    <value>Изменение действует со следующего входа или в течение нескольких минут.</value>
+  </data>
+  <data name="Permissions.Lead" xml:space="preserve">
+    <value>Что каждая роль может делать сверх основной работы. Администратору доступно всё.</value>
+  </data>
+  <data name="Permissions.No" xml:space="preserve">
+    <value>нет</value>
+  </data>
+  <data name="Permissions.NotApplicable" xml:space="preserve">
+    <value>Не относится к работе этой роли</value>
+  </data>
+  <data name="Permissions.Yes" xml:space="preserve">
+    <value>да</value>
   </data>
   <data name="Person.Branch" xml:space="preserve">
     <value>Филиал</value>
@@ -2224,13 +2404,25 @@
   <data name="Settings.AnyTime" xml:space="preserve">
     <value>в любой момент</value>
   </data>
+  <data name="Settings.CancellationHint" xml:space="preserve">
+    <value>До какого времени ученик может сам отменить записанное занятие.</value>
+  </data>
   <data name="Settings.CancellationNotice" xml:space="preserve">
     <value>Отмена учеником</value>
+  </data>
+  <data name="Settings.CancellationTitle" xml:space="preserve">
+    <value>Отмена занятий</value>
+  </data>
+  <data name="Settings.Changed" xml:space="preserve">
+    <value>Изменено: {0}</value>
   </data>
   <data name="Settings.Currency" xml:space="preserve">
     <value>Валюта по умолчанию</value>
   </data>
-  <data name="Settings.CurrencyShort" xml:space="preserve">
+  <data name="Settings.CurrencyHint" xml:space="preserve">
+    <value>В ней создаются новые курсы, договоры и платежи; у каждого можно выбрать другую.</value>
+  </data>
+  <data name="Settings.CurrencyTitle" xml:space="preserve">
     <value>Валюта</value>
   </data>
   <data name="Settings.Days" xml:space="preserve">
@@ -2245,44 +2437,89 @@
   <data name="Settings.Failed" xml:space="preserve">
     <value>Не удалось загрузить настройки. Попробуйте через несколько минут.</value>
   </data>
+  <data name="Settings.GroupAccess" xml:space="preserve">
+    <value>Доступ</value>
+  </data>
+  <data name="Settings.GroupLists" xml:space="preserve">
+    <value>Справочники</value>
+  </data>
+  <data name="Settings.GroupRules" xml:space="preserve">
+    <value>Правила обучения</value>
+  </data>
+  <data name="Settings.GroupSchool" xml:space="preserve">
+    <value>Школа</value>
+  </data>
   <data name="Settings.Hours" xml:space="preserve">
     <value>{0} ч</value>
+  </data>
+  <data name="Settings.Last" xml:space="preserve">
+    <value>последние</value>
+  </data>
+  <data name="Settings.Lessons" xml:space="preserve">
+    <value>занятий</value>
   </data>
   <data name="Settings.LowRating" xml:space="preserve">
     <value>Низкая оценка</value>
   </data>
+  <data name="Settings.LowRatingHint" xml:space="preserve">
+    <value>О такой оценке занятия узнают менеджеры.</value>
+  </data>
   <data name="Settings.LowRatingValue" xml:space="preserve">
     <value>{0} и ниже</value>
+  </data>
+  <data name="Settings.MethodHint.BankCard" xml:space="preserve">
+    <value>Оплата картой через терминал в офисе.</value>
+  </data>
+  <data name="Settings.MethodHint.BankTransfer" xml:space="preserve">
+    <value>Перевод на счёт школы по реквизитам.</value>
+  </data>
+  <data name="Settings.MethodHint.Cash" xml:space="preserve">
+    <value>Оплата в офисе; приём подтверждает сотрудник.</value>
+  </data>
+  <data name="Settings.MethodHint.Online" xml:space="preserve">
+    <value>Ученик оплачивает на сайте или в приложении.</value>
   </data>
   <data name="Settings.Minutes" xml:space="preserve">
     <value>{0} мин</value>
   </data>
-  <data name="Settings.MissingName" xml:space="preserve">
-    <value>Введите название школы.</value>
-  </data>
   <data name="Settings.MissingPolicy" xml:space="preserve">
     <value>Введите текст политики.</value>
+  </data>
+  <data name="Settings.MoneyLead" xml:space="preserve">
+    <value>Валюта новых договоров и способы, которыми школа принимает оплату.</value>
   </data>
   <data name="Settings.Name" xml:space="preserve">
     <value>Название</value>
   </data>
-  <data name="Settings.NoDescription" xml:space="preserve">
-    <value>Описания нет: сайт показывает только название, курсы и отделения.</value>
+  <data name="Settings.NoMethods" xml:space="preserve">
+    <value>Оставьте включённым хотя бы один способ оплаты.</value>
   </data>
   <data name="Settings.NoPolicy" xml:space="preserve">
     <value>Политика ещё не опубликована, поэтому сайт не принимает заявки. Опубликуйте политику школы, чтобы открыть форму.</value>
   </data>
+  <data name="Settings.NoReminder" xml:space="preserve">
+    <value>—</value>
+  </data>
   <data name="Settings.NoReminders" xml:space="preserve">
     <value>Не отправляются</value>
-  </data>
-  <data name="Settings.NoticeHours" xml:space="preserve">
-    <value>Ученик отменяет не позднее чем за, ч</value>
   </data>
   <data name="Settings.NoticeValue" xml:space="preserve">
     <value>за {0} до занятия</value>
   </data>
+  <data name="Settings.Off" xml:space="preserve">
+    <value>выключено</value>
+  </data>
+  <data name="Settings.On" xml:space="preserve">
+    <value>включено</value>
+  </data>
   <data name="Settings.OpenSite" xml:space="preserve">
     <value>Открыть сайт</value>
+  </data>
+  <data name="Settings.PaymentMethods" xml:space="preserve">
+    <value>Способы оплаты</value>
+  </data>
+  <data name="Settings.PhoneHint" xml:space="preserve">
+    <value>Показывается на сайте и в сообщениях ученикам.</value>
   </data>
   <data name="Settings.PolicyText" xml:space="preserve">
     <value>Текст политики</value>
@@ -2290,8 +2527,11 @@
   <data name="Settings.PolicyTitle" xml:space="preserve">
     <value>Политика обработки персональных данных</value>
   </data>
-  <data name="Settings.ProfileTitle" xml:space="preserve">
-    <value>Школа на сайте</value>
+  <data name="Settings.PracticeLead" xml:space="preserve">
+    <value>Правила вождения: отмена, напоминания и качество обучения.</value>
+  </data>
+  <data name="Settings.ProfileLead" xml:space="preserve">
+    <value>Как называется школа и как с ней связаться. Это видно на публичном сайте и в сообщениях ученикам.</value>
   </data>
   <data name="Settings.Publish" xml:space="preserve">
     <value>Опубликовать</value>
@@ -2308,14 +2548,14 @@
   <data name="Settings.PublishTitle" xml:space="preserve">
     <value>Новая редакция политики</value>
   </data>
-  <data name="Settings.Quality" xml:space="preserve">
-    <value>Оценка инструкторов</value>
+  <data name="Settings.QualityHint" xml:space="preserve">
+    <value>Оценка инструктора — среднее по этим занятиям.</value>
   </data>
-  <data name="Settings.QualityValue" xml:space="preserve">
-    <value>по последним {0} занятиям</value>
+  <data name="Settings.QualityTitle" xml:space="preserve">
+    <value>Качество обучения</value>
   </data>
   <data name="Settings.QualityWindow" xml:space="preserve">
-    <value>Качество инструктора: последних занятий</value>
+    <value>Окно оценки</value>
   </data>
   <data name="Settings.ReminderNumber" xml:space="preserve">
     <value>Напоминание {0}</value>
@@ -2329,23 +2569,68 @@
   <data name="Settings.RemindersHint" xml:space="preserve">
     <value>До трёх напоминаний перед каждым занятием; где не нужно, оставьте прочерк.</value>
   </data>
-  <data name="Settings.RemindersShort" xml:space="preserve">
+  <data name="Settings.RemindersTitle" xml:space="preserve">
     <value>Напоминания</value>
+  </data>
+  <data name="Settings.RepeatedReminder" xml:space="preserve">
+    <value>Два напоминания на одно время; выберите разное.</value>
   </data>
   <data name="Settings.SchoolTitle" xml:space="preserve">
     <value>Школа на сайте</value>
   </data>
+  <data name="Settings.Section.Lists" xml:space="preserve">
+    <value>Списки школы</value>
+  </data>
+  <data name="Settings.Section.Money" xml:space="preserve">
+    <value>Договор и деньги</value>
+  </data>
+  <data name="Settings.Section.Permissions" xml:space="preserve">
+    <value>Права ролей</value>
+  </data>
+  <data name="Settings.Section.Practice" xml:space="preserve">
+    <value>Практика</value>
+  </data>
+  <data name="Settings.Section.Profile" xml:space="preserve">
+    <value>Профиль школы</value>
+  </data>
+  <data name="Settings.Section.Site" xml:space="preserve">
+    <value>Сайт и политика</value>
+  </data>
+  <data name="Settings.Sections" xml:space="preserve">
+    <value>Разделы настроек</value>
+  </data>
+  <data name="Settings.SiteLead" xml:space="preserve">
+    <value>Что публичный сайт школы показывает посетителям.</value>
+  </data>
+  <data name="Settings.Standard" xml:space="preserve">
+    <value>Вернуть стандартные</value>
+  </data>
   <data name="Settings.TimeZone" xml:space="preserve">
     <value>Часовой пояс</value>
+  </data>
+  <data name="Settings.TimeZoneHint" xml:space="preserve">
+    <value>Занятия, напоминания и отчёты идут по времени этого пояса.</value>
+  </data>
+  <data name="Settings.TimeZoneName" xml:space="preserve">
+    <value>Часовой пояс школы</value>
   </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Настройки</value>
   </data>
-  <data name="Settings.WorkEditTitle" xml:space="preserve">
-    <value>Правила работы</value>
+  <data name="Settings.Unsaved" xml:space="preserve">
+    <value>Несохранённые изменения</value>
   </data>
-  <data name="Settings.WorkTitle" xml:space="preserve">
-    <value>Правила работы</value>
+  <data name="Settings.Was" xml:space="preserve">
+    <value>было: {0}</value>
+  </data>
+  <data name="Settings.WasEmpty" xml:space="preserve">
+    <value>пусто</value>
+  </data>
+  <data name="Settings.WasText" xml:space="preserve">
+    <value>текст изменён</value>
+  </data>
+  <data name="Settings.WindowRange" xml:space="preserve">
+    <value>Окно — от 1 до 50 занятий.</value>
   </data>
   <data name="SignIn.Access" xml:space="preserve">
     <value>Учётную запись создаёт автошкола. Если приглашения нет, напишите или позвоните менеджеру.</value>

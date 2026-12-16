@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace AutoElite.Application.Settings.UpdateSchoolProfile;
 
-/// <summary>Checks the optional phone and email; the name and the description are the domain's rules.</summary>
+/// <summary>Checks the optional phone and email; the name, the description and the time zone are the domain's rules.</summary>
 internal sealed class UpdateSchoolProfileCommandValidator : AbstractValidator<UpdateSchoolProfileCommand>
 {
     public UpdateSchoolProfileCommandValidator()

@@ -6,7 +6,7 @@ namespace AutoElite.Application.Payments.RegisterPayment;
 /// </summary>
 /// <param name="ContractId">The contract the payment is for.</param>
 /// <param name="Amount">The amount in the contract currency, greater than zero.</param>
-/// <param name="Method">How the payment was made.</param>
+/// <param name="Method">How the payment was made; one of the methods the school accepts.</param>
 /// <param name="Purpose">What the payment is for, for example "Tuition, first instalment". Required.</param>
 /// <param name="ExternalReference">The identifier in the bank or gateway, if any.</param>
 /// <param name="ConfirmNow">Whether to confirm the payment in the same action, for money already received.</param>

@@ -1274,6 +1274,7 @@ button {
     display: grid;
     grid-template-columns: minmax(96px, auto) minmax(0, 1fr);
     gap: var(--space-sm) var(--space-md);
+    align-items: baseline;
     margin: 0;
     font-size: 14px;
 }
@@ -2548,4 +2549,601 @@ span.dialog-aside {
 
 body:has(> .frame, > .auth) > .site-loading {
     display: none;
+}
+
+/* The settings of the school: the sections on the left, the one open on the right, edited on the page with a bar
+   that saves or cancels the changes. */
+.settings-layout {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+}
+
+.settings-nav {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.settings-nav-group {
+    margin: 14px 0 6px 12px;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.settings-nav-group:first-child {
+    margin-top: 0;
+}
+
+.settings-nav a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+}
+
+.settings-nav a:hover {
+    color: var(--color-text);
+}
+
+.settings-nav a.active {
+    color: var(--color-text);
+    background: var(--color-surface-raised);
+}
+
+.settings-picker {
+    display: none;
+}
+
+.settings-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    min-width: 0;
+}
+
+.settings-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.settings-head h2 {
+    margin: 0;
+    font: 600 22px var(--font-display);
+}
+
+.settings-head p {
+    max-width: 640px;
+    margin: 6px 0 0;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.settings-back {
+    color: var(--color-accent-text);
+    text-decoration: none;
+}
+
+.card h3 {
+    margin: 0 0 4px;
+    font: 600 16px var(--font-display);
+}
+
+.rule {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 24px;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.card h3 + .rule,
+.card .rule:first-of-type {
+    border-top: 0;
+}
+
+.rule-name {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.rule-hint {
+    margin-top: 3px;
+    color: var(--color-text-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.rule-control {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.rule-control .field {
+    min-height: 40px;
+}
+
+.rule.stack {
+    grid-template-columns: 1fr;
+}
+
+.rule.stack .rule-control {
+    justify-content: flex-start;
+}
+
+.rule.stack .rule-control .field {
+    width: 100%;
+}
+
+.rule .field.number {
+    width: 76px;
+    text-align: center;
+}
+
+.rule .field.wide {
+    width: 320px;
+}
+
+.rule .unit {
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* A rule changed and not yet saved: a gold dot after its name and what it was under the hint. */
+.rule.changed .rule-name::after {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 8px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--color-accent);
+}
+
+.rule-was {
+    margin-top: 4px;
+    color: var(--color-accent-text);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.switch {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    appearance: none;
+    cursor: pointer;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--color-text-muted);
+    transition: left 0.15s ease;
+}
+
+.switch:checked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.switch:checked::after {
+    left: 21px;
+    background: var(--color-on-accent);
+}
+
+.switch:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.savebar {
+    position: sticky;
+    bottom: 16px;
+    z-index: 5;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 12px 20px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.savebar-text {
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+/* The lists of the school: cards of the lists by topic, and a list with its items to edit. */
+.school-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.school-lists .group {
+    margin-bottom: 4px;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.school-list-link {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0 -12px;
+    padding: 10px 12px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 12px;
+}
+
+.school-list-link:hover {
+    background: var(--color-surface-raised);
+}
+
+.school-list-link b {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.school-list-link span {
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.list-editor {
+    padding: 8px 20px;
+}
+
+.list-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 130px 240px;
+    gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    font-size: 15px;
+    border-top: 1px solid var(--color-border);
+}
+
+.list-row.head {
+    min-height: 40px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 0;
+}
+
+.list-row .badge {
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.list-row.hidden-item > span:nth-child(2) {
+    color: var(--color-text-muted);
+}
+
+.list-row.dragging {
+    opacity: 0.4;
+}
+
+.list-row.drop-target {
+    box-shadow: inset 0 2px 0 var(--color-accent);
+}
+
+.list-row .field {
+    width: 260px;
+    min-height: 38px;
+}
+
+.grip {
+    color: var(--color-text-muted);
+    letter-spacing: -3px;
+    cursor: grab;
+    user-select: none;
+}
+
+.list-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    text-align: right;
+}
+
+.list-add {
+    padding: 14px 0 12px 40px;
+    border-top: 1px solid var(--color-border);
+}
+
+.list-add .field {
+    width: 300px;
+    min-height: 40px;
+}
+
+/* The permissions of the roles: what each role may do beyond its main work, a column for each role. */
+.matrix {
+    padding: 8px 20px 12px;
+    overflow-x: auto;
+}
+
+.matrix-row {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) repeat(var(--matrix-columns), 112px);
+    gap: 8px;
+    align-items: center;
+    min-height: 52px;
+    font-size: 15px;
+    border-top: 1px solid var(--color-border);
+}
+
+.matrix-row small {
+    display: block;
+    margin-top: 3px;
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.matrix-row.changed small {
+    color: var(--color-accent-text);
+}
+
+.matrix-row.head {
+    min-height: 64px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+    border: 0;
+}
+
+.matrix-row.head > span:first-child {
+    text-align: left;
+}
+
+.matrix-group {
+    padding: 18px 0 8px;
+    font: 600 15px var(--font-display);
+    border-top: 1px solid var(--color-border);
+}
+
+.matrix-group + .matrix-row {
+    border-top: 0;
+}
+
+.matrix-row .check,
+.matrix-row .not-applicable {
+    justify-self: center;
+}
+
+.matrix-row .not-applicable {
+    color: var(--color-text-muted);
+    opacity: 0.5;
+}
+
+.check {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    appearance: none;
+    cursor: pointer;
+    border: 1.5px solid var(--color-text-muted);
+    border-radius: 6px;
+}
+
+.check:checked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.check:checked::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 7px;
+    width: 5px;
+    height: 10px;
+    border: solid var(--color-on-accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.check:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.matrix-row.changed .check:checked {
+    box-shadow: 0 0 0 4px rgba(201, 169, 110, 0.25);
+}
+
+/* Choices shown as chips that a click turns on and off, such as the branches of a manager's work zone. */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+}
+
+.chip.on {
+    background: rgba(201, 169, 110, 0.12);
+    border-color: var(--color-accent);
+}
+
+.chip input {
+    accent-color: var(--color-accent);
+}
+
+@media (max-width: 800px) {
+    .settings-layout {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+    }
+
+    .settings-nav {
+        display: none;
+    }
+
+    .settings-picker {
+        display: block;
+    }
+
+    .settings-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .rule {
+        grid-template-columns: 1fr;
+    }
+
+    .rule-control {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .rule .field.wide {
+        width: 100%;
+    }
+
+    .savebar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px;
+    }
+
+    .savebar .inline {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .school-lists {
+        grid-template-columns: 1fr;
+    }
+
+    .list-editor {
+        padding: 4px 16px;
+    }
+
+    /* On a phone the actions of an item go under its name, and the use count stays at the right of the name. */
+    .list-row {
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        gap: 6px 10px;
+        padding: 12px 0;
+    }
+
+    .list-row.head {
+        display: none;
+    }
+
+    .list-actions {
+        grid-column: 2 / -1;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 6px 16px;
+        text-align: left;
+    }
+
+    .list-actions:empty {
+        display: none;
+    }
+
+    .list-row .inline {
+        flex-wrap: wrap;
+    }
+
+    .list-row .field {
+        width: 100%;
+    }
+
+    .list-add {
+        flex-wrap: nowrap;
+        padding-left: 0;
+    }
+
+    /* On a phone the name of an action takes the whole row, and the roles stand in equal columns under it. */
+    .matrix {
+        padding: 4px 16px 12px;
+        overflow-x: visible;
+    }
+
+    .matrix-row {
+        grid-template-columns: repeat(var(--matrix-columns), minmax(0, 1fr));
+        gap: 10px 8px;
+        padding: 12px 0;
+    }
+
+    .matrix-row > span:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .matrix-row.head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        min-height: 0;
+        background: var(--color-surface);
+        font-size: 11px;
+    }
+
+    .matrix-row.head > span:first-child {
+        display: none;
+    }
+
+    .list-add .field {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
 }

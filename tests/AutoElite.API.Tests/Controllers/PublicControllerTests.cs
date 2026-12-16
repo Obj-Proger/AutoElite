@@ -41,7 +41,8 @@ public sealed class PublicControllerTests(ApiFactory api)
             Name = "Автошкола тестов",
             Description = "Учим водить",
             Phone = "+74950000100",
-            Email = "info@example.com"
+            Email = "info@example.com",
+            TimeZoneId = "Europe/Moscow"
         }, CancellationToken);
         var version = await api.PrivacyPolicyVersionAsync();
         var school = await anonymous.GetJsonAsync("/api/v1/public/school");

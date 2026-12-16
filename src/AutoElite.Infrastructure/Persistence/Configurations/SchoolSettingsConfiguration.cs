@@ -27,5 +27,11 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
         builder.PrimitiveCollection(settings => settings.LessonReminderLeadTimes)
             .HasField("_lessonReminderLeadTimes")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // Stored by name, as every enumeration is, so that the stored values read the same after the enumeration grows.
+        builder.PrimitiveCollection(settings => settings.AcceptedPaymentMethods)
+            .HasField("_acceptedPaymentMethods")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .ElementType(element => element.HasConversion<string>());
     }
 }

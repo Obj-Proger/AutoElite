@@ -1,0 +1,167 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    What each role may do: a row for every action the school can allow or forbid, grouped by the area of work, and a
+    column for every role it applies to. A cell of a role the action does not apply to shows a dash. The administrator
+    holds every action and has no column. A changed row says what it was until the changes are saved or cancelled.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["Settings.Section.Permissions"]</h2>
+        <p>@L["Permissions.Lead"]</p>
+    </div>
+    @if (_saved is not null)
+    {
+        <button class="button secondary small" type="button" disabled="@(!DiffersFromDefault)" @onclick="Standard">
+            @L["Settings.Standard"]
+        </button>
+    }
+</div>
+
+@if (_hasFailed)
+{
+    <p class="error" role="alert">@L["Settings.Failed"]</p>
+}
+else if (_saved is null)
+{
+    <p class="secondary">@L["Layout.Loading"]</p>
+}
+else
+{
+    <section class="card matrix" style="--matrix-columns: @_roles.Count">
+        <div class="matrix-row head" role="row">
+            <span>@L["Permissions.Action"]</span>
+            @foreach (var role in _roles)
+            {
+                <span>@L[$"Role.{role}"]</span>
+            }
+        </div>
+        @foreach (var area in _saved.GroupBy(setting => setting.Area))
+        {
+            <div class="matrix-group">@L[$"PermissionArea.{area.Key}"]</div>
+            @foreach (var setting in area)
+            {
+                var permission = setting.Permission!.Value;
+                var changes = _roles.Where(role => IsChanged(permission, role)).ToList();
+                <div class="matrix-row @(changes.Count > 0 ? "changed" : null)" role="row">
+                    <span>
+                        @L[$"Permission.{permission}"]
+                        <small>@(changes.Count > 0 ? Was(permission, changes) : L[$"Permission.{permission}.Hint"])</small>
+                    </span>
+                    @foreach (var role in _roles)
+                    {
+                        var current = role;
+                        if (Holds(setting, role) is null)
+                        {
+                            <span class="not-applicable" title="@L["Permissions.NotApplicable"]">—</span>
+                        }
+                        else
+                        {
+                            <input class="check" type="checkbox" checked="@_draft[(permission, role)]"
+                                   aria-label="@($"{L[$"Permission.{permission}"]} — {L[$"Role.{role}"]}")"
+                                   @onchange="change => _draft[(permission, current)] = change.Value is true" />
+                        }
+                    }
+                </div>
+            }
+        }
+    </section>
+    <p class="caption">@L["Permissions.Hint"]</p>
+    <Problems Failure="_failure" />
+    <SaveBar Changes="Changes" IsBusy="_isBusy" OnCancel="Cancel" OnSave="SaveAsync" />
+}
+
+@code {
+    private List<PermissionSetting>? _saved;
+    private List<UserRole> _roles = [];
+    private Dictionary<(Permission, UserRole), bool> _draft = [];
+    private bool _isBusy;
+    private bool _hasFailed;
+    private Exception? _failure;
+
+    private int Changes => _draft.Count(entry => entry.Value != Saved(entry.Key.Item1, entry.Key.Item2));
+
+    // Whether any action is held otherwise than it is until the school changes it.
+    private bool DiffersFromDefault => _saved!.Any(setting => setting.Roles!.Any(value =>
+        _draft[(setting.Permission!.Value, value.Role!.Value)] != (value.GrantedByDefault == true)));
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            var matrix = await CreateApi().Api.V1.Settings.Permissions.GetAsync();
+            _saved = matrix?.Permissions ?? [];
+            // The columns are the roles some action applies to, in the order of the roles.
+            _roles = [.. _saved.SelectMany(setting => setting.Roles!).Select(value => value.Role!.Value).Distinct().Order()];
+            Cancel();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private static RolePermissionValue? Holds(PermissionSetting setting, UserRole role) =>
+        setting.Roles!.FirstOrDefault(value => value.Role == role);
+
+    private bool Saved(Permission permission, UserRole role) =>
+        _saved!.First(setting => setting.Permission == permission).Roles!.First(value => value.Role == role).IsGranted == true;
+
+    private bool IsChanged(Permission permission, UserRole role) =>
+        _draft.TryGetValue((permission, role), out var granted) && granted != Saved(permission, role);
+
+    // Such as «было: менеджер — да».
+    private string Was(Permission permission, List<UserRole> roles) =>
+        string.Format(L["Settings.Was"], string.Join(", ", roles.Select(role =>
+            $"{L[$"Role.{role}"]} — {(Saved(permission, role) ? L["Permissions.Yes"] : L["Permissions.No"])}")));
+
+    private void Cancel()
+    {
+        _failure = null;
+        _draft = _saved!
+            .SelectMany(setting => setting.Roles!.Select(value => (setting.Permission!.Value, value.Role!.Value, value.IsGranted == true)))
+            .ToDictionary(entry => (entry.Item1, entry.Item2), entry => entry.Item3);
+    }
+
+    private void Standard()
+    {
+        foreach (var setting in _saved!)
+        {
+            foreach (var value in setting.Roles!)
+                _draft[(setting.Permission!.Value, value.Role!.Value)] = value.GrantedByDefault == true;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var changes = _draft
+            .Where(entry => entry.Value != Saved(entry.Key.Item1, entry.Key.Item2))
+            .Select(entry => new RolePermissionChange { Permission = entry.Key.Item1, Role = entry.Key.Item2, IsGranted = entry.Value })
+            .ToList();
+        if (changes.Count == 0)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Permissions.PutAsync(new UpdateRolePermissionsCommand { Changes = changes });
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

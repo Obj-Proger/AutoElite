@@ -28,7 +28,7 @@
             <div class="form-cell">
                 <label class="label" for="method">@L["Payments.Method"]</label>
                 <select id="method" class="field" value="@_draft.Method" @onchange="ChooseMethod">
-                    @foreach (var method in _methods)
+                    @foreach (var method in _offered)
                     {
                         <option value="@method">@L.MethodName(method)</option>
                     }
@@ -68,6 +68,9 @@
     // The ways a staff member takes money; online payments come from a gateway, not from this form.
     private static readonly PaymentMethod[] _methods = [PaymentMethod.Cash, PaymentMethod.BankCard, PaymentMethod.BankTransfer];
 
+    // The ways of the form that the school accepts, as its settings say; all of them until the settings are read.
+    private IReadOnlyList<PaymentMethod> _offered = _methods;
+
     private readonly Draft _draft = new();
     private ContractListItem? _chosen;
     private string? _missing;
@@ -98,22 +101,47 @@
         : L["Payments.Amount"];
 
     /// <inheritdoc />
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         // Every opening starts from a clean form, with the debt of the given contract as the sum.
         if (IsOpen && !_wasOpen)
         {
+            _wasOpen = true;
             _chosen = null;
             _missing = null;
             _failure = null;
-            _draft.Method = PaymentMethod.Cash;
-            _draft.ConfirmNow = true;
+            _draft.Method = _offered[0];
+            _draft.ConfirmNow = _draft.Method != PaymentMethod.BankTransfer;
             _draft.Reference = string.Empty;
             _draft.Purpose = L["Payments.DefaultPurpose"];
             _draft.Amount = DebtOf(Contract);
+            await ReadMethodsAsync();
         }
 
         _wasOpen = IsOpen;
+    }
+
+    // Offers only the ways the school takes money; when the settings cannot be read, the server still refuses the rest.
+    private async Task ReadMethodsAsync()
+    {
+        try
+        {
+            var accepted = (await CreateApi().Api.V1.Settings.GetAsync())?.AcceptedPaymentMethods;
+            if (accepted is null)
+                return;
+
+            var offered = _methods.Where(method => accepted.Contains(method)).ToList();
+            _offered = offered.Count > 0 ? offered : _methods;
+            if (!_offered.Contains(_draft.Method))
+            {
+                _draft.Method = _offered[0];
+                _draft.ConfirmNow = _draft.Method != PaymentMethod.BankTransfer;
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The form keeps every way of taking money; a refused one is reported when the payment is taken.
+        }
     }
 
     private void Choose(ContractListItem? contract)

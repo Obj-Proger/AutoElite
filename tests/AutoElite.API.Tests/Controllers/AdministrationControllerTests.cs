@@ -103,30 +103,54 @@ public sealed class AdministrationControllerTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Administrator_ChangesTheSettings()
+    public async Task Administrator_ChangesThePracticeAndTheMoneySectionsSeparately()
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);
         var original = await admin.GetJsonAsync("/api/v1/settings");
         var notice = original.GetProperty("studentCancellationNoticeMinutes").GetInt32();
-        var settings = new
+        var practice = new
         {
-            DefaultCurrency = original.GetProperty("defaultCurrency").GetString(),
-            TimeZoneId = original.GetProperty("timeZoneId").GetString(),
-            QualityWindowSize = original.GetProperty("qualityWindowSize").GetInt32(),
-            LowRatingThreshold = original.GetProperty("lowRatingThreshold").GetInt32(),
             StudentCancellationNoticeMinutes = notice + 60,
             LessonReminderLeadTimeMinutes = original.GetProperty("lessonReminderLeadTimeMinutes")
-                .EnumerateArray().Select(minutes => minutes.GetInt32()).ToList()
+                .EnumerateArray().Select(minutes => minutes.GetInt32()).ToList(),
+            QualityWindowSize = original.GetProperty("qualityWindowSize").GetInt32(),
+            LowRatingThreshold = original.GetProperty("lowRatingThreshold").GetInt32()
         };
+        var methods = original.GetProperty("acceptedPaymentMethods").EnumerateArray().Select(method => method.GetString()).ToList();
+        var currency = original.GetProperty("defaultCurrency").GetString();
 
-        using var changed = await admin.PutAsJsonAsync("/api/v1/settings", settings, CancellationToken);
+        using var practiced = await admin.PutAsJsonAsync("/api/v1/settings/practice", practice, CancellationToken);
+        using var moneyed = await admin.PutAsJsonAsync(
+            "/api/v1/settings/money", new { DefaultCurrency = currency, AcceptedPaymentMethods = new[] { "Cash" } }, CancellationToken);
         var read = await admin.GetJsonAsync("/api/v1/settings");
-        using var restored = await admin.PutAsJsonAsync(
-            "/api/v1/settings", settings with { StudentCancellationNoticeMinutes = notice }, CancellationToken);
+        using var noMethods = await admin.PutAsJsonAsync(
+            "/api/v1/settings/money", new { DefaultCurrency = currency, AcceptedPaymentMethods = Array.Empty<string>() }, CancellationToken);
+        using var restoredPractice = await admin.PutAsJsonAsync(
+            "/api/v1/settings/practice", practice with { StudentCancellationNoticeMinutes = notice }, CancellationToken);
+        using var restoredMoney = await admin.PutAsJsonAsync(
+            "/api/v1/settings/money", new { DefaultCurrency = currency, AcceptedPaymentMethods = methods }, CancellationToken);
 
-        changed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        practiced.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        moneyed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         read.GetProperty("studentCancellationNoticeMinutes").GetInt32().Should().Be(notice + 60);
-        restored.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        read.GetProperty("acceptedPaymentMethods").EnumerateArray().Select(method => method.GetString()).Should().Equal("Cash");
+        read.GetProperty("timeZoneId").GetString().Should().Be(original.GetProperty("timeZoneId").GetString());
+        noMethods.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await noMethods.ReadJsonAsync()).GetProperty("errors").EnumerateArray().Select(error => error.GetProperty("code").GetString())
+            .Should().Equal("SchoolSettings.NoPaymentMethods");
+        restoredPractice.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        restoredMoney.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Manager_CannotChangeTheSettings()
+    {
+        using var manager = await api.SignedInClientAsync(UserRole.Manager);
+
+        using var response = await manager.PutAsJsonAsync(
+            "/api/v1/settings/money", new { DefaultCurrency = "RUB", AcceptedPaymentMethods = new[] { "Cash" } }, CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

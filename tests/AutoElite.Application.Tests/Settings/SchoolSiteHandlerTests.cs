@@ -25,7 +25,8 @@ public class SchoolSiteHandlerTests
     [Fact]
     public async Task UpdateProfile_AppliesEveryValue()
     {
-        var result = await Update(new UpdateSchoolProfileCommand("Drive", "We teach", "+79991234567", "Info@Example.com"));
+        var result = await Update(
+            new UpdateSchoolProfileCommand("Drive", "We teach", "+79991234567", "Info@Example.com", "Asia/Yekaterinburg"));
 
         result.IsSuccess.Should().BeTrue();
         var settings = _settings.Settings!;
@@ -33,14 +34,15 @@ public class SchoolSiteHandlerTests
         settings.Description.Should().Be("We teach");
         settings.Phone!.Value.Should().Be("+79991234567");
         settings.Email!.Value.Should().Be("info@example.com");
+        settings.TimeZoneId.Should().Be("Asia/Yekaterinburg");
     }
 
     [Fact]
     public async Task UpdateProfile_EmptyContacts_ClearsThem()
     {
-        await Update(new UpdateSchoolProfileCommand("Drive", "We teach", "+79991234567", "info@example.com"));
+        await Update(new UpdateSchoolProfileCommand("Drive", "We teach", "+79991234567", "info@example.com", "Europe/Moscow"));
 
-        var result = await Update(new UpdateSchoolProfileCommand("Drive", null, " ", ""));
+        var result = await Update(new UpdateSchoolProfileCommand("Drive", null, " ", "", "Europe/Moscow"));
 
         result.IsSuccess.Should().BeTrue();
         _settings.Settings!.Description.Should().BeNull();
@@ -51,15 +53,24 @@ public class SchoolSiteHandlerTests
     [Fact]
     public async Task UpdateProfile_EmptyName_ReturnsNameEmpty()
     {
-        var result = await Update(new UpdateSchoolProfileCommand(" ", null, null, null));
+        var result = await Update(new UpdateSchoolProfileCommand(" ", null, null, null, "Europe/Moscow"));
 
         result.Error.Should().Be(DomainErrors.SchoolSettings.NameEmpty);
     }
 
     [Fact]
+    public async Task UpdateProfile_UnknownTimeZone_ReturnsTimeZoneUnknownAndKeepsTheName()
+    {
+        var result = await Update(new UpdateSchoolProfileCommand("Drive", null, null, null, "Mars/Olympus"));
+
+        result.Error.Should().Be(DomainErrors.SchoolSettings.TimeZoneUnknown);
+        _settings.Settings!.Name.Should().Be(SchoolSettings.DefaultName);
+    }
+
+    [Fact]
     public void Validator_InvalidPhoneAndEmail_ReportsBoth()
     {
-        var result = new UpdateSchoolProfileCommandValidator().Validate(new UpdateSchoolProfileCommand("Drive", null, "12", "mail"));
+        var result = new UpdateSchoolProfileCommandValidator().Validate(new UpdateSchoolProfileCommand("Drive", null, "12", "mail", "Europe/Moscow"));
 
         result.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(["Phone", "Email"]);
     }
@@ -78,7 +89,7 @@ public class SchoolSiteHandlerTests
     [Fact]
     public async Task GetPublic_ReturnsTheProfileActiveBranchesCoursesAndCurrentPolicy()
     {
-        await Update(new UpdateSchoolProfileCommand("Drive", "We teach", "+79991234567", null));
+        await Update(new UpdateSchoolProfileCommand("Drive", "We teach", "+79991234567", null, "Europe/Moscow"));
         var central = new BranchItem(Guid.CreateVersion7(), "Central", "Moscow", "Lenina 1", "+74950000100", "Europe/Moscow", true);
         _branches.Seed(central);
         _branches.Seed(new BranchItem(Guid.CreateVersion7(), "Closed", "Moscow", "Mira 2", null, "Europe/Moscow", false));

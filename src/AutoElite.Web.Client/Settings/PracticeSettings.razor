@@ -1,0 +1,221 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The practice: until when a student may cancel a driving lesson, when the participants of a lesson are reminded,
+    how many recent grades the quality of the training is judged by, and which rating of a lesson alerts the managers.
+    The standard values can be put back with one click and are saved like any change.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["Settings.Section.Practice"]</h2>
+        <p>@L["Settings.PracticeLead"]</p>
+    </div>
+    @if (!_draft.Equals(Draft.Standard))
+    {
+        <button class="link-button" type="button" @onclick="PutStandard">@L["Settings.Standard"]</button>
+    }
+</div>
+
+<section class="card">
+    <h3>@L["Settings.CancellationTitle"]</h3>
+    <SettingRule Name="@L["Settings.CancellationNotice"]" Hint="@L["Settings.CancellationHint"]" For="practice-notice"
+                 Was="@(_draft.Notice == _saved.Notice ? null : NoticeText(_saved.Notice))">
+        <select id="practice-notice" class="field" value="@_draft.Notice" @onchange="change => _draft.Notice = MinutesOf(change) ?? 0">
+            @foreach (var minutes in WithCurrent(_noticeChoices, _draft.Notice))
+            {
+                <option value="@minutes">@NoticeText(minutes)</option>
+            }
+        </select>
+    </SettingRule>
+</section>
+
+<section class="card">
+    <h3>@L["Settings.RemindersTitle"]</h3>
+    <SettingRule Name="@L["Settings.Reminders"]" Hint="@L["Settings.RemindersHint"]"
+                 Was="@(_draft.SameReminders(_saved) ? null : RemindersText(_saved))">
+        @for (var index = 0; index < Draft.MaxReminders; index++)
+        {
+            var place = index;
+            <select class="field" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderNumber"], place + 1)"
+                    value="@_draft.Reminders[place]" @onchange="change => _draft.Reminders[place] = MinutesOf(change)">
+                <option value="">@L["Settings.NoReminder"]</option>
+                @foreach (var minutes in WithCurrent(SettingsTexts.ReminderChoices, _draft.Reminders[place]))
+                {
+                    <option value="@minutes">@string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderValue"], SettingsTexts.Duration(L, minutes))</option>
+                }
+            </select>
+        }
+    </SettingRule>
+    @if (_draft.HasRepeatedReminder)
+    {
+        <p class="error" role="alert">@L["Settings.RepeatedReminder"]</p>
+    }
+</section>
+
+<section class="card">
+    <h3>@L["Settings.QualityTitle"]</h3>
+    <SettingRule Name="@L["Settings.QualityWindow"]" Hint="@L["Settings.QualityHint"]" For="practice-window"
+                 Was="@(_draft.Window == _saved.Window ? null : _saved.Window.ToString(CultureInfo.CurrentCulture))">
+        <span class="unit">@L["Settings.Last"]</span>
+        <input id="practice-window" class="field number" type="number" min="1" max="50" @bind="_draft.Window" @bind:event="oninput" />
+        <span class="unit">@L["Settings.Lessons"]</span>
+    </SettingRule>
+    <SettingRule Name="@L["Settings.LowRating"]" Hint="@L["Settings.LowRatingHint"]" For="practice-low"
+                 Was="@(_draft.LowRating == _saved.LowRating ? null : LowRatingText(_saved.LowRating))">
+        <select id="practice-low" class="field" @bind="_draft.LowRating">
+            @for (var grade = 1; grade <= 4; grade++)
+            {
+                <option value="@grade">@LowRatingText(grade)</option>
+            }
+        </select>
+    </SettingRule>
+    @if (_draft.Window is < 1 or > 50)
+    {
+        <p class="error" role="alert">@L["Settings.WindowRange"]</p>
+    }
+</section>
+
+<Problems Failure="_failure" />
+<SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="_draft.IsValid" OnCancel="Cancel" OnSave="SaveAsync" />
+
+@code {
+    // The choices of the time before a lesson until which a student may cancel it, in minutes.
+    private static readonly IReadOnlyList<int> _noticeChoices = [0, 60, 120, 180, 360, 720, 1440, 2160, 2880, 4320];
+
+    private SchoolSettingsDetails? _source;
+    private Draft _saved = Draft.Standard;
+    private Draft _draft = Draft.Standard;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the settings as they are saved.</summary>
+    [Parameter, EditorRequired]
+    public SchoolSettingsDetails Settings { get; set; } = null!;
+
+    /// <summary>Gets or sets what is told once the changes are saved, so that the page reads the settings again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private int Changes =>
+        (_draft.Notice != _saved.Notice ? 1 : 0) + (_draft.SameReminders(_saved) ? 0 : 1)
+        + (_draft.Window != _saved.Window ? 1 : 0) + (_draft.LowRating != _saved.LowRating ? 1 : 0);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // A render of the page passes the same settings again; only settings read anew replace what is being edited.
+        if (ReferenceEquals(_source, Settings))
+            return;
+
+        _source = Settings;
+        _saved = Draft.From(Settings);
+        _draft = _saved.Copy();
+    }
+
+    private static IEnumerable<int> WithCurrent(IReadOnlyList<int> choices, int? current) =>
+        current is { } minutes && !choices.Contains(minutes) ? choices.Append(minutes).Order() : choices;
+
+    private static int? MinutesOf(ChangeEventArgs change) =>
+        int.TryParse(change.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes) ? minutes : null;
+
+    private string NoticeText(int minutes) =>
+        minutes == 0 ? L["Settings.AnyTime"] : string.Format(CultureInfo.CurrentCulture, L["Settings.NoticeValue"], SettingsTexts.Duration(L, minutes));
+
+    private string LowRatingText(int grade) => string.Format(CultureInfo.CurrentCulture, L["Settings.LowRatingValue"], grade);
+
+    private string RemindersText(Draft draft)
+    {
+        var reminders = draft.Chosen.ToList();
+
+        return reminders.Count == 0
+            ? L["Settings.NoReminders"]
+            : string.Join(", ", reminders.Select(minutes => string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderValue"], SettingsTexts.Duration(L, minutes))));
+    }
+
+    private void PutStandard() => _draft = Draft.Standard.Copy();
+
+    private void Cancel()
+    {
+        _draft = _saved.Copy();
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Practice.PutAsync(new UpdatePracticeSettingsCommand
+            {
+                StudentCancellationNoticeMinutes = _draft.Notice,
+                LessonReminderLeadTimeMinutes = [.. _draft.Chosen.Cast<int?>()],
+                QualityWindowSize = _draft.Window,
+                LowRatingThreshold = _draft.LowRating
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The practice settings as the controls hold them; the reminders in three places, an empty place for none.
+    private sealed class Draft : IEquatable<Draft>
+    {
+        public const int MaxReminders = 3;
+
+        // The values of a school that has changed nothing, the same as the API's defaults.
+        public static Draft Standard => new() { Notice = 1440, Reminders = [1440, 120, null], Window = 10, LowRating = 2 };
+
+        public int Notice { get; set; }
+
+        public int?[] Reminders { get; init; } = new int?[MaxReminders];
+
+        public int Window { get; set; }
+
+        public int LowRating { get; set; }
+
+        // The reminders chosen, the earliest first, as the settings keep them.
+        public IEnumerable<int> Chosen => Reminders.OfType<int>().OrderDescending();
+
+        public bool HasRepeatedReminder => Chosen.Distinct().Count() != Chosen.Count();
+
+        public bool IsValid => !HasRepeatedReminder && Window is >= 1 and <= 50;
+
+        public static Draft From(SchoolSettingsDetails settings)
+        {
+            var reminders = (settings.LessonReminderLeadTimeMinutes ?? []).OfType<int>().OrderDescending().Take(MaxReminders).ToList();
+            var draft = new Draft
+            {
+                Notice = settings.StudentCancellationNoticeMinutes ?? 0,
+                Window = settings.QualityWindowSize ?? 10,
+                LowRating = settings.LowRatingThreshold ?? 2
+            };
+            for (var index = 0; index < reminders.Count; index++)
+                draft.Reminders[index] = reminders[index];
+
+            return draft;
+        }
+
+        public Draft Copy() => new() { Notice = Notice, Reminders = [.. Reminders], Window = Window, LowRating = LowRating };
+
+        public bool SameReminders(Draft other) => Chosen.SequenceEqual(other.Chosen);
+
+        public bool Equals(Draft? other) =>
+            other is not null && Notice == other.Notice && SameReminders(other) && Window == other.Window && LowRating == other.LowRating;
+
+        public override bool Equals(object? obj) => Equals(obj as Draft);
+
+        public override int GetHashCode() => HashCode.Combine(Notice, Window, LowRating);
+    }
+}

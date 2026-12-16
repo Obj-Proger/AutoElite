@@ -1,0 +1,136 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The profile of the school: the name, the description and the contacts that the website and the letters show, and
+    the time zone in which the times of records not tied to a branch are shown.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["Settings.Section.Profile"]</h2>
+        <p>@L["Settings.ProfileLead"]</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>@L["Settings.SchoolTitle"]</h3>
+    <SettingRule Name="@L["Settings.Name"]" For="school-name" Was="@WasText(_saved.Name, _draft.Name)">
+        <input id="school-name" class="field wide" maxlength="200" @bind="_draft.Name" @bind:event="oninput" />
+    </SettingRule>
+    <SettingRule Name="@L["Settings.Description"]" Hint="@L["Settings.DescriptionHint"]" For="school-description" Stack="true"
+                 Was="@(_draft.Description == _saved.Description ? null : L["Settings.WasText"].Value)">
+        <textarea id="school-description" class="field area" rows="5" maxlength="4000" @bind="_draft.Description" @bind:event="oninput"></textarea>
+    </SettingRule>
+    <SettingRule Name="@L["NewLead.Phone"]" Hint="@L["Settings.PhoneHint"]" For="school-phone" Was="@WasText(_saved.Phone, _draft.Phone)">
+        <input id="school-phone" class="field wide" type="tel" placeholder="+79991234567" @bind="_draft.Phone" @bind:event="oninput" />
+    </SettingRule>
+    <SettingRule Name="@L["NewLead.Email"]" For="school-email" Was="@WasText(_saved.Email, _draft.Email)">
+        <input id="school-email" class="field wide" type="email" @bind="_draft.Email" @bind:event="oninput" />
+    </SettingRule>
+</section>
+
+<section class="card">
+    <h3>@L["Settings.TimeZone"]</h3>
+    <SettingRule Name="@L["Settings.TimeZoneName"]" Hint="@L["Settings.TimeZoneHint"]" For="school-zone"
+                 Was="@(_draft.TimeZone == _saved.TimeZone ? null : ZoneText(_saved.TimeZone))">
+        <select id="school-zone" class="field wide" @bind="_draft.TimeZone">
+            @foreach (var zone in TimeZones.Of(_draft.TimeZone))
+            {
+                <option value="@zone.Id">@zone.Text</option>
+            }
+        </select>
+    </SettingRule>
+</section>
+
+<Problems Failure="_failure" />
+<SaveBar Changes="Changes" IsBusy="_isBusy" OnCancel="Cancel" OnSave="SaveAsync" />
+
+@code {
+    private Profile _saved = new(string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
+    private Profile _draft = new(string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
+    private SchoolSettingsDetails? _source;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the settings as they are saved.</summary>
+    [Parameter, EditorRequired]
+    public SchoolSettingsDetails Settings { get; set; } = null!;
+
+    /// <summary>Gets or sets what is told once the changes are saved, so that the page reads the settings again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private int Changes =>
+        (_draft.Name != _saved.Name ? 1 : 0) + (_draft.Description != _saved.Description ? 1 : 0)
+        + (_draft.Phone != _saved.Phone ? 1 : 0) + (_draft.Email != _saved.Email ? 1 : 0)
+        + (_draft.TimeZone != _saved.TimeZone ? 1 : 0);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // A render of the page passes the same settings again; only settings read anew replace what is being edited.
+        if (ReferenceEquals(_source, Settings))
+            return;
+
+        _source = Settings;
+        _saved = new Profile(
+            Settings.Name ?? string.Empty, Settings.Description ?? string.Empty, Settings.Phone ?? string.Empty,
+            Settings.Email ?? string.Empty, Settings.TimeZoneId ?? string.Empty);
+        _draft = _saved with { };
+    }
+
+    private string? WasText(string saved, string draft) =>
+        saved == draft ? null : string.IsNullOrWhiteSpace(saved) ? L["Settings.WasEmpty"] : saved;
+
+    private static string ZoneText(string id) => TimeZones.Of(id).FirstOrDefault(zone => zone.Id == id)?.Text ?? id;
+
+    private void Cancel()
+    {
+        _draft = _saved with { };
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Profile.PutAsync(new UpdateSchoolProfileCommand
+            {
+                Name = _draft.Name.Trim(),
+                Description = Optional(_draft.Description),
+                Phone = Optional(_draft.Phone),
+                Email = Optional(_draft.Email),
+                TimeZoneId = _draft.TimeZone
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string? Optional(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    // The profile as the fields hold it: empty text for what is not given.
+    private sealed record Profile(string Name, string Description, string Phone, string Email, string TimeZone)
+    {
+        public string Name { get; set; } = Name;
+
+        public string Description { get; set; } = Description;
+
+        public string Phone { get; set; } = Phone;
+
+        public string Email { get; set; } = Email;
+
+        public string TimeZone { get; set; } = TimeZone;
+    }
+}

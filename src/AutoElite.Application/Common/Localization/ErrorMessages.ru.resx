@@ -235,6 +235,9 @@
   <data name="Lists.OrderMismatch" xml:space="preserve">
     <value>Новый порядок должен содержать каждый пункт списка ровно один раз.</value>
   </data>
+  <data name="Payment.MethodNotAccepted" xml:space="preserve">
+    <value>Школа не принимает оплату этим способом.</value>
+  </data>
   <data name="Permissions.ChangesRequired" xml:space="preserve">
     <value>Укажите хотя бы одно изменение прав.</value>
   </data>
@@ -1051,8 +1054,14 @@
   <data name="SchoolSettings.LowRatingThresholdOutOfRange" xml:space="preserve">
     <value>Порог низкой оценки должен быть от 1 до 4.</value>
   </data>
+  <data name="SchoolSettings.NoPaymentMethods" xml:space="preserve">
+    <value>Выберите хотя бы один способ оплаты.</value>
+  </data>
   <data name="SchoolSettings.NotFound" xml:space="preserve">
     <value>Настройки автошколы не найдены.</value>
+  </data>
+  <data name="SchoolSettings.PaymentMethodNotDefined" xml:space="preserve">
+    <value>Неизвестный способ оплаты.</value>
   </data>
   <data name="SchoolSettings.QualityWindowOutOfRange" xml:space="preserve">
     <value>Окно оценки качества должно быть от 1 до 50 занятий.</value>

@@ -1931,6 +1931,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.PrimitiveCollection<string[]>("AcceptedPaymentMethods")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("accepted_payment_methods");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");

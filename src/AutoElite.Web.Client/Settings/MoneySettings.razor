@@ -1,0 +1,132 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The contract and the money: the currency that new courses, contracts and payments start in, and the ways the school
+    takes money, which the form of a new payment offers. At least one way stays on.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["Settings.Section.Money"]</h2>
+        <p>@L["Settings.MoneyLead"]</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>@L["Settings.CurrencyTitle"]</h3>
+    <SettingRule Name="@L["Settings.Currency"]" Hint="@L["Settings.CurrencyHint"]" For="money-currency"
+                 Was="@(_draft.Currency == _saved.Currency ? null : _saved.Currency)">
+        <select id="money-currency" class="field" @bind="_draft.Currency">
+            @foreach (var currency in Money.Codes)
+            {
+                <option value="@currency">@currency</option>
+            }
+        </select>
+    </SettingRule>
+</section>
+
+<section class="card">
+    <h3>@L["Settings.PaymentMethods"]</h3>
+    @foreach (var method in Enum.GetValues<PaymentMethod>())
+    {
+        var accepted = _draft.Methods.Contains(method);
+        var changed = accepted != _saved.Methods.Contains(method);
+        <SettingRule Name="@L.MethodName(method)" Hint="@L[$"Settings.MethodHint.{method}"]"
+                     Was="@(changed ? (accepted ? L["Settings.Off"] : L["Settings.On"]).Value : null)">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L.MethodName(method)" checked="@accepted"
+                   @onchange="change => Toggle(method, change)" />
+        </SettingRule>
+    }
+    @if (_draft.Methods.Count == 0)
+    {
+        <p class="error" role="alert">@L["Settings.NoMethods"]</p>
+    }
+</section>
+
+<Problems Failure="_failure" />
+<SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="@(_draft.Methods.Count > 0)" OnCancel="Cancel" OnSave="SaveAsync" />
+
+@code {
+    private SchoolSettingsDetails? _source;
+    private Draft _saved = new();
+    private Draft _draft = new();
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the settings as they are saved.</summary>
+    [Parameter, EditorRequired]
+    public SchoolSettingsDetails Settings { get; set; } = null!;
+
+    /// <summary>Gets or sets what is told once the changes are saved, so that the page reads the settings again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private int Changes =>
+        (_draft.Currency != _saved.Currency ? 1 : 0)
+        + Enum.GetValues<PaymentMethod>().Count(method => _draft.Methods.Contains(method) != _saved.Methods.Contains(method));
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // A render of the page passes the same settings again; only settings read anew replace what is being edited.
+        if (ReferenceEquals(_source, Settings))
+            return;
+
+        _source = Settings;
+        _saved = new Draft
+        {
+            Currency = Settings.DefaultCurrency ?? Money.Codes[0],
+            Methods = [.. (Settings.AcceptedPaymentMethods ?? []).OfType<PaymentMethod>()]
+        };
+        _draft = _saved.Copy();
+    }
+
+    private void Toggle(PaymentMethod method, ChangeEventArgs change)
+    {
+        if (change.Value is true)
+            _draft.Methods.Add(method);
+        else
+            _draft.Methods.Remove(method);
+    }
+
+    private void Cancel()
+    {
+        _draft = _saved.Copy();
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Money.PutAsync(new UpdateMoneySettingsCommand
+            {
+                DefaultCurrency = _draft.Currency,
+                AcceptedPaymentMethods = [.. Enum.GetValues<PaymentMethod>().Where(_draft.Methods.Contains).Cast<PaymentMethod?>()]
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The money settings as the controls hold them.
+    private sealed class Draft
+    {
+        public string Currency { get; set; } = string.Empty;
+
+        public HashSet<PaymentMethod> Methods { get; init; } = [];
+
+        public Draft Copy() => new() { Currency = Currency, Methods = [.. Methods] };
+    }
+}

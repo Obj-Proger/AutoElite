@@ -69,7 +69,8 @@ internal sealed partial class DemoDataSeeder
 
         // The website first: the profile and the privacy policy, which everyone invited later agrees to.
         await SendAsync(administrator, new UpdateSchoolProfileCommand(
-                DemoCatalog.SchoolName, DemoCatalog.SchoolDescription, DemoCatalog.SchoolPhone, DemoCatalog.SchoolEmail),
+                DemoCatalog.SchoolName, DemoCatalog.SchoolDescription, DemoCatalog.SchoolPhone, DemoCatalog.SchoolEmail,
+                DemoCatalog.TimeZoneId),
             cancellationToken);
         _policyVersion = await SendAsync(administrator, new PublishPrivacyPolicyCommand(DemoCatalog.PrivacyPolicy), cancellationToken);
         (school.CentralId, school.CentralGroundId) = await CreateBranchAsync(DemoCatalog.Central);

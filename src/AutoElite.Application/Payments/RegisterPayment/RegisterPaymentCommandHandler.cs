@@ -1,11 +1,15 @@
 using AutoElite.Application.Contracts;
+using AutoElite.Application.Settings;
 
 namespace AutoElite.Application.Payments.RegisterPayment;
 
-/// <summary>Records the payment on behalf of the caller and, if asked, confirms it.</summary>
+/// <summary>
+/// Records the payment on behalf of the caller and, if asked, confirms it; the method must be one the school accepts.
+/// </summary>
 internal sealed class RegisterPaymentCommandHandler(
     IRepository<Payment> paymentRepository,
     ContractAccess contractAccess,
+    SchoolSettingsProvider settingsProvider,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<RegisterPaymentCommand, Guid>
 {
@@ -15,6 +19,10 @@ internal sealed class RegisterPaymentCommandHandler(
         var contractResult = await contractAccess.LoadAsync(command.ContractId, cancellationToken);
         if (contractResult.IsFailure)
             return Result.Failure<Guid>(contractResult.Error);
+
+        var settings = await settingsProvider.GetAsync(cancellationToken);
+        if (Enum.IsDefined(command.Method) && !settings.Accepts(command.Method))
+            return Result.Failure<Guid>(ApplicationErrors.Payment.MethodNotAccepted);
 
         var contract = contractResult.Value;
         var amountResult = Money.Create(command.Amount, contract.Price.Currency);

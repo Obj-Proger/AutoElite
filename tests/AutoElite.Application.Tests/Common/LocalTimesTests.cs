@@ -28,7 +28,7 @@ public class LocalTimesTests
     public async Task ToLocal_RecordWithoutABranch_UsesTheTimeZoneOfTheSchool()
     {
         var settings = SchoolSettings.CreateDefault(Currency.Create("KZT").Value);
-        settings.Update(settings.DefaultCurrency, "Asia/Novosibirsk", 10, 2, TimeSpan.FromHours(24), []);
+        settings.UpdateProfile(settings.Name, null, null, null, "Asia/Novosibirsk");
         _settings.Settings = settings;
 
         var local = await ToLocal(null);

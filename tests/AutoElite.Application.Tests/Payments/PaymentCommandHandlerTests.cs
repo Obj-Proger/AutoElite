@@ -5,6 +5,7 @@ using AutoElite.Application.Payments.ConfirmPayment;
 using AutoElite.Application.Payments.RefundPayment;
 using AutoElite.Application.Payments.RegisterPayment;
 using AutoElite.Application.Payments.SetPaymentReference;
+using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 
@@ -14,6 +15,7 @@ public class PaymentCommandHandlerTests
 {
     private readonly FakeContractRepository _contracts = new();
     private readonly InMemoryRepository<Payment> _payments = new();
+    private readonly FakeSchoolSettingsRepository _settings = new();
     private readonly FakeCurrentUser _manager = TestData.Manager(null);
     private readonly Course _course = TestData.NewCourse();
 
@@ -33,7 +35,7 @@ public class PaymentCommandHandlerTests
     }
 
     private Task<Result<Guid>> Register(Guid contractId, decimal amount = 15000m, bool confirmNow = false) =>
-        new RegisterPaymentCommandHandler(_payments, CreateContractAccess(), _manager, TestData.Clock()).Handle(
+        new RegisterPaymentCommandHandler(_payments, CreateContractAccess(), new SchoolSettingsProvider(_settings), _manager, TestData.Clock()).Handle(
             new RegisterPaymentCommand(contractId, amount, PaymentMethod.Cash, "Tuition, first instalment", null, confirmNow),
             TestContext.Current.CancellationToken);
 
@@ -54,6 +56,20 @@ public class PaymentCommandHandlerTests
         payment.Status.Should().Be(PaymentStatus.Registered);
         payment.RegisteredByUserId.Should().Be(_manager.UserId);
         contract.PaidAmount.IsZero.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Register_MethodTheSchoolDoesNotAccept_ReturnsMethodNotAcceptedAndRecordsNothing()
+    {
+        var settings = SchoolSettings.CreateDefault(Currency.Create("RUB").Value);
+        settings.UpdateMoney(settings.DefaultCurrency, [PaymentMethod.BankTransfer]).IsSuccess.Should().BeTrue();
+        _settings.Settings = settings;
+        var contract = SeedContract();
+
+        var result = await Register(contract.Id);
+
+        result.Error.Should().Be(ApplicationErrors.Payment.MethodNotAccepted);
+        _payments.Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -84,7 +100,8 @@ public class PaymentCommandHandlerTests
         var contract = SeedContract(Guid.CreateVersion7());
 
         var result = await new RegisterPaymentCommandHandler(
-                _payments, CreateContractAccess(TestData.Manager(Guid.CreateVersion7())), _manager, TestData.Clock())
+                _payments, CreateContractAccess(TestData.Manager(Guid.CreateVersion7())), new SchoolSettingsProvider(_settings), _manager,
+                TestData.Clock())
             .Handle(new RegisterPaymentCommand(contract.Id, 100m, PaymentMethod.Cash, "Tuition"), TestContext.Current.CancellationToken);
 
         result.Error.Should().Be(ApplicationErrors.NotFound<Contract>());

@@ -302,6 +302,10 @@ public static class ApplicationErrors
 
         /// <summary>The status filter of the payment report is not a payment status.</summary>
         public static readonly Error StatusNotDefined = Error.Validation("Payment.StatusNotDefined", "Payment status is not valid.");
+
+        /// <summary>The school does not take money the way the payment was made, as its settings say.</summary>
+        public static readonly Error MethodNotAccepted = Error.Validation(
+            "Payment.MethodNotAccepted", "The school does not accept payments made this way.");
     }
 
     /// <summary>Errors of theory lessons that need more than the lesson to check.</summary>

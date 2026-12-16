@@ -1,0 +1,53 @@
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The menu of the sections of the settings, in groups: the school, the rules of the training, the lists and the
+    access. On a phone it is a list to choose from, so that the open section keeps the width of the screen.
+*@
+<nav class="settings-nav" aria-label="@L["Settings.Sections"]">
+    @foreach (var (group, sections) in _groups)
+    {
+        <div class="settings-nav-group">@L[group]</div>
+        @foreach (var link in sections)
+        {
+            <a href="@SettingsSections.Href(link)" class="@(link == Current ? "active" : null)"
+               aria-current="@(link == Current ? "page" : null)">@NameOf(link)</a>
+        }
+    }
+</nav>
+
+<select class="field settings-picker" aria-label="@L["Settings.Sections"]" value="@Current" @onchange="Open">
+    @foreach (var (group, sections) in _groups)
+    {
+        <optgroup label="@L[group]">
+            @foreach (var choice in sections)
+            {
+                <option value="@choice">@NameOf(choice)</option>
+            }
+        </optgroup>
+    }
+</select>
+
+@code {
+    // The groups of the menu with their sections, in the order the menu shows them.
+    private static readonly (string Group, SettingsSection[] Sections)[] _groups =
+    [
+        ("Settings.GroupSchool", [SettingsSection.Profile, SettingsSection.Site]),
+        ("Settings.GroupRules", [SettingsSection.Money, SettingsSection.Practice]),
+        ("Settings.GroupLists", [SettingsSection.Lists]),
+        ("Settings.GroupAccess", [SettingsSection.Permissions])
+    ];
+
+    /// <summary>Gets or sets the open section.</summary>
+    [Parameter]
+    public SettingsSection Current { get; set; }
+
+    private string NameOf(SettingsSection section) => L[$"Settings.Section.{section}"];
+
+    private void Open(ChangeEventArgs change)
+    {
+        if (Enum.TryParse<SettingsSection>(change.Value as string, out var section))
+            Navigation.NavigateTo(SettingsSections.Href(section));
+    }
+}

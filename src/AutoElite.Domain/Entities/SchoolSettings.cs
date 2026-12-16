@@ -1,10 +1,12 @@
+using AutoElite.Domain.Enums;
 using AutoElite.Domain.ValueObjects;
 
 namespace AutoElite.Domain.Entities;
 
 /// <summary>
 /// The school-wide settings that tune business rules. Each value has a sensible default and can be changed
-/// by an administrator.
+/// by an administrator, one section of the settings page at a time: the profile of the school, the contract and the
+/// money, and the practice.
 /// </summary>
 /// <remarks>
 /// The school has exactly one settings record; the application layer creates it with <see cref="CreateDefault"/>
@@ -51,8 +53,9 @@ public sealed class SchoolSettings : AuditableEntity
 
     private static readonly TimeSpan[] _defaultLessonReminderLeadTimes = [TimeSpan.FromHours(24), TimeSpan.FromHours(2)];
 
-    // Not read-only, so that the persistence layer can load the stored list into it.
+    // Not read-only, so that the persistence layer can load the stored lists into them.
     private List<TimeSpan> _lessonReminderLeadTimes = [];
+    private List<PaymentMethod> _acceptedPaymentMethods = [];
 
     /// <summary>Gets the name of the school, which the public website and the letters show.</summary>
     public string Name { get; private set; } = DefaultName;
@@ -97,6 +100,12 @@ public sealed class SchoolSettings : AuditableEntity
     /// </summary>
     public IReadOnlyList<TimeSpan> LessonReminderLeadTimes => _lessonReminderLeadTimes.AsReadOnly();
 
+    /// <summary>
+    /// Gets the ways the school takes money, in the order of <see cref="PaymentMethod"/>; at least one. Payments already
+    /// recorded keep their method when the school stops taking it.
+    /// </summary>
+    public IReadOnlyList<PaymentMethod> AcceptedPaymentMethods => _acceptedPaymentMethods.AsReadOnly();
+
     private SchoolSettings(
         Guid id,
         Currency defaultCurrency,
@@ -106,7 +115,10 @@ public sealed class SchoolSettings : AuditableEntity
         TimeSpan studentCancellationNotice,
         IEnumerable<TimeSpan> lessonReminderLeadTimes) : base(id)
     {
-        Apply(defaultCurrency, timeZoneId, qualityWindowSize, lowRatingThreshold, studentCancellationNotice, lessonReminderLeadTimes);
+        DefaultCurrency = defaultCurrency;
+        TimeZoneId = timeZoneId;
+        ApplyPractice(studentCancellationNotice, lessonReminderLeadTimes, qualityWindowSize, lowRatingThreshold);
+        _acceptedPaymentMethods.AddRange(Enum.GetValues<PaymentMethod>());
     }
 
     /// <summary>Required by EF Core for entity materialization.</summary>
@@ -116,7 +128,10 @@ public sealed class SchoolSettings : AuditableEntity
 
     /// <summary>Creates the settings with the default values.</summary>
     /// <param name="defaultCurrency">The school's main currency.</param>
-    /// <returns>The settings with the default values, <see cref="DefaultTimeZoneId"/> among them, and the currency.</returns>
+    /// <returns>
+    /// The settings with the default values, <see cref="DefaultTimeZoneId"/> and every payment method among them, and the
+    /// currency.
+    /// </returns>
     public static SchoolSettings CreateDefault(Currency defaultCurrency)
     {
         return new SchoolSettings(
@@ -129,57 +144,20 @@ public sealed class SchoolSettings : AuditableEntity
             _defaultLessonReminderLeadTimes);
     }
 
-    /// <summary>Replaces all settings at once. Nothing changes if any value is invalid.</summary>
-    /// <param name="defaultCurrency">The currency offered by default; existing amounts keep their currency.</param>
-    /// <param name="timeZoneId">The IANA identifier of the school's time zone, for example <c>Asia/Yekaterinburg</c>.</param>
-    /// <param name="qualityWindowSize">The quality window, from 1 to <see cref="Contract.MaxStoredGrades"/>.</param>
-    /// <param name="lowRatingThreshold">The low rating threshold, from 1 to 4.</param>
-    /// <param name="studentCancellationNotice">The student cancellation notice, from zero to <see cref="MaxStudentCancellationNotice"/>.</param>
-    /// <param name="lessonReminderLeadTimes">
-    /// Up to <see cref="MaxLessonReminders"/> distinct lead times, each from <see cref="MinReminderLeadTime"/> to
-    /// <see cref="MaxReminderLeadTime"/>; empty turns reminders off.
-    /// </param>
-    /// <returns>The first validation failure encountered, or success.</returns>
-    public Result Update(
-        Currency defaultCurrency,
-        string? timeZoneId,
-        int qualityWindowSize,
-        int lowRatingThreshold,
-        TimeSpan studentCancellationNotice,
-        IReadOnlyCollection<TimeSpan> lessonReminderLeadTimes)
-    {
-        var timeZoneResult = Guard.IanaTimeZone(
-            timeZoneId, DomainErrors.SchoolSettings.TimeZoneEmpty, DomainErrors.SchoolSettings.TimeZoneUnknown);
-        if (timeZoneResult.IsFailure)
-            return Result.Failure(timeZoneResult.Error);
-
-        if (qualityWindowSize is < MinQualityWindowSize or > Contract.MaxStoredGrades)
-            return Result.Failure(DomainErrors.SchoolSettings.QualityWindowOutOfRange);
-
-        if (lowRatingThreshold is < MinLowRatingThreshold or > MaxLowRatingThreshold)
-            return Result.Failure(DomainErrors.SchoolSettings.LowRatingThresholdOutOfRange);
-
-        if (studentCancellationNotice < TimeSpan.Zero || studentCancellationNotice > MaxStudentCancellationNotice)
-            return Result.Failure(DomainErrors.SchoolSettings.CancellationNoticeOutOfRange);
-
-        var remindersResult = ValidateReminders(lessonReminderLeadTimes);
-        if (remindersResult.IsFailure)
-            return remindersResult;
-
-        Apply(
-            defaultCurrency, timeZoneResult.Value, qualityWindowSize, lowRatingThreshold, studentCancellationNotice,
-            lessonReminderLeadTimes);
-
-        return Result.Success();
-    }
-
-    /// <summary>Replaces how the school presents itself on the public website. Nothing changes if a value is invalid.</summary>
+    /// <summary>
+    /// Replaces how the school presents itself on the public website, and its time zone. Nothing changes if a value is
+    /// invalid.
+    /// </summary>
     /// <param name="name">The name of the school. Required.</param>
     /// <param name="description">What the website tells about the school, if anything.</param>
     /// <param name="phone">The main phone number, if given.</param>
     /// <param name="email">The main email address, if given.</param>
+    /// <param name="timeZoneId">
+    /// The IANA identifier of the school's time zone, for example <c>Asia/Yekaterinburg</c>; times of records not tied to
+    /// a branch are shown in it.
+    /// </param>
     /// <returns>The first validation failure encountered, or success.</returns>
-    public Result UpdateProfile(string? name, string? description, PhoneNumber? phone, Email? email)
+    public Result UpdateProfile(string? name, string? description, PhoneNumber? phone, Email? email, string? timeZoneId)
     {
         var nameResult = Guard.RequiredText(name, MaxNameLength, DomainErrors.SchoolSettings.NameEmpty, DomainErrors.SchoolSettings.NameTooLong);
         if (nameResult.IsFailure)
@@ -189,10 +167,77 @@ public sealed class SchoolSettings : AuditableEntity
         if (descriptionResult.IsFailure)
             return Result.Failure(descriptionResult.Error);
 
+        var timeZoneResult = Guard.IanaTimeZone(
+            timeZoneId, DomainErrors.SchoolSettings.TimeZoneEmpty, DomainErrors.SchoolSettings.TimeZoneUnknown);
+        if (timeZoneResult.IsFailure)
+            return Result.Failure(timeZoneResult.Error);
+
         Name = nameResult.Value;
         Description = descriptionResult.Value;
         Phone = phone;
         Email = email;
+        TimeZoneId = timeZoneResult.Value;
+
+        return Result.Success();
+    }
+
+    /// <summary>Replaces the money settings: the currency offered by default and the ways the school takes money.</summary>
+    /// <param name="defaultCurrency">The currency offered by default; existing amounts keep their currency.</param>
+    /// <param name="acceptedPaymentMethods">The ways the school takes money; at least one, each a defined method.</param>
+    /// <returns>The first validation failure encountered, or success.</returns>
+    public Result UpdateMoney(Currency defaultCurrency, IReadOnlyCollection<PaymentMethod> acceptedPaymentMethods)
+    {
+        ArgumentNullException.ThrowIfNull(defaultCurrency);
+        ArgumentNullException.ThrowIfNull(acceptedPaymentMethods);
+
+        if (acceptedPaymentMethods.Any(method => !Enum.IsDefined(method)))
+            return Result.Failure(DomainErrors.SchoolSettings.PaymentMethodNotDefined);
+
+        if (acceptedPaymentMethods.Count == 0)
+            return Result.Failure(DomainErrors.SchoolSettings.NoPaymentMethods);
+
+        DefaultCurrency = defaultCurrency;
+        _acceptedPaymentMethods.Clear();
+        _acceptedPaymentMethods.AddRange(acceptedPaymentMethods.Distinct().Order());
+
+        return Result.Success();
+    }
+
+    /// <summary>Checks whether the school takes money this way, for a payment that is being recorded.</summary>
+    /// <param name="method">The way the money is paid.</param>
+    public bool Accepts(PaymentMethod method) => _acceptedPaymentMethods.Contains(method);
+
+    /// <summary>Replaces the rules of the practice. Nothing changes if any value is invalid.</summary>
+    /// <param name="studentCancellationNotice">The student cancellation notice, from zero to <see cref="MaxStudentCancellationNotice"/>.</param>
+    /// <param name="lessonReminderLeadTimes">
+    /// Up to <see cref="MaxLessonReminders"/> distinct lead times, each from <see cref="MinReminderLeadTime"/> to
+    /// <see cref="MaxReminderLeadTime"/>; empty turns reminders off.
+    /// </param>
+    /// <param name="qualityWindowSize">The quality window, from 1 to <see cref="Contract.MaxStoredGrades"/>.</param>
+    /// <param name="lowRatingThreshold">The low rating threshold, from 1 to 4.</param>
+    /// <returns>The first validation failure encountered, or success.</returns>
+    public Result UpdatePractice(
+        TimeSpan studentCancellationNotice,
+        IReadOnlyCollection<TimeSpan> lessonReminderLeadTimes,
+        int qualityWindowSize,
+        int lowRatingThreshold)
+    {
+        ArgumentNullException.ThrowIfNull(lessonReminderLeadTimes);
+
+        if (studentCancellationNotice < TimeSpan.Zero || studentCancellationNotice > MaxStudentCancellationNotice)
+            return Result.Failure(DomainErrors.SchoolSettings.CancellationNoticeOutOfRange);
+
+        var remindersResult = ValidateReminders(lessonReminderLeadTimes);
+        if (remindersResult.IsFailure)
+            return remindersResult;
+
+        if (qualityWindowSize is < MinQualityWindowSize or > Contract.MaxStoredGrades)
+            return Result.Failure(DomainErrors.SchoolSettings.QualityWindowOutOfRange);
+
+        if (lowRatingThreshold is < MinLowRatingThreshold or > MaxLowRatingThreshold)
+            return Result.Failure(DomainErrors.SchoolSettings.LowRatingThresholdOutOfRange);
+
+        ApplyPractice(studentCancellationNotice, lessonReminderLeadTimes, qualityWindowSize, lowRatingThreshold);
 
         return Result.Success();
     }
@@ -211,19 +256,15 @@ public sealed class SchoolSettings : AuditableEntity
         return Result.Success();
     }
 
-    private void Apply(
-        Currency defaultCurrency,
-        string timeZoneId,
-        int qualityWindowSize,
-        int lowRatingThreshold,
+    private void ApplyPractice(
         TimeSpan studentCancellationNotice,
-        IEnumerable<TimeSpan> lessonReminderLeadTimes)
+        IEnumerable<TimeSpan> lessonReminderLeadTimes,
+        int qualityWindowSize,
+        int lowRatingThreshold)
     {
-        DefaultCurrency = defaultCurrency;
-        TimeZoneId = timeZoneId;
+        StudentCancellationNotice = studentCancellationNotice;
         QualityWindowSize = qualityWindowSize;
         LowRatingThreshold = lowRatingThreshold;
-        StudentCancellationNotice = studentCancellationNotice;
         _lessonReminderLeadTimes.Clear();
         _lessonReminderLeadTimes.AddRange(lessonReminderLeadTimes.OrderDescending());
     }

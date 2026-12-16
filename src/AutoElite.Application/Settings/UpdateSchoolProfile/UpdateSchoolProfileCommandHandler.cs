@@ -17,6 +17,7 @@ internal sealed class UpdateSchoolProfileCommandHandler(SchoolSettingsProvider s
 
         var settings = await settingsProvider.GetAsync(cancellationToken);
 
-        return settings.UpdateProfile(command.Name, command.Description, phoneResult.Value, emailResult.Value);
+        return settings.UpdateProfile(
+            command.Name, command.Description, phoneResult.Value, emailResult.Value, command.TimeZoneId);
     }
 }

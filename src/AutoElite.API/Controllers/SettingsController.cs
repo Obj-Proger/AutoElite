@@ -6,8 +6,9 @@ using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Settings.GetSchoolSettings;
 using AutoElite.Application.Settings.GetWebsite;
+using AutoElite.Application.Settings.UpdateMoneySettings;
+using AutoElite.Application.Settings.UpdatePracticeSettings;
 using AutoElite.Application.Settings.UpdateSchoolProfile;
-using AutoElite.Application.Settings.UpdateSchoolSettings;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -37,15 +38,29 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     public async Task<IActionResult> GetWebsite(CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new GetWebsiteQuery(), cancellationToken));
 
-    /// <summary>Changes the settings.</summary>
-    /// <param name="command">All the settings.</param>
+    /// <summary>Changes the section «Contract and money»: the default currency and the ways the school takes money.</summary>
+    /// <param name="command">The money settings.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
-    [HttpPut]
+    [HttpPut("money")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> UpdateSettings(UpdateSchoolSettingsCommand command, CancellationToken cancellationToken) =>
+    public async Task<IActionResult> UpdateMoney(UpdateMoneySettingsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 
-    /// <summary>Changes what the public website says about the school: its name, description and contacts.</summary>
+    /// <summary>
+    /// Changes the section «Practice»: the cancellation notice of students, the lesson reminders, the quality window
+    /// and the low rating threshold.
+    /// </summary>
+    /// <param name="command">The practice settings.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("practice")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdatePractice(UpdatePracticeSettingsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>
+    /// Changes the section «School profile»: what the public website says about the school, its name, description and
+    /// contacts, and the school's time zone.
+    /// </summary>
     /// <param name="command">The profile.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPut("profile")]

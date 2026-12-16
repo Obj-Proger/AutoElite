@@ -1,0 +1,85 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The public website of the school and the privacy policy that its forms ask consent to. A policy is published as a
+    new version, which replaces the previous one for everyone from now on; the consents given keep their version.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["Settings.Section.Site"]</h2>
+        <p>@L["Settings.SiteLead"]</p>
+    </div>
+</div>
+
+<section class="card">
+    <h3>@L["Settings.PolicyTitle"]</h3>
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Settings.Failed"]</p>
+    }
+    else if (!_isRead)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_policy is null)
+    {
+        <p class="secondary">@L["Settings.NoPolicy"]</p>
+    }
+    else
+    {
+        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Site.PolicyVersion"], _policy.Version, PublishedOn(_policy))</p>
+        <p class="prose">@_policy.Text</p>
+    }
+    <div class="fact-actions">
+        <button class="link-button" type="button" disabled="@(!_isRead)" @onclick="() => _isPublishing = true">
+            @(_policy is null ? L["Settings.PublishFirst"] : L["Settings.PublishNew"])
+        </button>
+    </div>
+</section>
+
+<PolicyDialog IsOpen="_isPublishing" Policy="_policy" OnClose="() => _isPublishing = false" OnSaved="PublishedAsync" />
+
+@code {
+    private PrivacyPolicyDetails? _policy;
+    private bool _isRead;
+    private bool _hasFailed;
+    private bool _isPublishing;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            _policy = await CreateApi().Api.V1.Public.PrivacyPolicy.GetAsync();
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode == 404)
+        {
+            // The school has not published a policy yet.
+            _policy = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isRead = true;
+        }
+    }
+
+    private static string PublishedOn(PrivacyPolicyDetails policy) =>
+        policy.PublishedAtUtc is { } published ? published.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : string.Empty;
+
+    private async Task PublishedAsync()
+    {
+        _isPublishing = false;
+        await ReadAsync();
+    }
+}
