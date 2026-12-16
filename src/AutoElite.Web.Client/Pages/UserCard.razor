@@ -56,8 +56,8 @@
         }
         <Problems Failure="_failure" />
 
-        <div class="cards">
-            <div class="card">
+        <div class="cards user-cards">
+            <div class="card user-details">
                 <h2 class="title">@L["UserCard.Details"]</h2>
                 @if (_canManage)
                 {
@@ -83,7 +83,7 @@
                 }
             </div>
 
-            <div class="card">
+            <div class="card user-roles">
                 <h2 class="title">@L["Users.Roles"]</h2>
                 @if (_isAdministrator)
                 {
@@ -157,7 +157,7 @@
 
             @if (_canManage)
             {
-            <div class="card">
+            <div class="card user-access">
                 <h2 class="title">@L["UserCard.Access"]</h2>
                 @if (_user.HasAcceptedInvitation != true && _user.IsActive == true)
                 {

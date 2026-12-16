@@ -575,6 +575,31 @@ button {
     align-items: start;
 }
 
+/*
+ * The card of a user: the details with the access under them on the left, the roles and their work on the right, so
+ * that a tall card of roles leaves no gap under the details. On a narrow screen the cards follow one another.
+ */
+.user-cards {
+    grid-template-areas: "details" "roles" "access";
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.user-details { grid-area: details; }
+.user-roles { grid-area: roles; }
+.user-access { grid-area: access; }
+
+@media (min-width: 1100px) {
+    .user-cards {
+        grid-template-areas: "details roles" "access roles";
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* The actions of the access keep the width of their words, as the other buttons of the card do. */
+.user-access > .button {
+    align-self: flex-start;
+}
+
 /* Surfaces. */
 .card {
     display: flex;
