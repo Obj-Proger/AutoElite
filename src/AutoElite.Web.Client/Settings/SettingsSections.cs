@@ -19,7 +19,13 @@ public enum SettingsSection
     Lists,
 
     /// <summary>What each role may do beyond its main work.</summary>
-    Permissions
+    Permissions,
+
+    /// <summary>Sign-in with a code, the protection from password guessing, the sessions and the access log.</summary>
+    SignIn,
+
+    /// <summary>The agreement on the simple electronic signature and its editions.</summary>
+    Signature
 }
 
 /// <summary>The addresses of the sections of the settings.</summary>
@@ -29,7 +35,8 @@ public static class SettingsSections
     /// <param name="slug">The last part of the address, such as <c>practice</c>.</param>
     /// <returns>The section, or the profile of the school when the address names none or one that is not known.</returns>
     public static SettingsSection Parse(string? slug) =>
-        Enum.TryParse<SettingsSection>(slug, ignoreCase: true, out var section) && Enum.IsDefined(section)
+        Enum.TryParse<SettingsSection>(slug?.Replace("-", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var section)
+        && Enum.IsDefined(section)
             ? section
             : SettingsSection.Profile;
 
@@ -37,5 +44,10 @@ public static class SettingsSections
     /// <param name="section">The section.</param>
     /// <returns>The address relative to the base of the site, such as <c>settings/practice</c>.</returns>
     public static string Href(SettingsSection section) =>
-        section == SettingsSection.Profile ? "settings" : $"settings/{section.ToString().ToLowerInvariant()}";
+        section switch
+        {
+            SettingsSection.Profile => "settings",
+            SettingsSection.SignIn => "settings/sign-in",
+            _ => $"settings/{section.ToString().ToLowerInvariant()}"
+        };
 }

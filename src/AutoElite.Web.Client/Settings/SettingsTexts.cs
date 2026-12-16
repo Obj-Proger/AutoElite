@@ -47,6 +47,8 @@ public static class SettingsTexts
         SettingsSection.Practice => L["SettingsSection.Practice"],
         SettingsSection.Lists => L["SettingsSection.Lists"],
         SettingsSection.Permissions => L["SettingsSection.Permissions"],
+        SettingsSection.SignIn => L["SettingsSection.SignIn"],
+        SettingsSection.Signature => L["SettingsSection.Signature"],
         _ => L["SettingsSection.Profile"]
     };
 

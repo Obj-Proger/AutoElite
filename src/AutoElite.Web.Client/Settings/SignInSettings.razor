@@ -1,0 +1,299 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The security of signing in: which roles must sign in with a code from an authenticator app (the administrator always
+    must) and how many sign-ins without it are left once it becomes required; for how many days a device the user marks
+    is spared the code; how many wrong passwords or codes in a row close sign-in and for how long; how long a session
+    lives without activity; and how long the log of access to personal data keeps its entries. Changes apply from the
+    next sign-in.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["SettingsSection.SignIn"]</h2>
+        <p>@L["Settings.SignInLead"]</p>
+    </div>
+    @if (_draft is not null && !_draft.Equals(Draft.Standard))
+    {
+        <button class="link-button" type="button" @onclick="PutStandard">@L["Settings.Standard"]</button>
+    }
+</div>
+
+@if (_draft is null || _saved is null)
+{
+    @if (_failure is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    <Problems Failure="_failure" />
+}
+else
+{
+    <section class="card">
+        <h3>@L["Settings.TwoFactorTitle"]</h3>
+        <SettingRule Name="@L.RoleName(WebRoles.Administrator)" Hint="@L["Settings.TwoFactorAdministrator"]">
+            <span class="unit">@L["Settings.TwoFactorOn"]</span>
+            <input class="switch" type="checkbox" role="switch" checked disabled aria-label="@L.RoleName(WebRoles.Administrator)" />
+        </SettingRule>
+        @foreach (var role in _roles)
+        {
+            var current = role;
+            <SettingRule Name="@L.RoleName(current.ToString())" Hint="@RoleHint(current)"
+                         Was="@(_draft.Requires(current) == _saved.Requires(current) ? null : RequirementText(_saved.Requires(current)))">
+                <span class="unit">@RequirementText(_draft.Requires(current))</span>
+                <input class="switch" type="checkbox" role="switch" checked="@_draft.Requires(current)"
+                       aria-label="@L.RoleName(current.ToString())" @onchange="change => _draft.Toggle(current, change.Value is true)" />
+            </SettingRule>
+        }
+        <SettingRule Name="@L["Settings.GraceSignIns"]" Hint="@L["Settings.GraceSignInsHint"]" For="grace-sign-ins"
+                     Was="@(_draft.Grace == _saved.Grace ? null : _saved.Grace.ToString(CultureInfo.CurrentCulture))">
+            <input id="grace-sign-ins" class="field number" type="number" min="0" max="@HighestGrace" @bind="_draft.Grace" @bind:event="oninput" />
+            <span class="unit">@L.SignInsWord(_draft.Grace)</span>
+        </SettingRule>
+        <SettingRule Name="@L["Settings.TrustedDevice"]" Hint="@L["Settings.TrustedDeviceHint"]" For="trusted-days"
+                     Was="@(_draft.TrustedDays == _saved.TrustedDays ? null : L.Days(_saved.TrustedDays))">
+            <input id="trusted-days" class="field number" type="number" min="0" max="@HighestTrustedDays" @bind="_draft.TrustedDays" @bind:event="oninput" />
+            <span class="unit">@L.DaysWord(_draft.TrustedDays)</span>
+        </SettingRule>
+        @if (_draft.Grace is < 0 or > HighestGrace)
+        {
+            <p class="error" role="alert">@string.Format(CultureInfo.CurrentCulture, L["Settings.GraceRange"], HighestGrace)</p>
+        }
+        @if (_draft.TrustedDays is < 0 or > HighestTrustedDays)
+        {
+            <p class="error" role="alert">@string.Format(CultureInfo.CurrentCulture, L["Settings.TrustedRange"], HighestTrustedDays)</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["Settings.GuessingTitle"]</h3>
+        <SettingRule Name="@L["Settings.MaxFailed"]" Hint="@L["Settings.MaxFailedHint"]" For="max-failed"
+                     Was="@(_draft.MaxFailed == _saved.MaxFailed ? null : _saved.MaxFailed.ToString(CultureInfo.CurrentCulture))">
+            <input id="max-failed" class="field number" type="number" min="@LowestFailed" max="@HighestFailed" @bind="_draft.MaxFailed" @bind:event="oninput" />
+            <span class="unit">@L.AttemptsWord(_draft.MaxFailed)</span>
+        </SettingRule>
+        <SettingRule Name="@L["Settings.Lockout"]" For="lockout"
+                     Was="@(_draft.LockoutMinutes == _saved.LockoutMinutes ? null : SettingsTexts.Duration(L, _saved.LockoutMinutes))">
+            <select id="lockout" class="field" value="@_draft.LockoutMinutes" @onchange="change => _draft.LockoutMinutes = NumberOf(change) ?? _draft.LockoutMinutes">
+                @foreach (var minutes in WithCurrent(_lockoutChoices, _draft.LockoutMinutes))
+                {
+                    <option value="@minutes">@SettingsTexts.Duration(L, minutes)</option>
+                }
+            </select>
+        </SettingRule>
+        @if (_draft.MaxFailed is < LowestFailed or > HighestFailed)
+        {
+            <p class="error" role="alert">@string.Format(CultureInfo.CurrentCulture, L["Settings.MaxFailedRange"], LowestFailed, HighestFailed)</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["Settings.SessionsTitle"]</h3>
+        <SettingRule Name="@L["Settings.SessionIdle"]" Hint="@L["Settings.SessionIdleHint"]" For="session-idle"
+                     Was="@(_draft.IdleDays == _saved.IdleDays ? null : L.Days(_saved.IdleDays))">
+            <select id="session-idle" class="field" value="@_draft.IdleDays" @onchange="change => _draft.IdleDays = NumberOf(change) ?? _draft.IdleDays">
+                @foreach (var days in WithCurrent(_idleChoices, _draft.IdleDays))
+                {
+                    <option value="@days">@L.Days(days)</option>
+                }
+            </select>
+        </SettingRule>
+    </section>
+
+    <section class="card">
+        <h3>@L["Settings.AccessLogTitle"]</h3>
+        <SettingRule Name="@L["Settings.LogRetention"]" Hint="@L["Settings.LogRetentionHint"]" For="log-retention"
+                     Was="@(_draft.RetentionYears == _saved.RetentionYears ? null : L.Years(_saved.RetentionYears))">
+            <select id="log-retention" class="field" value="@_draft.RetentionYears"
+                    @onchange="change => _draft.RetentionYears = NumberOf(change) ?? _draft.RetentionYears">
+                @for (var years = LowestRetention; years <= HighestRetention; years++)
+                {
+                    <option value="@years">@L.Years(years)</option>
+                }
+            </select>
+        </SettingRule>
+    </section>
+
+    <Problems Failure="_failure" />
+    <SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="_draft.IsValid" OnCancel="Cancel" OnSave="SaveAsync" />
+}
+
+@code {
+    private const int HighestGrace = 10;
+    private const int HighestTrustedDays = 90;
+    private const int LowestFailed = 3;
+    private const int HighestFailed = 20;
+    private const int LowestRetention = 1;
+    private const int HighestRetention = 10;
+
+    // The roles the school may require the code of, besides the administrator, who always signs in with it.
+    private static readonly UserRole[] _roles = [UserRole.Manager, UserRole.DrivingInstructor, UserRole.TheoryInstructor, UserRole.Student];
+
+    // The choices of how long sign-in stays closed, in minutes, and of how long a session lives idle, in days.
+    private static readonly IReadOnlyList<int> _lockoutChoices = [1, 5, 10, 15, 30, 60, 120, 240, 720, 1440];
+    private static readonly IReadOnlyList<int> _idleChoices = [1, 3, 7, 14, 30, 60, 90];
+
+    private Draft? _saved;
+    private Draft? _draft;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private int Changes => _draft is null || _saved is null
+        ? 0
+        : _roles.Count(role => _draft.Requires(role) != _saved.Requires(role)) + (_draft.Grace != _saved.Grace ? 1 : 0)
+            + (_draft.TrustedDays != _saved.TrustedDays ? 1 : 0) + (_draft.MaxFailed != _saved.MaxFailed ? 1 : 0)
+            + (_draft.LockoutMinutes != _saved.LockoutMinutes ? 1 : 0) + (_draft.IdleDays != _saved.IdleDays ? 1 : 0)
+            + (_draft.RetentionYears != _saved.RetentionYears ? 1 : 0);
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private static IEnumerable<int> WithCurrent(IReadOnlyList<int> choices, int current) =>
+        choices.Contains(current) ? choices : choices.Append(current).Order();
+
+    private static int? NumberOf(ChangeEventArgs change) =>
+        int.TryParse(change.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    private string RequirementText(bool required) => required ? L["Settings.TwoFactorOn"] : L["Settings.TwoFactorOptional"];
+
+    private string? RoleHint(UserRole role) => role switch
+    {
+        UserRole.Manager => L["Settings.TwoFactorManager"].Value,
+        UserRole.Student => L["Settings.TwoFactorStudent"].Value,
+        _ => null
+    };
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var settings = await CreateApi().Api.V1.Settings.SignIn.GetAsync();
+            if (settings is null)
+                return;
+
+            _saved = Draft.From(settings);
+            _draft = _saved.Copy();
+            _failure = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private void PutStandard() => _draft = Draft.Standard.Copy();
+
+    private void Cancel()
+    {
+        _draft = _saved?.Copy();
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is not { } draft)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.SignIn.PutAsync(new UpdateSignInSettingsCommand
+            {
+                TwoFactorRoles = [.. draft.Roles.Cast<UserRole?>()],
+                TwoFactorGraceSignIns = draft.Grace,
+                TrustedDeviceDays = draft.TrustedDays,
+                MaxFailedSignIns = draft.MaxFailed,
+                LockoutMinutes = draft.LockoutMinutes,
+                SessionIdleDays = draft.IdleDays,
+                AccessLogRetentionYears = draft.RetentionYears
+            });
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The sign-in settings as the controls hold them.
+    private sealed class Draft : IEquatable<Draft>
+    {
+        // The values of a school that has changed nothing, the same as the API's defaults.
+        public static Draft Standard => new()
+        {
+            Roles = [UserRole.Manager],
+            Grace = 3,
+            TrustedDays = 30,
+            MaxFailed = 5,
+            LockoutMinutes = 15,
+            IdleDays = 30,
+            RetentionYears = 3
+        };
+
+        public HashSet<UserRole> Roles { get; init; } = [];
+
+        public int Grace { get; set; }
+
+        public int TrustedDays { get; set; }
+
+        public int MaxFailed { get; set; }
+
+        public int LockoutMinutes { get; set; }
+
+        public int IdleDays { get; set; }
+
+        public int RetentionYears { get; set; }
+
+        public bool IsValid => Grace is >= 0 and <= HighestGrace && TrustedDays is >= 0 and <= HighestTrustedDays
+            && MaxFailed is >= LowestFailed and <= HighestFailed;
+
+        public static Draft From(SignInSettingsDetails settings) => new()
+        {
+            Roles = [.. (settings.TwoFactorRoles ?? []).OfType<UserRole>().Where(role => role != UserRole.Administrator)],
+            Grace = settings.TwoFactorGraceSignIns ?? 3,
+            TrustedDays = settings.TrustedDeviceDays ?? 30,
+            MaxFailed = settings.MaxFailedSignIns ?? 5,
+            LockoutMinutes = settings.LockoutMinutes ?? 15,
+            IdleDays = settings.SessionIdleDays ?? 30,
+            RetentionYears = settings.AccessLogRetentionYears ?? 3
+        };
+
+        public bool Requires(UserRole role) => Roles.Contains(role);
+
+        public void Toggle(UserRole role, bool required)
+        {
+            if (required)
+                Roles.Add(role);
+            else
+                Roles.Remove(role);
+        }
+
+        public Draft Copy() => new()
+        {
+            Roles = [.. Roles],
+            Grace = Grace,
+            TrustedDays = TrustedDays,
+            MaxFailed = MaxFailed,
+            LockoutMinutes = LockoutMinutes,
+            IdleDays = IdleDays,
+            RetentionYears = RetentionYears
+        };
+
+        public bool Equals(Draft? other) =>
+            other is not null && Roles.SetEquals(other.Roles) && Grace == other.Grace && TrustedDays == other.TrustedDays
+            && MaxFailed == other.MaxFailed && LockoutMinutes == other.LockoutMinutes && IdleDays == other.IdleDays
+            && RetentionYears == other.RetentionYears;
+
+        public override bool Equals(object? obj) => Equals(obj as Draft);
+
+        public override int GetHashCode() => HashCode.Combine(Grace, TrustedDays, MaxFailed, LockoutMinutes, IdleDays, RetentionYears);
+    }
+}

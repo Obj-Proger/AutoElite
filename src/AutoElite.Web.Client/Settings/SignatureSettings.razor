@@ -1,0 +1,212 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The agreement on the simple electronic signature: the edition in force, a new edition written from it or from the
+    standard text and published, and the editions so far with how many users accepted each. A published edition cannot
+    be changed: users accept a new one anew, and documents signed before stay signed under their own edition.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["SettingsSection.Signature"]</h2>
+        <p>@L["Settings.SignatureLead"]</p>
+    </div>
+</div>
+
+@if (_editions is null)
+{
+    @if (_failure is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    <Problems Failure="_failure" />
+}
+else
+{
+    <section class="card">
+        <div class="row-between">
+            <h3>@(_draft is null ? L["Settings.SignatureCurrent"] : L["Settings.SignatureNew"])</h3>
+            @if (Current is { } current && _draft is null)
+            {
+                <span class="badge success">@string.Format(CultureInfo.CurrentCulture, L["Settings.SignaturePublished"], DayOf(current.PublishedAtUtc))</span>
+            }
+        </div>
+        @if (_draft is not null)
+        {
+            <label class="visually-hidden" for="agreement-text">@L["Settings.SignatureNew"]</label>
+            <textarea id="agreement-text" class="field agreement-editor" rows="16" @bind="_draft" @bind:event="oninput"></textarea>
+            <p class="caption">@L["Settings.SignatureEditHint"]</p>
+            <Problems Failure="_failure" />
+            <div class="inline">
+                <button class="button small" type="button" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_draft) || _draft.Trim() == Current?.Text?.Trim())"
+                        @onclick="PublishAsync">
+                    @L["Settings.SignaturePublish"]
+                </button>
+                <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="TakeStandardAsync">@L["Settings.SignatureStandard"]</button>
+                <button class="link-button muted" type="button" @onclick="CloseEditor">@L["Account.Cancel"]</button>
+            </div>
+        }
+        else if (Current is { } inForce)
+        {
+            <div class="agreement-text">
+                @foreach (var paragraph in Paragraphs(inForce.Text))
+                {
+                    <p>@paragraph</p>
+                }
+            </div>
+            <div class="inline">
+                <button class="button secondary small" type="button" @onclick="() => _draft = inForce.Text ?? string.Empty">@L["Settings.SignatureEdit"]</button>
+            </div>
+        }
+        else
+        {
+            <p class="secondary">@L["Settings.SignatureNone"]</p>
+            <Problems Failure="_failure" />
+            <div class="inline">
+                <button class="button small" type="button" disabled="@_isBusy" @onclick="TakeStandardAsync">@L["Settings.SignatureStandard"]</button>
+            </div>
+        }
+    </section>
+
+    @if (_editions.Editions is { Count: > 0 } editions)
+    {
+        <section class="card">
+            <h3>@L["Settings.SignatureEditions"]</h3>
+            <ul class="editions">
+                @foreach (var edition in editions.OrderByDescending(edition => edition.Edition))
+                {
+                    var number = edition.Edition ?? 0;
+                    <li class="edition">
+                        <span class="edition-name">
+                            @string.Format(CultureInfo.CurrentCulture, L["Settings.SignatureEdition"], number)
+                            @if (edition == Current)
+                            {
+                                <span class="caption"> · @L["Settings.SignatureInForce"]</span>
+                            }
+                        </span>
+                        <span class="caption">@EditionText(edition)</span>
+                        <button class="link-button" type="button" aria-expanded="@(_open == number ? "true" : "false")"
+                                @onclick="() => _open = _open == number ? null : number">
+                            @(_open == number ? L["Settings.SignatureFold"] : L["Settings.SignatureOpen"])
+                        </button>
+                        @if (_open == number)
+                        {
+                            <div class="agreement-text open edition-text">
+                                @foreach (var paragraph in Paragraphs(edition.Text))
+                                {
+                                    <p>@paragraph</p>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+            <p class="caption">@L["Settings.SignatureEditionsNote"]</p>
+        </section>
+    }
+
+    <section class="card">
+        <h3>@L["Settings.SignatureRecordTitle"]</h3>
+        <p class="secondary">@L["Settings.SignatureRecordText"]</p>
+    </section>
+}
+
+@code {
+    private SignatureAgreementEditions? _editions;
+    private string? _draft;
+    private int? _open;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    // The edition in force: the latest one.
+    private SignatureAgreementEdition? Current => _editions?.Editions?.MaxBy(edition => edition.Edition);
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    // The paragraphs of the text, as the school wrote them on lines of their own.
+    private static IEnumerable<string> Paragraphs(string? text) =>
+        (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private string DayOf(DateTimeOffset? moment) => moment is { } value
+        ? TimeZoneInfo.ConvertTime(value, Time.LocalTimeZone).ToString("d", CultureInfo.CurrentCulture)
+        : string.Empty;
+
+    // When the edition was in force and how many users accepted it; the one in force against the users active now.
+    private string EditionText(SignatureAgreementEdition edition)
+    {
+        var next = _editions?.Editions?.Where(other => other.Edition > edition.Edition).MinBy(other => other.Edition);
+        var period = next is null
+            ? string.Format(CultureInfo.CurrentCulture, L["Settings.SignatureSince"], DayOf(edition.PublishedAtUtc))
+            : $"{DayOf(edition.PublishedAtUtc)} – {DayOf(next.PublishedAtUtc)}";
+        var accepted = next is null
+            ? string.Format(CultureInfo.CurrentCulture, L["Settings.SignatureAcceptedOf"], edition.AcceptedCount ?? 0, _editions?.ActiveUsers ?? 0)
+            : string.Format(CultureInfo.CurrentCulture, L["Settings.SignatureAccepted"], edition.AcceptedCount ?? 0);
+
+        return $"{period} · {accepted}";
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _editions = await CreateApi().Api.V1.Settings.SignatureAgreement.GetAsync();
+            _failure = null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task TakeStandardAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            _draft = await CreateApi().Api.V1.Settings.SignatureAgreement.Default.GetAsync() ?? string.Empty;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void CloseEditor()
+    {
+        _draft = null;
+        _failure = null;
+    }
+
+    private async Task PublishAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_draft))
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.SignatureAgreement.PostAsync(new PublishSignatureAgreementCommand { Text = _draft.Trim() });
+            _draft = null;
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

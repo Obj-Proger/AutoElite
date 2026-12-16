@@ -553,6 +553,15 @@
   <data name="Conversion.Transmission" xml:space="preserve">
     <value>Коробка передач</value>
   </data>
+  <data name="Count.AttemptWordFew" xml:space="preserve">
+    <value>попытки</value>
+  </data>
+  <data name="Count.AttemptWordMany" xml:space="preserve">
+    <value>попыток</value>
+  </data>
+  <data name="Count.AttemptWordOne" xml:space="preserve">
+    <value>попытка</value>
+  </data>
   <data name="Count.DayFew" xml:space="preserve">
     <value>{0} дня</value>
   </data>
@@ -561,6 +570,15 @@
   </data>
   <data name="Count.DayOne" xml:space="preserve">
     <value>{0} день</value>
+  </data>
+  <data name="Count.DayWordFew" xml:space="preserve">
+    <value>дня</value>
+  </data>
+  <data name="Count.DayWordMany" xml:space="preserve">
+    <value>дней</value>
+  </data>
+  <data name="Count.DayWordOne" xml:space="preserve">
+    <value>день</value>
   </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} минуты</value>
@@ -579,6 +597,24 @@
   </data>
   <data name="Count.SessionOne" xml:space="preserve">
     <value>{0} сеанс</value>
+  </data>
+  <data name="Count.SignInWordFew" xml:space="preserve">
+    <value>входа</value>
+  </data>
+  <data name="Count.SignInWordMany" xml:space="preserve">
+    <value>входов</value>
+  </data>
+  <data name="Count.SignInWordOne" xml:space="preserve">
+    <value>вход</value>
+  </data>
+  <data name="Count.YearFew" xml:space="preserve">
+    <value>{0} года</value>
+  </data>
+  <data name="Count.YearMany" xml:space="preserve">
+    <value>{0} лет</value>
+  </data>
+  <data name="Count.YearOne" xml:space="preserve">
+    <value>{0} год</value>
   </data>
   <data name="Courses.About" xml:space="preserve">
     <value>О курсе</value>
@@ -2560,6 +2596,9 @@
   <data name="Schedule.Withdrawn" xml:space="preserve">
     <value>Снят</value>
   </data>
+  <data name="Settings.AccessLogTitle" xml:space="preserve">
+    <value>Журнал доступа к данным</value>
+  </data>
   <data name="Settings.AnyTime" xml:space="preserve">
     <value>в любой момент</value>
   </data>
@@ -2596,6 +2635,15 @@
   <data name="Settings.Failed" xml:space="preserve">
     <value>Не удалось загрузить настройки. Попробуйте через несколько минут.</value>
   </data>
+  <data name="Settings.GraceRange" xml:space="preserve">
+    <value>От 0 до {0} входов.</value>
+  </data>
+  <data name="Settings.GraceSignIns" xml:space="preserve">
+    <value>Срок, чтобы включить</value>
+  </data>
+  <data name="Settings.GraceSignInsHint" xml:space="preserve">
+    <value>Сколько входов без кода остаётся пользователю, когда вход по коду стал для него обязательным. Потом сначала нужно его настроить.</value>
+  </data>
   <data name="Settings.GroupAccess" xml:space="preserve">
     <value>Доступ</value>
   </data>
@@ -2608,6 +2656,9 @@
   <data name="Settings.GroupSchool" xml:space="preserve">
     <value>Школа</value>
   </data>
+  <data name="Settings.GuessingTitle" xml:space="preserve">
+    <value>Защита от подбора пароля</value>
+  </data>
   <data name="Settings.Hours" xml:space="preserve">
     <value>{0} ч</value>
   </data>
@@ -2617,6 +2668,15 @@
   <data name="Settings.Lessons" xml:space="preserve">
     <value>занятий</value>
   </data>
+  <data name="Settings.Lockout" xml:space="preserve">
+    <value>Вход закрыт на</value>
+  </data>
+  <data name="Settings.LogRetention" xml:space="preserve">
+    <value>Хранить записи журнала</value>
+  </data>
+  <data name="Settings.LogRetentionHint" xml:space="preserve">
+    <value>Кто и когда открывал данные учеников. Старые записи удаляются автоматически</value>
+  </data>
   <data name="Settings.LowRating" xml:space="preserve">
     <value>Низкая оценка</value>
   </data>
@@ -2625,6 +2685,15 @@
   </data>
   <data name="Settings.LowRatingValue" xml:space="preserve">
     <value>{0} и ниже</value>
+  </data>
+  <data name="Settings.MaxFailed" xml:space="preserve">
+    <value>Неверных попыток подряд</value>
+  </data>
+  <data name="Settings.MaxFailedHint" xml:space="preserve">
+    <value>После них вход в учётную запись закрывается на время. Пароль и код считаются вместе</value>
+  </data>
+  <data name="Settings.MaxFailedRange" xml:space="preserve">
+    <value>От {0} до {1} попыток.</value>
   </data>
   <data name="Settings.Minutes" xml:space="preserve">
     <value>{0} мин</value>
@@ -2728,6 +2797,78 @@
   <data name="Settings.Sections" xml:space="preserve">
     <value>Разделы настроек</value>
   </data>
+  <data name="Settings.SessionIdle" xml:space="preserve">
+    <value>Выход без действий</value>
+  </data>
+  <data name="Settings.SessionIdleHint" xml:space="preserve">
+    <value>Сколько сеанс живёт без входа в систему, прежде чем снова спросить пароль</value>
+  </data>
+  <data name="Settings.SessionsTitle" xml:space="preserve">
+    <value>Сеансы</value>
+  </data>
+  <data name="Settings.SignInLead" xml:space="preserve">
+    <value>Как сотрудники и ученики входят в систему и что происходит при подборе пароля. Изменения действуют со следующего входа.</value>
+  </data>
+  <data name="Settings.SignatureAccepted" xml:space="preserve">
+    <value>приняли {0}</value>
+  </data>
+  <data name="Settings.SignatureAcceptedOf" xml:space="preserve">
+    <value>приняли {0} из {1}</value>
+  </data>
+  <data name="Settings.SignatureCurrent" xml:space="preserve">
+    <value>Действующая редакция</value>
+  </data>
+  <data name="Settings.SignatureEdit" xml:space="preserve">
+    <value>Редактировать текст</value>
+  </data>
+  <data name="Settings.SignatureEditHint" xml:space="preserve">
+    <value>Каждый пункт — с новой строки, первая строка — заголовок. Опубликованную редакцию изменить нельзя, пользователи примут её заново.</value>
+  </data>
+  <data name="Settings.SignatureEdition" xml:space="preserve">
+    <value>Редакция {0}</value>
+  </data>
+  <data name="Settings.SignatureEditions" xml:space="preserve">
+    <value>Редакции</value>
+  </data>
+  <data name="Settings.SignatureEditionsNote" xml:space="preserve">
+    <value>Опубликованную редакцию изменить нельзя. После публикации новой пользователи принимают её заново; подписанные раньше документы остаются подписанными по своей редакции.</value>
+  </data>
+  <data name="Settings.SignatureFold" xml:space="preserve">
+    <value>Свернуть</value>
+  </data>
+  <data name="Settings.SignatureInForce" xml:space="preserve">
+    <value>действует</value>
+  </data>
+  <data name="Settings.SignatureLead" xml:space="preserve">
+    <value>Соглашение об использовании простой электронной подписи. Пока пользователь его не принял, документы в системе он не подписывает: договоры и акты подписываются на бумаге.</value>
+  </data>
+  <data name="Settings.SignatureNew" xml:space="preserve">
+    <value>Новая редакция</value>
+  </data>
+  <data name="Settings.SignatureNone" xml:space="preserve">
+    <value>Соглашение ещё не опубликовано: документы подписываются на бумаге. Возьмите стандартный текст, проверьте в нём название школы и опубликуйте.</value>
+  </data>
+  <data name="Settings.SignatureOpen" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="Settings.SignaturePublish" xml:space="preserve">
+    <value>Опубликовать редакцию</value>
+  </data>
+  <data name="Settings.SignaturePublished" xml:space="preserve">
+    <value>Опубликована {0}</value>
+  </data>
+  <data name="Settings.SignatureRecordText" xml:space="preserve">
+    <value>Кто принял, когда, какую редакцию, с какого устройства и IP-адреса.</value>
+  </data>
+  <data name="Settings.SignatureRecordTitle" xml:space="preserve">
+    <value>Что записывается при принятии</value>
+  </data>
+  <data name="Settings.SignatureSince" xml:space="preserve">
+    <value>опубликована {0}</value>
+  </data>
+  <data name="Settings.SignatureStandard" xml:space="preserve">
+    <value>Взять стандартный текст</value>
+  </data>
   <data name="Settings.SiteLead" xml:space="preserve">
     <value>Что публичный сайт школы показывает посетителям.</value>
   </data>
@@ -2745,6 +2886,33 @@
   </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Настройки</value>
+  </data>
+  <data name="Settings.TrustedDevice" xml:space="preserve">
+    <value>Не спрашивать код на своём устройстве</value>
+  </data>
+  <data name="Settings.TrustedDeviceHint" xml:space="preserve">
+    <value>Пользователь отмечает «не спрашивать на этом устройстве» при входе. 0 — спрашивать каждый раз</value>
+  </data>
+  <data name="Settings.TrustedRange" xml:space="preserve">
+    <value>От 0 до {0} дней.</value>
+  </data>
+  <data name="Settings.TwoFactorAdministrator" xml:space="preserve">
+    <value>Обязателен всегда: у администратора доступ ко всем данным школы</value>
+  </data>
+  <data name="Settings.TwoFactorManager" xml:space="preserve">
+    <value>Видит договоры, платежи и контакты учеников своих филиалов</value>
+  </data>
+  <data name="Settings.TwoFactorOn" xml:space="preserve">
+    <value>обязателен</value>
+  </data>
+  <data name="Settings.TwoFactorOptional" xml:space="preserve">
+    <value>по желанию</value>
+  </data>
+  <data name="Settings.TwoFactorStudent" xml:space="preserve">
+    <value>По желанию ученик включает вход по коду сам в учётной записи</value>
+  </data>
+  <data name="Settings.TwoFactorTitle" xml:space="preserve">
+    <value>Вход по коду</value>
   </data>
   <data name="Settings.Unsaved" xml:space="preserve">
     <value>Несохранённые изменения</value>
@@ -2775,6 +2943,12 @@
   </data>
   <data name="SettingsSection.Profile" xml:space="preserve">
     <value>Профиль школы</value>
+  </data>
+  <data name="SettingsSection.SignIn" xml:space="preserve">
+    <value>Безопасность входа</value>
+  </data>
+  <data name="SettingsSection.Signature" xml:space="preserve">
+    <value>Электронная подпись</value>
   </data>
   <data name="SettingsSection.Site" xml:space="preserve">
     <value>Сайт и политика</value>

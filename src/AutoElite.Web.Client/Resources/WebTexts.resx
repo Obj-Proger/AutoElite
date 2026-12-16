@@ -553,6 +553,15 @@
   <data name="Conversion.Transmission" xml:space="preserve">
     <value>Gearbox</value>
   </data>
+  <data name="Count.AttemptWordFew" xml:space="preserve">
+    <value>attempts</value>
+  </data>
+  <data name="Count.AttemptWordMany" xml:space="preserve">
+    <value>attempts</value>
+  </data>
+  <data name="Count.AttemptWordOne" xml:space="preserve">
+    <value>attempt</value>
+  </data>
   <data name="Count.DayFew" xml:space="preserve">
     <value>{0} days</value>
   </data>
@@ -561,6 +570,15 @@
   </data>
   <data name="Count.DayOne" xml:space="preserve">
     <value>{0} day</value>
+  </data>
+  <data name="Count.DayWordFew" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="Count.DayWordMany" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="Count.DayWordOne" xml:space="preserve">
+    <value>day</value>
   </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} minutes</value>
@@ -579,6 +597,24 @@
   </data>
   <data name="Count.SessionOne" xml:space="preserve">
     <value>{0} session</value>
+  </data>
+  <data name="Count.SignInWordFew" xml:space="preserve">
+    <value>sign-ins</value>
+  </data>
+  <data name="Count.SignInWordMany" xml:space="preserve">
+    <value>sign-ins</value>
+  </data>
+  <data name="Count.SignInWordOne" xml:space="preserve">
+    <value>sign-in</value>
+  </data>
+  <data name="Count.YearFew" xml:space="preserve">
+    <value>{0} years</value>
+  </data>
+  <data name="Count.YearMany" xml:space="preserve">
+    <value>{0} years</value>
+  </data>
+  <data name="Count.YearOne" xml:space="preserve">
+    <value>{0} year</value>
   </data>
   <data name="Courses.About" xml:space="preserve">
     <value>About the course</value>
@@ -2560,6 +2596,9 @@
   <data name="Schedule.Withdrawn" xml:space="preserve">
     <value>Withdrawn</value>
   </data>
+  <data name="Settings.AccessLogTitle" xml:space="preserve">
+    <value>Log of access to data</value>
+  </data>
   <data name="Settings.AnyTime" xml:space="preserve">
     <value>any time</value>
   </data>
@@ -2596,6 +2635,15 @@
   <data name="Settings.Failed" xml:space="preserve">
     <value>The settings could not be loaded. Try again in a few minutes.</value>
   </data>
+  <data name="Settings.GraceRange" xml:space="preserve">
+    <value>From 0 to {0} sign-ins.</value>
+  </data>
+  <data name="Settings.GraceSignIns" xml:space="preserve">
+    <value>Time to turn it on</value>
+  </data>
+  <data name="Settings.GraceSignInsHint" xml:space="preserve">
+    <value>How many sign-ins without a code are left to a user once the code becomes required for them. After that, they set it up before anything else.</value>
+  </data>
   <data name="Settings.GroupAccess" xml:space="preserve">
     <value>Access</value>
   </data>
@@ -2608,6 +2656,9 @@
   <data name="Settings.GroupSchool" xml:space="preserve">
     <value>School</value>
   </data>
+  <data name="Settings.GuessingTitle" xml:space="preserve">
+    <value>Protection from password guessing</value>
+  </data>
   <data name="Settings.Hours" xml:space="preserve">
     <value>{0} h</value>
   </data>
@@ -2617,6 +2668,15 @@
   <data name="Settings.Lessons" xml:space="preserve">
     <value>lessons</value>
   </data>
+  <data name="Settings.Lockout" xml:space="preserve">
+    <value>Sign-in closed for</value>
+  </data>
+  <data name="Settings.LogRetention" xml:space="preserve">
+    <value>Keep the entries of the log</value>
+  </data>
+  <data name="Settings.LogRetentionHint" xml:space="preserve">
+    <value>Who opened the data of the students and when. Older entries are removed automatically</value>
+  </data>
   <data name="Settings.LowRating" xml:space="preserve">
     <value>Low rating</value>
   </data>
@@ -2625,6 +2685,15 @@
   </data>
   <data name="Settings.LowRatingValue" xml:space="preserve">
     <value>{0} or lower</value>
+  </data>
+  <data name="Settings.MaxFailed" xml:space="preserve">
+    <value>Wrong attempts in a row</value>
+  </data>
+  <data name="Settings.MaxFailedHint" xml:space="preserve">
+    <value>After them, sign-in to the account closes for a while. Passwords and codes count together</value>
+  </data>
+  <data name="Settings.MaxFailedRange" xml:space="preserve">
+    <value>From {0} to {1} attempts.</value>
   </data>
   <data name="Settings.Minutes" xml:space="preserve">
     <value>{0} min</value>
@@ -2728,6 +2797,78 @@
   <data name="Settings.Sections" xml:space="preserve">
     <value>Sections of the settings</value>
   </data>
+  <data name="Settings.SessionIdle" xml:space="preserve">
+    <value>Sign out when idle</value>
+  </data>
+  <data name="Settings.SessionIdleHint" xml:space="preserve">
+    <value>How long a session lives without use before the password is asked again</value>
+  </data>
+  <data name="Settings.SessionsTitle" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="Settings.SignInLead" xml:space="preserve">
+    <value>How the staff and the students sign in, and what happens when a password is being guessed. Changes apply from the next sign-in.</value>
+  </data>
+  <data name="Settings.SignatureAccepted" xml:space="preserve">
+    <value>accepted by {0}</value>
+  </data>
+  <data name="Settings.SignatureAcceptedOf" xml:space="preserve">
+    <value>accepted by {0} of {1}</value>
+  </data>
+  <data name="Settings.SignatureCurrent" xml:space="preserve">
+    <value>Edition in force</value>
+  </data>
+  <data name="Settings.SignatureEdit" xml:space="preserve">
+    <value>Edit the text</value>
+  </data>
+  <data name="Settings.SignatureEditHint" xml:space="preserve">
+    <value>Each paragraph on a line of its own; the first line is the title. Once published, the edition can't be changed, and users accept it anew.</value>
+  </data>
+  <data name="Settings.SignatureEdition" xml:space="preserve">
+    <value>Edition {0}</value>
+  </data>
+  <data name="Settings.SignatureEditions" xml:space="preserve">
+    <value>Editions</value>
+  </data>
+  <data name="Settings.SignatureEditionsNote" xml:space="preserve">
+    <value>A published edition can't be changed. Once a new one is published, users accept it anew; documents signed before stay signed under their edition.</value>
+  </data>
+  <data name="Settings.SignatureFold" xml:space="preserve">
+    <value>Fold</value>
+  </data>
+  <data name="Settings.SignatureInForce" xml:space="preserve">
+    <value>in force</value>
+  </data>
+  <data name="Settings.SignatureLead" xml:space="preserve">
+    <value>The agreement on using the simple electronic signature. Until a user accepts it, they sign no documents in the system: contracts and acts are signed on paper.</value>
+  </data>
+  <data name="Settings.SignatureNew" xml:space="preserve">
+    <value>New edition</value>
+  </data>
+  <data name="Settings.SignatureNone" xml:space="preserve">
+    <value>No agreement is published yet: documents are signed on paper. Take the standard text, check the name of the school in it and publish.</value>
+  </data>
+  <data name="Settings.SignatureOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Settings.SignaturePublish" xml:space="preserve">
+    <value>Publish the edition</value>
+  </data>
+  <data name="Settings.SignaturePublished" xml:space="preserve">
+    <value>Published {0}</value>
+  </data>
+  <data name="Settings.SignatureRecordText" xml:space="preserve">
+    <value>Who accepted, when, which edition, from which device and IP address.</value>
+  </data>
+  <data name="Settings.SignatureRecordTitle" xml:space="preserve">
+    <value>What is recorded on acceptance</value>
+  </data>
+  <data name="Settings.SignatureSince" xml:space="preserve">
+    <value>published {0}</value>
+  </data>
+  <data name="Settings.SignatureStandard" xml:space="preserve">
+    <value>Take the standard text</value>
+  </data>
   <data name="Settings.SiteLead" xml:space="preserve">
     <value>What the public site of the school shows to visitors.</value>
   </data>
@@ -2745,6 +2886,33 @@
   </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Settings</value>
+  </data>
+  <data name="Settings.TrustedDevice" xml:space="preserve">
+    <value>Don't ask for the code on one's own device</value>
+  </data>
+  <data name="Settings.TrustedDeviceHint" xml:space="preserve">
+    <value>The user ticks “don't ask on this device” at sign-in. 0 asks every time</value>
+  </data>
+  <data name="Settings.TrustedRange" xml:space="preserve">
+    <value>From 0 to {0} days.</value>
+  </data>
+  <data name="Settings.TwoFactorAdministrator" xml:space="preserve">
+    <value>Always required: an administrator has access to all the data of the school</value>
+  </data>
+  <data name="Settings.TwoFactorManager" xml:space="preserve">
+    <value>Sees the contracts, payments and contacts of the students of their branches</value>
+  </data>
+  <data name="Settings.TwoFactorOn" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="Settings.TwoFactorOptional" xml:space="preserve">
+    <value>optional</value>
+  </data>
+  <data name="Settings.TwoFactorStudent" xml:space="preserve">
+    <value>When optional, a student turns sign-in with a code on in their account</value>
+  </data>
+  <data name="Settings.TwoFactorTitle" xml:space="preserve">
+    <value>Sign-in with a code</value>
   </data>
   <data name="Settings.Unsaved" xml:space="preserve">
     <value>Unsaved changes</value>
@@ -2775,6 +2943,12 @@
   </data>
   <data name="SettingsSection.Profile" xml:space="preserve">
     <value>School profile</value>
+  </data>
+  <data name="SettingsSection.SignIn" xml:space="preserve">
+    <value>Sign-in security</value>
+  </data>
+  <data name="SettingsSection.Signature" xml:space="preserve">
+    <value>Electronic signature</value>
   </data>
   <data name="SettingsSection.Site" xml:space="preserve">
     <value>Site and policy</value>

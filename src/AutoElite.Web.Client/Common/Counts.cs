@@ -65,6 +65,70 @@ public static class Counts
         }, count);
     }
 
+    /// <summary>Gives a number of years, such as "3 years".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Years(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.YearOne"],
+            Form.Few => L["Count.YearFew"],
+            _ => L["Count.YearMany"]
+        }, count);
+    }
+
+    /// <summary>Gives the word for days after a number a field holds, such as "days" after 30.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number in the field.</param>
+    /// <returns>The word.</returns>
+    public static string DaysWord(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return FormOf(count) switch
+        {
+            Form.One => L["Count.DayWordOne"],
+            Form.Few => L["Count.DayWordFew"],
+            _ => L["Count.DayWordMany"]
+        };
+    }
+
+    /// <summary>Gives the word for sign-ins after a number a field holds, such as "sign-ins" after 3.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number in the field.</param>
+    /// <returns>The word.</returns>
+    public static string SignInsWord(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return FormOf(count) switch
+        {
+            Form.One => L["Count.SignInWordOne"],
+            Form.Few => L["Count.SignInWordFew"],
+            _ => L["Count.SignInWordMany"]
+        };
+    }
+
+    /// <summary>Gives the word for attempts after a number a field holds, such as "attempts" after 5.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number in the field.</param>
+    /// <returns>The word.</returns>
+    public static string AttemptsWord(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return FormOf(count) switch
+        {
+            Form.One => L["Count.AttemptWordOne"],
+            Form.Few => L["Count.AttemptWordFew"],
+            _ => L["Count.AttemptWordMany"]
+        };
+    }
+
     private static string Format(string text, int count) => string.Format(CultureInfo.CurrentCulture, text, count);
 
     // The form of the word for the number, by the rules of the language of the site.

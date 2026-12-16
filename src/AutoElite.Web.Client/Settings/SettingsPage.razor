@@ -56,6 +56,12 @@
                     case SettingsSection.Permissions:
                         <PermissionSettings />
                         break;
+                    case SettingsSection.SignIn:
+                        <SignInSettings />
+                        break;
+                    case SettingsSection.Signature:
+                        <SignatureSettings />
+                        break;
                     default:
                         <ProfileSettings Settings="_settings" OnSaved="ReadAsync" />
                         break;

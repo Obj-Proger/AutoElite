@@ -3474,3 +3474,46 @@ body:has(> .frame, > .auth) > .site-loading {
         flex-wrap: wrap;
     }
 }
+
+/* The editions of the signature agreement and the editor of a new one. */
+.agreement-editor {
+    min-height: 320px;
+    font-size: var(--font-size-label);
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.editions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.edition {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 12px 0;
+    font-size: var(--font-size-label);
+    border-top: 1px solid var(--color-border);
+}
+
+.edition:first-child {
+    border-top: 0;
+}
+
+.edition-text {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 800px) {
+    .edition {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .edition > .caption {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
