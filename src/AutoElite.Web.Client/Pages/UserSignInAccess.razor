@@ -1,0 +1,219 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    How a user signs in, for an administrator on the card of the user: whether sign-in is closed after wrong passwords or
+    codes, and opening it now; sign-in with a code, and resetting it when the phone is lost with the recovery codes; the
+    sessions, all of which can be ended; and the agreement on the electronic signature the user accepted.
+*@
+@if (_access is { } access)
+{
+    <div class="access-rows">
+        <div class="access-row">
+            <div>
+                <div class="rule-name">@L["UserAccess.SignIn"]</div>
+                <div class="rule-hint">@SignInText(access)</div>
+            </div>
+            @if (IsLocked(access))
+            {
+                <span class="badge danger">@string.Format(CultureInfo.CurrentCulture, L["UserAccess.LockedUntil"], ClockOf(access.LockedUntilUtc))</span>
+            }
+            else
+            {
+                <span class="badge success">@L["UserAccess.Open"]</span>
+            }
+        </div>
+        @if (IsLocked(access))
+        {
+            <div class="inline">
+                <button class="button secondary small" type="button" disabled="@_isBusy"
+                        @onclick="UnlockAsync">
+                    @L["UserAccess.Unlock"]
+                </button>
+            </div>
+        }
+
+        <div class="access-row">
+            <div>
+                <div class="rule-name">@L["UserAccess.TwoFactor"]</div>
+                <div class="rule-hint">@TwoFactorText(access)</div>
+            </div>
+            @if (access.TwoFactorEnabled == true)
+            {
+                <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="() => _isConfirmingReset = true">
+                    @L["UserAccess.Reset"]
+                </button>
+            }
+        </div>
+        @if (_isConfirmingReset)
+        {
+            <p class="caption">@L["UserAccess.ResetText"]</p>
+            <div class="inline">
+                <button class="button danger small" type="button" disabled="@_isBusy"
+                        @onclick="ResetTwoFactorAsync">
+                    @L["UserAccess.ConfirmReset"]
+                </button>
+                <button class="button secondary small" type="button" @onclick="() => _isConfirmingReset = false">@L["UserCard.Cancel"]</button>
+            </div>
+        }
+
+        <div class="access-row">
+            <div>
+                <div class="rule-name">@L["UserAccess.Sessions"]</div>
+                <div class="rule-hint">@SessionsText(access)</div>
+            </div>
+            @if (access.ActiveSessions is > 0)
+            {
+                <button class="button secondary small" type="button" disabled="@_isBusy"
+                        @onclick="EndSessionsAsync">
+                    @L["UserAccess.EndSessions"]
+                </button>
+            }
+        </div>
+
+        <div class="access-row">
+            <div>
+                <div class="rule-name">@L["UserAccess.Signature"]</div>
+                <div class="rule-hint">@SignatureText(access.SignatureAgreement)</div>
+            </div>
+        </div>
+    </div>
+    @if (_notice is not null)
+    {
+        <p class="success-text" role="status">
+            <Icon Name="check" Class="small" />
+            @_notice
+        </p>
+    }
+}
+<Problems Failure="_failure" />
+
+@code {
+    private UserAccess? _access;
+    private Exception? _failure;
+    private string? _notice;
+    private bool _isBusy;
+    private bool _isConfirmingReset;
+
+    /// <summary>Gets or sets the user.</summary>
+    [Parameter, EditorRequired]
+    public Guid UserId { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => ReadAsync();
+
+    private bool IsLocked(UserAccess access) => access.LockedUntilUtc is { } until && until > Time.GetUtcNow();
+
+    // A moment in the user's time zone: the time alone today, else the date and the time.
+    private string ClockOf(DateTimeOffset? moment)
+    {
+        if (moment is not { } value)
+            return string.Empty;
+
+        var local = TimeZoneInfo.ConvertTime(value, Time.LocalTimeZone);
+
+        return local.Date == Time.GetLocalNow().Date
+            ? local.ToString("t", CultureInfo.CurrentCulture)
+            : local.ToString("g", CultureInfo.CurrentCulture);
+    }
+
+    private string DayOf(DateTimeOffset? moment) => moment is { } value
+        ? TimeZoneInfo.ConvertTime(value, Time.LocalTimeZone).ToString("d", CultureInfo.CurrentCulture)
+        : string.Empty;
+
+    private string SignInText(UserAccess access)
+    {
+        // Closing sign-in starts the count again, so a closed account is told by its last attempt alone.
+        if (IsLocked(access))
+        {
+            var lastAttempt = access.LastFailedSignInAtUtc is { } lastAt
+                ? string.Format(
+                    CultureInfo.CurrentCulture, L["UserAccess.LockedAfter"], Moments.Short(L, lastAt, Time),
+                    access.LastFailedSignInAddress ?? "—")
+                : string.Empty;
+
+            return $"{lastAttempt} {L["UserAccess.LockedHint"]}".TrimStart();
+        }
+
+        if (access.FailedSignIns is not > 0 || access.LastFailedSignInAtUtc is not { } failedAt)
+            return L["UserAccess.NoFailures"];
+
+        return string.Format(
+            CultureInfo.CurrentCulture, L["UserAccess.Failures"], access.FailedSignIns, Moments.Short(L, failedAt, Time),
+            access.LastFailedSignInAddress ?? "—");
+    }
+
+    private string TwoFactorText(UserAccess access)
+    {
+        var state = access.TwoFactorEnabled == true
+            ? string.Format(CultureInfo.CurrentCulture, L["UserAccess.TwoFactorSince"], DayOf(access.TwoFactorEnabledAtUtc))
+            : access.TwoFactorSetUpAtNextSignIn == true ? L["UserAccess.TwoFactorAtNextSignIn"] : L["UserAccess.TwoFactorOff"];
+        var requirement = access.TwoFactorRequired == true ? L["UserAccess.TwoFactorRequired"] : L["UserAccess.TwoFactorOptional"];
+
+        return $"{state} · {requirement}";
+    }
+
+    private string SessionsText(UserAccess access) =>
+        access.ActiveSessions is > 0 and var count
+            ? access.LastActiveAtUtc is { } last
+                ? string.Format(CultureInfo.CurrentCulture, L["UserAccess.SessionsLast"], L.Sessions(count), Moments.Short(L, last, Time))
+                : L.Sessions(count)
+            : L["UserAccess.NoSessions"];
+
+    private string SignatureText(SignatureAgreementStatus? agreement) => agreement switch
+    {
+        { AcceptedAtUtc: { } accepted, Edition: { } edition, IsCurrent: true } =>
+            string.Format(CultureInfo.CurrentCulture, L["UserAccess.SignatureAccepted"], edition, Moments.Short(L, accepted, Time)),
+        { AcceptedAtUtc: { } accepted, Edition: { } edition } =>
+            string.Format(CultureInfo.CurrentCulture, L["UserAccess.SignatureOld"], edition, Moments.Short(L, accepted, Time)),
+        _ => L["UserAccess.SignatureNone"]
+    };
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _access = await CreateApi().Api.V1.Users[UserId].Access.GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private Task UnlockAsync() =>
+        RunAsync(api => api.Api.V1.Users[UserId].Access.Unlock.PostAsync(), L["UserAccess.Unlocked"]);
+
+    private Task ResetTwoFactorAsync() =>
+        RunAsync(api => api.Api.V1.Users[UserId].Access.TwoFactor.Reset.PostAsync(), L["UserAccess.ResetDone"]);
+
+    private Task EndSessionsAsync() =>
+        RunAsync(api => api.Api.V1.Users[UserId].Access.Sessions.DeleteAsync(), L["UserAccess.SessionsEnded"]);
+
+    // Runs an action on the access of the user, reads it again and tells how it went.
+    private async Task RunAsync(Func<AutoEliteApiClient, Task> action, string notice)
+    {
+        _isBusy = true;
+        _failure = null;
+        _notice = null;
+        try
+        {
+            await action(CreateApi());
+            _isConfirmingReset = false;
+            await ReadAsync();
+            _notice = notice;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

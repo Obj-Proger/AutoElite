@@ -3697,6 +3697,90 @@
   <data name="TwoFactor.Title" xml:space="preserve">
     <value>Sign-in with a code</value>
   </data>
+  <data name="UserAccess.ConfirmReset" xml:space="preserve">
+    <value>Reset sign-in with a code</value>
+  </data>
+  <data name="UserAccess.EndSessions" xml:space="preserve">
+    <value>End all</value>
+  </data>
+  <data name="UserAccess.Failures" xml:space="preserve">
+    <value>Wrong attempts in a row: {0}, the last {1} from {2}.</value>
+  </data>
+  <data name="UserAccess.LockedAfter" xml:space="preserve">
+    <value>Closed after wrong passwords or codes; the last attempt {0} from {1}.</value>
+  </data>
+  <data name="UserAccess.LockedHint" xml:space="preserve">
+    <value>If they were the user's own, open sign-in now; if not, ask them to change the password.</value>
+  </data>
+  <data name="UserAccess.LockedUntil" xml:space="preserve">
+    <value>Closed until {0}</value>
+  </data>
+  <data name="UserAccess.NoFailures" xml:space="preserve">
+    <value>No wrong passwords or codes in a row.</value>
+  </data>
+  <data name="UserAccess.NoSessions" xml:space="preserve">
+    <value>Not signed in anywhere</value>
+  </data>
+  <data name="UserAccess.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="UserAccess.Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="UserAccess.ResetDone" xml:space="preserve">
+    <value>Sign-in with a code is reset, and the sessions of the user have ended.</value>
+  </data>
+  <data name="UserAccess.ResetText" xml:space="preserve">
+    <value>A reset is needed when the phone is lost and no recovery codes are left. At the next sign-in the user connects the app anew.</value>
+  </data>
+  <data name="UserAccess.Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="UserAccess.SessionsEnded" xml:space="preserve">
+    <value>All sessions of the user have ended.</value>
+  </data>
+  <data name="UserAccess.SessionsLast" xml:space="preserve">
+    <value>{0} · last activity {1}</value>
+  </data>
+  <data name="UserAccess.SignIn" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="UserAccess.Signature" xml:space="preserve">
+    <value>Electronic signature</value>
+  </data>
+  <data name="UserAccess.SignatureAccepted" xml:space="preserve">
+    <value>Agreement, edition {0}, accepted {1}</value>
+  </data>
+  <data name="UserAccess.SignatureNone" xml:space="preserve">
+    <value>The agreement is not accepted</value>
+  </data>
+  <data name="UserAccess.SignatureOld" xml:space="preserve">
+    <value>Accepted edition {0} ({1}); the edition in force is not accepted yet</value>
+  </data>
+  <data name="UserAccess.TwoFactor" xml:space="preserve">
+    <value>Sign-in with a code</value>
+  </data>
+  <data name="UserAccess.TwoFactorAtNextSignIn" xml:space="preserve">
+    <value>Set up at the next sign-in</value>
+  </data>
+  <data name="UserAccess.TwoFactorOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="UserAccess.TwoFactorOptional" xml:space="preserve">
+    <value>optional</value>
+  </data>
+  <data name="UserAccess.TwoFactorRequired" xml:space="preserve">
+    <value>required for the role</value>
+  </data>
+  <data name="UserAccess.TwoFactorSince" xml:space="preserve">
+    <value>On since {0}</value>
+  </data>
+  <data name="UserAccess.Unlock" xml:space="preserve">
+    <value>Open sign-in now</value>
+  </data>
+  <data name="UserAccess.Unlocked" xml:space="preserve">
+    <value>Sign-in is open.</value>
+  </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Access</value>
   </data>

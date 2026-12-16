@@ -159,6 +159,11 @@
             {
             <div class="card user-access">
                 <h2 class="title">@L["UserCard.Access"]</h2>
+                @if (_isAdministrator && _user.IsActive == true && _user.HasAcceptedInvitation == true)
+                {
+                    <UserSignInAccess UserId="UserId" />
+                    <hr class="divider" />
+                }
                 @if (_user.HasAcceptedInvitation != true && _user.IsActive == true)
                 {
                     <p class="secondary">@L["UserCard.NotAccepted"]</p>

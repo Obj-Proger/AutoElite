@@ -3697,6 +3697,90 @@
   <data name="TwoFactor.Title" xml:space="preserve">
     <value>Вход по коду</value>
   </data>
+  <data name="UserAccess.ConfirmReset" xml:space="preserve">
+    <value>Сбросить вход по коду</value>
+  </data>
+  <data name="UserAccess.EndSessions" xml:space="preserve">
+    <value>Завершить все</value>
+  </data>
+  <data name="UserAccess.Failures" xml:space="preserve">
+    <value>Неверных попыток подряд: {0}, последняя {1} с адреса {2}.</value>
+  </data>
+  <data name="UserAccess.LockedAfter" xml:space="preserve">
+    <value>Закрыт после неверных паролей или кодов; последняя попытка {0} с адреса {1}.</value>
+  </data>
+  <data name="UserAccess.LockedHint" xml:space="preserve">
+    <value>Если попытки были от владельца учётной записи, откройте вход сейчас; если нет — попросите сменить пароль.</value>
+  </data>
+  <data name="UserAccess.LockedUntil" xml:space="preserve">
+    <value>Закрыт до {0}</value>
+  </data>
+  <data name="UserAccess.NoFailures" xml:space="preserve">
+    <value>Неверных паролей и кодов подряд нет.</value>
+  </data>
+  <data name="UserAccess.NoSessions" xml:space="preserve">
+    <value>Нигде не выполнен вход</value>
+  </data>
+  <data name="UserAccess.Open" xml:space="preserve">
+    <value>Открыт</value>
+  </data>
+  <data name="UserAccess.Reset" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="UserAccess.ResetDone" xml:space="preserve">
+    <value>Вход по коду сброшен, сеансы пользователя завершены.</value>
+  </data>
+  <data name="UserAccess.ResetText" xml:space="preserve">
+    <value>Сброс нужен, если телефон потерян и кодов восстановления нет. При следующем входе пользователь подключит приложение заново.</value>
+  </data>
+  <data name="UserAccess.Sessions" xml:space="preserve">
+    <value>Сеансы</value>
+  </data>
+  <data name="UserAccess.SessionsEnded" xml:space="preserve">
+    <value>Все сеансы пользователя завершены.</value>
+  </data>
+  <data name="UserAccess.SessionsLast" xml:space="preserve">
+    <value>{0} · последняя активность {1}</value>
+  </data>
+  <data name="UserAccess.SignIn" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="UserAccess.Signature" xml:space="preserve">
+    <value>Электронная подпись</value>
+  </data>
+  <data name="UserAccess.SignatureAccepted" xml:space="preserve">
+    <value>Соглашение, редакция {0}, принято {1}</value>
+  </data>
+  <data name="UserAccess.SignatureNone" xml:space="preserve">
+    <value>Соглашение не принято</value>
+  </data>
+  <data name="UserAccess.SignatureOld" xml:space="preserve">
+    <value>Принята редакция {0} ({1}); действующая ещё не принята</value>
+  </data>
+  <data name="UserAccess.TwoFactor" xml:space="preserve">
+    <value>Вход по коду</value>
+  </data>
+  <data name="UserAccess.TwoFactorAtNextSignIn" xml:space="preserve">
+    <value>Настроит при следующем входе</value>
+  </data>
+  <data name="UserAccess.TwoFactorOff" xml:space="preserve">
+    <value>Не включён</value>
+  </data>
+  <data name="UserAccess.TwoFactorOptional" xml:space="preserve">
+    <value>по желанию</value>
+  </data>
+  <data name="UserAccess.TwoFactorRequired" xml:space="preserve">
+    <value>обязателен для роли</value>
+  </data>
+  <data name="UserAccess.TwoFactorSince" xml:space="preserve">
+    <value>Включён {0}</value>
+  </data>
+  <data name="UserAccess.Unlock" xml:space="preserve">
+    <value>Открыть вход сейчас</value>
+  </data>
+  <data name="UserAccess.Unlocked" xml:space="preserve">
+    <value>Вход открыт.</value>
+  </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Доступ</value>
   </data>
