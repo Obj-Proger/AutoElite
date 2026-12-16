@@ -30,7 +30,8 @@ builder.Services.AddSingleton<Func<AutoEliteApiClient>>(provider => () => provid
 // Who is signed in, for the pages that need signing in and for the frame of the site.
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddSingleton<AuthenticationStateProvider, WebAuthenticationState>();
+builder.Services.AddSingleton<WebAuthenticationState>();
+builder.Services.AddSingleton<AuthenticationStateProvider>(provider => provider.GetRequiredService<WebAuthenticationState>());
 
 // The connection to the hub of the API, through which new notifications arrive at once, the number of unread ones that
 // the bell shows, the number of new leads that the menu shows, and the photos of people, each read once.

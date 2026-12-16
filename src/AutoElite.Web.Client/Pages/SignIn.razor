@@ -1,41 +1,128 @@
 @page "/sign-in"
 @layout AuthLayout
+@using System.Globalization
+@using AutoElite.Client
+@using AutoElite.Client.Api.Models
 @using AutoElite.Client.Authentication
 @inject BrowserSession Session
+@inject AuthenticationStateProvider Authentication
 @inject NavigationManager Navigation
+@inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    Signing in with the email address and the password; the session is kept in the cookie of the API. The tab keeps the
-    short name of the page, the card greets the user.
+    Signing in, in steps: the email address and the password; then, for a user who signs in with a code, the six digits
+    of the authenticator app, or one of the recovery codes when the phone is not at hand; and, after too many wrong
+    passwords or codes, the time sign-in opens again. The session is kept in the cookie of the API. Once signed in, the
+    user sets up the code if the school requires it and they may not go on without it, or reads the agreement on the
+    electronic signature if there is one to accept, and then opens the page they asked for.
 *@
 <PageTitle>@L["SignIn.Title"] · AutoElite</PageTitle>
 
 <section class="auth-page">
-    <div class="auth-heading">
-        <h1 class="auth-title">@L["SignIn.Heading"]</h1>
-        <p class="secondary">@L["SignIn.Lead"]</p>
-    </div>
-    <EditForm class="form" Model="_form" OnSubmit="SignInAsync">
-        <label class="label" for="email">@L["SignIn.Email"]</label>
-        <InputText id="email" class="field" type="email" autocomplete="username" @bind-Value="_form.Email" />
-        <span class="label-row">
-            <label class="label" for="password">@L["SignIn.Password"]</label>
-            <a class="label" href="forgot-password">@L["SignIn.Forgot"]</a>
-        </span>
-        <InputText id="password" class="field" type="password" autocomplete="current-password" @bind-Value="_form.Password" />
-        @if (_problem is { } problem)
-        {
-            <p class="error" role="alert">@ProblemText(problem)</p>
-        }
-        <button class="button" type="submit" disabled="@_isBusy">@L["SignIn.Submit"]</button>
-    </EditForm>
-    @* There is no sign-up: the school creates the accounts and sends the invitations. *@
-    <p class="auth-foot">@L["SignIn.Access"]</p>
+    @switch (_step)
+    {
+        case Step.Code:
+            <div class="auth-heading">
+                <h1 class="auth-title">@L["SignIn.CodeHeading"]</h1>
+                <p class="secondary">@L["SignIn.CodeLead"]</p>
+            </div>
+            <EditForm class="form" Model="_form" OnSubmit="SendCodeAsync">
+                <label class="label visually-hidden" for="code">@L["SignIn.Code"]</label>
+                <input id="code" class="field otp-field" type="text" inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="6" pattern="[0-9]*" placeholder="······" autofocus
+                       value="@_form.Code" @oninput="TypeCodeAsync" />
+                @if (_rememberDays > 0)
+                {
+                    <label class="choice">
+                        <input type="checkbox" @bind="_form.Remember" />
+                        @string.Format(CultureInfo.CurrentCulture, L["SignIn.Remember"], L.Days(_rememberDays))
+                    </label>
+                }
+                @if (_problem is { } codeProblem)
+                {
+                    <p class="error" role="alert">@ProblemText(codeProblem)</p>
+                }
+                <button class="button" type="submit" disabled="@_isBusy">@L["SignIn.Submit"]</button>
+            </EditForm>
+            <p class="auth-foot">
+                <button class="link-button" type="button" @onclick="() => Open(Step.Recovery)">@L["SignIn.UseRecovery"]</button>
+                <br />
+                <button class="link-button muted" type="button" @onclick="StartOver">@L["SignIn.OtherAccount"]</button>
+            </p>
+            break;
+
+        case Step.Recovery:
+            <div class="auth-heading">
+                <h1 class="auth-title">@L["SignIn.RecoveryHeading"]</h1>
+                <p class="secondary">@L["SignIn.RecoveryLead"]</p>
+            </div>
+            <EditForm class="form" Model="_form" OnSubmit="SendCodeAsync">
+                <label class="label" for="recovery-code">@L["SignIn.RecoveryCode"]</label>
+                <InputText id="recovery-code" class="field code-text" autocomplete="off" spellcheck="false"
+                           placeholder="XXXX-XXXX" @bind-Value="_form.Code" />
+                @if (_problem is { } recoveryProblem)
+                {
+                    <p class="error" role="alert">@ProblemText(recoveryProblem)</p>
+                }
+                <button class="button" type="submit" disabled="@_isBusy">@L["SignIn.Submit"]</button>
+            </EditForm>
+            <p class="auth-foot">
+                @L["SignIn.NoCodesLeft"]
+                <br />
+                <button class="link-button" type="button" @onclick="() => Open(Step.Code)">@L["SignIn.UseApp"]</button>
+            </p>
+            break;
+
+        case Step.Locked:
+            <div class="auth-heading">
+                <h1 class="auth-title">@L["SignIn.LockedHeading"]</h1>
+                <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["SignIn.LockedLead"], LockedUntilText)</p>
+            </div>
+            <div class="form">
+                <div class="banner">
+                    <Icon Name="clock" />
+                    <span>@string.Format(CultureInfo.CurrentCulture, L["SignIn.LockedLeft"], L.Minutes(MinutesLeft))</span>
+                </div>
+                <a class="button secondary" href="forgot-password">@L["SignIn.RestorePassword"]</a>
+                <button class="link-button muted" type="button" @onclick="StartOver">@L["SignIn.TryAgain"]</button>
+            </div>
+            <p class="auth-foot">@L["SignIn.LockedFoot"]</p>
+            break;
+
+        default:
+            <div class="auth-heading">
+                <h1 class="auth-title">@L["SignIn.Heading"]</h1>
+                <p class="secondary">@L["SignIn.Lead"]</p>
+            </div>
+            <EditForm class="form" Model="_form" OnSubmit="SignInAsync">
+                <label class="label" for="email">@L["SignIn.Email"]</label>
+                <InputText id="email" class="field" type="email" autocomplete="username" @bind-Value="_form.Email" />
+                <span class="label-row">
+                    <label class="label" for="password">@L["SignIn.Password"]</label>
+                    <a class="label" href="forgot-password">@L["SignIn.Forgot"]</a>
+                </span>
+                <InputText id="password" class="field" type="password" autocomplete="current-password" @bind-Value="_form.Password" />
+                @if (_problem is { } problem)
+                {
+                    <p class="error" role="alert">@ProblemText(problem)</p>
+                }
+                <button class="button" type="submit" disabled="@_isBusy">@L["SignIn.Submit"]</button>
+            </EditForm>
+            @* There is no sign-up: the school creates the accounts and sends the invitations. *@
+            <p class="auth-foot">@L["SignIn.Access"]</p>
+            break;
+    }
 </section>
 
 @code {
+    private const int CodeLength = 6;
+
     private readonly Credentials _form = new();
+    private Step _step = Step.Password;
+    private string? _challenge;
+    private int _rememberDays;
+    private DateTimeOffset _lockedUntil;
     private Problem? _problem;
     private bool _isBusy;
 
@@ -43,13 +130,20 @@
     [SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
 
+    // When sign-in opens again, in the user's time zone.
+    private string LockedUntilText =>
+        TimeZoneInfo.ConvertTime(_lockedUntil, Time.LocalTimeZone).ToString("t", CultureInfo.CurrentCulture);
+
+    // The whole minutes until sign-in opens again, at least one.
+    private int MinutesLeft => Math.Max(1, (int)Math.Ceiling((_lockedUntil - Time.GetUtcNow()).TotalMinutes));
+
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
         try
         {
             if (await Session.RestoreAsync(CancellationToken.None))
-                Navigation.NavigateTo(SafeReturnUrl(), replace: true);
+                Navigation.NavigateTo(AfterSignIn.SafeReturnUrl(ReturnUrl), replace: true);
         }
         catch (HttpRequestException)
         {
@@ -66,25 +160,64 @@
             return;
         }
 
+        await SendAsync(() => Session.SignInAsync(_form.Email.Trim(), _form.Password, CancellationToken.None));
+        _form.Password = string.Empty;
+    }
+
+    // Sends the code as soon as its six digits are typed or pasted, as the authenticator apps expect.
+    private async Task TypeCodeAsync(ChangeEventArgs change)
+    {
+        _form.Code = new string((change.Value as string ?? string.Empty).Where(char.IsAsciiDigit).Take(CodeLength).ToArray());
+        if (_form.Code.Length == CodeLength && !_isBusy)
+            await SendCodeAsync();
+    }
+
+    private async Task SendCodeAsync()
+    {
+        var code = _form.Code.Trim();
+        if (code.Length == 0 || _challenge is not { } challenge)
+        {
+            _problem = Problem.MissingCode;
+
+            return;
+        }
+
+        await SendAsync(() => Session.CompleteSignInAsync(challenge, code, _form.Remember, CancellationToken.None));
+        _form.Code = string.Empty;
+    }
+
+    // Sends a step of the sign-in and goes on to the next one, or to the site once the session has started.
+    private async Task SendAsync(Func<Task<SignInStep>> send)
+    {
         _isBusy = true;
         _problem = null;
         try
         {
-            await Session.SignInAsync(_form.Email.Trim(), _form.Password, CancellationToken.None);
-            _form.Password = string.Empty;
-            Navigation.NavigateTo(SafeReturnUrl());
+            var step = await send();
+            switch (step.Status)
+            {
+                case SignInStatus.CodeRequired:
+                    _challenge = step.Challenge;
+                    _rememberDays = step.TrustedDeviceDays;
+                    _form.Remember = false;
+                    _step = Step.Code;
+                    break;
+                case SignInStatus.LockedOut:
+                    _lockedUntil = step.LockedUntil ?? Time.GetUtcNow();
+                    _challenge = null;
+                    _step = Step.Locked;
+                    break;
+                default:
+                    var state = await Authentication.GetAuthenticationStateAsync();
+                    Navigation.NavigateTo(AfterSignIn.Next(state.User, AfterSignIn.SafeReturnUrl(ReturnUrl)));
+                    break;
+            }
         }
         catch (ApiException exception)
         {
-            _problem = exception.ResponseStatusCode switch
-            {
-                400 or 401 => Problem.WrongCredentials,
-                403 => Problem.Blocked,
-                429 => Problem.TooManyAttempts,
-                >= 500 => Problem.Unreachable,
-                _ => Problem.Failed
-            };
-            _form.Password = string.Empty;
+            _problem = ProblemOf(exception);
+            if (_problem == Problem.CodeExpired)
+                StartOver(keepProblem: true);
         }
         catch (HttpRequestException)
         {
@@ -96,24 +229,69 @@
         }
     }
 
-    // A page of this site only, so that a link to the sign-in page cannot send the user to another site.
-    private string SafeReturnUrl() =>
-        ReturnUrl is { Length: > 1 } url && url[0] == '/' && url[1] is not '/' and not '\\' ? url : "/start";
+    private Problem ProblemOf(ApiException exception) => ApiProblems.CodeOf(exception) switch
+    {
+        "Account.CodeInvalid" => Problem.WrongCode,
+        "Account.SignInChallengeInvalid" => Problem.CodeExpired,
+        _ => exception.ResponseStatusCode switch
+        {
+            400 or 401 => _step == Step.Password ? Problem.WrongCredentials : Problem.WrongCode,
+            403 => Problem.Blocked,
+            429 => Problem.TooManyAttempts,
+            >= 500 => Problem.Unreachable,
+            _ => Problem.Failed
+        }
+    };
+
+    private void Open(Step step)
+    {
+        _step = step;
+        _form.Code = string.Empty;
+        _problem = null;
+    }
+
+    private void StartOver() => StartOver(keepProblem: false);
+
+    // Back to the email address and the password, for another account or after the time to enter the code ran out.
+    private void StartOver(bool keepProblem)
+    {
+        _step = Step.Password;
+        _challenge = null;
+        _form.Code = string.Empty;
+        _form.Password = string.Empty;
+        if (!keepProblem)
+            _problem = null;
+    }
 
     private string ProblemText(Problem problem) => problem switch
     {
         Problem.Missing => L["SignIn.Missing"],
+        Problem.MissingCode => L["SignIn.MissingCode"],
         Problem.WrongCredentials => L["SignIn.WrongCredentials"],
+        Problem.WrongCode => L["SignIn.WrongCode"],
+        Problem.CodeExpired => L["SignIn.CodeExpired"],
         Problem.Blocked => L["SignIn.Blocked"],
         Problem.TooManyAttempts => L["SignIn.TooManyAttempts"],
         Problem.Unreachable => L["SignIn.Unreachable"],
         _ => L["SignIn.Failed"]
     };
 
+    // The steps of signing in.
+    private enum Step
+    {
+        Password,
+        Code,
+        Recovery,
+        Locked
+    }
+
     private enum Problem
     {
         Missing,
+        MissingCode,
         WrongCredentials,
+        WrongCode,
+        CodeExpired,
         Blocked,
         TooManyAttempts,
         Unreachable,
@@ -125,5 +303,9 @@
         public string Email { get; set; } = string.Empty;
 
         public string Password { get; set; } = string.Empty;
+
+        public string Code { get; set; } = string.Empty;
+
+        public bool Remember { get; set; }
     }
 }

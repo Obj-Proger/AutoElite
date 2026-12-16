@@ -31,6 +31,27 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Открыть меню учётной записи</value>
   </data>
+  <data name="Agreement.Accept" xml:space="preserve">
+    <value>Принимаю</value>
+  </data>
+  <data name="Agreement.Fold" xml:space="preserve">
+    <value>Свернуть текст</value>
+  </data>
+  <data name="Agreement.Foot" xml:space="preserve">
+    <value>«Позже» — войти без принятия. Соглашение появится при следующем входе и перед первым документом на подпись.</value>
+  </data>
+  <data name="Agreement.Later" xml:space="preserve">
+    <value>Позже</value>
+  </data>
+  <data name="Agreement.Lead" xml:space="preserve">
+    <value>Школа подписывает договоры и акты в системе. Прочитайте соглашение — без него подписывать документы в системе нельзя.</value>
+  </data>
+  <data name="Agreement.Open" xml:space="preserve">
+    <value>Открыть полностью · редакция {0} от {1}</value>
+  </data>
+  <data name="Agreement.Title" xml:space="preserve">
+    <value>Электронная подпись</value>
+  </data>
   <data name="Analytics.AllBranches" xml:space="preserve">
     <value>Все филиалы</value>
   </data>
@@ -429,6 +450,33 @@
   </data>
   <data name="Conversion.Transmission" xml:space="preserve">
     <value>Коробка передач</value>
+  </data>
+  <data name="Count.DayFew" xml:space="preserve">
+    <value>{0} дня</value>
+  </data>
+  <data name="Count.DayMany" xml:space="preserve">
+    <value>{0} дней</value>
+  </data>
+  <data name="Count.DayOne" xml:space="preserve">
+    <value>{0} день</value>
+  </data>
+  <data name="Count.MinuteFew" xml:space="preserve">
+    <value>{0} минуты</value>
+  </data>
+  <data name="Count.MinuteMany" xml:space="preserve">
+    <value>{0} минут</value>
+  </data>
+  <data name="Count.MinuteOne" xml:space="preserve">
+    <value>{0} минуту</value>
+  </data>
+  <data name="Count.SessionFew" xml:space="preserve">
+    <value>{0} сеанса</value>
+  </data>
+  <data name="Count.SessionMany" xml:space="preserve">
+    <value>{0} сеансов</value>
+  </data>
+  <data name="Count.SessionOne" xml:space="preserve">
+    <value>{0} сеанс</value>
   </data>
   <data name="Courses.About" xml:space="preserve">
     <value>О курсе</value>
@@ -2635,6 +2683,18 @@
   <data name="SignIn.Blocked" xml:space="preserve">
     <value>Учётная запись заблокирована. Обратитесь в автошколу.</value>
   </data>
+  <data name="SignIn.Code" xml:space="preserve">
+    <value>Код из приложения</value>
+  </data>
+  <data name="SignIn.CodeExpired" xml:space="preserve">
+    <value>Время на ввод кода истекло. Войдите ещё раз.</value>
+  </data>
+  <data name="SignIn.CodeHeading" xml:space="preserve">
+    <value>Код из приложения</value>
+  </data>
+  <data name="SignIn.CodeLead" xml:space="preserve">
+    <value>Откройте приложение-аутентификатор на телефоне и введите шестизначный код для AutoElite.</value>
+  </data>
   <data name="SignIn.Email" xml:space="preserve">
     <value>Электронная почта</value>
   </data>
@@ -2650,11 +2710,47 @@
   <data name="SignIn.Lead" xml:space="preserve">
     <value>Войдите, чтобы открыть расписание и занятия.</value>
   </data>
+  <data name="SignIn.LockedFoot" xml:space="preserve">
+    <value>Если это были не вы, после входа смените пароль и проверьте сеансы. Администратор школы может открыть вход раньше.</value>
+  </data>
+  <data name="SignIn.LockedHeading" xml:space="preserve">
+    <value>Вход на время закрыт</value>
+  </data>
+  <data name="SignIn.LockedLead" xml:space="preserve">
+    <value>Пароль или код слишком много раз подряд введены неверно, поэтому вход в учётную запись закрыт до {0}. Так школа защищает её от подбора пароля.</value>
+  </data>
+  <data name="SignIn.LockedLeft" xml:space="preserve">
+    <value>Можно будет войти через {0}.</value>
+  </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Введите адрес почты и пароль.</value>
   </data>
+  <data name="SignIn.MissingCode" xml:space="preserve">
+    <value>Введите код.</value>
+  </data>
+  <data name="SignIn.NoCodesLeft" xml:space="preserve">
+    <value>Кодов не осталось или они потерялись? Администратор школы может сбросить вход по коду в вашей учётной записи.</value>
+  </data>
+  <data name="SignIn.OtherAccount" xml:space="preserve">
+    <value>‹ Другая учётная запись</value>
+  </data>
   <data name="SignIn.Password" xml:space="preserve">
     <value>Пароль</value>
+  </data>
+  <data name="SignIn.RecoveryCode" xml:space="preserve">
+    <value>Код восстановления</value>
+  </data>
+  <data name="SignIn.RecoveryHeading" xml:space="preserve">
+    <value>Код восстановления</value>
+  </data>
+  <data name="SignIn.RecoveryLead" xml:space="preserve">
+    <value>Введите один из десяти кодов, которые вы сохранили при включении входа по коду. Использованный код больше не подойдёт.</value>
+  </data>
+  <data name="SignIn.Remember" xml:space="preserve">
+    <value>Не спрашивать код на этом устройстве {0}</value>
+  </data>
+  <data name="SignIn.RestorePassword" xml:space="preserve">
+    <value>Восстановить пароль</value>
   </data>
   <data name="SignIn.Submit" xml:space="preserve">
     <value>Войти</value>
@@ -2665,8 +2761,20 @@
   <data name="SignIn.TooManyAttempts" xml:space="preserve">
     <value>Слишком много попыток. Попробуйте позже.</value>
   </data>
+  <data name="SignIn.TryAgain" xml:space="preserve">
+    <value>Попробовать снова</value>
+  </data>
   <data name="SignIn.Unreachable" xml:space="preserve">
     <value>Сервер недоступен. Проверьте подключение и попробуйте ещё раз.</value>
+  </data>
+  <data name="SignIn.UseApp" xml:space="preserve">
+    <value>‹ Ввести код из приложения</value>
+  </data>
+  <data name="SignIn.UseRecovery" xml:space="preserve">
+    <value>Нет телефона? Войти кодом восстановления</value>
+  </data>
+  <data name="SignIn.WrongCode" xml:space="preserve">
+    <value>Код не подошёл. Проверьте время на телефоне и введите новый код.</value>
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Неверный адрес почты или пароль.</value>

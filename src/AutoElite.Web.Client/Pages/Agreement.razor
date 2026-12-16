@@ -1,0 +1,117 @@
+@page "/agreement"
+@layout AuthLayout
+@attribute [Authorize]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject WebAuthenticationState Authentication
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The agreement on the simple electronic signature, which the site offers after signing in while the user has not
+    accepted the edition in force: its text, folded until opened in full, its edition and date, and the choice to accept
+    it or to go on without it for now; the agreement is offered again at the next sign-in.
+*@
+<PageTitle>@L["Agreement.Title"] · AutoElite</PageTitle>
+
+<section class="auth-page">
+    <div class="auth-heading">
+        <h1 class="auth-title">@L["Agreement.Title"]</h1>
+        <p class="secondary">@L["Agreement.Lead"]</p>
+    </div>
+    @if (_agreement is null)
+    {
+        @if (_failure is null)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+        <Problems Failure="_failure" />
+    }
+    else
+    {
+        <div class="form">
+            <div class="agreement-text @(_isOpen ? "open" : null)" tabindex="0">
+                @foreach (var paragraph in Paragraphs(_agreement.Text))
+                {
+                    <p>@paragraph</p>
+                }
+            </div>
+            <button class="link-button" type="button" aria-expanded="@(_isOpen ? "true" : "false")" @onclick="() => _isOpen = !_isOpen">
+                @(_isOpen ? L["Agreement.Fold"] : string.Format(CultureInfo.CurrentCulture, L["Agreement.Open"], _agreement.Edition, PublishedText))
+            </button>
+            <Problems Failure="_failure" />
+            <button class="button" type="button" disabled="@_isBusy" @onclick="AcceptAsync">@L["Agreement.Accept"]</button>
+            <button class="button secondary" type="button" disabled="@_isBusy" @onclick="Later">@L["Agreement.Later"]</button>
+        </div>
+        <p class="auth-foot">@L["Agreement.Foot"]</p>
+    }
+</section>
+
+@code {
+    private MySignatureAgreement? _agreement;
+    private Exception? _failure;
+    private bool _isOpen;
+    private bool _isBusy;
+
+    /// <summary>Gets or sets the page of the site to open next.</summary>
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    // The day the edition was published, in the user's time zone.
+    private string PublishedText => _agreement?.PublishedAtUtc is { } published
+        ? TimeZoneInfo.ConvertTime(published, Time.LocalTimeZone).ToString("d", CultureInfo.CurrentCulture)
+        : string.Empty;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _agreement = await CreateApi().Api.V1.Me.SignatureAgreement.GetAsync();
+            if (_agreement?.AcceptedAtUtc is not null)
+                Later();
+        }
+        catch (ApiException exception) when (exception.ResponseStatusCode == 404)
+        {
+            // The school has no agreement to accept.
+            Later();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    // The paragraphs of the text, as the school wrote them on lines of their own.
+    private static IEnumerable<string> Paragraphs(string? text) =>
+        (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private async Task AcceptAsync()
+    {
+        if (_agreement?.Edition is not { } edition)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Me.SignatureAgreement.PostAsync(new AcceptSignatureAgreementCommand { Edition = edition });
+            await Authentication.RefreshAsync();
+            Later();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // Goes on to the page the user asked for.
+    private void Later() => Navigation.NavigateTo(AfterSignIn.SafeReturnUrl(ReturnUrl), replace: true);
+}

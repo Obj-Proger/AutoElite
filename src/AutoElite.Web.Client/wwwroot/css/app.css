@@ -3189,3 +3189,97 @@ body:has(> .frame, > .auth) > .site-loading {
         min-width: 0;
     }
 }
+
+/* Sign-in security: the code at sign-in, the account's sessions and codes, the setup of the app, the access log. */
+
+/* The six digits of the authenticator app, in one field drawn as a row of large cells. */
+.otp-field {
+    align-self: center;
+    width: 100%;
+    max-width: 300px;
+    min-height: 60px;
+    font: 600 28px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.45em;
+    text-align: center;
+    text-indent: 0.45em;
+}
+
+.otp-field::placeholder {
+    color: var(--color-text-muted);
+    opacity: 0.5;
+}
+
+/* A recovery code, the key of the app and the like, which are read and copied character by character. */
+.code-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.08em;
+}
+
+.auth-page .choice {
+    text-align: left;
+}
+
+.auth-foot .link-button + br + .link-button {
+    margin-top: 6px;
+}
+
+.link-button.muted {
+    color: var(--color-text-secondary);
+}
+
+/* A line that stands out in the accent: the time left until sign-in opens again, an agreement to accept. */
+.banner {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 18px;
+    font-size: var(--font-size-label);
+    text-align: left;
+    background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+    border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+    border-radius: var(--radius-lg);
+}
+
+.banner .icon {
+    flex: none;
+    color: var(--color-accent-text);
+}
+
+.banner .grow {
+    flex: 1;
+}
+
+/* The text of an agreement, folded under a fade until opened in full. */
+.agreement-text {
+    max-height: 240px;
+    overflow: hidden;
+    padding: 18px 20px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-label);
+    line-height: 1.55;
+    text-align: left;
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-md);
+    -webkit-mask-image: linear-gradient(#000 65%, transparent);
+    mask-image: linear-gradient(#000 65%, transparent);
+}
+
+.agreement-text.open {
+    max-height: 60vh;
+    overflow-y: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.agreement-text p {
+    margin: 0 0 10px;
+}
+
+.agreement-text p:first-child {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.form > .link-button {
+    align-self: flex-start;
+}

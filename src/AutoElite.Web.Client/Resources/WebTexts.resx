@@ -31,6 +31,27 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Open the menu of your account</value>
   </data>
+  <data name="Agreement.Accept" xml:space="preserve">
+    <value>I accept</value>
+  </data>
+  <data name="Agreement.Fold" xml:space="preserve">
+    <value>Fold the text</value>
+  </data>
+  <data name="Agreement.Foot" xml:space="preserve">
+    <value>“Later” goes on without accepting. The agreement will be offered at the next sign-in and before the first document to sign.</value>
+  </data>
+  <data name="Agreement.Later" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="Agreement.Lead" xml:space="preserve">
+    <value>The school signs contracts and acts in the system. Read the agreement: without it documents can't be signed in the system.</value>
+  </data>
+  <data name="Agreement.Open" xml:space="preserve">
+    <value>Open in full · edition {0} of {1}</value>
+  </data>
+  <data name="Agreement.Title" xml:space="preserve">
+    <value>Electronic signature</value>
+  </data>
   <data name="Analytics.AllBranches" xml:space="preserve">
     <value>All branches</value>
   </data>
@@ -429,6 +450,33 @@
   </data>
   <data name="Conversion.Transmission" xml:space="preserve">
     <value>Gearbox</value>
+  </data>
+  <data name="Count.DayFew" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Count.DayMany" xml:space="preserve">
+    <value>{0} days</value>
+  </data>
+  <data name="Count.DayOne" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="Count.MinuteFew" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Count.MinuteMany" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Count.MinuteOne" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="Count.SessionFew" xml:space="preserve">
+    <value>{0} sessions</value>
+  </data>
+  <data name="Count.SessionMany" xml:space="preserve">
+    <value>{0} sessions</value>
+  </data>
+  <data name="Count.SessionOne" xml:space="preserve">
+    <value>{0} session</value>
   </data>
   <data name="Courses.About" xml:space="preserve">
     <value>About the course</value>
@@ -2635,6 +2683,18 @@
   <data name="SignIn.Blocked" xml:space="preserve">
     <value>The account is blocked. Contact the school.</value>
   </data>
+  <data name="SignIn.Code" xml:space="preserve">
+    <value>Code from the app</value>
+  </data>
+  <data name="SignIn.CodeExpired" xml:space="preserve">
+    <value>The time to enter the code has run out. Sign in again.</value>
+  </data>
+  <data name="SignIn.CodeHeading" xml:space="preserve">
+    <value>Code from the app</value>
+  </data>
+  <data name="SignIn.CodeLead" xml:space="preserve">
+    <value>Open the authenticator app on your phone and enter the six-digit code for AutoElite.</value>
+  </data>
   <data name="SignIn.Email" xml:space="preserve">
     <value>Email</value>
   </data>
@@ -2650,11 +2710,47 @@
   <data name="SignIn.Lead" xml:space="preserve">
     <value>Sign in to open your schedule and lessons.</value>
   </data>
+  <data name="SignIn.LockedFoot" xml:space="preserve">
+    <value>If this wasn't you, change the password and check the sessions after signing in. A school administrator can open sign-in earlier.</value>
+  </data>
+  <data name="SignIn.LockedHeading" xml:space="preserve">
+    <value>Sign-in is closed for now</value>
+  </data>
+  <data name="SignIn.LockedLead" xml:space="preserve">
+    <value>The password or the code was entered wrong too many times in a row, so sign-in to the account is closed until {0}. This is how the school protects it from password guessing.</value>
+  </data>
+  <data name="SignIn.LockedLeft" xml:space="preserve">
+    <value>You can sign in again in {0}.</value>
+  </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Enter the email address and the password.</value>
   </data>
+  <data name="SignIn.MissingCode" xml:space="preserve">
+    <value>Enter the code.</value>
+  </data>
+  <data name="SignIn.NoCodesLeft" xml:space="preserve">
+    <value>No codes left or lost them? A school administrator can reset sign-in with a code for your account.</value>
+  </data>
+  <data name="SignIn.OtherAccount" xml:space="preserve">
+    <value>‹ Another account</value>
+  </data>
   <data name="SignIn.Password" xml:space="preserve">
     <value>Password</value>
+  </data>
+  <data name="SignIn.RecoveryCode" xml:space="preserve">
+    <value>Recovery code</value>
+  </data>
+  <data name="SignIn.RecoveryHeading" xml:space="preserve">
+    <value>Recovery code</value>
+  </data>
+  <data name="SignIn.RecoveryLead" xml:space="preserve">
+    <value>Enter one of the ten codes you saved when you turned on sign-in with a code. A used code won't work again.</value>
+  </data>
+  <data name="SignIn.Remember" xml:space="preserve">
+    <value>Don't ask for the code on this device for {0}</value>
+  </data>
+  <data name="SignIn.RestorePassword" xml:space="preserve">
+    <value>Restore the password</value>
   </data>
   <data name="SignIn.Submit" xml:space="preserve">
     <value>Sign in</value>
@@ -2665,8 +2761,20 @@
   <data name="SignIn.TooManyAttempts" xml:space="preserve">
     <value>Too many attempts. Try again later.</value>
   </data>
+  <data name="SignIn.TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
   <data name="SignIn.Unreachable" xml:space="preserve">
     <value>The server cannot be reached. Check the connection and try again.</value>
+  </data>
+  <data name="SignIn.UseApp" xml:space="preserve">
+    <value>‹ Enter the code from the app</value>
+  </data>
+  <data name="SignIn.UseRecovery" xml:space="preserve">
+    <value>No phone? Sign in with a recovery code</value>
+  </data>
+  <data name="SignIn.WrongCode" xml:space="preserve">
+    <value>The code is incorrect. Check the time on the phone and try the new code.</value>
   </data>
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>The email address or the password is wrong.</value>

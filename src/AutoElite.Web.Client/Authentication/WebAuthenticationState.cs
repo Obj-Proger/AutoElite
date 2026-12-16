@@ -11,8 +11,9 @@ namespace AutoElite.Web.Authentication;
 
 /// <summary>
 /// Tells the components who is signed in: the user of the <see cref="BrowserSession"/>, with their name, email
-/// address, roles, permissions, photo and branch from their profile, which the API gives; nobody when the session cannot be
-/// restored or the API cannot be reached. The state is read again whenever the session changes.
+/// address, roles, permissions, photo and branch from their profile, which the API gives, and whether they must set up the
+/// sign-in code or have an agreement to accept; nobody when the session cannot be restored or the API cannot be reached.
+/// The state is read again whenever the session changes, and on <see cref="RefreshAsync"/>.
 /// </summary>
 internal sealed class WebAuthenticationState : AuthenticationStateProvider, IDisposable
 {
@@ -43,6 +44,18 @@ internal sealed class WebAuthenticationState : AuthenticationStateProvider, IDis
 
     /// <inheritdoc />
     public void Dispose() => _session.Changed -= OnSessionChanged;
+
+    /// <summary>
+    /// Reads the signed-in user again, for what changed without a new sign-in: the code set up, the agreement accepted.
+    /// </summary>
+    /// <returns>The state as read anew.</returns>
+    public Task<AuthenticationState> RefreshAsync()
+    {
+        _state = ReadAsync();
+        NotifyAuthenticationStateChanged(_state);
+
+        return _state;
+    }
 
     private void OnSessionChanged(object? sender, EventArgs e)
     {
@@ -87,6 +100,10 @@ internal sealed class WebAuthenticationState : AuthenticationStateProvider, IDis
                 .Select(permission => new Claim(WebClaims.Permission, permission.ToString())));
             if (!string.IsNullOrWhiteSpace(profile.BranchName))
                 claims.Add(new Claim(WebClaims.BranchName, profile.BranchName));
+            if (profile.MustSetUpTwoFactor == true)
+                claims.Add(new Claim(WebClaims.TwoFactorSetup, bool.TrueString));
+            if (profile.SignatureAgreementToAccept is { } edition)
+                claims.Add(new Claim(WebClaims.SignatureAgreement, edition.ToString(CultureInfo.InvariantCulture)));
 
             return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, AuthenticationType)));
         }
