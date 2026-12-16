@@ -286,6 +286,77 @@ public class UserTests
     }
 
     [Fact]
+    public void SetWorkZone_OtherBranches_SetsZoneWithoutOwnBranchAndRepeats()
+    {
+        var user = CreateUser(branchId: _branchId);
+        var thirdBranchId = Guid.CreateVersion7();
+
+        var result = user.SetWorkZone(_branchId, false, [_otherBranchId, _branchId, thirdBranchId, _otherBranchId]);
+
+        result.IsSuccess.Should().BeTrue();
+        user.BranchId.Should().Be(_branchId);
+        user.WorksInAllBranches.Should().BeFalse();
+        user.ZoneBranchIds.Should().Equal(_otherBranchId, thirdBranchId);
+    }
+
+    [Fact]
+    public void SetWorkZone_AllBranches_ClearsOtherBranches()
+    {
+        var user = CreateUser(branchId: _branchId);
+        user.SetWorkZone(_branchId, false, [_otherBranchId]);
+
+        var result = user.SetWorkZone(null, true, [_otherBranchId]);
+
+        result.IsSuccess.Should().BeTrue();
+        user.BranchId.Should().BeNull();
+        user.WorksInAllBranches.Should().BeTrue();
+        user.ZoneBranchIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SetWorkZone_LimitedZoneWithoutOwnBranch_FailsAndKeepsZone()
+    {
+        var user = CreateUser(branchId: _branchId);
+
+        var result = user.SetWorkZone(null, false, [_otherBranchId]);
+
+        result.Error.Should().Be(DomainErrors.User.ZoneBranchRequired);
+        user.BranchId.Should().Be(_branchId);
+        user.ZoneBranchIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SetWorkZone_EmptyOtherBranch_ReturnsBranchIdEmptyError()
+    {
+        var user = CreateUser(branchId: _branchId);
+
+        var result = user.SetWorkZone(_branchId, false, [Guid.Empty]);
+
+        result.Error.Should().Be(DomainErrors.User.BranchIdEmpty);
+    }
+
+    [Fact]
+    public void SetWorkZone_InactiveUser_ReturnsCannotModifyInactiveError()
+    {
+        var user = CreateInactiveUser();
+
+        var result = user.SetWorkZone(_branchId, true, []);
+
+        result.Error.Should().Be(DomainErrors.User.CannotModifyInactive);
+    }
+
+    [Fact]
+    public void AssignBranch_BranchOfZone_RemovesItFromOtherBranches()
+    {
+        var user = CreateUser(branchId: _branchId);
+        user.SetWorkZone(_branchId, false, [_otherBranchId]);
+
+        user.AssignBranch(_otherBranchId);
+
+        user.ZoneBranchIds.Should().BeEmpty();
+    }
+
+    [Fact]
     public void AssignBranch_InactiveUser_ReturnsCannotModifyInactiveError()
     {
         var user = CreateInactiveUser();

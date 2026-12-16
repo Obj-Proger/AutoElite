@@ -18,7 +18,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
             ? null
             : new UserProfile(
                 row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.PhotoDocumentId,
-                row.BranchId, row.BranchName, row.PreferredLanguage, row.Roles);
+                row.BranchId, row.BranchName, row.WorksInAllBranches, row.ZoneBranchIds, row.PreferredLanguage, row.Roles);
     }
 
     /// <inheritdoc />
@@ -33,8 +33,8 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
 
         return new UserDetails(
             row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.PhotoDocumentId,
-            row.BranchId, row.BranchName, row.PreferredLanguage, row.IsActive, row.HasAcceptedInvitation,
-            row.CreatedAtUtc, row.Roles, row.LeadLimit, leadsInProgress);
+            row.BranchId, row.BranchName, row.WorksInAllBranches, row.ZoneBranchIds, row.PreferredLanguage, row.IsActive,
+            row.HasAcceptedInvitation, row.CreatedAtUtc, row.Roles, row.LeadLimit, leadsInProgress);
     }
 
     /// <inheritdoc />
@@ -43,7 +43,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
     {
         var users = Users();
         if (!scope.IsSchoolWide)
-            users = users.Where(user => user.BranchId == null || user.BranchId == scope.BranchId);
+            users = users.Where(user => user.BranchId == null || scope.BranchIds.Contains(user.BranchId.Value));
 
         if (QueryExtensions.ContainsPattern(filter.Search) is { } pattern)
         {
@@ -103,6 +103,8 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
             PhotoDocumentId = user.PhotoDocumentId,
             BranchId = user.BranchId,
             BranchName = branch == null ? null : branch.Name,
+            WorksInAllBranches = user.WorksInAllBranches,
+            ZoneBranchIds = user.ZoneBranchIds.ToList(),
             PreferredLanguage = user.PreferredLanguage,
             IsActive = user.IsActive,
             LeadLimit = user.LeadLimit,
@@ -135,6 +137,10 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
         public Guid? BranchId { get; init; }
 
         public string? BranchName { get; init; }
+
+        public bool WorksInAllBranches { get; init; }
+
+        public List<Guid> ZoneBranchIds { get; init; } = null!;
 
         public Language PreferredLanguage { get; init; }
 

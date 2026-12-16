@@ -1,8 +1,8 @@
 namespace AutoElite.Application.Analytics;
 
 /// <summary>
-/// Resolves what a report covers. A manager tied to a branch reports on that branch only; administrators and managers
-/// of the whole school report on the whole school or on any branch.
+/// Resolves what a report covers. A manager reports on the branches of their work zone, all of them together or any one;
+/// administrators and managers of the whole school report on the whole school or on any branch.
 /// </summary>
 internal sealed class ReportScopes(IRepository<Branch> branchRepository, LocalTimes localTimes, ICurrentUser currentUser)
 {
@@ -22,13 +22,13 @@ internal sealed class ReportScopes(IRepository<Branch> branchRepository, LocalTi
                 return Result.Failure<ReportScope>(ApplicationErrors.NotFound<Branch>());
         }
 
-        var branchId = query.BranchId ?? scope.BranchId;
-        var timeZone = await localTimes.GetTimeZoneAsync(branchId, cancellationToken);
+        IReadOnlyCollection<Guid> branchIds = query.BranchId is { } branchId ? [branchId] : scope.BranchIds;
+        var timeZone = await localTimes.GetTimeZoneAsync(branchIds.Count == 1 ? branchIds.First() : null, cancellationToken);
         var periodResult = TimeInterval.Create(StartOf(query.From, timeZone), StartOf(query.To.AddDays(1), timeZone));
         if (periodResult.IsFailure)
             return Result.Failure<ReportScope>(periodResult.Error);
 
-        return new ReportScope(branchId, periodResult.Value, timeZone);
+        return new ReportScope(branchIds, periodResult.Value, timeZone);
     }
 
     /// <summary>

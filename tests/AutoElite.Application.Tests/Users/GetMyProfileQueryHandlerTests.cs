@@ -17,7 +17,7 @@ public class GetMyProfileQueryHandlerTests
     public async Task Handle_ExistingUser_ReturnsTheCallersProfile()
     {
         var profile = new UserProfile(
-            Guid.CreateVersion7(), "Ivanov", "Ivan", null, "ivan@example.com", null, null, null, null,
+            Guid.CreateVersion7(), "Ivanov", "Ivan", null, "ivan@example.com", null, null, null, null, false, [],
             Language.Russian, [UserRole.Student]);
         _queries.Seed(profile);
 

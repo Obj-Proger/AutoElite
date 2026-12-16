@@ -18,6 +18,12 @@ internal sealed class TestCurrentUser : ICurrentUser
     public IReadOnlySet<UserRole> Roles { get; init; } = new HashSet<UserRole>();
 
     /// <inheritdoc />
+    public IReadOnlySet<Guid> ZoneBranchIds { get; init; } = new HashSet<Guid>();
+
+    /// <inheritdoc />
+    public bool WorksInAllBranches { get; init; }
+
+    /// <inheritdoc />
     public bool IsSystem { get; init; }
 
     /// <summary>Creates a signed-in administrator with a new identifier.</summary>

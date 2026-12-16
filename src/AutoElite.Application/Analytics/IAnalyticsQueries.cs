@@ -1,7 +1,7 @@
 namespace AutoElite.Application.Analytics;
 
 /// <summary>Reads the reports of the analytics module (M-14).</summary>
-/// <remarks>Each report covers <see cref="ReportScope.Period"/> and, if given, <see cref="ReportScope.BranchId"/>.</remarks>
+/// <remarks>Each report covers <see cref="ReportScope.Period"/> and, if given, <see cref="ReportScope.BranchIds"/>.</remarks>
 public interface IAnalyticsQueries
 {
     /// <summary>Counts the leads that arrived in the period, by source and by current status.</summary>

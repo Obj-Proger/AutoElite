@@ -8,7 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace AutoElite.Infrastructure.Authentication;
 
 /// <summary>
-/// Creates signed JSON Web Tokens (HMAC-SHA256) with the user's identifier, branch and roles, so that requests are
+/// Creates signed JSON Web Tokens (HMAC-SHA256) with the user's identifier, branch, work zone and roles, so that requests are
 /// authorized without reading the database. Roles changed later take effect with the next token.
 /// </summary>
 internal sealed class JwtAccessTokenFactory(IOptions<JwtOptions> options) : IAccessTokenFactory
@@ -27,6 +27,11 @@ internal sealed class JwtAccessTokenFactory(IOptions<JwtOptions> options) : IAcc
         };
         if (user.BranchId is { } branchId)
             claims.Add(new Claim(AccessTokenClaims.BranchId, branchId.ToString()));
+
+        if (user.WorksInAllBranches)
+            claims.Add(new Claim(AccessTokenClaims.AllBranches, AccessTokenClaims.Yes));
+
+        claims.AddRange(user.ZoneBranchIds.Select(zoneBranchId => new Claim(AccessTokenClaims.ZoneBranchId, zoneBranchId.ToString())));
 
         claims.AddRange(roles.Select(role => new Claim(AccessTokenClaims.Role, role.ToString())));
 

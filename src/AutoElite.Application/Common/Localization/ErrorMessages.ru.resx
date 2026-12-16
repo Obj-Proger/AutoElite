@@ -1393,6 +1393,9 @@
   <data name="User.PhotoNotSet" xml:space="preserve">
     <value>У пользователя нет фотографии профиля.</value>
   </data>
+  <data name="User.ZoneBranchRequired" xml:space="preserve">
+    <value>Для зоны из части филиалов укажите основной филиал.</value>
+  </data>
   <data name="UserRoleAssignment.AlreadyAssigned" xml:space="preserve">
     <value>У пользователя уже есть эта роль.</value>
   </data>

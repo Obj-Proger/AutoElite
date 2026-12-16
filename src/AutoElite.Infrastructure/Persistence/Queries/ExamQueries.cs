@@ -16,7 +16,7 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
         var period = filter.Period;
         var rows = Rows().Where(row => period.StartUtc <= row.ScheduledAtUtc && row.ScheduledAtUtc < period.EndUtc);
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
         if (filter.Kind is { } kind)
             rows = rows.Where(row => row.Kind == kind);

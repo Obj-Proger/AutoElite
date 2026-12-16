@@ -85,7 +85,7 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
         rows.Where(row => row.StartUtc < period.EndUtc && period.StartUtc < row.EndUtc);
 
     private static IQueryable<SlotRow> InScope(IQueryable<SlotRow> rows, DataScope scope) =>
-        scope.IsSchoolWide ? rows : rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+        scope.IsSchoolWide ? rows : rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
     private static IQueryable<SlotRow> Earliest(IQueryable<SlotRow> rows) =>
         rows.OrderBy(row => row.StartUtc).ThenBy(row => row.Id);

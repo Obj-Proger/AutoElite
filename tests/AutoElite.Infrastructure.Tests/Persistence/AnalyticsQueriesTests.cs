@@ -23,7 +23,7 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private static ReportScope Scope(Guid branchId) =>
-        new(branchId, TimeInterval.Create(_start, _end).Value, _yekaterinburg);
+        new([branchId], TimeInterval.Create(_start, _end).Value, _yekaterinburg);
 
     /// <summary>Saves records as created at the given time, which the audit stamps on them.</summary>
     private async Task SaveAsync(DateTime createdAtUtc, params object[] records)

@@ -72,7 +72,7 @@ internal sealed class PaymentQueries(AutoEliteDbContext dbContext) : IPaymentQue
     {
         var rows = Rows();
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
         if (filter.From is { } from)
         {

@@ -21,7 +21,46 @@ public class DataScopeTests
         var scope = DataScope.For(manager);
 
         scope.IsSchoolWide.Should().BeFalse();
-        scope.BranchId.Should().Be(_branchId);
+        scope.HomeBranchId.Should().Be(_branchId);
+        scope.BranchIds.Should().BeEquivalentTo([_branchId]);
+    }
+
+    [Fact]
+    public void For_ManagerWithZone_IncludesEveryBranchOfTheZone()
+    {
+        var thirdBranchId = Guid.CreateVersion7();
+        var manager = new FakeCurrentUser
+        {
+            UserId = Guid.CreateVersion7(),
+            BranchId = _branchId,
+            ZoneBranchIds = new HashSet<Guid> { _otherBranchId },
+            Roles = new HashSet<UserRole> { UserRole.Manager }
+        };
+
+        var scope = DataScope.For(manager);
+
+        scope.HomeBranchId.Should().Be(_branchId);
+        scope.Includes(_branchId).Should().BeTrue();
+        scope.Includes(_otherBranchId).Should().BeTrue();
+        scope.Includes(thirdBranchId).Should().BeFalse();
+    }
+
+    [Fact]
+    public void For_ManagerWorkingInAllBranches_IsSchoolWideAndKeepsOwnBranch()
+    {
+        var manager = new FakeCurrentUser
+        {
+            UserId = Guid.CreateVersion7(),
+            BranchId = _branchId,
+            WorksInAllBranches = true,
+            Roles = new HashSet<UserRole> { UserRole.Manager }
+        };
+
+        var scope = DataScope.For(manager);
+
+        scope.IsSchoolWide.Should().BeTrue();
+        scope.HomeBranchId.Should().Be(_branchId);
+        scope.Includes(_otherBranchId).Should().BeTrue();
     }
 
     [Fact]
@@ -75,5 +114,22 @@ public class DataScopeTests
     public void ForBranch_SameBranch_AreEqual()
     {
         DataScope.ForBranch(_branchId).Should().Be(DataScope.ForBranch(_branchId));
+    }
+
+    [Fact]
+    public void ForBranches_SameBranchesInAnotherOrder_AreEqual()
+    {
+        var thirdBranchId = Guid.CreateVersion7();
+
+        DataScope.ForBranches(_branchId, [_otherBranchId, thirdBranchId])
+            .Should().Be(DataScope.ForBranches(_branchId, [thirdBranchId, _otherBranchId, _branchId]));
+    }
+
+    [Fact]
+    public void ForBranches_EmptyOtherIdentifier_Throws()
+    {
+        var act = () => DataScope.ForBranches(_branchId, [Guid.Empty]);
+
+        act.Should().Throw<ArgumentException>();
     }
 }

@@ -30,6 +30,9 @@ internal static class ReportTexts
     /// <summary>The branch line: <c>{0}</c> is the branch name.</summary>
     public const string Branch = "Branch";
 
+    /// <summary>The line naming the branches of a report on several branches: <c>{0}</c> is their names.</summary>
+    public const string Branches = "Branches";
+
     /// <summary>The branch line of a report on the whole school.</summary>
     public const string WholeSchool = "WholeSchool";
 

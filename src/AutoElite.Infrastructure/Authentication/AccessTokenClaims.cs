@@ -11,4 +11,13 @@ public static class AccessTokenClaims
 
     /// <summary>A role of the user, once per role.</summary>
     public const string Role = "role";
+
+    /// <summary>Another branch of the work zone of the user besides their own, once per branch.</summary>
+    public const string ZoneBranchId = "zone_branch";
+
+    /// <summary>Present, with the value <see cref="Yes"/>, when the user works in every branch.</summary>
+    public const string AllBranches = "all_branches";
+
+    /// <summary>The value of a claim that only says yes.</summary>
+    public const string Yes = "true";
 }

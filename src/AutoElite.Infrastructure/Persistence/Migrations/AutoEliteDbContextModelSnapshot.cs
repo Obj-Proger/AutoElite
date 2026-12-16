@@ -2572,6 +2572,15 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<bool>("WorksInAllBranches")
+                        .HasColumnType("boolean")
+                        .HasColumnName("works_in_all_branches");
+
+                    b.PrimitiveCollection<Guid[]>("ZoneBranchIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("zone_branch_ids");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Consent", "AutoElite.Domain.Entities.User.Consent#PersonalDataConsent", b1 =>
                         {
                             b1.Property<DateTime>("GivenAtUtc")

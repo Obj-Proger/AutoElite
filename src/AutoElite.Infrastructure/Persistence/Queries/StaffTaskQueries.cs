@@ -14,7 +14,7 @@ internal sealed class StaffTaskQueries(AutoEliteDbContext dbContext) : IStaffTas
     {
         var rows = Rows();
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.AssigneeBranchId == null || row.AssigneeBranchId == scope.BranchId);
+            rows = rows.Where(row => row.AssigneeBranchId == null || scope.BranchIds.Contains(row.AssigneeBranchId.Value));
 
         if (filter.AssigneeId is { } assigneeId)
             rows = rows.Where(row => row.AssigneeId == assigneeId);

@@ -76,6 +76,35 @@ public sealed class AccessTokenTests
     }
 
     [Fact]
+    public async Task Create_UserWithAZone_CarriesTheZone()
+    {
+        await using var services = Services();
+        var user = NewUser(Guid.CreateVersion7());
+        var otherBranchIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7() };
+        user.SetWorkZone(user.BranchId, false, otherBranchIds);
+
+        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(user, [UserRole.Manager], DateTime.UtcNow);
+        var identity = (await ValidateAsync(services, issued.Value)).ClaimsIdentity;
+
+        identity.FindAll(AccessTokenClaims.ZoneBranchId).Select(claim => claim.Value)
+            .Should().BeEquivalentTo(otherBranchIds.Select(id => id.ToString()));
+        identity.FindFirst(AccessTokenClaims.AllBranches).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Create_UserOfAllBranches_SaysSo()
+    {
+        await using var services = Services();
+        var user = NewUser(Guid.CreateVersion7());
+        user.SetWorkZone(user.BranchId, true, []);
+
+        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(user, [UserRole.Manager], DateTime.UtcNow);
+        var identity = (await ValidateAsync(services, issued.Value)).ClaimsIdentity;
+
+        identity.FindFirst(AccessTokenClaims.AllBranches)!.Value.Should().Be(AccessTokenClaims.Yes);
+    }
+
+    [Fact]
     public async Task Validate_TokenSignedWithAnotherKey_Fails()
     {
         await using var issuer = Services("another-signing-key-that-is-long-enough-5678");

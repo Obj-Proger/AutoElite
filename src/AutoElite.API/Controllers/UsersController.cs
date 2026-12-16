@@ -10,6 +10,7 @@ using AutoElite.Application.Users.InviteUser;
 using AutoElite.Application.Users.ReactivateUser;
 using AutoElite.Application.Users.ResendInvitation;
 using AutoElite.Application.Users.RevokeRole;
+using AutoElite.Application.Users.SetUserWorkZone;
 using AutoElite.Application.Users.SetLeadLimit;
 using AutoElite.Application.Users.UpdateUserDetails;
 using Microsoft.AspNetCore.Mvc;
@@ -84,6 +85,19 @@ public sealed class UsersController(IDispatcher dispatcher) : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> ChangeBranch(Guid userId, ChangeUserBranchCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { UserId = userId }, cancellationToken));
+
+    /// <summary>
+    /// Sets the work zone of a user (administrators only): their own branch and either every branch or the other
+    /// branches they work with. Takes effect with the user's next access token.
+    /// </summary>
+    /// <param name="userId">The user; it takes the place of the one in the body.</param>
+    /// <param name="command">The zone.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{userId:guid}/work-zone")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> SetWorkZone(Guid userId, SetUserWorkZoneCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { UserId = userId }, cancellationToken));
 
     /// <summary>

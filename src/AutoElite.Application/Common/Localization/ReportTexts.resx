@@ -16,6 +16,9 @@
   <data name="Branch" xml:space="preserve">
     <value>Branch: {0}</value>
   </data>
+  <data name="Branches" xml:space="preserve">
+    <value>Branches: {0}</value>
+  </data>
   <data name="Column.Active" xml:space="preserve">
     <value>Active</value>
   </data>

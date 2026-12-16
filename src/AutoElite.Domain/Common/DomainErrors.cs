@@ -1161,6 +1161,10 @@ public static class DomainErrors
         /// <summary>The branch identifier was provided but is an empty GUID.</summary>
         public static readonly Error BranchIdEmpty = new("User.BranchIdEmpty", "Branch ID cannot be an empty GUID.", ErrorType.Validation);
 
+        /// <summary>A work zone limited to some branches needs the user's own branch.</summary>
+        public static readonly Error ZoneBranchRequired = new(
+            "User.ZoneBranchRequired", "A work zone limited to some branches needs the user's own branch.", ErrorType.Validation);
+
         /// <summary>The identifier of the photo document is an empty GUID.</summary>
         public static readonly Error PhotoDocumentIdEmpty = new("User.PhotoDocumentIdEmpty", "Photo document ID cannot be an empty GUID.", ErrorType.Validation);
 

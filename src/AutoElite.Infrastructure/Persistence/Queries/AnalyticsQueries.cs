@@ -18,11 +18,11 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
     public async Task<LeadStatistics> GetLeadStatisticsAsync(ReportScope scope, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var (startUtc, endUtc, branchId) = (scope.Period.StartUtc, scope.Period.EndUtc, scope.BranchId);
+        var (startUtc, endUtc, branchIds) = (scope.Period.StartUtc, scope.Period.EndUtc, BranchIds(scope));
         var leads = dbContext.Set<Lead>().AsNoTracking()
             .Where(lead => lead.CreatedAtUtc >= startUtc && lead.CreatedAtUtc < endUtc);
-        if (branchId is not null)
-            leads = leads.Where(lead => lead.BranchId == branchId);
+        if (branchIds is not null)
+            leads = leads.Where(lead => branchIds.Contains(lead.BranchId));
 
         var counts = await leads
             .GroupBy(lead => new { lead.Source, lead.Status })
@@ -48,11 +48,11 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
     public async Task<IReadOnlyList<MonthlyRevenue>> GetRevenueAsync(ReportScope scope, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var (startUtc, endUtc, branchId) = (scope.Period.StartUtc, scope.Period.EndUtc, scope.BranchId);
+        var (startUtc, endUtc, branchIds) = (scope.Period.StartUtc, scope.Period.EndUtc, BranchIds(scope));
         var payments =
             from payment in dbContext.Set<Payment>().AsNoTracking()
             join contract in dbContext.Set<Contract>() on payment.ContractId equals contract.Id
-            where branchId == null || contract.BranchId == branchId
+            where branchIds == null || branchIds.Contains(contract.BranchId)
             select payment;
         var moves = await payments
             .Where(paid => (paid.ConfirmedAtUtc >= startUtc && paid.ConfirmedAtUtc < endUtc)
@@ -96,11 +96,11 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
         ReportScope scope, Guid? courseId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        var (startUtc, endUtc, branchId) = (scope.Period.StartUtc, scope.Period.EndUtc, scope.BranchId);
+        var (startUtc, endUtc, branchIds) = (scope.Period.StartUtc, scope.Period.EndUtc, BranchIds(scope));
         var contracts = dbContext.Set<Contract>().AsNoTracking()
             .Where(contract => contract.CreatedAtUtc >= startUtc && contract.CreatedAtUtc < endUtc);
-        if (branchId is not null)
-            contracts = contracts.Where(contract => contract.BranchId == branchId);
+        if (branchIds is not null)
+            contracts = contracts.Where(contract => branchIds.Contains(contract.BranchId));
 
         if (courseId is not null)
             contracts = contracts.Where(contract => contract.CourseId == courseId);
@@ -229,10 +229,10 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
         if (userIds.Count == 0)
             return [];
 
-        var branchId = scope.BranchId;
+        var branchIds = BranchIds(scope);
         var users = dbContext.Set<User>().AsNoTracking().Where(user => userIds.Contains(user.Id));
-        if (branchId is not null)
-            users = users.Where(user => user.BranchId == branchId);
+        if (branchIds is not null)
+            users = users.Where(user => branchIds.Contains(user.BranchId));
 
         var found = await users
             .Select(user => new { user.Id, user.FullName.LastName, user.FullName.FirstName, user.FullName.MiddleName })
@@ -246,4 +246,11 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
                 .ThenBy(user => user.Id)
         ];
     }
+
+    /// <summary>
+    /// Gets the branches a report is limited to, as nullable identifiers to compare with the branch of a record, or
+    /// <see langword="null"/> for a report on the whole school.
+    /// </summary>
+    private static List<Guid?>? BranchIds(ReportScope scope) =>
+        scope.BranchIds.Count == 0 ? null : [.. scope.BranchIds.Select(branchId => (Guid?)branchId)];
 }

@@ -13,5 +13,11 @@ internal sealed record DemoCaller(Guid UserId, Guid? BranchId, UserRole Role) : 
     public IReadOnlySet<UserRole> Roles { get; } = new HashSet<UserRole> { Role };
 
     /// <inheritdoc />
+    public IReadOnlySet<Guid> ZoneBranchIds { get; } = new HashSet<Guid>();
+
+    /// <inheritdoc />
+    public bool WorksInAllBranches => false;
+
+    /// <inheritdoc />
     public bool IsSystem => false;
 }

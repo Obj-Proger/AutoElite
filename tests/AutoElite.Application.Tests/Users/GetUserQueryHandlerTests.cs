@@ -15,7 +15,7 @@ public class GetUserQueryHandlerTests
     private UserDetails SeedDetails(Guid? branchId)
     {
         var details = new UserDetails(
-            Guid.CreateVersion7(), "Ivanov", "Ivan", null, "ivan@example.com", null, null, branchId, null,
+            Guid.CreateVersion7(), "Ivanov", "Ivan", null, "ivan@example.com", null, null, branchId, null, false, [],
             Language.Russian, true, false, TestData.Now, [UserRole.Student], User.DefaultLeadLimit, 0);
         _queries.Seed(details);
 

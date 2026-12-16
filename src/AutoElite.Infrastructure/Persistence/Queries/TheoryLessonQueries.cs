@@ -15,7 +15,7 @@ internal sealed class TheoryLessonQueries(AutoEliteDbContext dbContext) : ITheor
         var period = filter.Period;
         var rows = Rows().Where(row => row.StartUtc < period.EndUtc && period.StartUtc < row.EndUtc);
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
         if (filter.InstructorId is { } instructorId)
             rows = rows.Where(row => row.InstructorId == instructorId || row.ResponsibleInstructorId == instructorId);

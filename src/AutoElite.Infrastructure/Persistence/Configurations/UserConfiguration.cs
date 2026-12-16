@@ -20,6 +20,11 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(user => user.Email).IsUnique();
         builder.HasOne<Branch>().WithMany().HasForeignKey(user => user.BranchId).OnDelete(DeleteBehavior.Restrict);
 
+        // The other branches of the work zone, as an array; a branch is deactivated rather than deleted.
+        builder.PrimitiveCollection(user => user.ZoneBranchIds)
+            .HasField("_zoneBranchIds")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         // Removing the photo empties the reference; the domain handler of the deletion then finds nothing to change.
         builder.HasOne<Document>().WithMany().HasForeignKey(user => user.PhotoDocumentId).OnDelete(DeleteBehavior.SetNull);
     }

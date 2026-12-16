@@ -15,7 +15,7 @@ internal sealed class LeadQueries(AutoEliteDbContext dbContext) : ILeadQueries
     {
         var leads = dbContext.Set<Lead>().AsNoTracking();
         if (!scope.IsSchoolWide)
-            leads = leads.Where(lead => lead.BranchId == null || lead.BranchId == scope.BranchId);
+            leads = leads.Where(lead => lead.BranchId == null || scope.BranchIds.Contains(lead.BranchId.Value));
 
         if (QueryExtensions.ContainsPattern(filter.Search) is { } pattern)
         {

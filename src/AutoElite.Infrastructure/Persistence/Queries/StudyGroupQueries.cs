@@ -15,7 +15,7 @@ internal sealed class StudyGroupQueries(AutoEliteDbContext dbContext) : IStudyGr
     {
         var rows = Rows();
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
         if (QueryExtensions.ContainsPattern(filter.Search) is { } pattern)
             rows = rows.Where(row => EF.Functions.ILike(row.Name, pattern, QueryExtensions.LikeEscape));

@@ -14,7 +14,7 @@ internal sealed class InviteUserCommandHandler(
             return Result.Failure<Guid>(ApplicationErrors.Account.ManagerInvitesOnlyStudents);
 
         var scope = DataScope.For(currentUser);
-        var branchId = command.BranchId ?? scope.BranchId;
+        var branchId = command.BranchId ?? scope.HomeBranchId;
         var branchResult = await BranchChecks.CheckAsync(branchRepository, branchId, scope, cancellationToken);
         if (branchResult.IsFailure)
             return Result.Failure<Guid>(branchResult.Error);

@@ -12,7 +12,7 @@ internal sealed class CreateStudyGroupCommandHandler(
     public async Task<Result<Guid>> Handle(CreateStudyGroupCommand command, CancellationToken cancellationToken)
     {
         var scope = DataScope.For(currentUser);
-        var branchId = command.BranchId ?? scope.BranchId;
+        var branchId = command.BranchId ?? scope.HomeBranchId;
         var branchResult = await BranchChecks.CheckAsync(branchRepository, branchId, scope, cancellationToken);
         if (branchResult.IsFailure)
             return Result.Failure<Guid>(branchResult.Error);

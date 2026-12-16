@@ -16,6 +16,15 @@ public interface ICurrentUser
     /// </summary>
     Guid? BranchId { get; }
 
+    /// <summary>
+    /// Gets the other branches of the user's work zone besides <see cref="BranchId"/>; empty for a user who works in one
+    /// branch. Managers see the data of every branch of their zone.
+    /// </summary>
+    IReadOnlySet<Guid> ZoneBranchIds { get; }
+
+    /// <summary>Gets a value indicating whether the user works in every branch, whatever their own branch.</summary>
+    bool WorksInAllBranches { get; }
+
     /// <summary>Gets the roles of the signed-in user; empty for an anonymous caller.</summary>
     IReadOnlySet<UserRole> Roles { get; }
 

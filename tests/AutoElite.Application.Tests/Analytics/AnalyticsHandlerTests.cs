@@ -37,10 +37,29 @@ public class AnalyticsHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         var scope = _queries.LastScope!;
-        scope.BranchId.Should().Be(_branch.Id);
+        scope.BranchIds.Should().Equal(_branch.Id);
         scope.TimeZone.Id.Should().Be("Asia/Yekaterinburg");
         scope.Period.StartUtc.Should().Be(new DateTime(2026, 2, 28, 19, 0, 0, DateTimeKind.Utc));
         scope.Period.EndUtc.Should().Be(new DateTime(2026, 3, 31, 19, 0, 0, DateTimeKind.Utc));
+    }
+
+    [Fact]
+    public async Task Report_ManagerOfSeveralBranches_CoversTheZoneInTheSchoolTimeZone()
+    {
+        var otherBranchId = Guid.CreateVersion7();
+        var manager = new FakeCurrentUser
+        {
+            UserId = Guid.CreateVersion7(),
+            BranchId = _branch.Id,
+            ZoneBranchIds = new HashSet<Guid> { otherBranchId },
+            Roles = new HashSet<UserRole> { UserRole.Manager }
+        };
+
+        await Leads(manager);
+
+        var scope = _queries.LastScope!;
+        scope.BranchIds.Should().BeEquivalentTo([_branch.Id, otherBranchId]);
+        scope.Period.StartUtc.Should().Be(new DateTime(2026, 2, 28, 21, 0, 0, DateTimeKind.Utc), "Moscow is three hours ahead");
     }
 
     [Fact]
@@ -65,7 +84,7 @@ public class AnalyticsHandlerTests
         await Leads(TestData.Administrator());
 
         var scope = _queries.LastScope!;
-        scope.BranchId.Should().BeNull();
+        scope.BranchIds.Should().BeEmpty();
         scope.Period.StartUtc.Should().Be(new DateTime(2026, 2, 28, 21, 0, 0, DateTimeKind.Utc), "Moscow is three hours ahead");
     }
 

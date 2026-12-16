@@ -28,7 +28,7 @@ internal sealed class ConvertLeadToContractCommandHandler(
             return Result.Failure<LeadConversion>(DomainErrors.Lead.NotOpen);
 
         var scope = DataScope.For(currentUser);
-        var branchId = lead.BranchId ?? scope.BranchId;
+        var branchId = lead.BranchId ?? scope.HomeBranchId;
         var branchResult = await BranchChecks.CheckAsync(branchRepository, branchId, scope, cancellationToken);
         if (branchResult.IsFailure)
             return Result.Failure<LeadConversion>(branchResult.Error);

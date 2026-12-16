@@ -68,15 +68,24 @@ internal sealed class ExportReportQueryHandler(
     private async Task<IReadOnlyList<string>> DetailsAsync(
         ExportReportQuery query, ReportScope scope, CultureInfo culture, CancellationToken cancellationToken)
     {
-        var branch = scope.BranchId is { } branchId ? await branchRepository.GetByIdAsync(branchId, cancellationToken) : null;
+        var branchNames = new List<string>();
+        foreach (var branchId in scope.BranchIds)
+        {
+            if (await branchRepository.GetByIdAsync(branchId, cancellationToken) is { } branch)
+                branchNames.Add(branch.Name);
+        }
+
         var createdAt = TimeZoneInfo.ConvertTimeFromUtc(timeProvider.GetUtcNow().UtcDateTime, scope.TimeZone);
 
         return
         [
             ReportTexts.Format(ReportTexts.Period, culture, query.From, query.To),
-            branch is null
-                ? ReportTexts.Format(ReportTexts.WholeSchool, culture)
-                : ReportTexts.Format(ReportTexts.Branch, culture, branch.Name),
+            branchNames.Count switch
+            {
+                0 => ReportTexts.Format(ReportTexts.WholeSchool, culture),
+                1 => ReportTexts.Format(ReportTexts.Branch, culture, branchNames[0]),
+                _ => ReportTexts.Format(ReportTexts.Branches, culture, string.Join(", ", branchNames.Order(StringComparer.Create(culture, false))))
+            },
             ReportTexts.Format(ReportTexts.CreatedAt, culture, createdAt)
         ];
     }

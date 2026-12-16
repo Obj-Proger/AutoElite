@@ -21,6 +21,9 @@ public sealed class User : AuditableEntity
     /// <summary>The largest number of leads in progress that a manager may be allowed.</summary>
     public const int MaxLeadLimit = 1000;
 
+    // Not read-only, so that the persistence layer can load the stored list into it.
+    private List<Guid> _zoneBranchIds = [];
+
     /// <summary>Gets the user's full name.</summary>
     public FullName FullName { get; private set; } = null!;
 
@@ -41,6 +44,18 @@ public sealed class User : AuditableEntity
     /// or <see langword="null"/> if the user is not tied to a specific branch.
     /// </summary>
     public Guid? BranchId { get; private set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the user works in every branch, whatever <see cref="BranchId"/> is. A manager
+    /// sees the data of the branches of their work zone.
+    /// </summary>
+    public bool WorksInAllBranches { get; private set; }
+
+    /// <summary>
+    /// Gets the other branches of the user's work zone besides <see cref="BranchId"/>; empty when the user works in one
+    /// branch or in all of them.
+    /// </summary>
+    public IReadOnlyList<Guid> ZoneBranchIds => _zoneBranchIds.AsReadOnly();
 
     /// <summary>
     /// Gets a value indicating whether the account is active.
@@ -198,6 +213,44 @@ public sealed class User : AuditableEntity
             return Result.Failure(branchIdResult.Error);
 
         BranchId = branchId;
+        _zoneBranchIds.RemoveAll(zoneBranchId => zoneBranchId == branchId);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Sets the work zone of the user: their own branch and either every branch or the other branches of the zone.
+    /// Nothing changes if a value is invalid.
+    /// </summary>
+    /// <param name="branchId">
+    /// The user's own branch, which their new records are tied to; required unless the user works in every branch.
+    /// </param>
+    /// <param name="worksInAllBranches">Whether the user works in every branch.</param>
+    /// <param name="otherBranchIds">
+    /// The other branches of the zone when the user does not work in all of them; the own branch and repeats among them
+    /// are ignored.
+    /// </param>
+    /// <returns>A failure if the user is inactive, a branch identifier is empty, or a limited zone has no own branch.</returns>
+    public Result SetWorkZone(Guid? branchId, bool worksInAllBranches, IReadOnlyCollection<Guid> otherBranchIds)
+    {
+        ArgumentNullException.ThrowIfNull(otherBranchIds);
+
+        if (!IsActive)
+            return Result.Failure(DomainErrors.User.CannotModifyInactive);
+
+        var branchIdResult = ValidateBranchId(branchId);
+        if (branchIdResult.IsFailure)
+            return Result.Failure(branchIdResult.Error);
+
+        if (otherBranchIds.Any(otherBranchId => otherBranchId == Guid.Empty))
+            return Result.Failure(DomainErrors.User.BranchIdEmpty);
+
+        if (!worksInAllBranches && branchId is null)
+            return Result.Failure(DomainErrors.User.ZoneBranchRequired);
+
+        BranchId = branchId;
+        WorksInAllBranches = worksInAllBranches;
+        _zoneBranchIds = worksInAllBranches ? [] : [.. otherBranchIds.Where(otherBranchId => otherBranchId != branchId).Distinct()];
 
         return Result.Success();
     }

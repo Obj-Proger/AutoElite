@@ -14,7 +14,7 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
     {
         var rows = Rows();
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
         if (QueryExtensions.ContainsPattern(filter.Search) is { } pattern)
         {

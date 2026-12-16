@@ -14,7 +14,7 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
     {
         var vehicles = dbContext.Set<Vehicle>().AsNoTracking();
         if (!scope.IsSchoolWide)
-            vehicles = vehicles.Where(vehicle => vehicle.BranchId == null || vehicle.BranchId == scope.BranchId);
+            vehicles = vehicles.Where(vehicle => vehicle.BranchId == null || scope.BranchIds.Contains(vehicle.BranchId.Value));
 
         if (filter.Category is { } category)
             vehicles = vehicles.Where(vehicle => vehicle.Category == category);
@@ -65,7 +65,7 @@ internal sealed class TrainingGroundQueries(AutoEliteDbContext dbContext) : ITra
     {
         var grounds = dbContext.Set<TrainingGround>().AsNoTracking();
         if (!scope.IsSchoolWide)
-            grounds = grounds.Where(ground => ground.BranchId == null || ground.BranchId == scope.BranchId);
+            grounds = grounds.Where(ground => ground.BranchId == null || scope.BranchIds.Contains(ground.BranchId.Value));
 
         if (branchId is { } branch)
             grounds = grounds.Where(ground => ground.BranchId == branch);
@@ -109,7 +109,7 @@ internal sealed class DrivingRouteQueries(AutoEliteDbContext dbContext) : IDrivi
     {
         var rows = Rows();
         if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || row.BranchId == scope.BranchId);
+            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
         if (filter.AuthorId is { } authorId)
             rows = rows.Where(row => row.AuthorId == authorId);

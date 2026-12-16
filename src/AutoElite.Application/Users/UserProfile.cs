@@ -10,6 +10,8 @@ namespace AutoElite.Application.Users;
 /// <param name="PhotoDocumentId">The document with the profile photo, if any; anyone signed in can download it.</param>
 /// <param name="BranchId">The branch of the user, if any.</param>
 /// <param name="BranchName">The name of the branch, if any.</param>
+/// <param name="WorksInAllBranches">Whether the user works in every branch.</param>
+/// <param name="ZoneBranchIds">The other branches of the user's work zone besides their own.</param>
 /// <param name="PreferredLanguage">The language of notifications and emails.</param>
 /// <param name="Roles">The roles the user holds.</param>
 public sealed record UserProfile(
@@ -22,5 +24,7 @@ public sealed record UserProfile(
     Guid? PhotoDocumentId,
     Guid? BranchId,
     string? BranchName,
+    bool WorksInAllBranches,
+    IReadOnlyList<Guid> ZoneBranchIds,
     Language PreferredLanguage,
     IReadOnlyList<UserRole> Roles);

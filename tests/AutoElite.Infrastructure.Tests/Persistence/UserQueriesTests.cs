@@ -212,4 +212,36 @@ public sealed class UserQueriesTests(DatabaseFixture database) : IClassFixture<D
 
         list.Items.Select(item => item.Id).Should().BeEquivalentTo(new[] { ofBranch.Id, withoutBranch.Id });
     }
+
+    [Fact]
+    public async Task GetList_ZoneOfSeveralBranches_ShowsEveryBranchOfTheZone()
+    {
+        var branch = NewBranch();
+        var otherBranch = NewBranch();
+        var thirdBranch = NewBranch();
+        var ofBranch = NewUser("Свой", branch.Id);
+        var ofOtherBranch = NewUser("Соседний", otherBranch.Id);
+        var ofThirdBranch = NewUser("Чужой", thirdBranch.Id);
+        await SaveAsync(branch, otherBranch, thirdBranch, ofBranch, ofOtherBranch, ofThirdBranch);
+
+        var list = await ListAsync(Search(), DataScope.ForBranches(branch.Id, [otherBranch.Id]));
+
+        list.Items.Select(item => item.Id).Should().BeEquivalentTo(new[] { ofBranch.Id, ofOtherBranch.Id });
+    }
+
+    [Fact]
+    public async Task GetDetails_ReadsTheWorkZone()
+    {
+        var branch = NewBranch();
+        var otherBranch = NewBranch();
+        var user = NewUser("Зональный", branch.Id);
+        user.SetWorkZone(branch.Id, false, [otherBranch.Id]);
+        await SaveAsync(branch, otherBranch, user);
+
+        await using var context = database.CreateContext();
+        var details = await new UserQueries(context).GetDetailsAsync(user.Id, CancellationToken);
+
+        details!.WorksInAllBranches.Should().BeFalse();
+        details.ZoneBranchIds.Should().Equal(otherBranch.Id);
+    }
 }
