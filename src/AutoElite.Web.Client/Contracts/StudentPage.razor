@@ -234,6 +234,13 @@
                     {
                         <p class="caption">@L["StudentCard.Inactive"]</p>
                     }
+                    @* The administrator sees who has opened the data of the student, in the access log. *@
+                    <AuthorizeView Roles="@WebRoles.Administrator">
+                        <a class="caption-link" href="@($"access-log?subject={StudentId}")">
+                            <Icon Name="scroll-text" Class="small" />
+                            @L["StudentCard.WhoOpened"]
+                        </a>
+                    </AuthorizeView>
                 </section>
             </aside>
         </div>

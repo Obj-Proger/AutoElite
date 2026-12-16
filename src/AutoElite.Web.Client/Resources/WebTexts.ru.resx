@@ -13,6 +13,105 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessLog.Action" xml:space="preserve">
+    <value>Действие</value>
+  </data>
+  <data name="AccessLog.AllActions" xml:space="preserve">
+    <value>Все действия</value>
+  </data>
+  <data name="AccessLog.AnyStaff" xml:space="preserve">
+    <value>Все сотрудники</value>
+  </data>
+  <data name="AccessLog.ChangeLead" xml:space="preserve">
+    <value>Изменение заявки</value>
+  </data>
+  <data name="AccessLog.ChangeUser" xml:space="preserve">
+    <value>Изменение данных пользователя</value>
+  </data>
+  <data name="AccessLog.Changes" xml:space="preserve">
+    <value>Изменения</value>
+  </data>
+  <data name="AccessLog.ClearSubject" xml:space="preserve">
+    <value>Показать данные всех</value>
+  </data>
+  <data name="AccessLog.Empty" xml:space="preserve">
+    <value>За этот период никто не открывал персональные данные.</value>
+  </data>
+  <data name="AccessLog.Export" xml:space="preserve">
+    <value>Выгрузить журнал</value>
+  </data>
+  <data name="AccessLog.ExportAccessLog" xml:space="preserve">
+    <value>Выгрузка журнала доступа</value>
+  </data>
+  <data name="AccessLog.ExportReport" xml:space="preserve">
+    <value>Выгрузка отчёта</value>
+  </data>
+  <data name="AccessLog.Exports" xml:space="preserve">
+    <value>Выгрузки</value>
+  </data>
+  <data name="AccessLog.From" xml:space="preserve">
+    <value>Откуда</value>
+  </data>
+  <data name="AccessLog.Kind" xml:space="preserve">
+    <value>Действие</value>
+  </data>
+  <data name="AccessLog.LastDays" xml:space="preserve">
+    <value>Последние {0}</value>
+  </data>
+  <data name="AccessLog.Lead" xml:space="preserve">
+    <value>Кто и когда открывал, выгружал и менял персональные данные учеников</value>
+  </data>
+  <data name="AccessLog.Note" xml:space="preserve">
+    <value>Собственные данные и работа школы без персональных данных не записываются. Сколько хранить записи, школа задаёт в настройках.</value>
+  </data>
+  <data name="AccessLog.OpenDocument" xml:space="preserve">
+    <value>Открыт документ</value>
+  </data>
+  <data name="AccessLog.Period" xml:space="preserve">
+    <value>Период</value>
+  </data>
+  <data name="AccessLog.Staff" xml:space="preserve">
+    <value>Сотрудник</value>
+  </data>
+  <data name="AccessLog.Subject" xml:space="preserve">
+    <value>Чьи данные: {0}</value>
+  </data>
+  <data name="AccessLog.ThisPerson" xml:space="preserve">
+    <value>выбранный человек</value>
+  </data>
+  <data name="AccessLog.Title" xml:space="preserve">
+    <value>Журнал доступа к данным</value>
+  </data>
+  <data name="AccessLog.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="AccessLog.ViewContract" xml:space="preserve">
+    <value>Просмотр договора</value>
+  </data>
+  <data name="AccessLog.ViewLead" xml:space="preserve">
+    <value>Просмотр заявки</value>
+  </data>
+  <data name="AccessLog.ViewStudentCard" xml:space="preserve">
+    <value>Просмотр карточки ученика</value>
+  </data>
+  <data name="AccessLog.ViewUserCard" xml:space="preserve">
+    <value>Просмотр карточки пользователя</value>
+  </data>
+  <data name="AccessLog.Views" xml:space="preserve">
+    <value>Просмотр</value>
+  </data>
+  <data name="AccessLog.When" xml:space="preserve">
+    <value>Когда</value>
+  </data>
+  <data name="AccessLog.Who" xml:space="preserve">
+    <value>Кто</value>
+  </data>
+  <data name="AccessLog.Whose" xml:space="preserve">
+    <value>Чьи данные</value>
+  </data>
+  <data name="AccessLog.Year" xml:space="preserve">
+    <value>За год</value>
+  </data>
   <data name="Account.Cancel" xml:space="preserve">
     <value>Отмена</value>
   </data>
@@ -1497,6 +1596,9 @@
   </data>
   <data name="Lists.Used" xml:space="preserve">
     <value>Заявок</value>
+  </data>
+  <data name="Menu.AccessLog" xml:space="preserve">
+    <value>Журнал доступа</value>
   </data>
   <data name="Menu.Analytics" xml:space="preserve">
     <value>Аналитика</value>
@@ -3300,6 +3402,9 @@
   </data>
   <data name="StudentCard.Upcoming" xml:space="preserve">
     <value>Запланировано: {0}</value>
+  </data>
+  <data name="StudentCard.WhoOpened" xml:space="preserve">
+    <value>Кто открывал данные</value>
   </data>
   <data name="Students.AnyCourse" xml:space="preserve">
     <value>Все курсы</value>

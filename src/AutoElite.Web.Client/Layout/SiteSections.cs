@@ -43,6 +43,7 @@ public static class SiteSections
         new("grounds", "navigation", L => L["Menu.Grounds"], SiteMenuGroup.Catalogs, _administratorsAndDriving),
         new("branches", "map-pin", L => L["Menu.Branches"], SiteMenuGroup.Catalogs, _administrators),
         new("users", "users", L => L["Menu.Users"], SiteMenuGroup.School, _staff),
+        new("access-log", "scroll-text", L => L["Menu.AccessLog"], SiteMenuGroup.School, _administrators),
         new("settings", "settings", L => L["Menu.Settings"], SiteMenuGroup.School, _administrators)
     ];
 

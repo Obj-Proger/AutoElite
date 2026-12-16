@@ -1,0 +1,346 @@
+@page "/access-log"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.JSInterop
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IJSRuntime JS
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The log of access to personal data, for administrators: who opened, exported or changed the data of the students
+    and when, from which address and device, a page at a time; found by the period, the member of the staff, the kind of
+    action and the student, whose card links here. The log the filters show can be exported to Excel, which is itself
+    recorded in the log.
+*@
+<PageHeader Title="@L["AccessLog.Title"]" Subtitle="@L["AccessLog.Lead"]">
+    <button class="button secondary" type="button" disabled="@_isExporting" @onclick="ExportAsync">
+        @L["AccessLog.Export"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <select class="field" aria-label="@L["AccessLog.Period"]" value="@PeriodDays" @onchange="change => Open(period: NumberOf(change))">
+            @foreach (var days in _periods)
+            {
+                <option value="@days">@PeriodName(days)</option>
+            }
+        </select>
+        <select class="field" aria-label="@L["AccessLog.Staff"]" value="@(StaffId?.ToString() ?? string.Empty)"
+                @onchange="change => Open(staff: change.Value as string ?? string.Empty)">
+            <option value="">@L["AccessLog.AnyStaff"]</option>
+            @foreach (var member in _staff)
+            {
+                <option value="@member.Id">@People.FullName(member.LastName, member.FirstName, member.MiddleName)</option>
+            }
+        </select>
+        <div class="segments" role="group" aria-label="@L["AccessLog.Kind"]">
+            @foreach (var kind in _kinds)
+            {
+                <button type="button" aria-pressed="@(kind == KindChoice ? "true" : "false")" @onclick="() => Open(kind: kind ?? string.Empty)">
+                    @KindName(kind)
+                </button>
+            }
+        </div>
+        @if (SubjectId is not null)
+        {
+            <span class="filter-chip">
+                @string.Format(CultureInfo.CurrentCulture, L["AccessLog.Subject"], _subjectName ?? L["AccessLog.ThisPerson"])
+                <button class="icon-button small" type="button" aria-label="@L["AccessLog.ClearSubject"]" @onclick="() => Open(subject: string.Empty)">
+                    <Icon Name="x" Class="small" />
+                </button>
+            </span>
+        }
+    </div>
+
+    <Problems Failure="_exportFailure" />
+    @if (_failure is not null)
+    {
+        <Problems Failure="_failure" />
+    }
+    else if (_entries is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_entries.Items is not { Count: > 0 } items)
+    {
+        <p class="secondary">@L["AccessLog.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["AccessLog.When"]</th>
+                        <th>@L["AccessLog.Who"]</th>
+                        <th>@L["AccessLog.Action"]</th>
+                        <th data-priority="medium">@L["AccessLog.Whose"]</th>
+                        <th data-priority="low">@L["AccessLog.From"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in items)
+                    {
+                        <tr>
+                            <td class="nowrap">@WhenOf(entry.AtUtc)</td>
+                            <td>
+                                @entry.UserName
+                                <span class="cell-sub">@RolesOf(entry)</span>
+                            </td>
+                            <td>
+                                @ActionName(entry.Action)
+                                @if (!string.IsNullOrWhiteSpace(entry.Details))
+                                {
+                                    <span class="cell-sub">@entry.Details</span>
+                                }
+                            </td>
+                            <td data-priority="medium">
+                                @if (entry.SubjectUserId is { } subject && SubjectId is null)
+                                {
+                                    <a href="@($"access-log?subject={subject}")">@entry.SubjectName</a>
+                                }
+                                else
+                                {
+                                    @(string.IsNullOrWhiteSpace(entry.SubjectName) ? "—" : entry.SubjectName)
+                                }
+                            </td>
+                            <td data-priority="low">
+                                @(entry.Address ?? "—")
+                                @if (!string.IsNullOrWhiteSpace(entry.DeviceName))
+                                {
+                                    <span class="cell-sub">@entry.DeviceName</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (PageCount > 1 || PageNumber > 1)
+        {
+            <div class="pager">
+                <button class="button secondary small" type="button" disabled="@(_isLoading || PageNumber <= 1)" @onclick="() => Open(page: PageNumber - 1)">
+                    @L["Users.Previous"]
+                </button>
+                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Users.PageOf"], PageNumber, PageCount)</span>
+                <button class="button secondary small" type="button" disabled="@(_isLoading || PageNumber >= PageCount)" @onclick="() => Open(page: PageNumber + 1)">
+                    @L["Users.Next"]
+                </button>
+            </div>
+        }
+    }
+    <p class="caption">@L["AccessLog.Note"]</p>
+</section>
+
+@code {
+    private const int PageSize = 30;
+    private const int DefaultPeriod = 7;
+
+    // The periods to choose from, in days back from today, and the kinds of action, the first for any kind.
+    private static readonly int[] _periods = [1, 7, 30, 90, 365];
+    private static readonly string?[] _kinds = [null, nameof(PersonalDataAccessKind.View), nameof(PersonalDataAccessKind.Export), nameof(PersonalDataAccessKind.Change)];
+    private static readonly UserRole[] _staffRoles = [UserRole.Administrator, UserRole.Manager, UserRole.DrivingInstructor, UserRole.TheoryInstructor];
+
+    private IReadOnlyList<UserListItem> _staff = [];
+    private PagedListOfAccessLogEntry? _entries;
+    private string? _subjectName;
+    private Exception? _failure;
+    private Exception? _exportFailure;
+    private bool _isLoading;
+    private bool _isExporting;
+
+    /// <summary>Gets or sets the period, in days back from today.</summary>
+    [SupplyParameterFromQuery(Name = "period")]
+    public int? Period { get; set; }
+
+    /// <summary>Gets or sets the member of the staff whose actions are shown.</summary>
+    [SupplyParameterFromQuery(Name = "staff")]
+    public string? Staff { get; set; }
+
+    /// <summary>Gets or sets the kind of action shown: View, Export or Change.</summary>
+    [SupplyParameterFromQuery(Name = "kind")]
+    public string? Kind { get; set; }
+
+    /// <summary>Gets or sets the user, such as a student, whose data the actions concern.</summary>
+    [SupplyParameterFromQuery(Name = "subject")]
+    public string? Subject { get; set; }
+
+    /// <summary>Gets or sets the page of the log.</summary>
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    private int PeriodDays => Period is { } days && _periods.Contains(days) ? days : DefaultPeriod;
+
+    private Guid? StaffId => Guid.TryParse(Staff, out var id) ? id : null;
+
+    private Guid? SubjectId => Guid.TryParse(Subject, out var id) ? id : null;
+
+    private string? KindChoice => _kinds.FirstOrDefault(kind => string.Equals(kind, Kind, StringComparison.OrdinalIgnoreCase));
+
+    private PersonalDataAccessKind? KindFilter => Enum.TryParse<PersonalDataAccessKind>(KindChoice, out var kind) ? kind : null;
+
+    private int PageNumber => Page is > 0 ? Page.Value : 1;
+
+    // The number of pages, at least one, so that an empty log reads as page 1 of 1.
+    private int PageCount => _entries is { TotalCount: int total and > 0 } ? (total + PageSize - 1) / PageSize : 1;
+
+    // The first day of the period, in the user's time zone. The period runs on to now with no last day, so that the
+    // newest records are shown even where the day of the school has already turned and the user's has not.
+    private DateOnly FirstDay => DateOnly.FromDateTime(Time.GetLocalNow().DateTime).AddDays(1 - PeriodDays);
+
+    private static Date DateOf(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue));
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => await LoadStaffAsync();
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private static int? NumberOf(ChangeEventArgs change) =>
+        int.TryParse(change.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    private string PeriodName(int days) => days switch
+    {
+        1 => L["AccessLog.Today"],
+        365 => L["AccessLog.Year"],
+        _ => string.Format(CultureInfo.CurrentCulture, L["AccessLog.LastDays"], L.Days(days))
+    };
+
+    private string KindName(string? kind) => kind switch
+    {
+        nameof(PersonalDataAccessKind.View) => L["AccessLog.Views"],
+        nameof(PersonalDataAccessKind.Export) => L["AccessLog.Exports"],
+        nameof(PersonalDataAccessKind.Change) => L["AccessLog.Changes"],
+        _ => L["AccessLog.AllActions"]
+    };
+
+    private string ActionName(PersonalDataAction? action) => action switch
+    {
+        PersonalDataAction.ViewStudentCard => L["AccessLog.ViewStudentCard"],
+        PersonalDataAction.ViewUserCard => L["AccessLog.ViewUserCard"],
+        PersonalDataAction.ViewContract => L["AccessLog.ViewContract"],
+        PersonalDataAction.OpenDocument => L["AccessLog.OpenDocument"],
+        PersonalDataAction.ViewLead => L["AccessLog.ViewLead"],
+        PersonalDataAction.ExportReport => L["AccessLog.ExportReport"],
+        PersonalDataAction.ChangeUser => L["AccessLog.ChangeUser"],
+        PersonalDataAction.ChangeLead => L["AccessLog.ChangeLead"],
+        PersonalDataAction.ExportAccessLog => L["AccessLog.ExportAccessLog"],
+        _ => action?.ToString() ?? string.Empty
+    };
+
+    private string RolesOf(AccessLogEntry entry) =>
+        string.Join(", ", (entry.UserRoles ?? []).OfType<UserRole>().Select(role => L.RoleName(role.ToString())));
+
+    // A moment of the log as the lists of the site write it, in the user's time zone.
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    // Opens the log with a filter changed; any change but the page starts from the first page.
+    private void Open(int? period = null, string? staff = null, string? kind = null, string? subject = null, int? page = null)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["period"] = (period ?? PeriodDays) == DefaultPeriod ? null : period ?? PeriodDays,
+            ["staff"] = staff is null ? Staff : staff.Length == 0 ? null : staff,
+            ["kind"] = kind is null ? KindChoice : kind.Length == 0 ? null : kind,
+            ["subject"] = subject is null ? Subject : subject.Length == 0 ? null : subject,
+            ["page"] = page is > 1 ? page : null
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
+    // The members of the staff to choose from, in the order of their names.
+    private async Task LoadStaffAsync()
+    {
+        var api = CreateApi();
+        var staff = new List<UserListItem>();
+        try
+        {
+            foreach (var role in _staffRoles)
+            {
+                var page = await api.Api.V1.Users.GetAsync(request =>
+                {
+                    request.QueryParameters.Role = role;
+                    request.QueryParameters.PageSize = 100;
+                });
+                staff.AddRange(page?.Items ?? []);
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The log can still be read without the choice of the staff.
+        }
+
+        _staff = [.. staff.DistinctBy(member => member.Id).OrderBy(member => member.LastName).ThenBy(member => member.FirstName)];
+    }
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _failure = null;
+        try
+        {
+            _entries = await CreateApi().Api.V1.AccessLog.GetAsync(request =>
+            {
+                request.QueryParameters.From = DateOf(FirstDay);
+                request.QueryParameters.UserId = StaffId;
+                request.QueryParameters.Kind = KindFilter;
+                request.QueryParameters.SubjectUserId = SubjectId;
+                request.QueryParameters.Page = PageNumber;
+                request.QueryParameters.PageSize = PageSize;
+            });
+            ReadSubjectName();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // The name of the user the log is narrowed to, from its entries: reading their card would itself be recorded.
+    private void ReadSubjectName() =>
+        _subjectName = SubjectId is { } subject
+            ? _entries?.Items?.FirstOrDefault(entry => entry.SubjectUserId == subject)?.SubjectName
+            : null;
+
+    // Saves the log that the filters show as an Excel workbook.
+    private async Task ExportAsync()
+    {
+        _isExporting = true;
+        _exportFailure = null;
+        try
+        {
+            await using var stream = await CreateApi().Api.V1.AccessLog.Export.GetAsync(request =>
+            {
+                request.QueryParameters.Format = ReportFormat.Excel;
+                request.QueryParameters.From = DateOf(FirstDay);
+                request.QueryParameters.UserId = StaffId;
+                request.QueryParameters.Kind = KindFilter;
+                request.QueryParameters.SubjectUserId = SubjectId;
+            });
+            if (stream is null)
+                return;
+
+            using var reference = new DotNetStreamReference(stream, leaveOpen: true);
+            var fileName = string.Create(CultureInfo.InvariantCulture, $"access-log-{FirstDay:yyyy-MM-dd}-{Time.GetLocalNow():yyyy-MM-dd}.xlsx");
+            await JS.InvokeVoidAsync("autoElitePage.saveFile", fileName, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", reference);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _exportFailure = exception;
+        }
+        finally
+        {
+            _isExporting = false;
+        }
+    }
+}

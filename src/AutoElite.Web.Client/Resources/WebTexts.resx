@@ -13,6 +13,105 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessLog.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="AccessLog.AllActions" xml:space="preserve">
+    <value>All actions</value>
+  </data>
+  <data name="AccessLog.AnyStaff" xml:space="preserve">
+    <value>All the staff</value>
+  </data>
+  <data name="AccessLog.ChangeLead" xml:space="preserve">
+    <value>Changed a lead</value>
+  </data>
+  <data name="AccessLog.ChangeUser" xml:space="preserve">
+    <value>Changed the data of a user</value>
+  </data>
+  <data name="AccessLog.Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="AccessLog.ClearSubject" xml:space="preserve">
+    <value>Show the data of everyone</value>
+  </data>
+  <data name="AccessLog.Empty" xml:space="preserve">
+    <value>Nobody opened personal data in this period.</value>
+  </data>
+  <data name="AccessLog.Export" xml:space="preserve">
+    <value>Export the log</value>
+  </data>
+  <data name="AccessLog.ExportAccessLog" xml:space="preserve">
+    <value>Exported the access log</value>
+  </data>
+  <data name="AccessLog.ExportReport" xml:space="preserve">
+    <value>Exported a report</value>
+  </data>
+  <data name="AccessLog.Exports" xml:space="preserve">
+    <value>Exports</value>
+  </data>
+  <data name="AccessLog.From" xml:space="preserve">
+    <value>From where</value>
+  </data>
+  <data name="AccessLog.Kind" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="AccessLog.LastDays" xml:space="preserve">
+    <value>Last {0}</value>
+  </data>
+  <data name="AccessLog.Lead" xml:space="preserve">
+    <value>Who opened, exported and changed the personal data of the students, and when</value>
+  </data>
+  <data name="AccessLog.Note" xml:space="preserve">
+    <value>Own data and the work of the school without personal data are not recorded. The school sets in the settings how long entries are kept.</value>
+  </data>
+  <data name="AccessLog.OpenDocument" xml:space="preserve">
+    <value>Opened a document</value>
+  </data>
+  <data name="AccessLog.Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="AccessLog.Staff" xml:space="preserve">
+    <value>Member of the staff</value>
+  </data>
+  <data name="AccessLog.Subject" xml:space="preserve">
+    <value>Data of: {0}</value>
+  </data>
+  <data name="AccessLog.ThisPerson" xml:space="preserve">
+    <value>the chosen person</value>
+  </data>
+  <data name="AccessLog.Title" xml:space="preserve">
+    <value>Log of access to data</value>
+  </data>
+  <data name="AccessLog.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="AccessLog.ViewContract" xml:space="preserve">
+    <value>Viewed a contract</value>
+  </data>
+  <data name="AccessLog.ViewLead" xml:space="preserve">
+    <value>Viewed a lead</value>
+  </data>
+  <data name="AccessLog.ViewStudentCard" xml:space="preserve">
+    <value>Viewed the card of a student</value>
+  </data>
+  <data name="AccessLog.ViewUserCard" xml:space="preserve">
+    <value>Viewed the card of a user</value>
+  </data>
+  <data name="AccessLog.Views" xml:space="preserve">
+    <value>Views</value>
+  </data>
+  <data name="AccessLog.When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="AccessLog.Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="AccessLog.Whose" xml:space="preserve">
+    <value>Whose data</value>
+  </data>
+  <data name="AccessLog.Year" xml:space="preserve">
+    <value>Last year</value>
+  </data>
   <data name="Account.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -1497,6 +1596,9 @@
   </data>
   <data name="Lists.Used" xml:space="preserve">
     <value>Leads</value>
+  </data>
+  <data name="Menu.AccessLog" xml:space="preserve">
+    <value>Access log</value>
   </data>
   <data name="Menu.Analytics" xml:space="preserve">
     <value>Analytics</value>
@@ -3300,6 +3402,9 @@
   </data>
   <data name="StudentCard.Upcoming" xml:space="preserve">
     <value>Planned: {0}</value>
+  </data>
+  <data name="StudentCard.WhoOpened" xml:space="preserve">
+    <value>Who opened the data</value>
   </data>
   <data name="Students.AnyCourse" xml:space="preserve">
     <value>All courses</value>
