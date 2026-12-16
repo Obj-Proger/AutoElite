@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.MoneySettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:MoneySettingsViewModel"
+    Title="{l:Text SchoolSettings.Money}">
+
+    <!-- The default currency, then a switch for every way the school may take money; the bar saves the changes. -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="720">
+                <controls:NoticeBanner Text="{Binding Offline}" Tone="Warning" />
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <controls:SettingRow
+                        Title="{l:Text SchoolSettings.Currency}"
+                        Hint="{l:Text SchoolSettings.CurrencyHint}"
+                        IsChanged="{Binding Currency.IsChanged}"
+                        Was="{Binding Currency.Was}">
+                        <Border Style="{StaticResource Field}">
+                            <Picker ItemsSource="{Binding Currencies}" SelectedIndex="{Binding Currency.Value}" />
+                        </Border>
+                    </controls:SettingRow>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text SchoolSettings.PaymentMethods}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Methods}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="pages:PaymentMethodChoice">
+                                    <controls:SettingRow
+                                        Title="{Binding Name}"
+                                        Hint="{Binding Hint}"
+                                        IsInline="True"
+                                        IsChanged="{Binding IsAccepted.IsChanged}"
+                                        Was="{Binding IsAccepted.Was}">
+                                        <Switch IsToggled="{Binding IsAccepted.Value}" OnColor="{DynamicResource Accent}" />
+                                    </controls:SettingRow>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Success">
+                <controls:NoticeBanner.Triggers>
+                    <DataTrigger TargetType="controls:NoticeBanner" Binding="{Binding HasFailed}" Value="True">
+                        <Setter Property="Tone" Value="Danger" />
+                    </DataTrigger>
+                </controls:NoticeBanner.Triggers>
+            </controls:NoticeBanner>
+            </controls:PageColumn>
+        </ScrollView>
+    <controls:SaveBar
+        Grid.Row="1"
+        Changes="{Binding Changes}"
+        CancelCommand="{Binding CancelCommand}"
+        SaveCommand="{Binding SaveCommand}" />
+    </Grid>
+
+</ContentPage>

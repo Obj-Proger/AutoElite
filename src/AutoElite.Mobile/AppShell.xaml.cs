@@ -48,6 +48,12 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.Payment, typeof(PaymentPage));
         Routing.RegisterRoute(Routes.Profile, typeof(ProfilePage));
         Routing.RegisterRoute(Routes.Personal, typeof(PersonalPage));
+        Routing.RegisterRoute(Routes.SchoolSettings, typeof(SchoolSettingsPage));
+        Routing.RegisterRoute(Routes.ProfileSettings, typeof(ProfileSettingsPage));
+        Routing.RegisterRoute(Routes.MoneySettings, typeof(MoneySettingsPage));
+        Routing.RegisterRoute(Routes.PracticeSettings, typeof(PracticeSettingsPage));
+        Routing.RegisterRoute(Routes.SchoolList, typeof(SchoolListPage));
+        Routing.RegisterRoute(Routes.RolePermissions, typeof(RolePermissionsPage));
         Routing.RegisterRoute(Routes.NewPhoto, typeof(NewPhotoPage));
         Routing.RegisterRoute(Routes.PhotoViewer, typeof(PhotoViewerPage));
         Routing.RegisterRoute(Routes.Lesson, typeof(LessonPage));

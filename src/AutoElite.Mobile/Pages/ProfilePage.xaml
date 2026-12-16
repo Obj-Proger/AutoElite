@@ -185,6 +185,17 @@
                     </Grid>
                 </VerticalStackLayout>
 
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding IsAdministrator}">
+                    <Label
+                        Style="{StaticResource Overline}"
+                        TextColor="{DynamicResource TextMuted}"
+                        Text="{l:Text Profile.School}"
+                        Margin="4,0" />
+                    <Border Style="{StaticResource Card}" Padding="0">
+                        <controls:MenuRow Icon="home" Title="{l:Text SchoolSettings.Title}" Command="{Binding SchoolSettingsCommand}" />
+                    </Border>
+                </VerticalStackLayout>
+
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding IsStudent}">
                     <Label
                         Style="{StaticResource Overline}"

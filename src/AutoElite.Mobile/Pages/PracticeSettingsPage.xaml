@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.PracticeSettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:PracticeSettingsViewModel"
+    Title="{l:Text SchoolSettings.Practice}">
+
+    <!--
+        The cancellation of a lesson by a student, the reminders before a lesson and the quality of instruction, each a
+        card; the standard values come back with one button, and the bar saves the changes.
+    -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="720">
+                <controls:NoticeBanner Text="{Binding Offline}" Tone="Warning" />
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text SchoolSettings.CancellationTitle}" />
+                        <controls:SettingRow
+                            Title="{l:Text SchoolSettings.CancellationNotice}"
+                            Hint="{l:Text SchoolSettings.CancellationHint}"
+                            IsChanged="{Binding Notice.IsChanged}"
+                            Was="{Binding Notice.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Picker ItemsSource="{Binding NoticeChoices}" SelectedIndex="{Binding Notice.Value}" />
+                            </Border>
+                        </controls:SettingRow>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text SchoolSettings.RemindersTitle}" />
+                        <controls:SettingRow
+                            Title="{l:Text SchoolSettings.Reminders}"
+                            Hint="{l:Text SchoolSettings.RemindersHint}"
+                            IsChanged="{Binding AreRemindersChanged}"
+                            Was="{Binding RemindersWas}">
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                <Border Grid.Column="0" Style="{StaticResource Field}" Padding="10,0">
+                                    <Picker ItemsSource="{Binding ReminderChoices}" SelectedIndex="{Binding Reminders[0].Value}" />
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource Field}" Padding="10,0">
+                                    <Picker ItemsSource="{Binding ReminderChoices}" SelectedIndex="{Binding Reminders[1].Value}" />
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource Field}" Padding="10,0">
+                                    <Picker ItemsSource="{Binding ReminderChoices}" SelectedIndex="{Binding Reminders[2].Value}" />
+                                </Border>
+                            </Grid>
+                        </controls:SettingRow>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text SchoolSettings.QualityTitle}" />
+                        <controls:SettingRow
+                            Title="{l:Text SchoolSettings.QualityWindow}"
+                            Hint="{l:Text SchoolSettings.QualityHint}"
+                            IsInline="True"
+                            IsChanged="{Binding Window.IsChanged}"
+                            Was="{Binding Window.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding Window.Value}" Keyboard="Numeric" MaxLength="2" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text SchoolSettings.LowRating}"
+                            Hint="{l:Text SchoolSettings.LowRatingHint}"
+                            IsChanged="{Binding LowRating.IsChanged}"
+                            Was="{Binding LowRating.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Picker ItemsSource="{Binding LowRatingChoices}" SelectedIndex="{Binding LowRating.Value}" />
+                            </Border>
+                        </controls:SettingRow>
+                    </VerticalStackLayout>
+                </Border>
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text SchoolSettings.Standard}"
+                    Command="{Binding StandardCommand}"
+                    IsVisible="{Binding IsLoaded}"
+                    HorizontalOptions="Start" />
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Success">
+                <controls:NoticeBanner.Triggers>
+                    <DataTrigger TargetType="controls:NoticeBanner" Binding="{Binding HasFailed}" Value="True">
+                        <Setter Property="Tone" Value="Danger" />
+                    </DataTrigger>
+                </controls:NoticeBanner.Triggers>
+            </controls:NoticeBanner>
+            </controls:PageColumn>
+        </ScrollView>
+    <controls:SaveBar
+        Grid.Row="1"
+        Changes="{Binding Changes}"
+        CancelCommand="{Binding CancelCommand}"
+        SaveCommand="{Binding SaveCommand}" />
+    </Grid>
+
+</ContentPage>

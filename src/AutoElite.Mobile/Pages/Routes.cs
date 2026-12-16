@@ -106,6 +106,24 @@ internal static class Routes
     /// <summary>The personal details of the user, opened from the profile.</summary>
     public const string Personal = "personal";
 
+    /// <summary>The settings of the school as a menu of sections, opened from the profile of an administrator.</summary>
+    public const string SchoolSettings = "school-settings";
+
+    /// <summary>The profile of the school, a section of its settings.</summary>
+    public const string ProfileSettings = "settings-profile";
+
+    /// <summary>The contract and money, a section of the settings of the school.</summary>
+    public const string MoneySettings = "settings-money";
+
+    /// <summary>The practice, a section of the settings of the school.</summary>
+    public const string PracticeSettings = "settings-practice";
+
+    /// <summary>A list of the school, opened over its settings with a <c>SchoolList</c>.</summary>
+    public const string SchoolList = "school-list";
+
+    /// <summary>What each role may do, a section of the settings of the school.</summary>
+    public const string RolePermissions = "role-permissions";
+
     /// <summary>The photo of the profile cut from a picture, opened from the profile with a <see cref="NewPhotoRequest"/>.</summary>
     public const string NewPhoto = "new-photo";
 

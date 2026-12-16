@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.RolePermissionsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:RolePermissionsViewModel"
+    Title="{l:Text SchoolSettings.Permissions}">
+
+    <!--
+        A card for every area of work; in it each action with a switch for every role it applies to. The standard values
+        come back with one button, and the bar saves the changes.
+    -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="720">
+                <Label Style="{StaticResource Secondary}" Text="{l:Text SchoolSettings.PermissionsLead}" />
+                <controls:NoticeBanner Text="{Binding Offline}" Tone="Warning" />
+                <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Groups}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:PermissionGroup">
+                            <Border Style="{StaticResource Card}">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Style="{StaticResource Title}" Text="{Binding Name}" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Actions}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:PermissionAction">
+                                                <VerticalStackLayout Padding="0,10" Spacing="2">
+                                                    <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Name}" />
+                                                    <Label Style="{StaticResource Caption}" Text="{Binding Hint}" />
+                                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Roles}">
+                                                        <BindableLayout.ItemTemplate>
+                                                            <DataTemplate x:DataType="pages:RoleChoice">
+                                                                <controls:SettingRow
+                                                                    Title="{Binding Name}"
+                                                                    IsInline="True"
+                                                                    Padding="0,4"
+                                                                    IsChanged="{Binding IsGranted.IsChanged}"
+                                                                    Was="{Binding IsGranted.Was}">
+                                                                    <Switch IsToggled="{Binding IsGranted.Value}" OnColor="{DynamicResource Accent}" />
+                                                                </controls:SettingRow>
+                                                            </DataTemplate>
+                                                        </BindableLayout.ItemTemplate>
+                                                    </VerticalStackLayout>
+                                                </VerticalStackLayout>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text SchoolSettings.Standard}"
+                    Command="{Binding StandardCommand}"
+                    IsVisible="{Binding IsLoaded}"
+                    HorizontalOptions="Start" />
+                <Label Style="{StaticResource Caption}" Text="{l:Text SchoolSettings.PermissionsHint}" />
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Success">
+                <controls:NoticeBanner.Triggers>
+                    <DataTrigger TargetType="controls:NoticeBanner" Binding="{Binding HasFailed}" Value="True">
+                        <Setter Property="Tone" Value="Danger" />
+                    </DataTrigger>
+                </controls:NoticeBanner.Triggers>
+            </controls:NoticeBanner>
+            </controls:PageColumn>
+        </ScrollView>
+    <controls:SaveBar
+        Grid.Row="1"
+        Changes="{Binding Changes}"
+        CancelCommand="{Binding CancelCommand}"
+        SaveCommand="{Binding SaveCommand}" />
+    </Grid>
+
+</ContentPage>

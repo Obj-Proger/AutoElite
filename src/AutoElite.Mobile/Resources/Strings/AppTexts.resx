@@ -694,6 +694,72 @@
   <data name="Lesson.WithdrawTitle" xml:space="preserve">
     <value>Withdraw the slot</value>
   </data>
+  <data name="Lists.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Lists.Added" xml:space="preserve">
+    <value>added by the school</value>
+  </data>
+  <data name="Lists.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Lists.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Lists.Down" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Lists.Hidden" xml:space="preserve">
+    <value>hidden</value>
+  </data>
+  <data name="Lists.Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Lists.Hint" xml:space="preserve">
+    <value>Tap an item to rename, move, hide or delete it. An item in use can only be hidden: old records keep it, new ones no longer offer it. A cleared name of a standard item brings the standard name back.</value>
+  </data>
+  <data name="Lists.LeadSources" xml:space="preserve">
+    <value>Lead sources</value>
+  </data>
+  <data name="Lists.LeadSources.Lead" xml:space="preserve">
+    <value>Where leads come from: the new lead form offers these, analytics counts by them.</value>
+  </data>
+  <data name="Lists.LeadSources.New" xml:space="preserve">
+    <value>New source</value>
+  </data>
+  <data name="Lists.LostReasons" xml:space="preserve">
+    <value>Reasons for losing a lead</value>
+  </data>
+  <data name="Lists.LostReasons.Lead" xml:space="preserve">
+    <value>Why a lead is lost: the manager chooses one when declining a lead.</value>
+  </data>
+  <data name="Lists.LostReasons.New" xml:space="preserve">
+    <value>New reason</value>
+  </data>
+  <data name="Lists.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Lists.NotUsed" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Lists.Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Lists.RenameBuiltIn" xml:space="preserve">
+    <value>Standard name: {0}. Leave the field empty to bring it back.</value>
+  </data>
+  <data name="Lists.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Lists.System" xml:space="preserve">
+    <value>system</value>
+  </data>
+  <data name="Lists.Up" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Lists.UsedBy" xml:space="preserve">
+    <value>Leads: {0}</value>
+  </data>
   <data name="Money.CancelPayment" xml:space="preserve">
     <value>Cancel the payment</value>
   </data>
@@ -979,6 +1045,9 @@
   <data name="Payment.Method" xml:space="preserve">
     <value>How the student paid</value>
   </data>
+  <data name="Payment.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
   <data name="Payment.Purpose" xml:space="preserve">
     <value>Purpose</value>
   </data>
@@ -1008,6 +1077,90 @@
   </data>
   <data name="Payments.Title" xml:space="preserve">
     <value>Payments</value>
+  </data>
+  <data name="Permission.CancelPayments" xml:space="preserve">
+    <value>Cancel payments</value>
+  </data>
+  <data name="Permission.CancelPayments.Hint" xml:space="preserve">
+    <value>Payments that are not confirmed yet.</value>
+  </data>
+  <data name="Permission.ChangeContractPrice" xml:space="preserve">
+    <value>Change the price of a contract</value>
+  </data>
+  <data name="Permission.ChangeContractPrice.Hint" xml:space="preserve">
+    <value>Discounts and surcharges.</value>
+  </data>
+  <data name="Permission.ExportReports" xml:space="preserve">
+    <value>Download reports</value>
+  </data>
+  <data name="Permission.ExportReports.Hint" xml:space="preserve">
+    <value>As files.</value>
+  </data>
+  <data name="Permission.ManageDrivingBookings" xml:space="preserve">
+    <value>Book driving lessons for students</value>
+  </data>
+  <data name="Permission.ManageDrivingBookings.Hint" xml:space="preserve">
+    <value>And cancel their bookings.</value>
+  </data>
+  <data name="Permission.ManageStudyGroups" xml:space="preserve">
+    <value>Manage study groups</value>
+  </data>
+  <data name="Permission.ManageStudyGroups.Hint" xml:space="preserve">
+    <value>Create groups, enrol and withdraw students.</value>
+  </data>
+  <data name="Permission.ManageUsers" xml:space="preserve">
+    <value>Manage students' accounts</value>
+  </data>
+  <data name="Permission.ManageUsers.Hint" xml:space="preserve">
+    <value>Invite, edit, deactivate.</value>
+  </data>
+  <data name="Permission.RefundPayments" xml:space="preserve">
+    <value>Refund payments</value>
+  </data>
+  <data name="Permission.RefundPayments.Hint" xml:space="preserve">
+    <value>Confirmed payments only.</value>
+  </data>
+  <data name="Permission.TerminateContract" xml:space="preserve">
+    <value>Terminate a contract</value>
+  </data>
+  <data name="Permission.TerminateContract.Hint" xml:space="preserve">
+    <value>Before the training ends.</value>
+  </data>
+  <data name="Permission.ViewAnalytics" xml:space="preserve">
+    <value>See the reports</value>
+  </data>
+  <data name="Permission.ViewAnalytics.Hint" xml:space="preserve">
+    <value>Leads, contracts, workload, activity.</value>
+  </data>
+  <data name="Permission.ViewRevenue" xml:space="preserve">
+    <value>See the revenue</value>
+  </data>
+  <data name="Permission.ViewRevenue.Hint" xml:space="preserve">
+    <value>The revenue report.</value>
+  </data>
+  <data name="Permission.ViewStudentContacts" xml:space="preserve">
+    <value>See the contacts of students</value>
+  </data>
+  <data name="Permission.ViewStudentContacts.Hint" xml:space="preserve">
+    <value>Phone and email in the progress card.</value>
+  </data>
+  <data name="PermissionArea.Contracts" xml:space="preserve">
+    <value>Contracts</value>
+  </data>
+  <data name="PermissionArea.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="PermissionArea.Reports" xml:space="preserve">
+    <value>Reports</value>
+  </data>
+  <data name="PermissionArea.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="PermissionArea.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="PermissionArea.Users" xml:space="preserve">
+    <value>Users</value>
   </data>
   <data name="PhotoViewer.Unavailable" xml:space="preserve">
     <value>The photo could not be read: no connection to the school.</value>
@@ -1197,6 +1350,9 @@
   </data>
   <data name="Profile.Saved" xml:space="preserve">
     <value>Saved.</value>
+  </data>
+  <data name="Profile.School" xml:space="preserve">
+    <value>School</value>
   </data>
   <data name="Profile.Study" xml:space="preserve">
     <value>Studies</value>
@@ -1453,6 +1609,129 @@
   <data name="School.Unreachable" xml:space="preserve">
     <value>The school could not be reached at this address. Check the address and the connection.</value>
   </data>
+  <data name="SchoolSettings.CancellationHint" xml:space="preserve">
+    <value>Until when a student may cancel a booked lesson without the office.</value>
+  </data>
+  <data name="SchoolSettings.CancellationNotice" xml:space="preserve">
+    <value>Student cancellation</value>
+  </data>
+  <data name="SchoolSettings.CancellationTitle" xml:space="preserve">
+    <value>Cancellation</value>
+  </data>
+  <data name="SchoolSettings.Currency" xml:space="preserve">
+    <value>Default currency</value>
+  </data>
+  <data name="SchoolSettings.CurrencyHint" xml:space="preserve">
+    <value>New courses, contracts and payments start in it; each can still use another one.</value>
+  </data>
+  <data name="SchoolSettings.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="SchoolSettings.DescriptionHint" xml:space="preserve">
+    <value>What the school offers. Separate paragraphs with a blank line.</value>
+  </data>
+  <data name="SchoolSettings.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="SchoolSettings.GroupLists" xml:space="preserve">
+    <value>Lists and access</value>
+  </data>
+  <data name="SchoolSettings.GroupRules" xml:space="preserve">
+    <value>Training rules</value>
+  </data>
+  <data name="SchoolSettings.GroupSchool" xml:space="preserve">
+    <value>School</value>
+  </data>
+  <data name="SchoolSettings.LowRating" xml:space="preserve">
+    <value>Low rating</value>
+  </data>
+  <data name="SchoolSettings.LowRatingHint" xml:space="preserve">
+    <value>A lesson rated this low alerts the managers.</value>
+  </data>
+  <data name="SchoolSettings.MethodHint.BankCard" xml:space="preserve">
+    <value>Paid by card at the office terminal.</value>
+  </data>
+  <data name="SchoolSettings.MethodHint.BankTransfer" xml:space="preserve">
+    <value>Paid to the school's account by the invoice.</value>
+  </data>
+  <data name="SchoolSettings.MethodHint.Cash" xml:space="preserve">
+    <value>Paid at the office; the receipt is confirmed by the staff.</value>
+  </data>
+  <data name="SchoolSettings.MethodHint.Online" xml:space="preserve">
+    <value>Paid by the student on the site or in the app.</value>
+  </data>
+  <data name="SchoolSettings.MissingName" xml:space="preserve">
+    <value>Enter the name of the school.</value>
+  </data>
+  <data name="SchoolSettings.Money" xml:space="preserve">
+    <value>Contract and money</value>
+  </data>
+  <data name="SchoolSettings.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SchoolSettings.NoMethods" xml:space="preserve">
+    <value>Leave at least one payment method on.</value>
+  </data>
+  <data name="SchoolSettings.PaymentMethods" xml:space="preserve">
+    <value>Payment methods</value>
+  </data>
+  <data name="SchoolSettings.Permissions" xml:space="preserve">
+    <value>Role permissions</value>
+  </data>
+  <data name="SchoolSettings.PermissionsHint" xml:space="preserve">
+    <value>A change applies at the next sign-in or within a few minutes.</value>
+  </data>
+  <data name="SchoolSettings.PermissionsLead" xml:space="preserve">
+    <value>What each role may do beyond its main work. The administrator may do everything.</value>
+  </data>
+  <data name="SchoolSettings.PhoneHint" xml:space="preserve">
+    <value>Shown on the site and in the messages to students.</value>
+  </data>
+  <data name="SchoolSettings.Practice" xml:space="preserve">
+    <value>Practice</value>
+  </data>
+  <data name="SchoolSettings.Profile" xml:space="preserve">
+    <value>School profile</value>
+  </data>
+  <data name="SchoolSettings.QualityHint" xml:space="preserve">
+    <value>The rating of an instructor is the average of these lessons.</value>
+  </data>
+  <data name="SchoolSettings.QualityTitle" xml:space="preserve">
+    <value>Quality of instruction</value>
+  </data>
+  <data name="SchoolSettings.QualityWindow" xml:space="preserve">
+    <value>Rating window</value>
+  </data>
+  <data name="SchoolSettings.Reminders" xml:space="preserve">
+    <value>Lesson reminders</value>
+  </data>
+  <data name="SchoolSettings.RemindersHint" xml:space="preserve">
+    <value>Up to three reminders before each lesson; leave a dash where none is needed.</value>
+  </data>
+  <data name="SchoolSettings.RemindersTitle" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="SchoolSettings.RepeatedReminder" xml:space="preserve">
+    <value>Two reminders have the same time; choose different ones.</value>
+  </data>
+  <data name="SchoolSettings.SiteOnWeb" xml:space="preserve">
+    <value>The site of the school and its privacy policy are edited on the website.</value>
+  </data>
+  <data name="SchoolSettings.Standard" xml:space="preserve">
+    <value>Restore the standard values</value>
+  </data>
+  <data name="SchoolSettings.TimeZone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="SchoolSettings.TimeZoneHint" xml:space="preserve">
+    <value>Lessons, reminders and reports keep the time of this zone.</value>
+  </data>
+  <data name="SchoolSettings.Title" xml:space="preserve">
+    <value>School settings</value>
+  </data>
+  <data name="SchoolSettings.WindowRange" xml:space="preserve">
+    <value>The window holds from 1 to 50 lessons.</value>
+  </data>
   <data name="Security.ChangeEmail" xml:space="preserve">
     <value>Send the link</value>
   </data>
@@ -1492,11 +1771,26 @@
   <data name="Settings.About" xml:space="preserve">
     <value>About</value>
   </data>
+  <data name="Settings.AnyTime" xml:space="preserve">
+    <value>any time</value>
+  </data>
+  <data name="Settings.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Settings.Changed" xml:space="preserve">
+    <value>Changed: {0}</value>
+  </data>
+  <data name="Settings.Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
   <data name="Settings.DeviceLanguage" xml:space="preserve">
     <value>Language of the device</value>
   </data>
   <data name="Settings.English" xml:space="preserve">
     <value>English</value>
+  </data>
+  <data name="Settings.Hours" xml:space="preserve">
+    <value>{0} h</value>
   </data>
   <data name="Settings.Language" xml:space="preserve">
     <value>Language</value>
@@ -1504,11 +1798,44 @@
   <data name="Settings.License" xml:space="preserve">
     <value>Free software under the GNU General Public License v3.</value>
   </data>
+  <data name="Settings.LowRatingValue" xml:space="preserve">
+    <value>{0} or lower</value>
+  </data>
+  <data name="Settings.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Settings.No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="Settings.NoReminders" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Settings.NoticeValue" xml:space="preserve">
+    <value>{0} before the lesson</value>
+  </data>
+  <data name="Settings.Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="Settings.Offline" xml:space="preserve">
+    <value>No connection: the settings as of {0}. Changes can be saved once the app is online.</value>
+  </data>
+  <data name="Settings.On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Settings.ReminderValue" xml:space="preserve">
+    <value>{0} before</value>
+  </data>
   <data name="Settings.Restart" xml:space="preserve">
     <value>The language changes the next time the app starts.</value>
   </data>
   <data name="Settings.Russian" xml:space="preserve">
     <value>Русский</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Settings.Saved" xml:space="preserve">
+    <value>The changes are saved.</value>
   </data>
   <data name="Settings.School" xml:space="preserve">
     <value>School</value>
@@ -1530,6 +1857,15 @@
   </data>
   <data name="Settings.Version" xml:space="preserve">
     <value>AutoElite {0}</value>
+  </data>
+  <data name="Settings.Was" xml:space="preserve">
+    <value>Changed, was: {0}</value>
+  </data>
+  <data name="Settings.WasEmpty" xml:space="preserve">
+    <value>empty</value>
+  </data>
+  <data name="Settings.Yes" xml:space="preserve">
+    <value>yes</value>
   </data>
   <data name="SignIn.Blocked" xml:space="preserve">
     <value>Signing in is not possible now: the account is locked for a while, not confirmed or deactivated. If this persists, contact your school.</value>

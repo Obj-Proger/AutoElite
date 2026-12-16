@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.ProfileSettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:ProfileSettingsViewModel"
+    Title="{l:Text SchoolSettings.Profile}">
+
+    <!-- The school as the site and the messages show it, then its time zone; the bar saves the changes. -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="720">
+                <controls:NoticeBanner Text="{Binding Offline}" Tone="Warning" />
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <controls:SettingRow Title="{l:Text SchoolSettings.Name}" IsChanged="{Binding Name.IsChanged}" Was="{Binding Name.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Entry Text="{Binding Name.Value}" MaxLength="200" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text SchoolSettings.Description}"
+                            Hint="{l:Text SchoolSettings.DescriptionHint}"
+                            IsChanged="{Binding Description.IsChanged}"
+                            Was="{Binding Description.Was}">
+                            <Border Style="{StaticResource Field}" Padding="10,4">
+                                <controls:GrowingEditor Text="{Binding Description.Value}" MaxLength="4000" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Profile.Phone}"
+                            Hint="{l:Text SchoolSettings.PhoneHint}"
+                            IsChanged="{Binding Phone.IsChanged}"
+                            Was="{Binding Phone.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Entry Text="{Binding Phone.Value}" Keyboard="Telephone" MaxLength="20" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow Title="{l:Text SchoolSettings.Email}" IsChanged="{Binding Email.IsChanged}" Was="{Binding Email.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Entry Text="{Binding Email.Value}" Keyboard="Email" MaxLength="200" />
+                            </Border>
+                        </controls:SettingRow>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <controls:SettingRow
+                        Title="{l:Text SchoolSettings.TimeZone}"
+                        Hint="{l:Text SchoolSettings.TimeZoneHint}"
+                        IsChanged="{Binding Zone.IsChanged}"
+                        Was="{Binding Zone.Was}">
+                        <Border Style="{StaticResource Field}">
+                            <Picker ItemsSource="{Binding Zones}" SelectedIndex="{Binding Zone.Value}" />
+                        </Border>
+                    </controls:SettingRow>
+                </Border>
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Success">
+                <controls:NoticeBanner.Triggers>
+                    <DataTrigger TargetType="controls:NoticeBanner" Binding="{Binding HasFailed}" Value="True">
+                        <Setter Property="Tone" Value="Danger" />
+                    </DataTrigger>
+                </controls:NoticeBanner.Triggers>
+            </controls:NoticeBanner>
+            </controls:PageColumn>
+        </ScrollView>
+    <controls:SaveBar
+        Grid.Row="1"
+        Changes="{Binding Changes}"
+        CancelCommand="{Binding CancelCommand}"
+        SaveCommand="{Binding SaveCommand}" />
+    </Grid>
+
+</ContentPage>

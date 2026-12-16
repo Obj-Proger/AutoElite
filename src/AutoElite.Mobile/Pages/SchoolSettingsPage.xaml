@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.SchoolSettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:SchoolSettingsViewModel"
+    Title="{l:Text SchoolSettings.Title}">
+
+    <!-- The sections of the settings in groups, as on the website; the site and its policy are edited there. -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,12,20,32" Spacing="8" MaximumWidthRequest="720">
+            <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text SchoolSettings.GroupSchool}" Margin="4,0" />
+            <Border Style="{StaticResource Card}" Padding="0">
+                <controls:MenuRow Icon="home" Title="{l:Text SchoolSettings.Profile}" Command="{Binding ProfileCommand}" />
+            </Border>
+            <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text SchoolSettings.GroupRules}" Margin="4,12,4,0" />
+            <Border Style="{StaticResource Card}" Padding="0">
+                <VerticalStackLayout>
+                    <controls:MenuRow Icon="wallet" Title="{l:Text SchoolSettings.Money}" Command="{Binding MoneyCommand}" />
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
+                    <controls:MenuRow Icon="car" Title="{l:Text SchoolSettings.Practice}" Command="{Binding PracticeCommand}" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text SchoolSettings.GroupLists}" Margin="4,12,4,0" />
+            <Border Style="{StaticResource Card}" Padding="0">
+                <VerticalStackLayout>
+                    <controls:MenuRow Icon="inbox" Title="{l:Text Lists.LeadSources}" Command="{Binding SourcesCommand}" />
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
+                    <controls:MenuRow Icon="circle-x" Title="{l:Text Lists.LostReasons}" Command="{Binding ReasonsCommand}" />
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
+                    <controls:MenuRow Icon="shield" Title="{l:Text SchoolSettings.Permissions}" Command="{Binding PermissionsCommand}" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Style="{StaticResource Caption}" Text="{l:Text SchoolSettings.SiteOnWeb}" Margin="4,8,4,0" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

@@ -42,6 +42,7 @@ public sealed class ProfileViewModel : ViewModel
         SecurityCommand = new Command(async () => await Routes.OpenAsync(Routes.Security));
         ContractsCommand = new Command(async () => await Routes.OpenAsync(Routes.Contracts));
         DocumentsCommand = new Command(async () => await Routes.OpenAsync(Routes.Documents));
+        SchoolSettingsCommand = new Command(async () => await Routes.OpenAsync(Routes.SchoolSettings));
         LanguageCommand = new Command(async () => await ChooseLanguageAsync());
         ThemeCommand = new Command<string>(ChooseTheme);
         SchoolCommand = new Command(async () => await OfferSchoolAsync(), () => !IsBusy);
@@ -90,6 +91,16 @@ public sealed class ProfileViewModel : ViewModel
         get;
         private set => SetProperty(ref field, value);
     }
+
+    /// <summary>Gets a value indicating whether the user administers the school and so edits its settings.</summary>
+    public bool IsAdministrator
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the command that opens the settings of the school.</summary>
+    public Command SchoolSettingsCommand { get; }
 
     /// <summary>Gets how changing the photo or the language went, or <see langword="null"/>.</summary>
     public string? Message
@@ -206,6 +217,7 @@ public sealed class ProfileViewModel : ViewModel
         Email = profile.Email ?? string.Empty;
         Roles = string.Join(" · ", (profile.Roles ?? []).OfType<UserRole>().Select(RoleTexts.Of));
         IsStudent = (profile.Roles ?? []).Contains(UserRole.Student);
+        IsAdministrator = (profile.Roles ?? []).Contains(UserRole.Administrator);
     }
 
     // Runs a change of the account and reads the profile again; a refusal or no network becomes the message.

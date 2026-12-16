@@ -70,6 +70,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<PhotoCache>();
         builder.Services.AddSingleton<SlotOffers>();
         builder.Services.AddSingleton<SchoolRules>();
+        builder.Services.AddSingleton<SchoolAdministration>();
         builder.Services.AddSingleton<TheoryPlans>();
         builder.Services.AddSingleton<QuestionBank>();
         builder.Services.AddSingleton<StudentProgressBook>();
@@ -120,6 +121,18 @@ public static class MauiProgram
         builder.Services.AddTransient<PersonalPage>();
         builder.Services.AddTransient<LessonPage>();
         builder.Services.AddTransient<PersonalViewModel>();
+        builder.Services.AddTransient<SchoolSettingsPage>();
+        builder.Services.AddTransient<SchoolSettingsViewModel>();
+        builder.Services.AddTransient<ProfileSettingsPage>();
+        builder.Services.AddTransient<ProfileSettingsViewModel>();
+        builder.Services.AddTransient<MoneySettingsPage>();
+        builder.Services.AddTransient<MoneySettingsViewModel>();
+        builder.Services.AddTransient<PracticeSettingsPage>();
+        builder.Services.AddTransient<PracticeSettingsViewModel>();
+        builder.Services.AddTransient<SchoolListPage>();
+        builder.Services.AddTransient<SchoolListViewModel>();
+        builder.Services.AddTransient<RolePermissionsPage>();
+        builder.Services.AddTransient<RolePermissionsViewModel>();
         builder.Services.AddTransient<NewPhotoPage>();
         builder.Services.AddTransient<NewPhotoViewModel>();
         builder.Services.AddTransient<PhotoViewerPage>();
