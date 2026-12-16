@@ -76,7 +76,7 @@
                 <Border Style="{StaticResource Field}" IsVisible="{Binding IsRecoveryStep}">
                     <Entry
                         Text="{Binding RecoveryCode}"
-                        Placeholder="XXXXX-XXXXX"
+                        Placeholder="XXXX-XXXX"
                         FontSize="18"
                         HorizontalTextAlignment="Center"
                         Keyboard="Plain"
