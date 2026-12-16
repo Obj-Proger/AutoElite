@@ -18,6 +18,12 @@ internal sealed class TestCurrentUser : ICurrentUser
     public IReadOnlySet<UserRole> Roles { get; init; } = new HashSet<UserRole>();
 
     /// <inheritdoc />
+    public Guid? SessionId { get; init; }
+
+    /// <inheritdoc />
+    public bool MustSetUpTwoFactor { get; init; }
+
+    /// <inheritdoc />
     public IReadOnlySet<Guid> ZoneBranchIds { get; init; } = new HashSet<Guid>();
 
     /// <inheritdoc />

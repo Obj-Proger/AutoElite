@@ -33,6 +33,8 @@ internal sealed class HttpCurrentUser : ICurrentUser
             .Where(zoneBranchId => zoneBranchId != Guid.Empty)
             .ToHashSet();
         WorksInAllBranches = user.HasClaim(AccessTokenClaims.AllBranches, AccessTokenClaims.Yes);
+        MustSetUpTwoFactor = user.HasClaim(AccessTokenClaims.TwoFactorSetup, AccessTokenClaims.Yes);
+        SessionId = Guid.TryParse(user.FindFirstValue(AccessTokenClaims.SessionId), out var sessionId) ? sessionId : null;
         Roles = user.FindAll(AccessTokenClaims.Role)
             .Select(claim => Enum.TryParse<UserRole>(claim.Value, out var role) && Enum.IsDefined(role) ? role : (UserRole?)null)
             .OfType<UserRole>()
@@ -53,6 +55,12 @@ internal sealed class HttpCurrentUser : ICurrentUser
 
     /// <inheritdoc />
     public IReadOnlySet<UserRole> Roles { get; }
+
+    /// <inheritdoc />
+    public Guid? SessionId { get; }
+
+    /// <inheritdoc />
+    public bool MustSetUpTwoFactor { get; }
 
     /// <inheritdoc />
     public bool IsSystem { get; }

@@ -1,3 +1,4 @@
+using AutoElite.Application.SignatureAgreements;
 using AutoElite.Application.Users;
 using AutoElite.Application.Users.GetMyProfile;
 using AutoElite.Domain.Entities;
@@ -9,9 +10,14 @@ public class GetMyProfileQueryHandlerTests
 {
     private readonly FakeUserQueries _queries = new();
     private readonly FakeRolePermissionRepository _choices = new();
+    private readonly FakeSignatureAgreementRepository _agreements = new();
 
     private Task<Result<UserProfile>> Handle(Guid userId) =>
-        new GetMyProfileQueryHandler(_queries, new FakeCurrentUser { UserId = userId }, _choices.For(new FakeCurrentUser()))
+        new GetMyProfileQueryHandler(
+                _queries,
+                new FakeCurrentUser { UserId = userId },
+                _choices.For(new FakeCurrentUser()),
+                new SignatureAgreementStatuses(_agreements))
             .Handle(new GetMyProfileQuery(), TestContext.Current.CancellationToken);
 
     [Fact]

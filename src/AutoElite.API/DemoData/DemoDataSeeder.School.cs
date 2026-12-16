@@ -56,6 +56,7 @@ internal sealed partial class DemoDataSeeder
         // The present: the lessons offered for the coming two weeks, some already booked.
         clock.Reset();
         await OfferFutureDrivingAsync(school, cancellationToken);
+        await SecureSignInAsync(school, cancellationToken);
 
         return school.Facts;
     }

@@ -26,9 +26,12 @@ internal sealed class ChangePasswordCommandHandler(
         if (!changed)
             return Result.Failure<AuthTokens>(ApplicationErrors.Account.CurrentPasswordWrong);
 
+        // The new session keeps the name of the device the password was changed on, which an application gave it.
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        var sessions = await refreshTokenStore.GetActiveSessionsAsync(user.Id, utcNow, cancellationToken);
+        var deviceName = sessions.FirstOrDefault(session => session.SessionId == currentUser.SessionId)?.DeviceName;
         await refreshTokenStore.RevokeAllAsync(user.Id, utcNow, cancellationToken);
 
-        return await sessionIssuer.IssueAsync(user, utcNow, cancellationToken);
+        return await sessionIssuer.StartAsync(user, deviceName, utcNow, cancellationToken);
     }
 }

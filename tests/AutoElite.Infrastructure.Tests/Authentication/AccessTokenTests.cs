@@ -17,6 +17,8 @@ public sealed class AccessTokenTests
 
     private static readonly string[] _roleNames = [nameof(UserRole.Manager), nameof(UserRole.Student)];
 
+    private static readonly AccessGrant _grant = new(Guid.CreateVersion7());
+
     private static ServiceProvider Services(string signingKey = SigningKey) =>
         new ServiceCollection()
             .AddLogging()
@@ -54,7 +56,7 @@ public sealed class AccessTokenTests
         var utcNow = DateTime.UtcNow;
 
         var issued = services.GetRequiredService<IAccessTokenFactory>()
-            .Create(user, [UserRole.Manager, UserRole.Student], utcNow);
+            .Create(user, [UserRole.Manager, UserRole.Student], _grant, utcNow);
         var validation = await ValidateAsync(services, issued.Value);
 
         validation.IsValid.Should().BeTrue(validation.Exception?.Message);
@@ -63,6 +65,20 @@ public sealed class AccessTokenTests
         identity.FindFirst(AccessTokenClaims.UserId)!.Value.Should().Be(user.Id.ToString());
         identity.FindFirst(AccessTokenClaims.BranchId)!.Value.Should().Be(branchId.ToString());
         identity.FindAll(AccessTokenClaims.Role).Select(claim => claim.Value).Should().BeEquivalentTo(_roleNames);
+        identity.FindFirst(AccessTokenClaims.SessionId)!.Value.Should().Be(_grant.SessionId.ToString());
+        identity.FindFirst(AccessTokenClaims.TwoFactorSetup).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Create_GrantOnlyForTheSetupOfTheCode_SaysSo()
+    {
+        await using var services = Services();
+
+        var issued = services.GetRequiredService<IAccessTokenFactory>()
+            .Create(NewUser(null), [UserRole.Manager], _grant with { MustSetUpTwoFactor = true }, DateTime.UtcNow);
+
+        (await ValidateAsync(services, issued.Value)).ClaimsIdentity.FindFirst(AccessTokenClaims.TwoFactorSetup)!.Value
+            .Should().Be(AccessTokenClaims.Yes);
     }
 
     [Fact]
@@ -70,7 +86,7 @@ public sealed class AccessTokenTests
     {
         await using var services = Services();
 
-        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(NewUser(null), [], DateTime.UtcNow);
+        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(NewUser(null), [], _grant, DateTime.UtcNow);
 
         (await ValidateAsync(services, issued.Value)).ClaimsIdentity.FindFirst(AccessTokenClaims.BranchId).Should().BeNull();
     }
@@ -83,7 +99,7 @@ public sealed class AccessTokenTests
         var otherBranchIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7() };
         user.SetWorkZone(user.BranchId, false, otherBranchIds);
 
-        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(user, [UserRole.Manager], DateTime.UtcNow);
+        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(user, [UserRole.Manager], _grant, DateTime.UtcNow);
         var identity = (await ValidateAsync(services, issued.Value)).ClaimsIdentity;
 
         identity.FindAll(AccessTokenClaims.ZoneBranchId).Select(claim => claim.Value)
@@ -98,7 +114,7 @@ public sealed class AccessTokenTests
         var user = NewUser(Guid.CreateVersion7());
         user.SetWorkZone(user.BranchId, true, []);
 
-        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(user, [UserRole.Manager], DateTime.UtcNow);
+        var issued = services.GetRequiredService<IAccessTokenFactory>().Create(user, [UserRole.Manager], _grant, DateTime.UtcNow);
         var identity = (await ValidateAsync(services, issued.Value)).ClaimsIdentity;
 
         identity.FindFirst(AccessTokenClaims.AllBranches)!.Value.Should().Be(AccessTokenClaims.Yes);
@@ -109,7 +125,7 @@ public sealed class AccessTokenTests
     {
         await using var issuer = Services("another-signing-key-that-is-long-enough-5678");
         await using var host = Services();
-        var issued = issuer.GetRequiredService<IAccessTokenFactory>().Create(NewUser(null), [], DateTime.UtcNow);
+        var issued = issuer.GetRequiredService<IAccessTokenFactory>().Create(NewUser(null), [], _grant, DateTime.UtcNow);
 
         (await ValidateAsync(host, issued.Value)).IsValid.Should().BeFalse();
     }

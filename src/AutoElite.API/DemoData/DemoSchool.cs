@@ -136,6 +136,9 @@ internal sealed class DemoFacts
     /// <summary>Gets or sets the local time of the school the demo was created at.</summary>
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the administrator and the managers sign in with a code.</summary>
+    public bool SignInWithCode { get; set; }
+
     /// <summary>Gets the lines of the cheat sheet about each person, by login.</summary>
     public Dictionary<string, List<string>> ByLogin { get; } = [];
 

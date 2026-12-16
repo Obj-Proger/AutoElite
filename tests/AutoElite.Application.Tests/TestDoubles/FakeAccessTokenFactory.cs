@@ -8,6 +8,13 @@ internal sealed class FakeAccessTokenFactory : IAccessTokenFactory
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
-    public IssuedToken Create(User user, IReadOnlyCollection<UserRole> roles, DateTime utcNow) =>
-        new($"access:{user.Id}:{string.Join(',', roles)}", utcNow + Lifetime);
+    /// <summary>Gets the grants of the tokens created, in order.</summary>
+    public List<AccessGrant> Grants { get; } = [];
+
+    public IssuedToken Create(User user, IReadOnlyCollection<UserRole> roles, AccessGrant grant, DateTime utcNow)
+    {
+        Grants.Add(grant);
+
+        return new IssuedToken($"access:{user.Id}:{string.Join(',', roles)}", utcNow + Lifetime);
+    }
 }

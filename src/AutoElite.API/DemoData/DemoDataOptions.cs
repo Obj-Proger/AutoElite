@@ -21,6 +21,13 @@ internal sealed class DemoDataOptions
     public string? Password { get; set; }
 
     /// <summary>
+    /// Gets or sets the secret key of an authenticator app, in Base32, that every demo user of whom the school requires a
+    /// code signs in with: the administrator and the managers. It is kept in the user secrets like the password, and added
+    /// to the app on a phone once; without it these users connect an app of their own after the sign-ins the school leaves.
+    /// </summary>
+    public string? AuthenticatorKey { get; set; }
+
+    /// <summary>
     /// Gets or sets the folder the demo kit is written to, with its cheat sheet and the files to try; by default the
     /// <c>demo</c> folder at the root of the repository, which Git ignores.
     /// </summary>

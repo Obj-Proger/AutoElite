@@ -10,11 +10,12 @@ public class RefreshTokensCommandHandlerTests
     private readonly FakeUserRepository _users = new();
     private readonly FakeUserRoleRepository _roles = new();
     private readonly FakeRefreshTokenStore _refreshTokens = new();
+    private readonly FakeIdentityService _identity = new();
     private readonly FixedTimeProvider _clock = TestData.Clock();
 
     private Task<Result<AuthTokens>> Handle(string token) =>
         new RefreshTokensCommandHandler(
-                _users, _refreshTokens, new SessionIssuer(_roles, new FakeAccessTokenFactory(), _refreshTokens), _clock)
+                _users, _refreshTokens, SignInSessions.Issuer(_roles, _refreshTokens, _identity), _clock)
             .Handle(new RefreshTokensCommand(token), TestContext.Current.CancellationToken);
 
     private async Task<(User User, string Token)> SeedSessionAsync()
@@ -22,7 +23,8 @@ public class RefreshTokensCommandHandlerTests
         var user = TestData.NewUser();
         _users.Seed(user);
         _roles.Seed(user.Id, UserRole.Student);
-        var token = await _refreshTokens.IssueAsync(user.Id, TestData.Now, TestContext.Current.CancellationToken);
+        var token = await _refreshTokens.IssueAsync(
+            SignInSessions.Session(user.Id), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         return (user, token.Value);
     }
@@ -78,7 +80,7 @@ public class RefreshTokensCommandHandlerTests
         var user = TestData.NewUser();
         _users.Seed(user);
         var token = await _refreshTokens.IssueAsync(
-            user.Id, TestData.Now - FakeRefreshTokenStore.Lifetime, TestContext.Current.CancellationToken);
+            SignInSessions.Session(user.Id), TestData.Now - TestTokens.Lifetime, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Handle(token.Value);
 

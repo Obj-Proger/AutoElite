@@ -14,10 +14,16 @@ namespace AutoElite.Client.Authentication;
 /// <param name="createAuthenticationApi">Creates the client of the API whose requests carry no access token.</param>
 /// <param name="store">Where the session is kept.</param>
 /// <param name="timeProvider">The clock.</param>
+/// <param name="trustedDevices">
+/// Keeps the tokens that spare this device the sign-in code; without it the code is asked at every sign-in.
+/// </param>
+/// <param name="deviceName">Gives the name of the device the sessions are listed under, such as «Pixel 8», if known.</param>
 public sealed class AuthSessionManager(
     Func<AutoEliteApiClient> createAuthenticationApi,
     IAuthSessionStore store,
-    TimeProvider timeProvider) : IAccessTokens, IDisposable
+    TimeProvider timeProvider,
+    ITrustedDeviceStore? trustedDevices = null,
+    Func<string?>? deviceName = null) : IAccessTokens, IDisposable
 {
     // An access token this close to its expiry is renewed before a request, so that it does not expire on the way.
     private static readonly TimeSpan _renewalMargin = TimeSpan.FromMinutes(1);
@@ -33,17 +39,55 @@ public sealed class AuthSessionManager(
     public async Task<bool> IsSignedInAsync(CancellationToken cancellationToken) =>
         await store.GetAsync(cancellationToken) is { } session && session.RefreshTokenExpiresAt > timeProvider.GetUtcNow();
 
-    /// <summary>Signs in with the email address and the password and keeps the new session.</summary>
+    /// <summary>
+    /// Signs in with the email address and the password and keeps the new session, unless the code from the
+    /// authenticator app must follow (<see cref="CompleteSignInAsync"/>) or sign-in is closed. A device the user asked to
+    /// be remembered on is spared the code.
+    /// </summary>
     /// <param name="email">The email address.</param>
     /// <param name="password">The password.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>Where the sign-in stands.</returns>
     /// <exception cref="ApiException">The API refused the sign-in; its problem tells why.</exception>
-    public async Task SignInAsync(string email, string password, CancellationToken cancellationToken)
+    public async Task<SignInStep> SignInAsync(string email, string password, CancellationToken cancellationToken)
     {
-        var tokens = await createAuthenticationApi().Api.V1.Auth.Login.PostAsync(
-            new LoginCommand { Email = email, Password = password }, cancellationToken: cancellationToken);
+        ArgumentNullException.ThrowIfNull(email);
 
-        await store.SaveAsync(SessionOf(tokens), cancellationToken);
+        var trustedDevice = trustedDevices is null ? null : await trustedDevices.GetAsync(email, cancellationToken);
+        var outcome = await createAuthenticationApi().Api.V1.Auth.Login.PostAsync(
+            new LoginCommand { Email = email, Password = password, DeviceName = deviceName?.Invoke(), TrustedDevice = trustedDevice },
+            cancellationToken: cancellationToken);
+
+        return await KeepAsync(email, outcome, cancellationToken);
+    }
+
+    /// <summary>Completes a sign-in with the code from the authenticator app or a recovery code.</summary>
+    /// <param name="email">The email address the sign-in started with.</param>
+    /// <param name="challenge">The challenge of the step that asked for the code.</param>
+    /// <param name="code">The six digits of the app or a recovery code.</param>
+    /// <param name="rememberDevice">Whether this device is spared the code at the next sign-ins.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>Where the sign-in stands: signed in, or closed after too many wrong codes.</returns>
+    /// <exception cref="ApiException">
+    /// The API refused the code (Account.CodeInvalid; the challenge stays usable) or the challenge
+    /// (Account.SignInChallengeInvalid; the sign-in starts again).
+    /// </exception>
+    public async Task<SignInStep> CompleteSignInAsync(
+        string email, string challenge, string code, bool rememberDevice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+
+        var outcome = await createAuthenticationApi().Api.V1.Auth.Login.Code.PostAsync(
+            new CompleteSignInCommand
+            {
+                Challenge = challenge,
+                Code = code,
+                RememberDevice = rememberDevice && trustedDevices is not null,
+                DeviceName = deviceName?.Invoke()
+            },
+            cancellationToken: cancellationToken);
+
+        return await KeepAsync(email, outcome, cancellationToken);
     }
 
     /// <summary>
@@ -120,6 +164,15 @@ public sealed class AuthSessionManager(
     }
 
     /// <summary>
+    /// Renews the session now, so that the next requests carry what changed in the meantime: a token that only let the
+    /// user set up the sign-in code becomes a full one once the code is set up.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The new access token, or <see langword="null"/> when nobody is signed in or the session has ended.</returns>
+    public async Task<string?> RenewNowAsync(CancellationToken cancellationToken) =>
+        await store.GetAsync(cancellationToken) is { } session ? await RenewAsync(session.AccessToken, cancellationToken) : null;
+
+    /// <summary>
     /// Renews the session whose access token expired or was rejected, unless another request has already renewed it.
     /// </summary>
     /// <param name="staleAccessToken">The access token that expired or was rejected.</param>
@@ -163,6 +216,19 @@ public sealed class AuthSessionManager(
 
     /// <inheritdoc />
     public void Dispose() => _renewal.Dispose();
+
+    /// <summary>Keeps the session and the token of the device a sign-in answered with, if it started a session.</summary>
+    private async Task<SignInStep> KeepAsync(string email, SignInOutcome? outcome, CancellationToken cancellationToken)
+    {
+        if (outcome?.Status != SignInStatus.SignedIn)
+            return SignInStep.Of(outcome?.Status, outcome?.Challenge, outcome?.LockedUntilUtc);
+
+        await store.SaveAsync(SessionOf(outcome.Tokens), cancellationToken);
+        if (trustedDevices is not null && outcome.TrustedDevice is { Value: { } device, ExpiresAtUtc: { } expiresAt })
+            await trustedDevices.SaveAsync(email, device, expiresAt, cancellationToken);
+
+        return SignInStep.SignedIn;
+    }
 
     private static AuthSession SessionOf(AuthTokens? tokens) =>
         tokens is

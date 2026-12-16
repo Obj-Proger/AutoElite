@@ -13,7 +13,7 @@ public class LogoutCommandHandlerTests
     [Fact]
     public async Task Handle_SessionToken_RevokesIt()
     {
-        var token = await _refreshTokens.IssueAsync(Guid.CreateVersion7(), TestData.Now, TestContext.Current.CancellationToken);
+        var token = await _refreshTokens.IssueAsync(SignInSessions.Session(Guid.CreateVersion7()), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Handle(token.Value);
 

@@ -30,6 +30,7 @@ if (builder.Environment.IsDevelopment())
 // OpenAPI document, starts the host without the infrastructure: it has no database, keys or mail.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ScopeCaller>();
+builder.Services.AddScoped<IClientContext, HttpClientContext>();
 builder.Services.AddScoped<ICurrentUser>(provider =>
     provider.GetRequiredService<ScopeCaller>().User ?? new HttpCurrentUser(provider.GetRequiredService<IHttpContextAccessor>()));
 builder.Services.AddApplication();

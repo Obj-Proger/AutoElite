@@ -18,6 +18,13 @@ namespace AutoElite.Application.Users;
 /// The permissions the school allows any of the user's roles, so that clients can hide what the user may not do; all of
 /// them for an administrator.
 /// </param>
+/// <param name="MustSetUpTwoFactor">
+/// Whether the user must connect an authenticator app before doing anything else, as the school requires of their role.
+/// </param>
+/// <param name="SignatureAgreementToAccept">
+/// The edition of the agreement on the electronic signature in force that the user has not accepted yet, if any; the
+/// clients offer it after sign-in.
+/// </param>
 public sealed record UserProfile(
     Guid Id,
     string LastName,
@@ -32,4 +39,6 @@ public sealed record UserProfile(
     IReadOnlyList<Guid> ZoneBranchIds,
     Language PreferredLanguage,
     IReadOnlyList<UserRole> Roles,
-    IReadOnlyList<Permission> Permissions);
+    IReadOnlyList<Permission> Permissions,
+    bool MustSetUpTwoFactor = false,
+    int? SignatureAgreementToAccept = null);

@@ -2,9 +2,9 @@ namespace AutoElite.Application.Common.Behaviors;
 
 /// <summary>
 /// Rejects a request before validation if the caller is anonymous and the request is not open to anonymous callers,
-/// if the caller lacks every role the request requires, if the request is reserved for the system and the caller
-/// is a person, or if the request requires a permission that none of the caller's required roles holds.
-/// Requests are closed by default.
+/// if the caller must connect an authenticator app first and the request is not part of that, if the caller lacks
+/// every role the request requires, if the request is reserved for the system and the caller is a person, or if the
+/// request requires a permission that none of the caller's required roles holds. Requests are closed by default.
 /// </summary>
 internal sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser currentUser, IPermissions permissions)
     : IPipelineBehavior<TRequest, TResponse>
@@ -31,6 +31,9 @@ internal sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser cu
 
         if (!currentUser.IsAuthenticated())
             return Fail(ApplicationErrors.Auth.Unauthenticated);
+
+        if (currentUser.MustSetUpTwoFactor && !_requirement.AllowsBeforeTwoFactorSetup)
+            return Fail(ApplicationErrors.Auth.TwoFactorSetupRequired);
 
         if (_requirement.Roles.Count > 0 && !_requirement.Roles.Any(currentUser.IsInRole))
             return Fail(ApplicationErrors.Auth.Forbidden);

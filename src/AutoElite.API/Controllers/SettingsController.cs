@@ -5,10 +5,16 @@ using AutoElite.Application.Permissions.UpdateRolePermissions;
 using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Settings.GetSchoolSettings;
+using AutoElite.Application.Settings.GetSignInSettings;
 using AutoElite.Application.Settings.GetWebsite;
 using AutoElite.Application.Settings.UpdateMoneySettings;
 using AutoElite.Application.Settings.UpdatePracticeSettings;
 using AutoElite.Application.Settings.UpdateSchoolProfile;
+using AutoElite.Application.Settings.UpdateSignInSettings;
+using AutoElite.Application.SignatureAgreements;
+using AutoElite.Application.SignatureAgreements.GetDefaultSignatureAgreement;
+using AutoElite.Application.SignatureAgreements.GetSignatureAgreementEditions;
+using AutoElite.Application.SignatureAgreements.PublishSignatureAgreement;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -46,6 +52,25 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     public async Task<IActionResult> UpdateMoney(UpdateMoneySettingsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 
+    /// <summary>Reads the section «Sign-in security»: who signs in with a code, the lockout, sessions and the access log.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The sign-in rules.</returns>
+    [HttpGet("sign-in")]
+    [ProducesResponseType<SignInSettingsDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSignIn(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetSignInSettingsQuery(), cancellationToken));
+
+    /// <summary>
+    /// Changes the section «Sign-in security»; the rules hold from the next sign-in, and the administrator always signs
+    /// in with a code.
+    /// </summary>
+    /// <param name="command">The sign-in rules.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("sign-in")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateSignIn(UpdateSignInSettingsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
     /// <summary>
     /// Changes the section «Practice»: the cancellation notice of students, the lesson reminders, the quality window
     /// and the low rating threshold.
@@ -79,6 +104,35 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [ProducesResponseType<int>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PublishPrivacyPolicy(PublishPrivacyPolicyCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Reads every edition of the agreement on the electronic signature with how many users accepted it.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The editions, the one in force first, and the number of active users.</returns>
+    [HttpGet("signature-agreement")]
+    [ProducesResponseType<SignatureAgreementEditions>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSignatureAgreementEditions(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetSignatureAgreementEditionsQuery(), cancellationToken));
+
+    /// <summary>
+    /// Publishes a new edition of the agreement on the electronic signature; every user accepts it at the next sign-in,
+    /// and documents signed earlier stay signed under their edition.
+    /// </summary>
+    /// <param name="command">The text of the agreement.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The number of the new edition.</returns>
+    [HttpPost("signature-agreement")]
+    [ProducesResponseType<int>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PublishSignatureAgreement(
+        PublishSignatureAgreementCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Gives the standard text of the agreement with the name of the school, in the caller's language.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The text, for the school to check and publish.</returns>
+    [HttpGet("signature-agreement/default")]
+    [ProducesResponseType<string>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDefaultSignatureAgreement(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetDefaultSignatureAgreementQuery(), cancellationToken));
 
     /// <summary>Reads every permission the school can allow or forbid, with what each role holds now.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>

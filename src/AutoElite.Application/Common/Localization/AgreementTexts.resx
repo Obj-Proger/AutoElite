@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- Standard agreement texts. Placeholders are listed in AgreementTexts; every culture must use the same ones. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SignatureAgreement.Default" xml:space="preserve">
+    <value>Agreement on the use of the simple electronic signature
+
+1. Parties: {0} (the school) and the user of the AutoElite system (the user). The agreement is made under part 2 of article 6 and article 9 of Federal Law No. 63-FZ "On Electronic Signature" and clause 2 of article 160 of the Civil Code of the Russian Federation.
+
+2. The key of the simple electronic signature is the combination of the login (email address), the password of the account and a one-time confirmation code that the user receives in an authenticator app or by email.
+
+3. A document is signed by the user if it is confirmed with the key in the personal account on the website or in the app. The person who signed a document is identified by the account in which the code was entered.
+
+4. The user keeps the password and the codes secret, does not pass them to anyone else and tells the school at once if someone else may have learned them.
+
+5. Documents signed with the simple electronic signature are recognized as equivalent to paper documents signed by hand. The school keeps the record of each signature: who signed, when, which document and from which device.
+
+6. The agreement is in force from the moment the user accepts it in the system until the user's account is closed. The school publishes new editions in the system; the user accepts each new edition, and documents signed earlier stay signed under the edition in force then.</value>
+  </data>
+</root>

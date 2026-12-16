@@ -11,6 +11,12 @@ internal sealed class FakeCurrentUser : ICurrentUser
 
     public IReadOnlySet<UserRole> Roles { get; init; } = new HashSet<UserRole>();
 
+    /// <inheritdoc />
+    public Guid? SessionId { get; init; }
+
+    /// <inheritdoc />
+    public bool MustSetUpTwoFactor { get; init; }
+
     public IReadOnlySet<Guid> ZoneBranchIds { get; init; } = new HashSet<Guid>();
 
     public bool WorksInAllBranches { get; init; }

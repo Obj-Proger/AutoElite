@@ -1,3 +1,5 @@
+using AutoElite.Application.AccessLog;
+
 namespace AutoElite.Application.Users.UpdateUserDetails;
 
 /// <summary>
@@ -11,6 +13,7 @@ namespace AutoElite.Application.Users.UpdateUserDetails;
 /// <param name="Phone">The phone number in E.164 format; empty removes it.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 [RequirePermission(Permission.ManageUsers)]
+[PersonalDataAccess(PersonalDataAction.ChangeUser, RecordProperty = nameof(UserId))]
 public sealed record UpdateUserDetailsCommand(
     Guid UserId,
     string? LastName,

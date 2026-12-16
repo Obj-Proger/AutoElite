@@ -18,7 +18,8 @@ public static class AutoEliteClientServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="AutoEliteApiClient"/>, whose requests carry the access token of the session;
     /// <see cref="AuthSessionManager"/>; and, unless the application registers its own, a store that keeps the session
-    /// in memory only.
+    /// in memory only. The session manager uses the <see cref="ITrustedDeviceStore"/> and the
+    /// <see cref="ClientDeviceName"/> of the application, if it registers them.
     /// </summary>
     /// <param name="services">The services of the application.</param>
     /// <param name="apiAddress">The address of the API.</param>
@@ -103,7 +104,9 @@ public static class AutoEliteClientServiceCollectionExtensions
             () => AutoEliteApiClientFactory.Create(
                 provider.GetRequiredService<IHttpClientFactory>().CreateClient(AuthenticationHttpClientName)),
             provider.GetRequiredService<IAuthSessionStore>(),
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetService<ITrustedDeviceStore>(),
+            provider.GetService<ClientDeviceName>() is { } device ? device.Read : null));
 
         // The access tokens come from the session above unless the application registered its own source first, as the
         // website does, whose refresh token stays in a cookie.

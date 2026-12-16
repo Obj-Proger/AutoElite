@@ -1,3 +1,4 @@
+using AutoElite.Application.AccessLog;
 using AutoElite.Application.Common.Abstractions;
 using AutoElite.Application.Permissions;
 using AutoElite.Domain.Enums;
@@ -16,6 +17,7 @@ public class PipelineIntegrationTests
         services.AddSingleton<ICurrentUser>(currentUser ?? FakeCurrentUser.SignedIn(UserRole.Student));
         services.AddSingleton<IUnitOfWork>(_unitOfWork);
         services.AddSingleton<IRolePermissionRepository>(new FakeRolePermissionRepository());
+        services.AddSingleton<IAccessLog>(new FakeAccessLog());
         services.AddSingleton(typeof(ILogger<>), typeof(ListLogger<>));
         services.AddApplication();
         services.AddScoped<IRequestHandler<TestCommand, Result>, TestCommandHandler>();

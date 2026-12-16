@@ -97,6 +97,12 @@
   <data name="SessionQuestion.NotFound" xml:space="preserve">
     <value>Test attempt question was not found.</value>
   </data>
+  <data name="SignatureAgreement.NotFound" xml:space="preserve">
+    <value>The school has not published its agreement on the electronic signature yet.</value>
+  </data>
+  <data name="SignatureAgreementAcceptance.NotFound" xml:space="preserve">
+    <value>The acceptance of the agreement on the electronic signature was not found.</value>
+  </data>
   <data name="StaffTask.NotFound" xml:space="preserve">
     <value>Staff task was not found.</value>
   </data>

@@ -9,6 +9,7 @@ public interface IAccessTokenFactory
     /// </summary>
     /// <param name="user">The signed-in user.</param>
     /// <param name="roles">The user's roles.</param>
+    /// <param name="grant">What the token grants besides: the session it belongs to.</param>
     /// <param name="utcNow">The current UTC time, from which the lifetime is counted.</param>
-    IssuedToken Create(User user, IReadOnlyCollection<UserRole> roles, DateTime utcNow);
+    IssuedToken Create(User user, IReadOnlyCollection<UserRole> roles, AccessGrant grant, DateTime utcNow);
 }

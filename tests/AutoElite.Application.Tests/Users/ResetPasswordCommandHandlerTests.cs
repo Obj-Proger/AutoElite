@@ -30,7 +30,8 @@ public class ResetPasswordCommandHandlerTests
     public async Task Handle_ValidToken_SetsPasswordAndEndsAllSessions()
     {
         var (user, token) = await SeedResetRequestAsync();
-        var session = await _refreshTokens.IssueAsync(user.Id, TestData.Now, TestContext.Current.CancellationToken);
+        var session = await _refreshTokens.IssueAsync(
+            SignInSessions.Session(user.Id), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Handle(user.Id, token);
 
@@ -43,7 +44,8 @@ public class ResetPasswordCommandHandlerTests
     public async Task Handle_WrongToken_ReturnsPasswordResetInvalidAndKeepsSessions()
     {
         var (user, _) = await SeedResetRequestAsync();
-        var session = await _refreshTokens.IssueAsync(user.Id, TestData.Now, TestContext.Current.CancellationToken);
+        var session = await _refreshTokens.IssueAsync(
+            SignInSessions.Session(user.Id), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Handle(user.Id, "forged");
 

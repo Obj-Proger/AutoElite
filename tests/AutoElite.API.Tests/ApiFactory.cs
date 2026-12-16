@@ -156,8 +156,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         using var login = await client.PostAsJsonAsync(
             "/api/v1/auth/login", new { user.Email, Password }, cancellationToken);
         login.EnsureSuccessStatusCode();
-        var tokens = await login.Content.ReadFromJsonAsync<AuthTokens>(ApiJson.Options, cancellationToken);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens!.AccessToken.Value);
+        var outcome = await login.Content.ReadFromJsonAsync<SignInOutcome>(ApiJson.Options, cancellationToken);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", outcome!.Tokens!.AccessToken.Value);
 
         return client;
     }

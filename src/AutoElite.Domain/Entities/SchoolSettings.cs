@@ -6,7 +6,7 @@ namespace AutoElite.Domain.Entities;
 /// <summary>
 /// The school-wide settings that tune business rules. Each value has a sensible default and can be changed
 /// by an administrator, one section of the settings page at a time: the profile of the school, the contract and the
-/// money, and the practice.
+/// money, the practice, and how people sign in.
 /// </summary>
 /// <remarks>
 /// The school has exactly one settings record; the application layer creates it with <see cref="CreateDefault"/>
@@ -35,6 +35,30 @@ public sealed class SchoolSettings : AuditableEntity
     /// <summary>The most lesson reminders that can be configured.</summary>
     public const int MaxLessonReminders = 3;
 
+    /// <summary>The default number of sign-ins without a code left to a user once a code becomes required.</summary>
+    public const int DefaultTwoFactorGraceSignIns = 3;
+
+    /// <summary>The most sign-ins without a code that can be left to a user once a code becomes required.</summary>
+    public const int MaxTwoFactorGraceSignIns = 10;
+
+    /// <summary>The default number of wrong passwords or codes in a row after which sign-in is closed for a while.</summary>
+    public const int DefaultMaxFailedSignIns = 5;
+
+    /// <summary>The fewest wrong passwords or codes in a row that can close sign-in.</summary>
+    public const int MinMaxFailedSignIns = 3;
+
+    /// <summary>The most wrong passwords or codes in a row that can be allowed before sign-in closes.</summary>
+    public const int MaxMaxFailedSignIns = 20;
+
+    /// <summary>The default number of years the log of access to personal data keeps an entry.</summary>
+    public const int DefaultAccessLogRetentionYears = 3;
+
+    /// <summary>The fewest years the log of access to personal data can keep an entry.</summary>
+    public const int MinAccessLogRetentionYears = 1;
+
+    /// <summary>The most years the log of access to personal data can keep an entry.</summary>
+    public const int MaxAccessLogRetentionYears = 10;
+
     private const int MinQualityWindowSize = 1;
     private const int MinLowRatingThreshold = 1;
     private const int MaxLowRatingThreshold = 4;
@@ -51,11 +75,39 @@ public sealed class SchoolSettings : AuditableEntity
     /// <summary>The longest time before a lesson a reminder can be sent.</summary>
     public static readonly TimeSpan MaxReminderLeadTime = TimeSpan.FromDays(7);
 
+    /// <summary>The default time a device marked as the user's own is not asked for a code.</summary>
+    public static readonly TimeSpan DefaultTrustedDeviceLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>The longest time a device can be spared the code; zero asks for the code at every sign-in.</summary>
+    public static readonly TimeSpan MaxTrustedDeviceLifetime = TimeSpan.FromDays(90);
+
+    /// <summary>The default time sign-in stays closed after too many wrong passwords or codes.</summary>
+    public static readonly TimeSpan DefaultLockoutDuration = TimeSpan.FromMinutes(15);
+
+    /// <summary>The shortest time sign-in can stay closed.</summary>
+    public static readonly TimeSpan MinLockoutDuration = TimeSpan.FromMinutes(1);
+
+    /// <summary>The longest time sign-in can stay closed.</summary>
+    public static readonly TimeSpan MaxLockoutDuration = TimeSpan.FromHours(24);
+
+    /// <summary>The default time a session lives without being used before the password is asked again.</summary>
+    public static readonly TimeSpan DefaultSessionIdleLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>The shortest time a session can live without being used.</summary>
+    public static readonly TimeSpan MinSessionIdleLifetime = TimeSpan.FromDays(1);
+
+    /// <summary>The longest time a session can live without being used.</summary>
+    public static readonly TimeSpan MaxSessionIdleLifetime = TimeSpan.FromDays(90);
+
     private static readonly TimeSpan[] _defaultLessonReminderLeadTimes = [TimeSpan.FromHours(24), TimeSpan.FromHours(2)];
+
+    // A manager sees the contracts, payments and contacts of whole branches, so the code is asked of managers too.
+    private static readonly UserRole[] _defaultTwoFactorRoles = [UserRole.Manager];
 
     // Not read-only, so that the persistence layer can load the stored lists into them.
     private List<TimeSpan> _lessonReminderLeadTimes = [];
     private List<PaymentMethod> _acceptedPaymentMethods = [];
+    private List<UserRole> _twoFactorRoles = [];
 
     /// <summary>Gets the name of the school, which the public website and the letters show.</summary>
     public string Name { get; private set; } = DefaultName;
@@ -106,6 +158,48 @@ public sealed class SchoolSettings : AuditableEntity
     /// </summary>
     public IReadOnlyList<PaymentMethod> AcceptedPaymentMethods => _acceptedPaymentMethods.AsReadOnly();
 
+    /// <summary>
+    /// Gets the roles besides the administrator whose holders must sign in with a code from an authenticator app, in the
+    /// order of <see cref="UserRole"/>. The administrator always must: see <see cref="RequiresTwoFactor"/>.
+    /// </summary>
+    public IReadOnlyList<UserRole> TwoFactorRoles => _twoFactorRoles.AsReadOnly();
+
+    /// <summary>
+    /// Gets how many sign-ins without a code are left to a user once a code becomes required for them, from 0 to
+    /// <see cref="MaxTwoFactorGraceSignIns"/>; after them the user must set up the code before doing anything else.
+    /// </summary>
+    public int TwoFactorGraceSignIns { get; private set; }
+
+    /// <summary>
+    /// Gets how long a device the user marked as their own is not asked for the code, up to
+    /// <see cref="MaxTrustedDeviceLifetime"/>; zero asks for it at every sign-in.
+    /// </summary>
+    public TimeSpan TrustedDeviceLifetime { get; private set; }
+
+    /// <summary>
+    /// Gets how many wrong passwords or codes in a row close sign-in to the account, from <see cref="MinMaxFailedSignIns"/>
+    /// to <see cref="MaxMaxFailedSignIns"/>. Passwords and codes are counted together.
+    /// </summary>
+    public int MaxFailedSignIns { get; private set; }
+
+    /// <summary>
+    /// Gets how long sign-in stays closed after too many wrong passwords or codes, from <see cref="MinLockoutDuration"/>
+    /// to <see cref="MaxLockoutDuration"/>.
+    /// </summary>
+    public TimeSpan LockoutDuration { get; private set; }
+
+    /// <summary>
+    /// Gets how long a session lives without being used before the password is asked again, from
+    /// <see cref="MinSessionIdleLifetime"/> to <see cref="MaxSessionIdleLifetime"/>.
+    /// </summary>
+    public TimeSpan SessionIdleLifetime { get; private set; }
+
+    /// <summary>
+    /// Gets how many years the log of access to personal data keeps an entry, from <see cref="MinAccessLogRetentionYears"/>
+    /// to <see cref="MaxAccessLogRetentionYears"/>; older entries are deleted.
+    /// </summary>
+    public int AccessLogRetentionYears { get; private set; }
+
     private SchoolSettings(
         Guid id,
         Currency defaultCurrency,
@@ -119,6 +213,14 @@ public sealed class SchoolSettings : AuditableEntity
         TimeZoneId = timeZoneId;
         ApplyPractice(studentCancellationNotice, lessonReminderLeadTimes, qualityWindowSize, lowRatingThreshold);
         _acceptedPaymentMethods.AddRange(Enum.GetValues<PaymentMethod>());
+        ApplySignIn(
+            _defaultTwoFactorRoles,
+            DefaultTwoFactorGraceSignIns,
+            DefaultTrustedDeviceLifetime,
+            DefaultMaxFailedSignIns,
+            DefaultLockoutDuration,
+            DefaultSessionIdleLifetime,
+            DefaultAccessLogRetentionYears);
     }
 
     /// <summary>Required by EF Core for entity materialization.</summary>
@@ -240,6 +342,93 @@ public sealed class SchoolSettings : AuditableEntity
         ApplyPractice(studentCancellationNotice, lessonReminderLeadTimes, qualityWindowSize, lowRatingThreshold);
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Determines whether a user with these roles must sign in with a code from an authenticator app: an administrator
+    /// always, anyone else if one of their roles is among <see cref="TwoFactorRoles"/>.
+    /// </summary>
+    /// <param name="roles">The roles of the user.</param>
+    public bool RequiresTwoFactor(IEnumerable<UserRole> roles)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+
+        return roles.Any(role => role == UserRole.Administrator || _twoFactorRoles.Contains(role));
+    }
+
+    /// <summary>Replaces the rules of signing in. Nothing changes if any value is invalid.</summary>
+    /// <param name="twoFactorRoles">
+    /// The roles besides the administrator whose holders must sign in with a code; the administrator, if listed, is
+    /// ignored, as the administrator always must.
+    /// </param>
+    /// <param name="twoFactorGraceSignIns">The sign-ins without a code left once one is required, from 0 to <see cref="MaxTwoFactorGraceSignIns"/>.</param>
+    /// <param name="trustedDeviceLifetime">How long a device of the user is spared the code, from zero to <see cref="MaxTrustedDeviceLifetime"/>.</param>
+    /// <param name="maxFailedSignIns">The wrong passwords or codes in a row that close sign-in, from <see cref="MinMaxFailedSignIns"/> to <see cref="MaxMaxFailedSignIns"/>.</param>
+    /// <param name="lockoutDuration">How long sign-in stays closed, from <see cref="MinLockoutDuration"/> to <see cref="MaxLockoutDuration"/>.</param>
+    /// <param name="sessionIdleLifetime">How long an unused session lives, from <see cref="MinSessionIdleLifetime"/> to <see cref="MaxSessionIdleLifetime"/>.</param>
+    /// <param name="accessLogRetentionYears">How many years the access log keeps an entry, from <see cref="MinAccessLogRetentionYears"/> to <see cref="MaxAccessLogRetentionYears"/>.</param>
+    /// <returns>The first validation failure encountered, or success.</returns>
+    public Result UpdateSignIn(
+        IReadOnlyCollection<UserRole> twoFactorRoles,
+        int twoFactorGraceSignIns,
+        TimeSpan trustedDeviceLifetime,
+        int maxFailedSignIns,
+        TimeSpan lockoutDuration,
+        TimeSpan sessionIdleLifetime,
+        int accessLogRetentionYears)
+    {
+        ArgumentNullException.ThrowIfNull(twoFactorRoles);
+
+        if (twoFactorRoles.Any(role => !Enum.IsDefined(role)))
+            return Result.Failure(DomainErrors.SchoolSettings.TwoFactorRoleNotDefined);
+
+        if (twoFactorGraceSignIns is < 0 or > MaxTwoFactorGraceSignIns)
+            return Result.Failure(DomainErrors.SchoolSettings.GraceSignInsOutOfRange);
+
+        if (trustedDeviceLifetime < TimeSpan.Zero || trustedDeviceLifetime > MaxTrustedDeviceLifetime)
+            return Result.Failure(DomainErrors.SchoolSettings.TrustedDeviceLifetimeOutOfRange);
+
+        if (maxFailedSignIns is < MinMaxFailedSignIns or > MaxMaxFailedSignIns)
+            return Result.Failure(DomainErrors.SchoolSettings.MaxFailedSignInsOutOfRange);
+
+        if (lockoutDuration < MinLockoutDuration || lockoutDuration > MaxLockoutDuration)
+            return Result.Failure(DomainErrors.SchoolSettings.LockoutDurationOutOfRange);
+
+        if (sessionIdleLifetime < MinSessionIdleLifetime || sessionIdleLifetime > MaxSessionIdleLifetime)
+            return Result.Failure(DomainErrors.SchoolSettings.SessionIdleLifetimeOutOfRange);
+
+        if (accessLogRetentionYears is < MinAccessLogRetentionYears or > MaxAccessLogRetentionYears)
+            return Result.Failure(DomainErrors.SchoolSettings.AccessLogRetentionOutOfRange);
+
+        ApplySignIn(
+            twoFactorRoles,
+            twoFactorGraceSignIns,
+            trustedDeviceLifetime,
+            maxFailedSignIns,
+            lockoutDuration,
+            sessionIdleLifetime,
+            accessLogRetentionYears);
+
+        return Result.Success();
+    }
+
+    private void ApplySignIn(
+        IEnumerable<UserRole> twoFactorRoles,
+        int twoFactorGraceSignIns,
+        TimeSpan trustedDeviceLifetime,
+        int maxFailedSignIns,
+        TimeSpan lockoutDuration,
+        TimeSpan sessionIdleLifetime,
+        int accessLogRetentionYears)
+    {
+        _twoFactorRoles.Clear();
+        _twoFactorRoles.AddRange(twoFactorRoles.Where(role => role != UserRole.Administrator).Distinct().Order());
+        TwoFactorGraceSignIns = twoFactorGraceSignIns;
+        TrustedDeviceLifetime = trustedDeviceLifetime;
+        MaxFailedSignIns = maxFailedSignIns;
+        LockoutDuration = lockoutDuration;
+        SessionIdleLifetime = sessionIdleLifetime;
+        AccessLogRetentionYears = accessLogRetentionYears;
     }
 
     private static Result ValidateReminders(IReadOnlyCollection<TimeSpan> leadTimes)

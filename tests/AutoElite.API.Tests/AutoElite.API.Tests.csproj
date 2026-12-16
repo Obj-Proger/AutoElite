@@ -18,6 +18,7 @@
   <ItemGroup>
     <!-- Shared with the infrastructure tests. -->
     <Compile Include="..\Shared\TestPostgreSql.cs" Link="Shared\TestPostgreSql.cs" />
+    <Compile Include="..\Shared\TestTotp.cs" Link="Shared\TestTotp.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -16,6 +16,7 @@
   <ItemGroup>
     <!-- Shared with the API tests. -->
     <Compile Include="..\Shared\TestPostgreSql.cs" Link="Shared\TestPostgreSql.cs" />
+    <Compile Include="..\Shared\TestTotp.cs" Link="Shared\TestTotp.cs" />
   </ItemGroup>
 
   <!-- Configuration, dependency injection and logging come with the ASP.NET Core shared framework, which the

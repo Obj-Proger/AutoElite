@@ -1,3 +1,4 @@
+using AutoElite.Application.Settings;
 using AutoElite.Application.Users.RequestEmailChange;
 using AutoElite.Domain.Entities;
 
@@ -13,7 +14,12 @@ public class RequestEmailChangeCommandHandlerTests
 
     private Task<Result> Handle(User user, string newEmail, string password = Password) =>
         new RequestEmailChangeCommandHandler(
-                _users, _identity, new FakeClientLinks(), _emails, new FakeCurrentUser { UserId = user.Id })
+                _users,
+                _identity,
+                new FakeClientLinks(),
+                _emails,
+                new SchoolSettingsProvider(new FakeSchoolSettingsRepository()),
+                new FakeCurrentUser { UserId = user.Id })
             .Handle(new RequestEmailChangeCommand(newEmail, password), TestContext.Current.CancellationToken);
 
     private User SeedUser()

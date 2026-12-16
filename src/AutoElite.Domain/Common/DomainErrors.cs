@@ -805,6 +805,16 @@ public static class DomainErrors
         public static readonly Error CannotModifyInactive = new("Question.CannotModifyInactive", "An inactive question cannot be modified. Reactivate it first.", ErrorType.Conflict);
     }
 
+    /// <summary>Errors related to the <see cref="Entities.SignatureAgreement"/> aggregate.</summary>
+    public static class SignatureAgreement
+    {
+        /// <summary>The text of the agreement is null, empty, or whitespace.</summary>
+        public static readonly Error TextEmpty = new("SignatureAgreement.TextEmpty", "Agreement text cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The text of the agreement exceeds the maximum allowed length.</summary>
+        public static readonly Error TextTooLong = new("SignatureAgreement.TextTooLong", "Agreement text exceeds the maximum allowed length.", ErrorType.Validation);
+    }
+
     /// <summary>Errors related to the <see cref="Entities.PrivacyPolicy"/> aggregate and the consents to it.</summary>
     public static class PrivacyPolicy
     {
@@ -872,6 +882,27 @@ public static class DomainErrors
 
         /// <summary>A payment method is not a defined <see cref="Enums.PaymentMethod"/> value.</summary>
         public static readonly Error PaymentMethodNotDefined = new("SchoolSettings.PaymentMethodNotDefined", "Payment method is not valid.", ErrorType.Validation);
+
+        /// <summary>A role that must sign in with a code is not a defined <see cref="Enums.UserRole"/> value.</summary>
+        public static readonly Error TwoFactorRoleNotDefined = new("SchoolSettings.TwoFactorRoleNotDefined", "Role is not valid.", ErrorType.Validation);
+
+        /// <summary>The sign-ins without a code left once one is required are fewer than 0 or more than 10.</summary>
+        public static readonly Error GraceSignInsOutOfRange = new("SchoolSettings.GraceSignInsOutOfRange", "Sign-ins without a code must be between 0 and 10.", ErrorType.Validation);
+
+        /// <summary>The time a device is spared the code is negative or longer than 90 days.</summary>
+        public static readonly Error TrustedDeviceLifetimeOutOfRange = new("SchoolSettings.TrustedDeviceLifetimeOutOfRange", "A device can be spared the code for 0 to 90 days.", ErrorType.Validation);
+
+        /// <summary>The wrong passwords or codes that close sign-in are fewer than 3 or more than 20.</summary>
+        public static readonly Error MaxFailedSignInsOutOfRange = new("SchoolSettings.MaxFailedSignInsOutOfRange", "Failed sign-ins before the lockout must be between 3 and 20.", ErrorType.Validation);
+
+        /// <summary>Sign-in is closed for less than a minute or longer than 24 hours.</summary>
+        public static readonly Error LockoutDurationOutOfRange = new("SchoolSettings.LockoutDurationOutOfRange", "Lockout must last from 1 minute to 24 hours.", ErrorType.Validation);
+
+        /// <summary>An unused session lives less than a day or longer than 90 days.</summary>
+        public static readonly Error SessionIdleLifetimeOutOfRange = new("SchoolSettings.SessionIdleLifetimeOutOfRange", "An unused session must live from 1 to 90 days.", ErrorType.Validation);
+
+        /// <summary>The access log keeps its entries less than a year or longer than 10 years.</summary>
+        public static readonly Error AccessLogRetentionOutOfRange = new("SchoolSettings.AccessLogRetentionOutOfRange", "Access log entries must be kept from 1 to 10 years.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>

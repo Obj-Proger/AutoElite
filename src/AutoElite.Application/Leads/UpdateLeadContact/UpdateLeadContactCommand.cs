@@ -1,3 +1,5 @@
+using AutoElite.Application.AccessLog;
+
 namespace AutoElite.Application.Leads.UpdateLeadContact;
 
 /// <summary>Replaces the contact details of an open lead; empty optional values clear them.</summary>
@@ -8,6 +10,7 @@ namespace AutoElite.Application.Leads.UpdateLeadContact;
 /// <param name="DesiredCategory">The licence category of interest, if known.</param>
 /// <param name="Comment">A free-text comment, if any.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
+[PersonalDataAccess(PersonalDataAction.ChangeLead, RecordProperty = nameof(LeadId))]
 public sealed record UpdateLeadContactCommand(
     Guid LeadId,
     string? ContactName,

@@ -1,3 +1,4 @@
+using AutoElite.Application.AccessLog;
 using AutoElite.Application.Analytics;
 using AutoElite.Application.Branches;
 using AutoElite.Application.Chats;
@@ -17,6 +18,7 @@ using AutoElite.Application.PrivacyPolicies;
 using AutoElite.Application.Questions;
 using AutoElite.Application.Questions.ImportQuestions;
 using AutoElite.Application.Settings;
+using AutoElite.Application.SignatureAgreements;
 using AutoElite.Application.StaffTasks;
 using AutoElite.Application.StudentCards;
 using AutoElite.Application.StudyGroups;
@@ -27,6 +29,7 @@ using AutoElite.Application.TrainingGrounds;
 using AutoElite.Application.Users;
 using AutoElite.Application.Vehicles;
 using AutoElite.Application.Users.Authentication;
+using AutoElite.Infrastructure.AccessLog;
 using AutoElite.Infrastructure.Authentication;
 using AutoElite.Infrastructure.BackgroundJobs;
 using AutoElite.Infrastructure.Encryption;
@@ -49,6 +52,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace AutoElite.Infrastructure;
@@ -104,6 +108,10 @@ public static class DependencyInjection
         services.AddScoped<IBranchQueries, BranchQueries>();
         services.AddScoped<ISchoolSettingsRepository, SchoolSettingsRepository>();
         services.AddScoped<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
+        services.AddScoped<ISignatureAgreementRepository, SignatureAgreementRepository>();
+        services.AddScoped<ISignatureAgreementQueries, SignatureAgreementQueries>();
+        services.AddScoped<IAccessLog, AccessLogWriter>();
+        services.AddScoped<IAccessLogQueries, AccessLogQueries>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRepository<User>>(provider => provider.GetRequiredService<IUserRepository>());
         services.AddScoped<IUserRoleRepository, UserRoleRepository>();
@@ -332,9 +340,8 @@ public static class DependencyInjection
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequiredUniqueChars = 1;
 
+                // Failed sign-ins are counted by IdentityService with the limits the school sets.
                 options.Lockout.AllowedForNewUsers = true;
-                options.Lockout.MaxFailedAccessAttempts = MaxFailedSignIns;
-                options.Lockout.DefaultLockoutTimeSpan = LockoutDuration;
 
                 // The sign-in name is the email address, so any character an address may contain is allowed.
                 options.User.AllowedUserNameCharacters = string.Empty;
@@ -362,7 +369,12 @@ public static class DependencyInjection
 
         services.AddSingleton<IAccessTokenFactory, JwtAccessTokenFactory>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
+        services.AddScoped<ISignInChallenges, SignInChallengeStore>();
+        services.AddScoped<ITrustedDevices, TrustedDeviceStore>();
         services.AddSingleton<IClientLinks, ClientLinks>();
+
+        // The host of the API registers the client of its requests first; other hosts know nothing of the client.
+        services.TryAddScoped<IClientContext, NoClientContext>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -373,12 +385,6 @@ public static class DependencyInjection
                 bearer.TokenValidationParameters = JwtAccessTokenFactory.ValidationParameters(jwt.Value);
             });
     }
-
-    /// <summary>The number of wrong passwords in a row after which an account is locked.</summary>
-    internal const int MaxFailedSignIns = 5;
-
-    /// <summary>How long a locked account stays locked.</summary>
-    internal static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
     /// <summary>How long a password reset or email change link is valid.</summary>
     internal static readonly TimeSpan EmailLinkLifetime = TimeSpan.FromHours(2);

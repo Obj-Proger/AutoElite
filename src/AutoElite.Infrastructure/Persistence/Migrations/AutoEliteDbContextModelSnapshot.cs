@@ -1936,6 +1936,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("accepted_payment_methods");
 
+                    b.Property<int>("AccessLogRetentionYears")
+                        .HasColumnType("integer")
+                        .HasColumnName("access_log_retention_years");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -1965,9 +1969,17 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("interval[]")
                         .HasColumnName("lesson_reminder_lead_times");
 
+                    b.Property<TimeSpan>("LockoutDuration")
+                        .HasColumnType("interval")
+                        .HasColumnName("lockout_duration");
+
                     b.Property<int>("LowRatingThreshold")
                         .HasColumnType("integer")
                         .HasColumnName("low_rating_threshold");
+
+                    b.Property<int>("MaxFailedSignIns")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_failed_sign_ins");
 
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -1998,6 +2010,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<TimeSpan>("SessionIdleLifetime")
+                        .HasColumnType("interval")
+                        .HasColumnName("session_idle_lifetime");
+
                     b.Property<bool>("Singleton")
                         .HasColumnType("boolean")
                         .HasColumnName("singleton");
@@ -2011,6 +2027,19 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("time_zone_id");
+
+                    b.Property<TimeSpan>("TrustedDeviceLifetime")
+                        .HasColumnType("interval")
+                        .HasColumnName("trusted_device_lifetime");
+
+                    b.Property<int>("TwoFactorGraceSignIns")
+                        .HasColumnType("integer")
+                        .HasColumnName("two_factor_grace_sign_ins");
+
+                    b.PrimitiveCollection<string[]>("TwoFactorRoles")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("two_factor_roles");
 
                     b.HasKey("Id")
                         .HasName("pk_school_settings");
@@ -2091,6 +2120,109 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_session_questions_test_session_id");
 
                     b.ToTable("session_questions", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.SignatureAgreement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Edition")
+                        .HasColumnType("integer")
+                        .HasColumnName("edition");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<DateTime>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(50000)
+                        .HasColumnType("character varying(50000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_signature_agreements");
+
+                    b.HasIndex("Edition")
+                        .IsUnique()
+                        .HasDatabaseName("ix_signature_agreements_edition");
+
+                    b.ToTable("signature_agreements", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.SignatureAgreementAcceptance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AcceptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at_utc");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("address");
+
+                    b.Property<Guid>("AgreementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("agreement_id");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_name");
+
+                    b.Property<int>("Edition")
+                        .HasColumnType("integer")
+                        .HasColumnName("edition");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_signature_agreement_acceptances");
+
+                    b.HasIndex("AgreementId")
+                        .HasDatabaseName("ix_signature_agreement_acceptances_agreement_id");
+
+                    b.HasIndex("UserId", "AgreementId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_signature_agreement_acceptances_user_id_agreement_id");
+
+                    b.ToTable("signature_agreement_acceptances", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StaffTask", b =>
@@ -2897,15 +3029,87 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.ToTable("vehicles", (string)null);
                 });
 
+            modelBuilder.Entity("AutoElite.Infrastructure.AccessLog.AccessLogRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("address");
+
+                    b.Property<DateTime>("AtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at_utc");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("details");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_name");
+
+                    b.Property<Guid?>("RecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("record_id");
+
+                    b.Property<Guid?>("SubjectLeadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_lead_id");
+
+                    b.Property<Guid?>("SubjectUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_user_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_access_log");
+
+                    b.HasIndex("AtUtc")
+                        .HasDatabaseName("ix_access_log_at_utc");
+
+                    b.HasIndex("SubjectUserId", "AtUtc")
+                        .HasDatabaseName("ix_access_log_subject_user_id_at_utc");
+
+                    b.HasIndex("UserId", "AtUtc")
+                        .HasDatabaseName("ix_access_log_user_id_at_utc");
+
+                    b.ToTable("access_log", (string)null);
+                });
+
             modelBuilder.Entity("AutoElite.Infrastructure.Authentication.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("address");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_name");
 
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2920,6 +3124,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTime>("SessionStartedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("session_started_at_utc");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -2939,6 +3151,9 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_refresh_tokens");
 
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_refresh_tokens_session_id");
+
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ix_refresh_tokens_token_hash");
@@ -2947,6 +3162,95 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_user_id");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Infrastructure.Authentication.SignInChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sign_in_challenges");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sign_in_challenges_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_sign_in_challenges_user_id");
+
+                    b.ToTable("sign_in_challenges", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Infrastructure.Authentication.TrustedDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_name");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trusted_devices");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trusted_devices_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_trusted_devices_user_id");
+
+                    b.ToTable("trusted_devices", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Infrastructure.Identity.UserAccount", b =>
@@ -2972,6 +3276,15 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean")
                         .HasColumnName("email_confirmed");
+
+                    b.Property<string>("LastFailedSignInAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("last_failed_sign_in_address");
+
+                    b.Property<DateTime?>("LastFailedSignInAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_failed_sign_in_at_utc");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean")
@@ -3010,6 +3323,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("two_factor_enabled");
+
+                    b.Property<DateTime?>("TwoFactorEnabledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("two_factor_enabled_at_utc");
+
+                    b.Property<int>("TwoFactorGraceSignInsUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("two_factor_grace_sign_ins_used");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
@@ -3755,6 +4076,23 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Navigation("Options");
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.SignatureAgreementAcceptance", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.SignatureAgreement", null)
+                        .WithMany()
+                        .HasForeignKey("AgreementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_signature_agreement_acceptances_signature_agreement_agreeme");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_signature_agreement_acceptances_user_user_id");
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.StaffTask", b =>
                 {
                     b.HasOne("AutoElite.Domain.Entities.User", null)
@@ -3893,6 +4231,26 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_user_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Infrastructure.Authentication.SignInChallenge", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sign_in_challenges_user_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Infrastructure.Authentication.TrustedDevice", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_trusted_devices_user_user_id");
                 });
 
             modelBuilder.Entity("AutoElite.Infrastructure.Identity.UserAccount", b =>

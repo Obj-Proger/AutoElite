@@ -89,6 +89,11 @@ internal static class DemoKit
         Line();
         Line("- Пароль у всех один — тот, что задан в `DemoData:Password` (user-secrets API).");
         Line("- Почта для входа: `<логин>@autoelite.example`, например `student1@autoelite.example`.");
+        Line(facts.SignInWithCode
+            ? "- Администратор и менеджеры входят с кодом из приложения-аутентификатора с ключом `DemoData:AuthenticatorKey` "
+                + "(user-secrets API); добавьте ключ в приложение один раз."
+            : "- `DemoData:AuthenticatorKey` не задан: администратор и менеджеры подключат своё приложение-аутентификатор "
+                + "после трёх входов без кода.");
         Line("- Приложение: адрес школы `http://10.0.2.2:5080` с эмулятора Android, `http://localhost:5080` на Windows.");
         Line("- Сайт: `http://localhost:5173`. Справочник API: `http://localhost:5080/scalar`.");
         Line();

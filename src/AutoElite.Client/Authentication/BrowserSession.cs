@@ -61,28 +61,35 @@ public sealed class BrowserSession(
         }
     }
 
-    /// <summary>Signs in with the email address and the password; the API keeps the refresh token in its cookie.</summary>
+    /// <summary>
+    /// Signs in with the email address and the password; the API keeps the refresh token in its cookie. The code from the
+    /// authenticator app may have to follow (<see cref="CompleteSignInAsync"/>), unless the browser was remembered, which
+    /// the API reads from a cookie of its own.
+    /// </summary>
     /// <param name="email">The email address.</param>
     /// <param name="password">The password.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>Where the sign-in stands.</returns>
     /// <exception cref="ApiException">The API refused the sign-in; its status tells why.</exception>
-    public async Task SignInAsync(string email, string password, CancellationToken cancellationToken)
-    {
-        await _renewal.WaitAsync(cancellationToken);
-        try
-        {
-            var access = await createAuthenticationApi().Api.V1.Auth.Browser.Login.PostAsync(
-                new LoginCommand { Email = email, Password = password }, cancellationToken: cancellationToken);
-            _access = AccessOf(access);
-            _isRestored = true;
-        }
-        finally
-        {
-            _renewal.Release();
-        }
+    public Task<SignInStep> SignInAsync(string email, string password, CancellationToken cancellationToken) =>
+        SignInWithAsync(
+            api => api.Api.V1.Auth.Browser.Login.PostAsync(
+                new LoginCommand { Email = email, Password = password }, cancellationToken: cancellationToken),
+            cancellationToken);
 
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
+    /// <summary>Completes a sign-in with the code from the authenticator app or a recovery code.</summary>
+    /// <param name="challenge">The challenge of the step that asked for the code.</param>
+    /// <param name="code">The six digits of the app or a recovery code.</param>
+    /// <param name="rememberDevice">Whether this browser is spared the code at the next sign-ins.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>Where the sign-in stands: signed in, or closed after too many wrong codes.</returns>
+    /// <exception cref="ApiException">The API refused the code or the challenge; its problem tells which.</exception>
+    public Task<SignInStep> CompleteSignInAsync(string challenge, string code, bool rememberDevice, CancellationToken cancellationToken) =>
+        SignInWithAsync(
+            api => api.Api.V1.Auth.Browser.Login.Code.PostAsync(
+                new CompleteSignInCommand { Challenge = challenge, Code = code, RememberDevice = rememberDevice },
+                cancellationToken: cancellationToken),
+            cancellationToken);
 
     /// <summary>
     /// Signs out: the API ends the session and removes its cookie, and the access token is forgotten. When the API
@@ -129,6 +136,15 @@ public sealed class BrowserSession(
             : await RenewAsync(access.Token, cancellationToken);
     }
 
+    /// <summary>
+    /// Renews the session now, so that the next requests carry what changed in the meantime: a token that only let the
+    /// user set up the sign-in code becomes a full one once the code is set up.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The new access token, or <see langword="null"/> when nobody is signed in or the session has ended.</returns>
+    public async Task<string?> RenewNowAsync(CancellationToken cancellationToken) =>
+        _access is { } access ? await RenewAsync(access.Token, cancellationToken) : null;
+
     /// <inheritdoc />
     public async Task<string?> RenewAsync(string staleAccessToken, CancellationToken cancellationToken)
     {
@@ -153,6 +169,29 @@ public sealed class BrowserSession(
 
     /// <inheritdoc />
     public void Dispose() => _renewal.Dispose();
+
+    // Sends a step of the sign-in and keeps the access token when the session has started.
+    private async Task<SignInStep> SignInWithAsync(Func<AutoEliteApiClient, Task<BrowserSignIn?>> send, CancellationToken cancellationToken)
+    {
+        await _renewal.WaitAsync(cancellationToken);
+        try
+        {
+            var answer = await send(createAuthenticationApi());
+            if (answer?.Status != SignInStatus.SignedIn)
+                return SignInStep.Of(answer?.Status, answer?.Challenge, answer?.LockedUntilUtc);
+
+            _access = AccessOf(answer.AccessToken);
+            _isRestored = true;
+        }
+        finally
+        {
+            _renewal.Release();
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+
+        return SignInStep.SignedIn;
+    }
 
     // Renews the access token with the cookie; the caller holds the renewal. Without a network nothing changes.
     private async Task RefreshAsync(CancellationToken cancellationToken)
@@ -180,7 +219,7 @@ public sealed class BrowserSession(
         _isRestored = true;
         if (!hasEnded)
         {
-            _access = AccessOf(renewed);
+            _access = AccessOf(renewed?.AccessToken);
 
             return;
         }
@@ -190,8 +229,8 @@ public sealed class BrowserSession(
             Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private static Access AccessOf(BrowserAccess? access) =>
-        access is { AccessToken: { Value: { } token, ExpiresAtUtc: { } expiresAt } }
+    private static Access AccessOf(IssuedToken? accessToken) =>
+        accessToken is { Value: { } token, ExpiresAtUtc: { } expiresAt }
             ? new Access(token, expiresAt)
             : throw new InvalidOperationException("The API answered without the access token of the session.");
 

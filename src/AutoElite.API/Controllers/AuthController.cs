@@ -3,6 +3,7 @@ using AutoElite.API.Hosting;
 using AutoElite.Application.Common;
 using AutoElite.Application.Users.AcceptInvitation;
 using AutoElite.Application.Users.Authentication;
+using AutoElite.Application.Users.CompleteSignIn;
 using AutoElite.Application.Users.ConfirmEmailChange;
 using AutoElite.Application.Users.Login;
 using AutoElite.Application.Users.Logout;
@@ -22,14 +23,31 @@ namespace AutoElite.API.Controllers;
 [Route(ApiRoutes.Prefix + "/auth")]
 public sealed class AuthController(IDispatcher dispatcher) : ApiControllerBase
 {
-    /// <summary>Signs in with the email address and the password and starts a session.</summary>
-    /// <param name="command">The email address and the password.</param>
+    /// <summary>
+    /// Signs in with the email address and the password: starts a session, or, for a user who signs in with a code,
+    /// answers the challenge to send with it to <see cref="CompleteLogin"/>. Too many wrong passwords and codes in a
+    /// row close sign-in for a while, and the answer says until when.
+    /// </summary>
+    /// <param name="command">The email address, the password, the name of the device and the token of a marked device.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
-    /// <returns>The tokens of the session.</returns>
+    /// <returns>How sign-in went on: the tokens of the session, the challenge, or the time sign-in opens again.</returns>
     [HttpPost("login")]
     [EnableRateLimiting(ApiRateLimiting.SensitivePolicy)]
-    [ProducesResponseType<AuthTokens>(StatusCodes.Status200OK)]
+    [ProducesResponseType<SignInOutcome>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Login(LoginCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>
+    /// Completes signing in with the code from the authenticator app or a recovery code. When the user asks not to be
+    /// asked on this device again, the answer carries the token the device sends at later sign-ins.
+    /// </summary>
+    /// <param name="command">The challenge, the code and whether to remember the device.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The tokens of the session, or the time sign-in opens again.</returns>
+    [HttpPost("login/code")]
+    [EnableRateLimiting(ApiRateLimiting.SensitivePolicy)]
+    [ProducesResponseType<SignInOutcome>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CompleteLogin(CompleteSignInCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 
     /// <summary>
@@ -53,21 +71,42 @@ public sealed class AuthController(IDispatcher dispatcher) : ApiControllerBase
         Respond(await dispatcher.Send(command, cancellationToken));
 
     /// <summary>
-    /// Signs the website in: starts a session as <see cref="Login"/> does, but keeps its refresh token in an HttpOnly
-    /// cookie and answers the access token only, which the website keeps in memory.
+    /// Signs the website in as <see cref="Login"/> does, but keeps the refresh token of a started session in an HttpOnly
+    /// cookie and answers the access token only, which the website keeps in memory. The token of a browser the user
+    /// marked as their own is read from its cookie.
     /// </summary>
     /// <param name="command">The email address and the password.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
-    /// <returns>The access token of the session.</returns>
+    /// <returns>How sign-in went on: the access token, the challenge, or the time sign-in opens again.</returns>
     [HttpPost("browser/login")]
     [EnableRateLimiting(ApiRateLimiting.SensitivePolicy)]
-    [ProducesResponseType<BrowserAccess>(StatusCodes.Status200OK)]
+    [ProducesResponseType<BrowserSignIn>(StatusCodes.Status200OK)]
     public async Task<IActionResult> BrowserLogin(LoginCommand command, CancellationToken cancellationToken)
     {
         if (!BrowserSessionCookie.IsFromWebsite(Request))
             return Failure(ApplicationErrors.Auth.Forbidden);
 
-        return RespondToWebsite(await dispatcher.Send(command, cancellationToken));
+        var fromWebsite = command with { DeviceName = null, TrustedDevice = BrowserSessionCookie.ReadTrustedDevice(Request) };
+
+        return RespondToWebsite(await dispatcher.Send(fromWebsite, cancellationToken));
+    }
+
+    /// <summary>
+    /// Completes signing the website in with a code, as <see cref="CompleteLogin"/> does; a browser the user marks as
+    /// their own keeps its token in an HttpOnly cookie.
+    /// </summary>
+    /// <param name="command">The challenge, the code and whether to remember the browser.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The access token, or the time sign-in opens again.</returns>
+    [HttpPost("browser/login/code")]
+    [EnableRateLimiting(ApiRateLimiting.SensitivePolicy)]
+    [ProducesResponseType<BrowserSignIn>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> BrowserCompleteLogin(CompleteSignInCommand command, CancellationToken cancellationToken)
+    {
+        if (!BrowserSessionCookie.IsFromWebsite(Request))
+            return Failure(ApplicationErrors.Auth.Forbidden);
+
+        return RespondToWebsite(await dispatcher.Send(command with { DeviceName = null }, cancellationToken));
     }
 
     /// <summary>
@@ -155,7 +194,23 @@ public sealed class AuthController(IDispatcher dispatcher) : ApiControllerBase
     public async Task<IActionResult> ConfirmEmailChange(ConfirmEmailChangeCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 
-    // Keeps the refresh token of a started or renewed session in the cookie and answers the access token only.
+    // Keeps the tokens of a step of signing in in the cookies and answers the access token only.
+    private IActionResult RespondToWebsite(Result<SignInOutcome> result)
+    {
+        if (!result.IsSuccess)
+            return Failure(result.Error);
+
+        var outcome = result.Value;
+        if (outcome.TrustedDevice is { } trustedDevice)
+            BrowserSessionCookie.WriteTrustedDevice(Response, trustedDevice);
+
+        if (outcome.Tokens is { } tokens)
+            BrowserSessionCookie.Write(Response, tokens.RefreshToken);
+
+        return Ok(new BrowserSignIn(outcome.Status, outcome.Tokens?.AccessToken, outcome.Challenge, outcome.LockedUntilUtc));
+    }
+
+    // Keeps the refresh token of a renewed session in the cookie and answers the access token only.
     private IActionResult RespondToWebsite(Result<AuthTokens> result)
     {
         if (!result.IsSuccess)

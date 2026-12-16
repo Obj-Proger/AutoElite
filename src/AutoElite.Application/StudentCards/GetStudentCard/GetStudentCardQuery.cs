@@ -1,3 +1,5 @@
+using AutoElite.Application.AccessLog;
+
 namespace AutoElite.Application.StudentCards.GetStudentCard;
 
 /// <summary>
@@ -6,4 +8,5 @@ namespace AutoElite.Application.StudentCards.GetStudentCard;
 /// </summary>
 /// <param name="StudentId">The student.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager, UserRole.Student)]
+[PersonalDataAccess(PersonalDataAction.ViewStudentCard, RecordProperty = nameof(StudentId))]
 public sealed record GetStudentCardQuery(Guid StudentId) : IQuery<StudentCard>;

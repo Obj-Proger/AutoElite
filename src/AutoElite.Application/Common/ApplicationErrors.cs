@@ -75,6 +75,32 @@ public static class ApplicationErrors
         public static readonly Error UserDeactivated = Error.Forbidden(
             "Account.UserDeactivated", "Your account is deactivated. Contact the school.");
 
+        /// <summary>The sign-in that waits for a code is unknown, expired or already completed.</summary>
+        public static readonly Error SignInChallengeInvalid = Error.Unauthorized(
+            "Account.SignInChallengeInvalid", "The time to enter the code has run out. Sign in again.");
+
+        /// <summary>The code from the authenticator app or the recovery code is wrong.</summary>
+        public static readonly Error CodeInvalid = Error.Unauthorized("Account.CodeInvalid", "The code is incorrect.");
+
+        /// <summary>Neither a code from the app nor a recovery code is given.</summary>
+        public static readonly Error CodeEmpty = Error.Validation("Account.CodeEmpty", "Enter the code.");
+
+        /// <summary>The user already signs in with a code.</summary>
+        public static readonly Error TwoFactorAlreadyEnabled = Error.Conflict(
+            "Account.TwoFactorAlreadyEnabled", "Sign-in with a code is already on.");
+
+        /// <summary>The user does not sign in with a code.</summary>
+        public static readonly Error TwoFactorNotEnabled = Error.Conflict(
+            "Account.TwoFactorNotEnabled", "Sign-in with a code is off.");
+
+        /// <summary>The school requires a code of one of the user's roles, so the user cannot turn it off.</summary>
+        public static readonly Error TwoFactorRequired = Error.Conflict(
+            "Account.TwoFactorRequired", "The school requires sign-in with a code for your role.");
+
+        /// <summary>The user has no active session with the identifier: it ended or was never theirs.</summary>
+        public static readonly Error SessionNotFound = Error.NotFound(
+            "Account.SessionNotFound", "The session was not found or has already ended.");
+
         /// <summary>The refresh token is unknown, expired, revoked or used, or its user is deactivated.</summary>
         public static readonly Error RefreshTokenInvalid = Error.Unauthorized(
             "Account.RefreshTokenInvalid", "Your session has expired. Sign in again.");
@@ -168,6 +194,25 @@ public static class ApplicationErrors
 
         /// <summary>The file format is not a <see cref="Analytics.ReportFormat"/>.</summary>
         public static readonly Error FormatNotDefined = Error.Validation("Report.FormatNotDefined", "Report format is not valid.");
+    }
+
+    /// <summary>Errors of the access log to personal data.</summary>
+    public static class AccessLog
+    {
+        /// <summary>The kind filter is not a <see cref="Application.AccessLog.PersonalDataAccessKind"/>.</summary>
+        public static readonly Error KindNotDefined = Error.Validation("AccessLog.KindNotDefined", "Action kind is not valid.");
+
+        /// <summary>The last day of the period is earlier than the first.</summary>
+        public static readonly Error PeriodInvalid = Error.Validation(
+            "AccessLog.PeriodInvalid", "The last day of the period cannot be earlier than the first.");
+    }
+
+    /// <summary>Errors of the agreement on the electronic signature.</summary>
+    public static class SignatureAgreement
+    {
+        /// <summary>The school published a new edition while the user read the earlier one.</summary>
+        public static readonly Error EditionOutdated = Error.Conflict(
+            "SignatureAgreement.EditionOutdated", "The school has published a new edition of the agreement. Read it and accept again.");
     }
 
     /// <summary>Errors of chats.</summary>
@@ -531,5 +576,9 @@ public static class ApplicationErrors
         /// <summary>The user's role may perform the action only if the school allows it, and the school does not.</summary>
         public static readonly Error PermissionNotGranted = Error.Forbidden(
             "Auth.PermissionNotGranted", "The school does not allow this action for your role.");
+
+        /// <summary>The user must connect an authenticator app before doing anything else.</summary>
+        public static readonly Error TwoFactorSetupRequired = Error.Forbidden(
+            "Auth.TwoFactorSetupRequired", "Set up sign-in with a code before you continue.");
     }
 }

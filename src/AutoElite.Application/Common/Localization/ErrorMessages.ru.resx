@@ -13,11 +13,23 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessLog.KindNotDefined" xml:space="preserve">
+    <value>Неизвестный вид действия.</value>
+  </data>
+  <data name="AccessLog.PeriodInvalid" xml:space="preserve">
+    <value>Последний день периода не может быть раньше первого.</value>
+  </data>
   <data name="Account.AlreadyActivated" xml:space="preserve">
     <value>Пользователь уже принял приглашение.</value>
   </data>
   <data name="Account.CannotDeactivateSelf" xml:space="preserve">
     <value>Нельзя деактивировать собственную учётную запись.</value>
+  </data>
+  <data name="Account.CodeEmpty" xml:space="preserve">
+    <value>Введите код.</value>
+  </data>
+  <data name="Account.CodeInvalid" xml:space="preserve">
+    <value>Неверный код.</value>
   </data>
   <data name="Account.CurrentPasswordWrong" xml:space="preserve">
     <value>Текущий пароль указан неверно.</value>
@@ -58,6 +70,21 @@
   <data name="Account.RolesEmpty" xml:space="preserve">
     <value>Нужно указать хотя бы одну роль.</value>
   </data>
+  <data name="Account.SessionNotFound" xml:space="preserve">
+    <value>Сеанс не найден или уже завершён.</value>
+  </data>
+  <data name="Account.SignInChallengeInvalid" xml:space="preserve">
+    <value>Время на ввод кода истекло. Войдите снова.</value>
+  </data>
+  <data name="Account.TwoFactorAlreadyEnabled" xml:space="preserve">
+    <value>Вход по коду уже включён.</value>
+  </data>
+  <data name="Account.TwoFactorNotEnabled" xml:space="preserve">
+    <value>Вход по коду выключен.</value>
+  </data>
+  <data name="Account.TwoFactorRequired" xml:space="preserve">
+    <value>Школа требует вход по коду для вашей роли.</value>
+  </data>
   <data name="Account.UserDeactivated" xml:space="preserve">
     <value>Ваша учётная запись деактивирована. Обратитесь в автошколу.</value>
   </data>
@@ -81,6 +108,9 @@
   </data>
   <data name="Auth.PermissionNotGranted" xml:space="preserve">
     <value>Школа не разрешила это действие для вашей роли.</value>
+  </data>
+  <data name="Auth.TwoFactorSetupRequired" xml:space="preserve">
+    <value>Сначала включите вход по коду.</value>
   </data>
   <data name="Auth.Unauthenticated" xml:space="preserve">
     <value>Необходимо войти в систему.</value>
@@ -1045,14 +1075,26 @@
   <data name="Schedule.PeriodTooLong" xml:space="preserve">
     <value>Период расписания может длиться не более 92 дней.</value>
   </data>
+  <data name="SchoolSettings.AccessLogRetentionOutOfRange" xml:space="preserve">
+    <value>Записи журнала доступа хранятся от 1 до 10 лет.</value>
+  </data>
   <data name="SchoolSettings.CancellationNoticeOutOfRange" xml:space="preserve">
     <value>Срок отмены занятия студентом должен быть от 0 до 72 часов.</value>
   </data>
   <data name="SchoolSettings.DuplicateReminder" xml:space="preserve">
     <value>Напоминания о занятии не должны повторяться.</value>
   </data>
+  <data name="SchoolSettings.GraceSignInsOutOfRange" xml:space="preserve">
+    <value>Входов без кода может быть от 0 до 10.</value>
+  </data>
+  <data name="SchoolSettings.LockoutDurationOutOfRange" xml:space="preserve">
+    <value>Вход можно закрыть на время от 1 минуты до 24 часов.</value>
+  </data>
   <data name="SchoolSettings.LowRatingThresholdOutOfRange" xml:space="preserve">
     <value>Порог низкой оценки должен быть от 1 до 4.</value>
+  </data>
+  <data name="SchoolSettings.MaxFailedSignInsOutOfRange" xml:space="preserve">
+    <value>Неверных попыток до закрытия входа может быть от 3 до 20.</value>
   </data>
   <data name="SchoolSettings.NoPaymentMethods" xml:space="preserve">
     <value>Выберите хотя бы один способ оплаты.</value>
@@ -1069,6 +1111,9 @@
   <data name="SchoolSettings.ReminderLeadTimeOutOfRange" xml:space="preserve">
     <value>Каждое напоминание должно приходить не раньше чем за 7 дней и не позже чем за 15 минут до занятия.</value>
   </data>
+  <data name="SchoolSettings.SessionIdleLifetimeOutOfRange" xml:space="preserve">
+    <value>Сеанс без действий может жить от 1 до 90 дней.</value>
+  </data>
   <data name="SchoolSettings.TimeZoneEmpty" xml:space="preserve">
     <value>Часовой пояс не может быть пустым.</value>
   </data>
@@ -1078,8 +1123,29 @@
   <data name="SchoolSettings.TooManyReminders" xml:space="preserve">
     <value>Можно настроить не больше 3 напоминаний о занятии.</value>
   </data>
+  <data name="SchoolSettings.TrustedDeviceLifetimeOutOfRange" xml:space="preserve">
+    <value>Не спрашивать код на устройстве можно от 0 до 90 дней.</value>
+  </data>
+  <data name="SchoolSettings.TwoFactorRoleNotDefined" xml:space="preserve">
+    <value>Роль указана неверно.</value>
+  </data>
   <data name="SessionQuestion.NotFound" xml:space="preserve">
     <value>Вопрос попытки не найден.</value>
+  </data>
+  <data name="SignatureAgreement.EditionOutdated" xml:space="preserve">
+    <value>Школа опубликовала новую редакцию соглашения. Прочитайте её и примите снова.</value>
+  </data>
+  <data name="SignatureAgreement.NotFound" xml:space="preserve">
+    <value>Школа ещё не опубликовала соглашение об электронной подписи.</value>
+  </data>
+  <data name="SignatureAgreement.TextEmpty" xml:space="preserve">
+    <value>Текст соглашения не может быть пустым.</value>
+  </data>
+  <data name="SignatureAgreement.TextTooLong" xml:space="preserve">
+    <value>Текст соглашения слишком длинный.</value>
+  </data>
+  <data name="SignatureAgreementAcceptance.NotFound" xml:space="preserve">
+    <value>Согласие с соглашением об электронной подписи не найдено.</value>
   </data>
   <data name="SkillGrade.GradeOutOfRange" xml:space="preserve">
     <value>Оценка навыка должна быть от 1 до 5.</value>

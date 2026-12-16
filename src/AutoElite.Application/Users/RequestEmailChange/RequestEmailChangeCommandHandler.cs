@@ -1,4 +1,5 @@
 using AutoElite.Application.Common.Localization;
+using AutoElite.Application.Settings;
 using AutoElite.Application.Users.Authentication;
 
 namespace AutoElite.Application.Users.RequestEmailChange;
@@ -9,6 +10,7 @@ internal sealed class RequestEmailChangeCommandHandler(
     IIdentityService identityService,
     IClientLinks clientLinks,
     IEmailQueue emailQueue,
+    SchoolSettingsProvider settingsProvider,
     ICurrentUser currentUser) : ICommandHandler<RequestEmailChangeCommand>
 {
     /// <inheritdoc />
@@ -29,7 +31,8 @@ internal sealed class RequestEmailChangeCommandHandler(
         if (newEmail == user.Email)
             return Result.Failure(DomainErrors.User.EmailUnchanged);
 
-        var check = await identityService.CheckPasswordAsync(user.Id, command.CurrentPassword!, cancellationToken);
+        var rules = LockoutRules.From(await settingsProvider.GetAsync(cancellationToken));
+        var check = await identityService.CheckPasswordAsync(user.Id, command.CurrentPassword!, rules, cancellationToken);
         if (check == PasswordCheckResult.LockedOut)
             return Result.Failure(ApplicationErrors.Account.LockedOut);
 

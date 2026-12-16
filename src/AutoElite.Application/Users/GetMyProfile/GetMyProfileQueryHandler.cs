@@ -1,7 +1,13 @@
+using AutoElite.Application.SignatureAgreements;
+
 namespace AutoElite.Application.Users.GetMyProfile;
 
 /// <summary>Reads the profile of the user the request runs for, with the permissions their roles hold.</summary>
-internal sealed class GetMyProfileQueryHandler(IUserQueries userQueries, ICurrentUser currentUser, IPermissions permissions)
+internal sealed class GetMyProfileQueryHandler(
+    IUserQueries userQueries,
+    ICurrentUser currentUser,
+    IPermissions permissions,
+    SignatureAgreementStatuses signatureAgreements)
     : IQueryHandler<GetMyProfileQuery, UserProfile>
 {
     /// <inheritdoc />
@@ -11,6 +17,11 @@ internal sealed class GetMyProfileQueryHandler(IUserQueries userQueries, ICurren
         if (profile is null)
             return Result.Failure<UserProfile>(ApplicationErrors.NotFound<User>());
 
-        return profile with { Permissions = await permissions.GrantedToAsync(profile.Roles, cancellationToken) };
+        return profile with
+        {
+            Permissions = await permissions.GrantedToAsync(profile.Roles, cancellationToken),
+            MustSetUpTwoFactor = currentUser.MustSetUpTwoFactor,
+            SignatureAgreementToAccept = await signatureAgreements.GetEditionToAcceptAsync(profile.Id, cancellationToken)
+        };
     }
 }

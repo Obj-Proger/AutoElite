@@ -1,5 +1,7 @@
 using AutoElite.Client;
 using AutoElite.Client.Api;
+using EnableTwoFactorCommand = AutoElite.Client.Api.Models.EnableTwoFactorCommand;
+using SignInStatus = AutoElite.Client.Api.Models.SignInStatus;
 using AutoElite.Client.Authentication;
 using AutoElite.Domain.Enums;
 using Microsoft.Extensions.DependencyInjection;
@@ -170,5 +172,39 @@ public sealed class AuthenticationTests(ApiFactory api)
         ApiProblems.MessagesOf(problem).Should().NotBeEmpty();
         (await store.GetAsync(CancellationToken))!.RefreshToken.Should().Be(before.RefreshToken);
         (await ReadOwnEmailAsync(services)).Should().Be(user.Email);
+    }
+
+    [Fact]
+    public async Task UserWithTheApp_GivesTheCodeOnce_ThenTheRememberedDeviceSignsInWithoutIt()
+    {
+        var (services, user) = await PrepareAsync();
+        await using var disposal = services;
+        await SignInAsync(services, user);
+        var me = services.GetRequiredService<AutoEliteApiClient>().Api.V1.Me;
+        var key = (await me.TwoFactor.Setup.PostAsync(cancellationToken: CancellationToken))!.Key!;
+        await me.TwoFactor.PostAsync(new EnableTwoFactorCommand { Code = TestTotp.Code(key) }, cancellationToken: CancellationToken);
+
+        await using var phone = new ServiceCollection()
+            .AddSingleton<ITrustedDeviceStore>(new InMemoryTrustedDeviceStore(TimeProvider.System))
+            .AddSingleton(new ClientDeviceName(() => "Pixel 8"))
+            .AddAutoEliteClient(api.Server.BaseAddress, http => http.ConfigurePrimaryHttpMessageHandler(() => api.Server.CreateHandler()))
+            .BuildServiceProvider();
+        var sessions = phone.GetRequiredService<AuthSessionManager>();
+
+        var step = await sessions.SignInAsync(user.Email, ApiFactory.Password, CancellationToken);
+        step.Status.Should().Be(SignInStatus.CodeRequired);
+        (await sessions.IsSignedInAsync(CancellationToken)).Should().BeFalse();
+        var wrong = () => sessions.CompleteSignInAsync(user.Email, step.Challenge!, "000 000", rememberDevice: true, CancellationToken);
+        if (TestTotp.Code(key) != "000000")
+            (await wrong.Should().ThrowAsync<ApiException>()).Which.ResponseStatusCode.Should().Be(401);
+
+        (await sessions.CompleteSignInAsync(user.Email, step.Challenge!, TestTotp.Code(key), rememberDevice: true, CancellationToken))
+            .Should().Be(SignInStep.SignedIn);
+        (await phone.GetRequiredService<AutoEliteApiClient>().Api.V1.Me.Sessions.GetAsync(cancellationToken: CancellationToken))!
+            .Should().Contain(session => session.DeviceName == "Pixel 8");
+
+        await sessions.SignOutAsync(CancellationToken);
+        (await sessions.SignInAsync(user.Email, ApiFactory.Password, CancellationToken)).Should().Be(SignInStep.SignedIn);
+        (await sessions.RenewNowAsync(CancellationToken)).Should().NotBeNull();
     }
 }

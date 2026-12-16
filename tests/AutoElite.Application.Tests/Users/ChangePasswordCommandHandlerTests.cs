@@ -23,7 +23,7 @@ public class ChangePasswordCommandHandlerTests
                 _users,
                 _identity,
                 _refreshTokens,
-                new SessionIssuer(_roles, new FakeAccessTokenFactory(), _refreshTokens),
+                SignInSessions.Issuer(_roles, _refreshTokens, _identity),
                 currentUser,
                 TestData.Clock())
             .Handle(new ChangePasswordCommand(currentPassword, NewPassword), TestContext.Current.CancellationToken);
@@ -43,7 +43,8 @@ public class ChangePasswordCommandHandlerTests
     public async Task Handle_CorrectCurrentPassword_ChangesItEndsOtherSessionsAndStartsANewOne()
     {
         var user = SeedUser();
-        var otherSession = await _refreshTokens.IssueAsync(user.Id, TestData.Now, TestContext.Current.CancellationToken);
+        var otherSession = await _refreshTokens.IssueAsync(
+            SignInSessions.Session(user.Id), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Handle(user);
 
@@ -57,7 +58,8 @@ public class ChangePasswordCommandHandlerTests
     public async Task Handle_WrongCurrentPassword_ReturnsCurrentPasswordWrongAndKeepsSessions()
     {
         var user = SeedUser();
-        var session = await _refreshTokens.IssueAsync(user.Id, TestData.Now, TestContext.Current.CancellationToken);
+        var session = await _refreshTokens.IssueAsync(
+            SignInSessions.Session(user.Id), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Handle(user, "wrong-123");
 

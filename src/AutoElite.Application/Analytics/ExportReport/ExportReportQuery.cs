@@ -1,3 +1,5 @@
+using AutoElite.Application.AccessLog;
+
 namespace AutoElite.Application.Analytics.ExportReport;
 
 /// <summary>
@@ -12,10 +14,15 @@ namespace AutoElite.Application.Analytics.ExportReport;
 /// <param name="CourseId">For the contract report, only contracts for this course, if given.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 [RequirePermission(Permission.ExportReports)]
+[PersonalDataAccess(PersonalDataAction.ExportReport)]
 public sealed record ExportReportQuery(
     ReportKind Kind,
     DateOnly From,
     DateOnly To,
     ReportFormat Format,
     Guid? BranchId = null,
-    Guid? CourseId = null) : IQuery<ReportFile>, IReportQuery;
+    Guid? CourseId = null) : IQuery<ReportFile>, IReportQuery, IPersonalDataAccessDetails
+{
+    /// <inheritdoc />
+    string IPersonalDataAccessDetails.AccessDetails => $"{Kind}.{Format}";
+}

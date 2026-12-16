@@ -1,19 +1,26 @@
+using AutoElite.Application.Settings;
 using AutoElite.Application.Users.Authentication;
 
 namespace AutoElite.Application.Users.Login;
 
 /// <summary>
-/// Checks the password first and only then the account state, so that only someone who knows the password learns
-/// that the account is locked, unconfirmed or deactivated.
+/// Checks the password first and only then the account state, so that only someone who knows the password learns that
+/// the account is unconfirmed or deactivated. A user who signs in with a code gets a challenge instead of a session,
+/// unless the device is one they marked; a user of whom the code is required but who has not connected an app uses up
+/// one of the sign-ins the school leaves without it.
 /// </summary>
 internal sealed class LoginCommandHandler(
     IUserRepository userRepository,
     IIdentityService identityService,
+    ISignInChallenges signInChallenges,
+    ITrustedDevices trustedDevices,
+    IUserRoleRepository userRoleRepository,
     SessionIssuer sessionIssuer,
-    TimeProvider timeProvider) : ICommandHandler<LoginCommand, AuthTokens>
+    SchoolSettingsProvider settingsProvider,
+    TimeProvider timeProvider) : ICommandHandler<LoginCommand, SignInOutcome>
 {
     /// <inheritdoc />
-    public async Task<Result<AuthTokens>> Handle(LoginCommand command, CancellationToken cancellationToken)
+    public async Task<Result<SignInOutcome>> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
         var emailResult = Email.Create(command.Email);
         var user = emailResult.IsSuccess
@@ -21,23 +28,44 @@ internal sealed class LoginCommandHandler(
             : null;
 
         if (user is null)
-            return Result.Failure<AuthTokens>(ApplicationErrors.Account.InvalidCredentials);
+            return Result.Failure<SignInOutcome>(ApplicationErrors.Account.InvalidCredentials);
 
-        var check = await identityService.CheckPasswordAsync(user.Id, command.Password!, cancellationToken);
-        Error? checkError = check switch
+        var settings = await settingsProvider.GetAsync(cancellationToken);
+        var check = await identityService.CheckPasswordAsync(user.Id, command.Password!, LockoutRules.From(settings), cancellationToken);
+        switch (check)
         {
-            PasswordCheckResult.Succeeded => null,
-            PasswordCheckResult.LockedOut => ApplicationErrors.Account.LockedOut,
-            PasswordCheckResult.EmailNotConfirmed => ApplicationErrors.Account.EmailNotConfirmed,
-            _ => ApplicationErrors.Account.InvalidCredentials
-        };
+            case PasswordCheckResult.Succeeded:
+                break;
+            case PasswordCheckResult.LockedOut:
+                var lockout = await identityService.GetLockoutAsync(user.Id, cancellationToken);
 
-        if (checkError is not null)
-            return Result.Failure<AuthTokens>(checkError);
+                return lockout.LockedUntilUtc is { } lockedUntilUtc
+                    ? SignInOutcome.LockedOut(lockedUntilUtc)
+                    : Result.Failure<SignInOutcome>(ApplicationErrors.Account.LockedOut);
+            case PasswordCheckResult.EmailNotConfirmed:
+                return Result.Failure<SignInOutcome>(ApplicationErrors.Account.EmailNotConfirmed);
+            default:
+                return Result.Failure<SignInOutcome>(ApplicationErrors.Account.InvalidCredentials);
+        }
 
         if (!user.IsActive)
-            return Result.Failure<AuthTokens>(ApplicationErrors.Account.UserDeactivated);
+            return Result.Failure<SignInOutcome>(ApplicationErrors.Account.UserDeactivated);
 
-        return await sessionIssuer.IssueAsync(user, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        var twoFactor = await identityService.GetTwoFactorAsync(user.Id, cancellationToken);
+        if (twoFactor.Enabled)
+        {
+            if (!await trustedDevices.IsTrustedAsync(user.Id, command.TrustedDevice, utcNow, cancellationToken))
+                return SignInOutcome.CodeRequired(await signInChallenges.CreateAsync(user.Id, utcNow, cancellationToken));
+        }
+        else if (settings.RequiresTwoFactor(await userRoleRepository.GetRolesAsync(user.Id, cancellationToken)))
+        {
+            await identityService.CountGraceSignInAsync(user.Id, cancellationToken);
+        }
+
+        await identityService.ClearFailedSignInsAsync(user.Id, cancellationToken);
+        var tokens = await sessionIssuer.StartAsync(user, command.DeviceName, utcNow, cancellationToken);
+
+        return SignInOutcome.SignedIn(tokens);
     }
 }

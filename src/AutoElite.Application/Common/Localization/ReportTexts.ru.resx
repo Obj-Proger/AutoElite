@@ -13,14 +13,50 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessLog.Title" xml:space="preserve">
+    <value>Журнал доступа к персональным данным</value>
+  </data>
+  <data name="Action.ChangeLead" xml:space="preserve">
+    <value>Изменение контактов заявки</value>
+  </data>
+  <data name="Action.ChangeUser" xml:space="preserve">
+    <value>Изменение данных пользователя</value>
+  </data>
+  <data name="Action.ExportAccessLog" xml:space="preserve">
+    <value>Выгрузка журнала доступа</value>
+  </data>
+  <data name="Action.ExportReport" xml:space="preserve">
+    <value>Выгрузка отчёта</value>
+  </data>
+  <data name="Action.OpenDocument" xml:space="preserve">
+    <value>Просмотр документа</value>
+  </data>
+  <data name="Action.ViewContract" xml:space="preserve">
+    <value>Просмотр договора</value>
+  </data>
+  <data name="Action.ViewLead" xml:space="preserve">
+    <value>Просмотр заявки</value>
+  </data>
+  <data name="Action.ViewStudentCard" xml:space="preserve">
+    <value>Просмотр карточки ученика</value>
+  </data>
+  <data name="Action.ViewUserCard" xml:space="preserve">
+    <value>Просмотр карточки пользователя</value>
+  </data>
   <data name="Branch" xml:space="preserve">
     <value>Филиал: {0}</value>
   </data>
   <data name="Branches" xml:space="preserve">
     <value>Филиалы: {0}</value>
   </data>
+  <data name="Column.Action" xml:space="preserve">
+    <value>Действие</value>
+  </data>
   <data name="Column.Active" xml:space="preserve">
     <value>Активные</value>
+  </data>
+  <data name="Column.Address" xml:space="preserve">
+    <value>IP-адрес</value>
   </data>
   <data name="Column.AverageQuality" xml:space="preserve">
     <value>Средний показатель качества</value>
@@ -48,6 +84,9 @@
   </data>
   <data name="Column.Currency" xml:space="preserve">
     <value>Валюта</value>
+  </data>
+  <data name="Column.Device" xml:space="preserve">
+    <value>Устройство</value>
   </data>
   <data name="Column.DrivingHours" xml:space="preserve">
     <value>Часы вождения</value>
@@ -85,6 +124,9 @@
   <data name="Column.Status" xml:space="preserve">
     <value>Статус</value>
   </data>
+  <data name="Column.Subject" xml:space="preserve">
+    <value>Чьи данные</value>
+  </data>
   <data name="Column.TasksCompleted" xml:space="preserve">
     <value>Выполнено</value>
   </data>
@@ -102,6 +144,9 @@
   </data>
   <data name="Column.TheoryLessons" xml:space="preserve">
     <value>Занятия по теории</value>
+  </data>
+  <data name="Column.Time" xml:space="preserve">
+    <value>Когда</value>
   </data>
   <data name="ContractSummary.Title" xml:space="preserve">
     <value>Договоры</value>

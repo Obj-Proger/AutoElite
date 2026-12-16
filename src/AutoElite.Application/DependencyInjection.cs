@@ -1,4 +1,5 @@
 using AutoElite.Application.Analytics;
+using AutoElite.Application.AccessLog;
 using AutoElite.Application.Chats;
 using AutoElite.Application.Common.Behaviors;
 using AutoElite.Application.Common.Events;
@@ -17,6 +18,7 @@ using AutoElite.Application.Payments;
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Questions;
 using AutoElite.Application.Settings;
+using AutoElite.Application.SignatureAgreements;
 using AutoElite.Application.StaffTasks;
 using AutoElite.Application.StudyGroups;
 using AutoElite.Application.Practice;
@@ -92,12 +94,15 @@ public static class DependencyInjection
         services.AddScoped<DocumentOwners>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<ReportScopes>();
+        services.AddScoped<AccessLogFilters>();
+        services.AddScoped<SignatureAgreementStatuses>();
 
         RegisterOpenGenericImplementations(services, typeof(IRequestHandler<,>));
         RegisterOpenGenericImplementations(services, typeof(IValidator<>));
         RegisterOpenGenericImplementations(services, typeof(IDomainEventHandler<>));
 
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AccessLogBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(UnitOfWorkBehavior<,>));

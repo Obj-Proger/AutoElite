@@ -20,6 +20,9 @@ public sealed class DemoDataTests(ApiFactory api)
 {
     private const string Password = "Demo-password-1";
 
+    // A key of these tests only; the key of a development machine is a secret of its own.
+    private const string AuthenticatorKey = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private async Task<HttpClient> SignInAsync(string name)
@@ -28,8 +31,20 @@ public sealed class DemoDataTests(ApiFactory api)
         using var login = await client.PostAsJsonAsync(
             "/api/v1/auth/login", new { Email = $"{name}@{DemoDataSeeder.EmailDomain}", Password }, CancellationToken);
         login.EnsureSuccessStatusCode();
-        var tokens = await login.Content.ReadFromJsonAsync<AuthTokens>(ApiJson.Options, CancellationToken);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens!.AccessToken.Value);
+        var outcome = await login.Content.ReadFromJsonAsync<SignInOutcome>(ApiJson.Options, CancellationToken);
+        if (outcome!.Status == SignInStatus.CodeRequired)
+        {
+            // The administrator and the managers of the demo sign in with the code of the demo key.
+            using var code = await client.PostAsJsonAsync(
+                "/api/v1/auth/login/code",
+                new { Challenge = outcome.Challenge!.Value, Code = TestTotp.Code(AuthenticatorKey) },
+                CancellationToken);
+            code.EnsureSuccessStatusCode();
+            outcome = await code.Content.ReadFromJsonAsync<SignInOutcome>(ApiJson.Options, CancellationToken);
+        }
+
+        outcome!.Status.Should().Be(SignInStatus.SignedIn);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", outcome.Tokens!.AccessToken.Value);
 
         return client;
     }
@@ -49,7 +64,7 @@ public sealed class DemoDataTests(ApiFactory api)
         var folder = Path.Combine(Path.GetTempPath(), $"autoelite-demo-{Guid.NewGuid():N}");
         var seeder = new DemoDataSeeder(
             api.Services.GetRequiredService<IServiceScopeFactory>(),
-            Options.Create(new DemoDataOptions { Enabled = true, Password = Password, Folder = folder }),
+            Options.Create(new DemoDataOptions { Enabled = true, Password = Password, AuthenticatorKey = AuthenticatorKey, Folder = folder }),
             api.Services.GetRequiredService<DemoClock>(),
             api.Services.GetRequiredService<IHostEnvironment>(),
             logger);
@@ -80,6 +95,10 @@ public sealed class DemoDataTests(ApiFactory api)
             newLead.GetProperty("items").GetArrayLength().Should().Be(1);
             var lostLead = await manager.GetJsonAsync($"/api/v1/leads?status=Lost&search={Uri.EscapeDataString("Белов Игорь")}");
             lostLead.GetProperty("items").GetArrayLength().Should().Be(1);
+            (await manager.GetJsonAsync("/api/v1/me/two-factor")).GetProperty("enabled").GetBoolean().Should().BeTrue();
+            (await newcomer.GetJsonAsync("/api/v1/me")).GetProperty("signatureAgreementToAccept").GetInt32().Should().Be(1);
+            (await first.GetJsonAsync("/api/v1/me")).GetProperty("signatureAgreementToAccept").ValueKind
+                .Should().Be(System.Text.Json.JsonValueKind.Null);
         }
         finally
         {

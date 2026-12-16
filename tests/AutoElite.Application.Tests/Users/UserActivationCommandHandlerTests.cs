@@ -23,7 +23,8 @@ public class UserActivationCommandHandlerTests
     {
         var caller = _fixture.SeedAdministrator();
         var user = _fixture.SeedUser("ivan@example.com", null, UserRole.DrivingInstructor);
-        var session = await _fixture.RefreshTokens.IssueAsync(user.Id, TestData.Now, TestContext.Current.CancellationToken);
+        var session = await _fixture.RefreshTokens.IssueAsync(
+            SignInSessions.Session(user.Id), TestData.Now, TestTokens.Lifetime, TestContext.Current.CancellationToken);
 
         var result = await Deactivate(user.Id, caller);
 

@@ -7,8 +7,15 @@ namespace AutoElite.Application.Common.Authorization;
 /// <param name="Roles">The roles of which the caller needs any one; empty if any signed-in user may send it.</param>
 /// <param name="SystemOnly">Whether only the system may send the request.</param>
 /// <param name="Permission">The permission the caller's role must hold, if any.</param>
+/// <param name="AllowsBeforeTwoFactorSetup">
+/// Whether a user who must connect an authenticator app first may send the request.
+/// </param>
 internal sealed record AuthorizationRequirement(
-    bool AllowsAnonymous, IReadOnlyList<UserRole> Roles, bool SystemOnly, Permission? Permission = null)
+    bool AllowsAnonymous,
+    IReadOnlyList<UserRole> Roles,
+    bool SystemOnly,
+    Permission? Permission = null,
+    bool AllowsBeforeTwoFactorSetup = false)
 {
     /// <summary>Reads the requirement of a request type.</summary>
     /// <param name="requestType">The type of the command or query.</param>
@@ -22,6 +29,7 @@ internal sealed record AuthorizationRequirement(
         var roles = requestType.GetCustomAttribute<RequireRolesAttribute>()?.Roles ?? [];
         var systemOnly = requestType.GetCustomAttribute<SystemRequestAttribute>() is not null;
         var permission = requestType.GetCustomAttribute<RequirePermissionAttribute>()?.Permission;
+        var allowsBeforeTwoFactorSetup = requestType.GetCustomAttribute<AllowBeforeTwoFactorSetupAttribute>() is not null;
 
         if (new[] { allowsAnonymous, roles.Count > 0, systemOnly }.Count(marked => marked) > 1)
         {
@@ -32,6 +40,6 @@ internal sealed record AuthorizationRequirement(
         if (permission is not null && roles.Count == 0)
             throw new InvalidOperationException($"{requestType.Name} requires a permission, so it must also require roles.");
 
-        return new AuthorizationRequirement(allowsAnonymous, roles, systemOnly, permission);
+        return new AuthorizationRequirement(allowsAnonymous, roles, systemOnly, permission, allowsBeforeTwoFactorSetup);
     }
 }

@@ -24,11 +24,14 @@ public sealed class JwtOptions
     /// <summary>Gets or sets the key that signs access tokens; at least <see cref="MinSigningKeyBytes"/> bytes in UTF-8.</summary>
     public string SigningKey { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The longest an access token can be accepted: shorter than the shortest unused session, and short enough that a
+    /// session the user ended soon stops working on its device.
+    /// </summary>
+    internal static readonly TimeSpan MaxAccessTokenLifetime = TimeSpan.FromHours(1);
+
     /// <summary>Gets or sets how long an access token is accepted.</summary>
     public TimeSpan AccessTokenLifetime { get; set; } = TimeSpan.FromMinutes(15);
-
-    /// <summary>Gets or sets how long a refresh token can renew the session.</summary>
-    public TimeSpan RefreshTokenLifetime { get; set; } = TimeSpan.FromDays(30);
 
     /// <summary>Gets the signing key as bytes.</summary>
     internal byte[] SigningKeyBytes => Encoding.UTF8.GetBytes(SigningKey);
@@ -46,10 +49,8 @@ public sealed class JwtOptions
         if (string.IsNullOrWhiteSpace(Issuer) || string.IsNullOrWhiteSpace(Audience))
             yield return $"{SectionName}:Issuer and {SectionName}:Audience must not be empty.";
 
-        if (AccessTokenLifetime <= TimeSpan.Zero || RefreshTokenLifetime <= AccessTokenLifetime)
-        {
-            yield return $"{SectionName}:AccessTokenLifetime must be positive and shorter than "
-                + $"{SectionName}:RefreshTokenLifetime.";
-        }
+        // A refresh token lives as long as the school lets a session go unused, a day at least (SchoolSettings).
+        if (AccessTokenLifetime <= TimeSpan.Zero || AccessTokenLifetime > MaxAccessTokenLifetime)
+            yield return $"{SectionName}:AccessTokenLifetime must be positive and at most {MaxAccessTokenLifetime}.";
     }
 }

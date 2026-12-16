@@ -18,6 +18,15 @@ public static class AccessTokenClaims
     /// <summary>Present, with the value <see cref="Yes"/>, when the user works in every branch.</summary>
     public const string AllBranches = "all_branches";
 
+    /// <summary>The session the token belongs to (the registered <c>sid</c> claim).</summary>
+    public const string SessionId = "sid";
+
+    /// <summary>
+    /// Present, with the value <see cref="Yes"/>, when the token only lets the user connect an authenticator app, which the
+    /// school requires of them.
+    /// </summary>
+    public const string TwoFactorSetup = "two_factor_setup";
+
     /// <summary>The value of a claim that only says yes.</summary>
     public const string Yes = "true";
 }

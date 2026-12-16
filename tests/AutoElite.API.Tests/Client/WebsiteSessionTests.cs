@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
 using AutoElite.Client;
 using AutoElite.Client.Api;
+using SignInStatus = AutoElite.Client.Api.Models.SignInStatus;
 using AutoElite.Client.Authentication;
 using AutoElite.Domain.Enums;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -190,5 +192,30 @@ public sealed class WebsiteSessionTests(ApiFactory api)
         }
 
         public void Dispose() => _semaphore.Dispose();
+    }
+
+    [Fact]
+    public async Task UserWithTheApp_GivesTheCodeOnce_ThenTheRememberedBrowserSignsInWithoutIt()
+    {
+        var (client, user) = await api.SignInAsync(UserRole.Student);
+        using var setup = await client.PostAsync("/api/v1/me/two-factor/setup", null, CancellationToken);
+        var key = (await setup.ReadJsonAsync()).GetProperty("key").GetString()!;
+        using var enabled = await client.PostAsJsonAsync("/api/v1/me/two-factor", new { Code = TestTotp.Code(key) }, CancellationToken);
+        enabled.EnsureSuccessStatusCode();
+        client.Dispose();
+        var browser = new CookieContainer();
+        await using var page = Page(browser);
+
+        var step = await SessionOf(page).SignInAsync(user.Email, ApiFactory.Password, CancellationToken);
+        step.Status.Should().Be(SignInStatus.CodeRequired);
+        SessionOf(page).IsSignedIn.Should().BeFalse();
+        (await SessionOf(page).CompleteSignInAsync(step.Challenge!, TestTotp.Code(key), rememberDevice: true, CancellationToken))
+            .Should().Be(SignInStep.SignedIn);
+        (await ReadOwnEmailAsync(page)).Should().Be(user.Email);
+        (await SessionOf(page).RenewNowAsync(CancellationToken)).Should().NotBeNull();
+
+        await SessionOf(page).SignOutAsync(CancellationToken);
+        await using var later = Page(browser);
+        (await SessionOf(later).SignInAsync(user.Email, ApiFactory.Password, CancellationToken)).Should().Be(SignInStep.SignedIn);
     }
 }

@@ -2,7 +2,7 @@ using AutoElite.Application.Users.Authentication;
 
 namespace AutoElite.Application.Users.RefreshTokens;
 
-/// <summary>Redeems the refresh token and issues new tokens to a user who is still active.</summary>
+/// <summary>Redeems the refresh token and issues new tokens of the same session to a user who is still active.</summary>
 internal sealed class RefreshTokensCommandHandler(
     IUserRepository userRepository,
     IRefreshTokenStore refreshTokenStore,
@@ -14,12 +14,12 @@ internal sealed class RefreshTokensCommandHandler(
     {
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
 
-        var userId = await refreshTokenStore.RedeemAsync(command.RefreshToken!, utcNow, cancellationToken);
-        var user = userId is { } id ? await userRepository.GetByIdAsync(id, cancellationToken) : null;
+        var session = await refreshTokenStore.RedeemAsync(command.RefreshToken!, utcNow, cancellationToken);
+        var user = session is not null ? await userRepository.GetByIdAsync(session.UserId, cancellationToken) : null;
 
-        if (user is not { IsActive: true })
+        if (session is null || user is not { IsActive: true })
             return Result.Failure<AuthTokens>(ApplicationErrors.Account.RefreshTokenInvalid);
 
-        return await sessionIssuer.IssueAsync(user, utcNow, cancellationToken);
+        return await sessionIssuer.RenewAsync(user, session, utcNow, cancellationToken);
     }
 }

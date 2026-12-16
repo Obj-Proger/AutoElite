@@ -29,6 +29,18 @@ public interface ICurrentUser
     IReadOnlySet<UserRole> Roles { get; }
 
     /// <summary>
+    /// Gets the session the request is sent from, which the list of sessions marks as this device, or
+    /// <see langword="null"/> for an anonymous caller and the system.
+    /// </summary>
+    Guid? SessionId { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the user must connect an authenticator app before doing anything else: the school
+    /// requires a code of one of the user's roles, and the sign-ins it left without one are used up.
+    /// </summary>
+    bool MustSetUpTwoFactor { get; }
+
+    /// <summary>
     /// Gets a value indicating whether the request is sent by the system itself, such as a scheduled job, rather than
     /// by a person. The system has no user identifier and no roles.
     /// </summary>

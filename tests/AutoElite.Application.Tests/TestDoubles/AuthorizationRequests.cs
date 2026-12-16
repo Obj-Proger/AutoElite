@@ -33,3 +33,6 @@ internal sealed record BookingLikeCommand : ICommand;
 
 [RequirePermission(Permission.RefundPayments)]
 internal sealed record PermissionWithoutRolesCommand : ICommand;
+
+[AllowBeforeTwoFactorSetup]
+internal sealed record TwoFactorSetupLikeCommand : ICommand;

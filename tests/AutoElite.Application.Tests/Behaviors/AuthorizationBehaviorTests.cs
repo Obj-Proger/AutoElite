@@ -172,4 +172,25 @@ public class AuthorizationBehaviorTests
 
         result.Error.Should().Be(ApplicationErrors.Auth.Forbidden);
     }
+
+    [Fact]
+    public async Task Handle_UserWhoMustSetUpTheCode_IsSentToTheSetup()
+    {
+        var caller = new FakeCurrentUser { UserId = Guid.CreateVersion7(), Roles = new HashSet<UserRole> { UserRole.Manager }, MustSetUpTwoFactor = true };
+
+        var result = await Handle(new TestCommand("name"), caller);
+
+        result.Error.Should().Be(ApplicationErrors.Auth.TwoFactorSetupRequired);
+        _nextCalled.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_UserWhoMustSetUpTheCodeAndARequestOfTheSetup_CallsNext()
+    {
+        var caller = new FakeCurrentUser { UserId = Guid.CreateVersion7(), Roles = new HashSet<UserRole> { UserRole.Manager }, MustSetUpTwoFactor = true };
+
+        var result = await Handle(new TwoFactorSetupLikeCommand(), caller);
+
+        result.IsSuccess.Should().BeTrue();
+    }
 }

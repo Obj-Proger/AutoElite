@@ -28,9 +28,10 @@ public sealed class AuthControllerTests(ApiFactory api)
 
         using var login = await client.PostAsJsonAsync("/api/v1/auth/login", new { user.Email, Password }, CancellationToken);
         login.StatusCode.Should().Be(HttpStatusCode.OK);
-        var tokens = await login.Content.ReadFromJsonAsync<AuthTokens>(ApiJson.Options, CancellationToken);
+        var outcome = await login.Content.ReadFromJsonAsync<SignInOutcome>(ApiJson.Options, CancellationToken);
+        outcome!.Status.Should().Be(SignInStatus.SignedIn);
 
-        return (user, tokens!);
+        return (user, outcome.Tokens!);
     }
 
     private static HttpRequestMessage Authorized(HttpMethod method, string uri, AuthTokens tokens) =>

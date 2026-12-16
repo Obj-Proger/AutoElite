@@ -16,17 +16,23 @@ internal sealed class JwtAccessTokenFactory(IOptions<JwtOptions> options) : IAcc
     private static readonly JsonWebTokenHandler _handler = new();
 
     /// <inheritdoc />
-    public IssuedToken Create(User user, IReadOnlyCollection<UserRole> roles, DateTime utcNow)
+    public IssuedToken Create(User user, IReadOnlyCollection<UserRole> roles, AccessGrant grant, DateTime utcNow)
     {
+        ArgumentNullException.ThrowIfNull(grant);
+
         var settings = options.Value;
         var expiresAtUtc = utcNow + settings.AccessTokenLifetime;
         var claims = new List<Claim>
         {
             new(AccessTokenClaims.UserId, user.Id.ToString()),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
+            new(AccessTokenClaims.SessionId, grant.SessionId.ToString())
         };
         if (user.BranchId is { } branchId)
             claims.Add(new Claim(AccessTokenClaims.BranchId, branchId.ToString()));
+
+        if (grant.MustSetUpTwoFactor)
+            claims.Add(new Claim(AccessTokenClaims.TwoFactorSetup, AccessTokenClaims.Yes));
 
         if (user.WorksInAllBranches)
             claims.Add(new Claim(AccessTokenClaims.AllBranches, AccessTokenClaims.Yes));

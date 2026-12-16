@@ -33,5 +33,9 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
             .HasField("_acceptedPaymentMethods")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .ElementType(element => element.HasConversion<string>());
+        builder.PrimitiveCollection(settings => settings.TwoFactorRoles)
+            .HasField("_twoFactorRoles")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .ElementType(element => element.HasConversion<string>());
     }
 }

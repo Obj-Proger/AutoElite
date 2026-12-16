@@ -14,6 +14,7 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
     {
         builder.ToTable("user_accounts");
         builder.Property(account => account.Id).ValueGeneratedNever();
+        builder.Property(account => account.LastFailedSignInAddress).HasMaxLength(UserAccount.MaxAddressLength);
         builder.HasOne<User>().WithOne().HasForeignKey<UserAccount>(account => account.Id).OnDelete(DeleteBehavior.Restrict);
     }
 }

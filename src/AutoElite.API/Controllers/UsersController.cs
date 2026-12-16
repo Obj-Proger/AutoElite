@@ -1,6 +1,7 @@
 using AutoElite.API.Common;
 using AutoElite.Application.Common.Pagination;
 using AutoElite.Application.Users;
+using AutoElite.Application.Users.Access;
 using AutoElite.Application.Users.ChangeUserBranch;
 using AutoElite.Application.Users.DeactivateUser;
 using AutoElite.Application.Users.GetUser;
@@ -163,4 +164,44 @@ public sealed class UsersController(IDispatcher dispatcher) : ApiControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> ResendInvitation(Guid userId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new ResendInvitationCommand(userId), cancellationToken));
+
+    /// <summary>Reads how the user signs in: closed sign-in, the code from an authenticator app, the sessions.</summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The sign-in state of the user.</returns>
+    [HttpGet("{userId:guid}/access")]
+    [ProducesResponseType<UserAccess>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetAccess(Guid userId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetUserAccessQuery(userId), cancellationToken));
+
+    /// <summary>Opens sign-in to the user before the time it closed for after wrong passwords or codes.</summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{userId:guid}/access/unlock")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> UnlockSignIn(Guid userId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new UnlockUserSignInCommand(userId), cancellationToken));
+
+    /// <summary>
+    /// Resets the code of a user who lost the phone: the user connects an authenticator app again at the next sign-in.
+    /// </summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{userId:guid}/access/two-factor/reset")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ResetTwoFactor(Guid userId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new ResetUserTwoFactorCommand(userId), cancellationToken));
+
+    /// <summary>Ends every session of the user; each device signs in again.</summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{userId:guid}/access/sessions")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> EndSessions(Guid userId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new EndUserSessionsCommand(userId), cancellationToken));
 }

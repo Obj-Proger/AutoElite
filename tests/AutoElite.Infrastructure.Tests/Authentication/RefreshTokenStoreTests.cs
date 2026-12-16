@@ -1,12 +1,12 @@
+using AutoElite.Application.Users.Authentication;
 using AutoElite.Infrastructure.Authentication;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace AutoElite.Infrastructure.Tests.Authentication;
 
 public sealed class RefreshTokenStoreTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly IOptions<JwtOptions> _options = Options.Create(new JwtOptions { RefreshTokenLifetime = TimeSpan.FromDays(30) });
+    private static readonly TimeSpan _lifetime = TimeSpan.FromDays(30);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -28,16 +28,24 @@ public sealed class RefreshTokenStoreTests(DatabaseFixture database) : IClassFix
     private async Task<T> RequestAsync<T>(Func<RefreshTokenStore, Task<T>> action)
     {
         await using var context = database.CreateContext();
-        var result = await action(new RefreshTokenStore(context, _options));
+        var result = await action(new RefreshTokenStore(context));
         await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
 
         return result;
     }
 
-    private Task<string> IssueAsync(Guid userId) =>
-        RequestAsync(async store => (await store.IssueAsync(userId, Now, CancellationToken)).Value);
+    private static RefreshTokenSession NewSession(Guid userId, string? deviceName = "Pixel 8") =>
+        new(userId, Guid.CreateVersion7(), Now, deviceName, "203.0.113.7");
 
-    private Task<Guid?> RedeemAsync(string token, DateTime? utcNow = null) =>
+    private Task<string> IssueAsync(Guid userId) => IssueAsync(NewSession(userId));
+
+    private Task<string> IssueAsync(RefreshTokenSession session, DateTime? utcNow = null) =>
+        RequestAsync(async store => (await store.IssueAsync(session, utcNow ?? Now, _lifetime, CancellationToken)).Value);
+
+    private async Task<Guid?> RedeemAsync(string token, DateTime? utcNow = null) =>
+        (await RedeemSessionAsync(token, utcNow))?.UserId;
+
+    private Task<RefreshTokenSession?> RedeemSessionAsync(string token, DateTime? utcNow = null) =>
         RequestAsync(store => store.RedeemAsync(token, utcNow ?? Now, CancellationToken));
 
     [Fact]
@@ -45,7 +53,7 @@ public sealed class RefreshTokenStoreTests(DatabaseFixture database) : IClassFix
     {
         var userId = await SaveUserAsync();
 
-        var issued = await RequestAsync(store => store.IssueAsync(userId, Now, CancellationToken));
+        var issued = await RequestAsync(store => store.IssueAsync(NewSession(userId), Now, _lifetime, CancellationToken));
 
         issued.ExpiresAtUtc.Should().Be(Now.AddDays(30));
         await using var context = database.CreateContext();
@@ -74,7 +82,7 @@ public sealed class RefreshTokenStoreTests(DatabaseFixture database) : IClassFix
         await using (var context = database.CreateContext())
         {
             // The request fails, so it is not saved; the revocation must hold anyway.
-            (await new RefreshTokenStore(context, _options).RedeemAsync(stolen, Now, CancellationToken)).Should().BeNull();
+            (await new RefreshTokenStore(context).RedeemAsync(stolen, Now, CancellationToken)).Should().BeNull();
         }
 
         (await RedeemAsync(current)).Should().BeNull();
@@ -126,12 +134,67 @@ public sealed class RefreshTokenStoreTests(DatabaseFixture database) : IClassFix
         var token = await IssueAsync(userId);
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
-        (await new RefreshTokenStore(first, _options).RedeemAsync(token, Now, CancellationToken)).Should().Be(userId);
-        (await new RefreshTokenStore(second, _options).RedeemAsync(token, Now, CancellationToken)).Should().Be(userId);
+        (await new RefreshTokenStore(first).RedeemAsync(token, Now, CancellationToken))!.UserId.Should().Be(userId);
+        (await new RefreshTokenStore(second).RedeemAsync(token, Now, CancellationToken))!.UserId.Should().Be(userId);
         await new UnitOfWork(first).SaveChangesAsync(CancellationToken);
 
         var save = () => new UnitOfWork(second).SaveChangesAsync(CancellationToken);
 
         await save.Should().ThrowAsync<ConcurrencyConflictException>();
+    }
+
+    [Fact]
+    public async Task Redeem_ReturnsTheSessionSoTheNextTokenContinuesIt()
+    {
+        var userId = await SaveUserAsync();
+        var session = NewSession(userId);
+        var first = await IssueAsync(session);
+
+        var redeemed = await RedeemSessionAsync(first, Now.AddHours(1));
+        var second = await IssueAsync(redeemed!, Now.AddHours(1));
+
+        redeemed.Should().Be(session);
+        var sessions = await RequestAsync(store => store.GetActiveSessionsAsync(userId, Now.AddHours(2), CancellationToken));
+        sessions.Should().Equal(new ActiveSession(session.SessionId, "Pixel 8", "203.0.113.7", Now, Now.AddHours(1)));
+        (await RedeemAsync(second, Now.AddHours(2))).Should().Be(userId);
+    }
+
+    [Fact]
+    public async Task RevokeSession_EndsOnlyThatSessionAndSaysWhetherItWasActive()
+    {
+        var userId = await SaveUserAsync();
+        var phone = NewSession(userId);
+        var laptop = NewSession(userId, "Chrome · Windows");
+        var phoneToken = await IssueAsync(phone);
+        var laptopToken = await IssueAsync(laptop);
+
+        var ended = await RequestAsync(store => store.RevokeSessionAsync(userId, phone.SessionId, Now, CancellationToken));
+        var again = await RequestAsync(store => store.RevokeSessionAsync(userId, phone.SessionId, Now, CancellationToken));
+        var foreign = await RequestAsync(store => store.RevokeSessionAsync(Guid.CreateVersion7(), laptop.SessionId, Now, CancellationToken));
+
+        ended.Should().BeTrue();
+        again.Should().BeFalse();
+        foreign.Should().BeFalse();
+        (await RedeemAsync(phoneToken)).Should().BeNull();
+        (await RedeemAsync(laptopToken)).Should().Be(userId);
+    }
+
+    [Fact]
+    public async Task RevokeOtherSessions_KeepsTheCurrentOne()
+    {
+        var userId = await SaveUserAsync();
+        var current = NewSession(userId);
+        var currentToken = await IssueAsync(current);
+        var otherToken = await IssueAsync(NewSession(userId, "iPhone"));
+
+        await RequestAsync(async store =>
+        {
+            await store.RevokeOtherSessionsAsync(userId, current.SessionId, Now, CancellationToken);
+
+            return true;
+        });
+
+        (await RedeemAsync(otherToken)).Should().BeNull();
+        (await RedeemAsync(currentToken)).Should().Be(userId);
     }
 }

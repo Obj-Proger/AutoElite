@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using AutoElite.Application.AccessLog;
 
 namespace AutoElite.Application.Common.Localization;
 
@@ -23,6 +24,9 @@ internal static class ReportTexts
 
     /// <summary>The title of the staff report.</summary>
     public const string StaffActivityTitle = "StaffActivity.Title";
+
+    /// <summary>The title of the access log to personal data.</summary>
+    public const string AccessLogTitle = "AccessLog.Title";
 
     /// <summary>The period line: <c>{0}</c> is the first day, <c>{1}</c> the last day.</summary>
     public const string Period = "Period";
@@ -132,6 +136,48 @@ internal static class ReportTexts
     /// <summary>A column header.</summary>
     public const string ColumnTasksOverdue = "Column.TasksOverdue";
 
+    /// <summary>A column header.</summary>
+    public const string ColumnTime = "Column.Time";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnAction = "Column.Action";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnSubject = "Column.Subject";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnAddress = "Column.Address";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnDevice = "Column.Device";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ViewStudentCard"/>.</summary>
+    public const string ActionViewStudentCard = "Action.ViewStudentCard";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ViewUserCard"/>.</summary>
+    public const string ActionViewUserCard = "Action.ViewUserCard";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ViewContract"/>.</summary>
+    public const string ActionViewContract = "Action.ViewContract";
+
+    /// <summary>The name of <see cref="PersonalDataAction.OpenDocument"/>.</summary>
+    public const string ActionOpenDocument = "Action.OpenDocument";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ViewLead"/>.</summary>
+    public const string ActionViewLead = "Action.ViewLead";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ExportReport"/>.</summary>
+    public const string ActionExportReport = "Action.ExportReport";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ChangeUser"/>.</summary>
+    public const string ActionChangeUser = "Action.ChangeUser";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ChangeLead"/>.</summary>
+    public const string ActionChangeLead = "Action.ChangeLead";
+
+    /// <summary>The name of <see cref="PersonalDataAction.ExportAccessLog"/>.</summary>
+    public const string ActionExportAccessLog = "Action.ExportAccessLog";
+
     /// <summary>Gets the report text resources.</summary>
     internal static ResourceManager Resources { get; } =
         new("AutoElite.Application.Common.Localization.ReportTexts", typeof(ReportTexts).Assembly);
@@ -147,6 +193,22 @@ internal static class ReportTexts
     /// <param name="status">The status.</param>
     /// <param name="culture">The culture of the reader.</param>
     public static string Name(LeadStatus status, CultureInfo culture) => Get($"{nameof(LeadStatus)}.{status}", culture);
+
+    /// <summary>Writes what was done with personal data in the culture.</summary>
+    /// <param name="action">The action.</param>
+    /// <param name="culture">The culture of the reader.</param>
+    public static string Name(PersonalDataAction action, CultureInfo culture) => Get(action switch
+    {
+        PersonalDataAction.ViewStudentCard => ActionViewStudentCard,
+        PersonalDataAction.ViewUserCard => ActionViewUserCard,
+        PersonalDataAction.ViewContract => ActionViewContract,
+        PersonalDataAction.OpenDocument => ActionOpenDocument,
+        PersonalDataAction.ViewLead => ActionViewLead,
+        PersonalDataAction.ExportReport => ActionExportReport,
+        PersonalDataAction.ChangeUser => ActionChangeUser,
+        PersonalDataAction.ChangeLead => ActionChangeLead,
+        _ => ActionExportAccessLog
+    }, culture);
 
     private static string Get(string key, CultureInfo culture) =>
         Resources.GetString(key, culture) ?? throw new InvalidOperationException($"The report text '{key}' is missing.");

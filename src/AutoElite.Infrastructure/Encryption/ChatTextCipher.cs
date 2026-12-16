@@ -7,6 +7,8 @@ namespace AutoElite.Infrastructure.Encryption;
 /// <summary>
 /// Encrypts the text of chat messages for storage with AES-256-GCM (NFR-3.4), so that a copy of the database does not
 /// disclose the correspondence without the keys, which are kept apart from it (<see cref="ChatEncryptionOptions"/>).
+/// The same keys protect the secret keys of the authenticator apps of users, bound to that purpose, so that a copy of
+/// the database cannot produce sign-in codes either.
 /// </summary>
 /// <remarks>
 /// The stored form is <c>{key id}:{Base64 of nonce, cipher text and tag}</c>: the key id tells which key decrypts it,
@@ -22,6 +24,9 @@ public sealed class ChatTextCipher
 
     /// <summary>Binds the cipher texts to their purpose, so that a cipher text made for anything else does not decrypt.</summary>
     private static readonly byte[] _associatedData = "AutoElite.ChatMessage.Text"u8.ToArray();
+
+    /// <summary>Binds the cipher texts of authenticator keys to their purpose.</summary>
+    private static readonly byte[] _authenticatorKeyData = "AutoElite.UserAccount.AuthenticatorKey"u8.ToArray();
 
     private readonly FrozenDictionary<string, byte[]> _keys;
     private readonly string _currentKeyId;
@@ -52,7 +57,30 @@ public sealed class ChatTextCipher
     /// <summary>Encrypts a text with the current key.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The stored form.</returns>
-    public string Encrypt(string text)
+    public string Encrypt(string text) => Encrypt(text, _associatedData);
+
+    /// <summary>Decrypts a stored text with the key it names.</summary>
+    /// <param name="stored">The stored form made by <see cref="Encrypt(string)"/>.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="CryptographicException">
+    /// The stored form is malformed, its key is not configured, or it was changed after it was made.
+    /// </exception>
+    public string Decrypt(string stored) => Decrypt(stored, _associatedData);
+
+    /// <summary>Encrypts the secret key of a user's authenticator app with the current key.</summary>
+    /// <param name="authenticatorKey">The secret key in Base32.</param>
+    /// <returns>The stored form.</returns>
+    internal string EncryptAuthenticatorKey(string authenticatorKey) => Encrypt(authenticatorKey, _authenticatorKeyData);
+
+    /// <summary>Decrypts a stored secret key of an authenticator app.</summary>
+    /// <param name="stored">The stored form made by <see cref="EncryptAuthenticatorKey"/>.</param>
+    /// <returns>The secret key in Base32.</returns>
+    /// <exception cref="CryptographicException">
+    /// The stored form is malformed, its key is not configured, or it was changed after it was made.
+    /// </exception>
+    internal string DecryptAuthenticatorKey(string stored) => Decrypt(stored, _authenticatorKeyData);
+
+    private string Encrypt(string text, byte[] associatedData)
     {
         ArgumentNullException.ThrowIfNull(text);
         var plain = Encoding.UTF8.GetBytes(text);
@@ -64,30 +92,24 @@ public sealed class ChatTextCipher
         {
             aes.Encrypt(
                 nonce, plain, payload.AsSpan(NonceBytes, plain.Length), payload.AsSpan(NonceBytes + plain.Length),
-                _associatedData);
+                associatedData);
         }
 
         return string.Concat(_currentKeyId, Separator, Convert.ToBase64String(payload));
     }
 
-    /// <summary>Decrypts a stored text with the key it names.</summary>
-    /// <param name="stored">The stored form made by <see cref="Encrypt"/>.</param>
-    /// <returns>The text.</returns>
-    /// <exception cref="CryptographicException">
-    /// The stored form is malformed, its key is not configured, or it was changed after it was made.
-    /// </exception>
-    public string Decrypt(string stored)
+    private string Decrypt(string stored, byte[] associatedData)
     {
         ArgumentNullException.ThrowIfNull(stored);
         var separator = stored.IndexOf(Separator, StringComparison.Ordinal);
         if (separator <= 0)
-            throw new CryptographicException("The stored chat text is not in the encrypted form.");
+            throw new CryptographicException("The stored text is not in the encrypted form.");
 
         var keyId = stored[..separator];
         if (!_keys.TryGetValue(keyId, out var key))
         {
             throw new CryptographicException(
-                $"The chat text was encrypted with the key \"{keyId}\", which is not among "
+                $"The text was encrypted with the key \"{keyId}\", which is not among "
                 + $"{ChatEncryptionOptions.SectionName}:Keys.");
         }
 
@@ -98,7 +120,7 @@ public sealed class ChatTextCipher
         {
             aes.Decrypt(
                 payload.AsSpan(0, NonceBytes), payload.AsSpan(NonceBytes, plainLength), payload.AsSpan(NonceBytes + plainLength),
-                plain, _associatedData);
+                plain, associatedData);
         }
 
         return Encoding.UTF8.GetString(plain);
@@ -113,12 +135,12 @@ public sealed class ChatTextCipher
         }
         catch (FormatException exception)
         {
-            throw new CryptographicException("The stored chat text is not in the encrypted form.", exception);
+            throw new CryptographicException("The stored text is not in the encrypted form.", exception);
         }
 
         return payload.Length >= NonceBytes + TagBytes
             ? payload
-            : throw new CryptographicException("The stored chat text is not in the encrypted form.");
+            : throw new CryptographicException("The stored text is not in the encrypted form.");
     }
 
     private static string BuildFingerprint(FrozenDictionary<string, byte[]> keys, string currentKeyId)
