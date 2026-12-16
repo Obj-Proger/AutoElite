@@ -10,7 +10,7 @@
 *@
 <div class="settings-head">
     <div>
-        <h2>@L["Settings.Section.Lists"]</h2>
+        <h2>@L["SettingsSection.Lists"]</h2>
         <p>@L["Lists.Lead"]</p>
     </div>
 </div>
@@ -31,7 +31,7 @@ else
             @foreach (var (list, items) in _lists)
             {
                 <a class="school-list-link" href="settings/lists/@list">
-                    <b>@L[$"Lists.{list}"]</b>
+                    <b>@L.ListName(list)</b>
                     <span>@Preview(items)</span>
                 </a>
             }

@@ -202,7 +202,10 @@ public sealed class MoneyViewModel : ViewModel, IQueryAttributable
                     .OrderBy(group => group.Key, StringComparer.Ordinal)
                     .Select(group => ContractsViewModel.MoneyOf(group.Sum(amount => amount.Amount), group.Key))));
 
-    private static string MethodOf(PaymentMethod? method) => method switch
+    /// <summary>Gives the name of a payment method.</summary>
+    /// <param name="method">The payment method.</param>
+    /// <returns>The name.</returns>
+    internal static string MethodName(PaymentMethod? method) => method switch
     {
         PaymentMethod.Cash => AppTexts.Get("Payment.Cash"),
         PaymentMethod.BankCard => AppTexts.Get("Payment.BankCard"),
@@ -225,7 +228,7 @@ public sealed class MoneyViewModel : ViewModel, IQueryAttributable
             Title = name,
             Subtitle = LessonTexts.DetailsOf(
                 payment.ContractNumber,
-                MethodOf(payment.Method),
+                MethodName(payment.Method),
                 payment.RegisteredAtUtc?.ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture),
                 payment.RegisteredByName),
             Amount = amount,

@@ -129,7 +129,7 @@ public sealed class PaymentViewModel : ViewModel, IQueryAttributable
         _ = ReadMethodsAsync();
     }
 
-    private static string NameOf(PaymentMethod method) => AppTexts.Get($"Payment.{method}");
+    private static string NameOf(PaymentMethod method) => MoneyViewModel.MethodName(method);
 
     // Offers only the ways the school accepts; when the settings cannot be read, the API refuses a way it does not take.
     private async Task ReadMethodsAsync()

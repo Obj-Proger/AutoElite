@@ -1,9 +1,14 @@
 using System.Globalization;
+using AutoElite.Client.Api.Models;
 using AutoElite.Mobile.Localization;
 
 namespace AutoElite.Mobile.Pages;
 
-/// <summary>The choices of the settings of the school and how they read: durations, currencies and time zones.</summary>
+/// <summary>
+/// The choices of the settings of the school and how they read: durations, currencies, time zones, the actions of the
+/// role permissions, the lists of the school and the payment methods. Each text is named by its own key, so that a
+/// check of the texts finds every key in use.
+/// </summary>
 internal static class SettingsTexts
 {
     private const int MinutesPerHour = 60;
@@ -73,4 +78,95 @@ internal static class SettingsTexts
 
         return string.Create(CultureInfo.InvariantCulture, $"UTC{sign}{offset.Duration():hh\\:mm} · {id}");
     }
+
+    /// <summary>Gives the name of an action the school allows or forbids for a role.</summary>
+    /// <param name="permission">The permission.</param>
+    /// <returns>The text.</returns>
+    public static string PermissionName(Permission? permission) => permission switch
+    {
+        Permission.ViewStudentContacts => AppTexts.Get("Permission.ViewStudentContacts"),
+        Permission.ChangeContractPrice => AppTexts.Get("Permission.ChangeContractPrice"),
+        Permission.TerminateContract => AppTexts.Get("Permission.TerminateContract"),
+        Permission.RefundPayments => AppTexts.Get("Permission.RefundPayments"),
+        Permission.CancelPayments => AppTexts.Get("Permission.CancelPayments"),
+        Permission.ManageDrivingBookings => AppTexts.Get("Permission.ManageDrivingBookings"),
+        Permission.ManageStudyGroups => AppTexts.Get("Permission.ManageStudyGroups"),
+        Permission.ManageUsers => AppTexts.Get("Permission.ManageUsers"),
+        Permission.ViewAnalytics => AppTexts.Get("Permission.ViewAnalytics"),
+        Permission.ViewRevenue => AppTexts.Get("Permission.ViewRevenue"),
+        Permission.ExportReports => AppTexts.Get("Permission.ExportReports"),
+        _ => permission?.ToString() ?? string.Empty
+    };
+
+    /// <summary>Gives what an action the school allows or forbids for a role covers.</summary>
+    /// <param name="permission">The permission.</param>
+    /// <returns>The text.</returns>
+    public static string PermissionHint(Permission? permission) => permission switch
+    {
+        Permission.ViewStudentContacts => AppTexts.Get("PermissionHint.ViewStudentContacts"),
+        Permission.ChangeContractPrice => AppTexts.Get("PermissionHint.ChangeContractPrice"),
+        Permission.TerminateContract => AppTexts.Get("PermissionHint.TerminateContract"),
+        Permission.RefundPayments => AppTexts.Get("PermissionHint.RefundPayments"),
+        Permission.CancelPayments => AppTexts.Get("PermissionHint.CancelPayments"),
+        Permission.ManageDrivingBookings => AppTexts.Get("PermissionHint.ManageDrivingBookings"),
+        Permission.ManageStudyGroups => AppTexts.Get("PermissionHint.ManageStudyGroups"),
+        Permission.ManageUsers => AppTexts.Get("PermissionHint.ManageUsers"),
+        Permission.ViewAnalytics => AppTexts.Get("PermissionHint.ViewAnalytics"),
+        Permission.ViewRevenue => AppTexts.Get("PermissionHint.ViewRevenue"),
+        Permission.ExportReports => AppTexts.Get("PermissionHint.ExportReports"),
+        _ => string.Empty
+    };
+
+    /// <summary>Gives the name of an area of work the actions are grouped by.</summary>
+    /// <param name="area">The area.</param>
+    /// <returns>The text.</returns>
+    public static string AreaName(PermissionArea? area) => area switch
+    {
+        PermissionArea.Students => AppTexts.Get("PermissionArea.Students"),
+        PermissionArea.Contracts => AppTexts.Get("PermissionArea.Contracts"),
+        PermissionArea.Payments => AppTexts.Get("PermissionArea.Payments"),
+        PermissionArea.Schedule => AppTexts.Get("PermissionArea.Schedule"),
+        PermissionArea.Users => AppTexts.Get("PermissionArea.Users"),
+        PermissionArea.Reports => AppTexts.Get("PermissionArea.Reports"),
+        _ => area?.ToString() ?? string.Empty
+    };
+
+    /// <summary>Gives how a payment method works at the school.</summary>
+    /// <param name="method">The payment method.</param>
+    /// <returns>The text.</returns>
+    public static string MethodHint(PaymentMethod? method) => method switch
+    {
+        PaymentMethod.Cash => AppTexts.Get("MethodHint.Cash"),
+        PaymentMethod.BankCard => AppTexts.Get("MethodHint.BankCard"),
+        PaymentMethod.BankTransfer => AppTexts.Get("MethodHint.BankTransfer"),
+        _ => AppTexts.Get("MethodHint.Online")
+    };
+
+    /// <summary>Gives the name of a list of the school.</summary>
+    /// <param name="list">The list.</param>
+    /// <returns>The text.</returns>
+    public static string ListName(SchoolList list) =>
+        list == SchoolList.LostReasons ? AppTexts.Get("Lists.LostReasons") : AppTexts.Get("Lists.LeadSources");
+
+    /// <summary>Gives what a list of the school is for.</summary>
+    /// <param name="list">The list.</param>
+    /// <returns>The text.</returns>
+    public static string ListLead(SchoolList list) =>
+        list == SchoolList.LostReasons ? AppTexts.Get("Lists.ReasonsLead") : AppTexts.Get("Lists.SourcesLead");
+
+    /// <summary>Gives the placeholder of a new item of a list of the school.</summary>
+    /// <param name="list">The list.</param>
+    /// <returns>The text.</returns>
+    public static string NewItem(SchoolList list) =>
+        list == SchoolList.LostReasons ? AppTexts.Get("Lists.NewReason") : AppTexts.Get("Lists.NewSource");
+
+    /// <summary>Gives a switched setting in words.</summary>
+    /// <param name="isOn">Whether the setting is on.</param>
+    /// <returns>The text.</returns>
+    public static string OnOff(bool isOn) => isOn ? AppTexts.Get("Settings.On") : AppTexts.Get("Settings.Off");
+
+    /// <summary>Gives an allowed or forbidden action in words.</summary>
+    /// <param name="isGranted">Whether the action is allowed.</param>
+    /// <returns>The text.</returns>
+    public static string YesNo(bool isGranted) => isGranted ? AppTexts.Get("Settings.Yes") : AppTexts.Get("Settings.No");
 }

@@ -92,9 +92,9 @@ public sealed class SchoolListViewModel : ViewModel, IQueryAttributable
             return;
 
         _list = list;
-        Title = AppTexts.Get($"Lists.{list}");
-        Lead = AppTexts.Get($"Lists.{list}.Lead");
-        NewPlaceholder = AppTexts.Get($"Lists.{list}.New");
+        Title = SettingsTexts.ListName(list);
+        Lead = SettingsTexts.ListLead(list);
+        NewPlaceholder = SettingsTexts.NewItem(list);
     }
 
     /// <summary>Reads the items from the API or, without a network, from the device.</summary>

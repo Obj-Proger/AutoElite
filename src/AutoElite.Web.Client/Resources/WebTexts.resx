@@ -1273,38 +1273,32 @@
   <data name="Lists.LeadSources" xml:space="preserve">
     <value>Lead sources</value>
   </data>
-  <data name="Lists.LeadSources.Lead" xml:space="preserve">
-    <value>Where leads come from: the new lead form offers these, analytics counts by them.</value>
-  </data>
-  <data name="Lists.LeadSources.New" xml:space="preserve">
-    <value>New source</value>
-  </data>
-  <data name="Lists.LeadSources.Used" xml:space="preserve">
-    <value>Leads</value>
-  </data>
   <data name="Lists.LostReasons" xml:space="preserve">
     <value>Reasons for losing a lead</value>
-  </data>
-  <data name="Lists.LostReasons.Lead" xml:space="preserve">
-    <value>Why a lead is lost: the manager chooses one when declining a lead.</value>
-  </data>
-  <data name="Lists.LostReasons.New" xml:space="preserve">
-    <value>New reason</value>
-  </data>
-  <data name="Lists.LostReasons.Used" xml:space="preserve">
-    <value>Leads</value>
   </data>
   <data name="Lists.Name" xml:space="preserve">
     <value>Name</value>
   </data>
+  <data name="Lists.NewReason" xml:space="preserve">
+    <value>New reason</value>
+  </data>
+  <data name="Lists.NewSource" xml:space="preserve">
+    <value>New source</value>
+  </data>
   <data name="Lists.NotUsed" xml:space="preserve">
     <value>none</value>
+  </data>
+  <data name="Lists.ReasonsLead" xml:space="preserve">
+    <value>Why a lead is lost: the manager chooses one when declining a lead.</value>
   </data>
   <data name="Lists.Rename" xml:space="preserve">
     <value>Rename</value>
   </data>
   <data name="Lists.Show" xml:space="preserve">
     <value>Show</value>
+  </data>
+  <data name="Lists.SourcesLead" xml:space="preserve">
+    <value>Where leads come from: the new lead form offers these, analytics counts by them.</value>
   </data>
   <data name="Lists.StandardName" xml:space="preserve">
     <value>The standard name</value>
@@ -1314,6 +1308,9 @@
   </data>
   <data name="Lists.Unknown" xml:space="preserve">
     <value>There is no such list.</value>
+  </data>
+  <data name="Lists.Used" xml:space="preserve">
+    <value>Leads</value>
   </data>
   <data name="Menu.Analytics" xml:space="preserve">
     <value>Analytics</value>
@@ -1374,6 +1371,18 @@
   </data>
   <data name="Menu.Vehicles" xml:space="preserve">
     <value>Cars</value>
+  </data>
+  <data name="MethodHint.BankCard" xml:space="preserve">
+    <value>Paid by card at the office terminal.</value>
+  </data>
+  <data name="MethodHint.BankTransfer" xml:space="preserve">
+    <value>Paid to the school's account by the invoice.</value>
+  </data>
+  <data name="MethodHint.Cash" xml:space="preserve">
+    <value>Paid at the office; the receipt is confirmed by the staff.</value>
+  </data>
+  <data name="MethodHint.Online" xml:space="preserve">
+    <value>Paid by the student on the site or in the app.</value>
   </data>
   <data name="Moments.Today" xml:space="preserve">
     <value>today, {0}</value>
@@ -1783,68 +1792,35 @@
   <data name="Permission.CancelPayments" xml:space="preserve">
     <value>Cancel payments</value>
   </data>
-  <data name="Permission.CancelPayments.Hint" xml:space="preserve">
-    <value>Payments that are not confirmed yet.</value>
-  </data>
   <data name="Permission.ChangeContractPrice" xml:space="preserve">
     <value>Change the price of a contract</value>
-  </data>
-  <data name="Permission.ChangeContractPrice.Hint" xml:space="preserve">
-    <value>Discounts and surcharges.</value>
   </data>
   <data name="Permission.ExportReports" xml:space="preserve">
     <value>Download reports</value>
   </data>
-  <data name="Permission.ExportReports.Hint" xml:space="preserve">
-    <value>As files.</value>
-  </data>
   <data name="Permission.ManageDrivingBookings" xml:space="preserve">
     <value>Book driving lessons for students</value>
-  </data>
-  <data name="Permission.ManageDrivingBookings.Hint" xml:space="preserve">
-    <value>And cancel their bookings.</value>
   </data>
   <data name="Permission.ManageStudyGroups" xml:space="preserve">
     <value>Manage study groups</value>
   </data>
-  <data name="Permission.ManageStudyGroups.Hint" xml:space="preserve">
-    <value>Create groups, enrol and withdraw students.</value>
-  </data>
   <data name="Permission.ManageUsers" xml:space="preserve">
     <value>Manage students' accounts</value>
-  </data>
-  <data name="Permission.ManageUsers.Hint" xml:space="preserve">
-    <value>Invite, edit, deactivate.</value>
   </data>
   <data name="Permission.RefundPayments" xml:space="preserve">
     <value>Refund payments</value>
   </data>
-  <data name="Permission.RefundPayments.Hint" xml:space="preserve">
-    <value>Confirmed payments only.</value>
-  </data>
   <data name="Permission.TerminateContract" xml:space="preserve">
     <value>Terminate a contract</value>
-  </data>
-  <data name="Permission.TerminateContract.Hint" xml:space="preserve">
-    <value>Before the training ends.</value>
   </data>
   <data name="Permission.ViewAnalytics" xml:space="preserve">
     <value>See the reports</value>
   </data>
-  <data name="Permission.ViewAnalytics.Hint" xml:space="preserve">
-    <value>Leads, contracts, workload, activity.</value>
-  </data>
   <data name="Permission.ViewRevenue" xml:space="preserve">
     <value>See the revenue</value>
   </data>
-  <data name="Permission.ViewRevenue.Hint" xml:space="preserve">
-    <value>The revenue report.</value>
-  </data>
   <data name="Permission.ViewStudentContacts" xml:space="preserve">
     <value>See the contacts of students</value>
-  </data>
-  <data name="Permission.ViewStudentContacts.Hint" xml:space="preserve">
-    <value>Phone and email in the progress card.</value>
   </data>
   <data name="PermissionArea.Contracts" xml:space="preserve">
     <value>Contracts</value>
@@ -1863,6 +1839,39 @@
   </data>
   <data name="PermissionArea.Users" xml:space="preserve">
     <value>Users</value>
+  </data>
+  <data name="PermissionHint.CancelPayments" xml:space="preserve">
+    <value>Payments that are not confirmed yet.</value>
+  </data>
+  <data name="PermissionHint.ChangeContractPrice" xml:space="preserve">
+    <value>Discounts and surcharges.</value>
+  </data>
+  <data name="PermissionHint.ExportReports" xml:space="preserve">
+    <value>As files.</value>
+  </data>
+  <data name="PermissionHint.ManageDrivingBookings" xml:space="preserve">
+    <value>And cancel their bookings.</value>
+  </data>
+  <data name="PermissionHint.ManageStudyGroups" xml:space="preserve">
+    <value>Create groups, enrol and withdraw students.</value>
+  </data>
+  <data name="PermissionHint.ManageUsers" xml:space="preserve">
+    <value>Invite, edit, deactivate.</value>
+  </data>
+  <data name="PermissionHint.RefundPayments" xml:space="preserve">
+    <value>Confirmed payments only.</value>
+  </data>
+  <data name="PermissionHint.TerminateContract" xml:space="preserve">
+    <value>Before the training ends.</value>
+  </data>
+  <data name="PermissionHint.ViewAnalytics" xml:space="preserve">
+    <value>Leads, contracts, workload, activity.</value>
+  </data>
+  <data name="PermissionHint.ViewRevenue" xml:space="preserve">
+    <value>The revenue report.</value>
+  </data>
+  <data name="PermissionHint.ViewStudentContacts" xml:space="preserve">
+    <value>Phone and email in the progress card.</value>
   </data>
   <data name="Permissions.Action" xml:space="preserve">
     <value>Action</value>
@@ -2467,18 +2476,6 @@
   <data name="Settings.LowRatingValue" xml:space="preserve">
     <value>{0} or lower</value>
   </data>
-  <data name="Settings.MethodHint.BankCard" xml:space="preserve">
-    <value>Paid by card at the office terminal.</value>
-  </data>
-  <data name="Settings.MethodHint.BankTransfer" xml:space="preserve">
-    <value>Paid to the school's account by the invoice.</value>
-  </data>
-  <data name="Settings.MethodHint.Cash" xml:space="preserve">
-    <value>Paid at the office; the receipt is confirmed by the staff.</value>
-  </data>
-  <data name="Settings.MethodHint.Online" xml:space="preserve">
-    <value>Paid by the student on the site or in the app.</value>
-  </data>
   <data name="Settings.Minutes" xml:space="preserve">
     <value>{0} min</value>
   </data>
@@ -2578,24 +2575,6 @@
   <data name="Settings.SchoolTitle" xml:space="preserve">
     <value>School on the website</value>
   </data>
-  <data name="Settings.Section.Lists" xml:space="preserve">
-    <value>School lists</value>
-  </data>
-  <data name="Settings.Section.Money" xml:space="preserve">
-    <value>Contract and money</value>
-  </data>
-  <data name="Settings.Section.Permissions" xml:space="preserve">
-    <value>Role permissions</value>
-  </data>
-  <data name="Settings.Section.Practice" xml:space="preserve">
-    <value>Practice</value>
-  </data>
-  <data name="Settings.Section.Profile" xml:space="preserve">
-    <value>School profile</value>
-  </data>
-  <data name="Settings.Section.Site" xml:space="preserve">
-    <value>Site and policy</value>
-  </data>
   <data name="Settings.Sections" xml:space="preserve">
     <value>Sections of the settings</value>
   </data>
@@ -2631,6 +2610,24 @@
   </data>
   <data name="Settings.WindowRange" xml:space="preserve">
     <value>The window holds from 1 to 50 lessons.</value>
+  </data>
+  <data name="SettingsSection.Lists" xml:space="preserve">
+    <value>School lists</value>
+  </data>
+  <data name="SettingsSection.Money" xml:space="preserve">
+    <value>Contract and money</value>
+  </data>
+  <data name="SettingsSection.Permissions" xml:space="preserve">
+    <value>Role permissions</value>
+  </data>
+  <data name="SettingsSection.Practice" xml:space="preserve">
+    <value>Practice</value>
+  </data>
+  <data name="SettingsSection.Profile" xml:space="preserve">
+    <value>School profile</value>
+  </data>
+  <data name="SettingsSection.Site" xml:space="preserve">
+    <value>Site and policy</value>
   </data>
   <data name="SignIn.Access" xml:space="preserve">
     <value>The driving school creates the accounts. If you have no invitation, write to or call your manager.</value>

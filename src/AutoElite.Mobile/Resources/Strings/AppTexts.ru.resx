@@ -721,26 +721,23 @@
   <data name="Lists.LeadSources" xml:space="preserve">
     <value>Источники заявок</value>
   </data>
-  <data name="Lists.LeadSources.Lead" xml:space="preserve">
-    <value>Откуда приходят заявки: их предлагает форма новой заявки, по ним считает аналитика.</value>
-  </data>
-  <data name="Lists.LeadSources.New" xml:space="preserve">
-    <value>Новый источник</value>
-  </data>
   <data name="Lists.LostReasons" xml:space="preserve">
     <value>Причины отказа</value>
-  </data>
-  <data name="Lists.LostReasons.Lead" xml:space="preserve">
-    <value>Почему заявка закрыта отказом: менеджер выбирает причину при отказе.</value>
-  </data>
-  <data name="Lists.LostReasons.New" xml:space="preserve">
-    <value>Новая причина</value>
   </data>
   <data name="Lists.Name" xml:space="preserve">
     <value>Название</value>
   </data>
+  <data name="Lists.NewReason" xml:space="preserve">
+    <value>Новая причина</value>
+  </data>
+  <data name="Lists.NewSource" xml:space="preserve">
+    <value>Новый источник</value>
+  </data>
   <data name="Lists.NotUsed" xml:space="preserve">
     <value>нет</value>
+  </data>
+  <data name="Lists.ReasonsLead" xml:space="preserve">
+    <value>Почему заявка закрыта отказом: менеджер выбирает причину при отказе.</value>
   </data>
   <data name="Lists.Rename" xml:space="preserve">
     <value>Переименовать</value>
@@ -751,6 +748,9 @@
   <data name="Lists.Show" xml:space="preserve">
     <value>Показать</value>
   </data>
+  <data name="Lists.SourcesLead" xml:space="preserve">
+    <value>Откуда приходят заявки: их предлагает форма новой заявки, по ним считает аналитика.</value>
+  </data>
   <data name="Lists.System" xml:space="preserve">
     <value>системный</value>
   </data>
@@ -759,6 +759,18 @@
   </data>
   <data name="Lists.UsedBy" xml:space="preserve">
     <value>Заявок: {0}</value>
+  </data>
+  <data name="MethodHint.BankCard" xml:space="preserve">
+    <value>Оплата картой через терминал в офисе.</value>
+  </data>
+  <data name="MethodHint.BankTransfer" xml:space="preserve">
+    <value>Перевод на счёт школы по реквизитам.</value>
+  </data>
+  <data name="MethodHint.Cash" xml:space="preserve">
+    <value>Оплата в офисе; приём подтверждает сотрудник.</value>
+  </data>
+  <data name="MethodHint.Online" xml:space="preserve">
+    <value>Ученик оплачивает на сайте или в приложении.</value>
   </data>
   <data name="Money.CancelPayment" xml:space="preserve">
     <value>Отменить платёж</value>
@@ -1045,9 +1057,6 @@
   <data name="Payment.Method" xml:space="preserve">
     <value>Способ оплаты</value>
   </data>
-  <data name="Payment.Online" xml:space="preserve">
-    <value>Онлайн</value>
-  </data>
   <data name="Payment.Purpose" xml:space="preserve">
     <value>Назначение</value>
   </data>
@@ -1081,68 +1090,35 @@
   <data name="Permission.CancelPayments" xml:space="preserve">
     <value>Отменять платежи</value>
   </data>
-  <data name="Permission.CancelPayments.Hint" xml:space="preserve">
-    <value>Ещё не подтверждённые.</value>
-  </data>
   <data name="Permission.ChangeContractPrice" xml:space="preserve">
     <value>Менять цену договора</value>
-  </data>
-  <data name="Permission.ChangeContractPrice.Hint" xml:space="preserve">
-    <value>Скидки и доплаты.</value>
   </data>
   <data name="Permission.ExportReports" xml:space="preserve">
     <value>Выгружать отчёты</value>
   </data>
-  <data name="Permission.ExportReports.Hint" xml:space="preserve">
-    <value>Файлами.</value>
-  </data>
   <data name="Permission.ManageDrivingBookings" xml:space="preserve">
     <value>Записывать учеников на вождение</value>
-  </data>
-  <data name="Permission.ManageDrivingBookings.Hint" xml:space="preserve">
-    <value>И отменять их записи.</value>
   </data>
   <data name="Permission.ManageStudyGroups" xml:space="preserve">
     <value>Вести учебные группы</value>
   </data>
-  <data name="Permission.ManageStudyGroups.Hint" xml:space="preserve">
-    <value>Создавать группы, зачислять и отчислять.</value>
-  </data>
   <data name="Permission.ManageUsers" xml:space="preserve">
     <value>Управлять учётными записями учеников</value>
-  </data>
-  <data name="Permission.ManageUsers.Hint" xml:space="preserve">
-    <value>Приглашать, изменять, отключать.</value>
   </data>
   <data name="Permission.RefundPayments" xml:space="preserve">
     <value>Возвращать платежи</value>
   </data>
-  <data name="Permission.RefundPayments.Hint" xml:space="preserve">
-    <value>Только подтверждённые.</value>
-  </data>
   <data name="Permission.TerminateContract" xml:space="preserve">
     <value>Расторгать договор</value>
-  </data>
-  <data name="Permission.TerminateContract.Hint" xml:space="preserve">
-    <value>До окончания обучения.</value>
   </data>
   <data name="Permission.ViewAnalytics" xml:space="preserve">
     <value>Смотреть отчёты</value>
   </data>
-  <data name="Permission.ViewAnalytics.Hint" xml:space="preserve">
-    <value>Заявки, договоры, загрузка, активность.</value>
-  </data>
   <data name="Permission.ViewRevenue" xml:space="preserve">
     <value>Видеть выручку</value>
   </data>
-  <data name="Permission.ViewRevenue.Hint" xml:space="preserve">
-    <value>Отчёт о выручке.</value>
-  </data>
   <data name="Permission.ViewStudentContacts" xml:space="preserve">
     <value>Видеть контакты учеников</value>
-  </data>
-  <data name="Permission.ViewStudentContacts.Hint" xml:space="preserve">
-    <value>Телефон и почта в карточке прогресса.</value>
   </data>
   <data name="PermissionArea.Contracts" xml:space="preserve">
     <value>Договоры</value>
@@ -1161,6 +1137,39 @@
   </data>
   <data name="PermissionArea.Users" xml:space="preserve">
     <value>Пользователи</value>
+  </data>
+  <data name="PermissionHint.CancelPayments" xml:space="preserve">
+    <value>Ещё не подтверждённые.</value>
+  </data>
+  <data name="PermissionHint.ChangeContractPrice" xml:space="preserve">
+    <value>Скидки и доплаты.</value>
+  </data>
+  <data name="PermissionHint.ExportReports" xml:space="preserve">
+    <value>Файлами.</value>
+  </data>
+  <data name="PermissionHint.ManageDrivingBookings" xml:space="preserve">
+    <value>И отменять их записи.</value>
+  </data>
+  <data name="PermissionHint.ManageStudyGroups" xml:space="preserve">
+    <value>Создавать группы, зачислять и отчислять.</value>
+  </data>
+  <data name="PermissionHint.ManageUsers" xml:space="preserve">
+    <value>Приглашать, изменять, отключать.</value>
+  </data>
+  <data name="PermissionHint.RefundPayments" xml:space="preserve">
+    <value>Только подтверждённые.</value>
+  </data>
+  <data name="PermissionHint.TerminateContract" xml:space="preserve">
+    <value>До окончания обучения.</value>
+  </data>
+  <data name="PermissionHint.ViewAnalytics" xml:space="preserve">
+    <value>Заявки, договоры, загрузка, активность.</value>
+  </data>
+  <data name="PermissionHint.ViewRevenue" xml:space="preserve">
+    <value>Отчёт о выручке.</value>
+  </data>
+  <data name="PermissionHint.ViewStudentContacts" xml:space="preserve">
+    <value>Телефон и почта в карточке прогресса.</value>
   </data>
   <data name="PhotoViewer.Unavailable" xml:space="preserve">
     <value>Не удалось загрузить фото: нет связи с автошколой.</value>
@@ -1647,18 +1656,6 @@
   </data>
   <data name="SchoolSettings.LowRatingHint" xml:space="preserve">
     <value>О такой оценке занятия узнают менеджеры.</value>
-  </data>
-  <data name="SchoolSettings.MethodHint.BankCard" xml:space="preserve">
-    <value>Оплата картой через терминал в офисе.</value>
-  </data>
-  <data name="SchoolSettings.MethodHint.BankTransfer" xml:space="preserve">
-    <value>Перевод на счёт школы по реквизитам.</value>
-  </data>
-  <data name="SchoolSettings.MethodHint.Cash" xml:space="preserve">
-    <value>Оплата в офисе; приём подтверждает сотрудник.</value>
-  </data>
-  <data name="SchoolSettings.MethodHint.Online" xml:space="preserve">
-    <value>Ученик оплачивает на сайте или в приложении.</value>
   </data>
   <data name="SchoolSettings.MissingName" xml:space="preserve">
     <value>Введите название школы.</value>

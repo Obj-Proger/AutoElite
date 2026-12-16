@@ -19,7 +19,7 @@ else
         {
             var choice = mode;
             <button type="button" aria-pressed="@(_mode == choice ? "true" : "false")" @onclick="() => _mode = choice">
-                @L[$"Zone.{choice}"]
+                @ModeName(choice)
             </button>
         }
     </div>
@@ -66,6 +66,13 @@ else
     private string? _missing;
 
     // How wide the zone is.
+    private string ModeName(ZoneMode mode) => mode switch
+    {
+        ZoneMode.Several => L["Zone.Several"],
+        ZoneMode.All => L["Zone.All"],
+        _ => L["Zone.One"]
+    };
+
     private enum ZoneMode
     {
         One,

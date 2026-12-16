@@ -9,7 +9,7 @@
 *@
 <div class="settings-head">
     <div>
-        <h2>@L["Settings.Section.Money"]</h2>
+        <h2>@L["SettingsSection.Money"]</h2>
         <p>@L["Settings.MoneyLead"]</p>
     </div>
 </div>
@@ -33,7 +33,7 @@
     {
         var accepted = _draft.Methods.Contains(method);
         var changed = accepted != _saved.Methods.Contains(method);
-        <SettingRule Name="@L.MethodName(method)" Hint="@L[$"Settings.MethodHint.{method}"]"
+        <SettingRule Name="@L.MethodName(method)" Hint="@L.MethodHint(method)"
                      Was="@(changed ? (accepted ? L["Settings.Off"] : L["Settings.On"]).Value : null)">
             <input class="switch" type="checkbox" role="switch" aria-label="@L.MethodName(method)" checked="@accepted"
                    @onchange="change => Toggle(method, change)" />

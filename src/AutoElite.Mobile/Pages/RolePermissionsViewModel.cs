@@ -1,5 +1,4 @@
 using AutoElite.Client.Api.Models;
-using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
 
 namespace AutoElite.Mobile.Pages;
@@ -42,7 +41,7 @@ public sealed class RolePermissionsViewModel : SettingsSectionViewModel
                 .Where(setting => setting.Permission is not null && setting.Area is not null)
                 .GroupBy(setting => setting.Area!.Value)
                 .Select(area => new PermissionGroup(
-                    AppTexts.Get($"PermissionArea.{area.Key}"),
+                    SettingsTexts.AreaName(area.Key),
                     [.. area.Select(ActionOf)]))
         ];
 
@@ -75,8 +74,8 @@ public sealed class RolePermissionsViewModel : SettingsSectionViewModel
         var permission = setting.Permission!.Value;
 
         return new PermissionAction(
-            AppTexts.Get($"Permission.{permission}"),
-            AppTexts.Get($"Permission.{permission}.Hint"),
+            SettingsTexts.PermissionName(permission),
+            SettingsTexts.PermissionHint(permission),
             [
                 .. (setting.Roles ?? []).Where(value => value.Role is not null).Select(value => new RoleChoice(
                     permission,
@@ -84,7 +83,7 @@ public sealed class RolePermissionsViewModel : SettingsSectionViewModel
                     RoleTexts.Of(value.Role.Value),
                     value.GrantedByDefault == true,
                     new SettingValue<bool>(
-                        value.IsGranted == true, isGranted => AppTexts.Get(isGranted ? "Settings.Yes" : "Settings.No"), Recount)))
+                        value.IsGranted == true, SettingsTexts.YesNo, Recount)))
             ]);
     }
 

@@ -10,7 +10,7 @@
 *@
 <div class="settings-head">
     <div>
-        <h2>@L["Settings.Section.Permissions"]</h2>
+        <h2>@L["SettingsSection.Permissions"]</h2>
         <p>@L["Permissions.Lead"]</p>
     </div>
     @if (_saved is not null)
@@ -36,20 +36,20 @@ else
             <span>@L["Permissions.Action"]</span>
             @foreach (var role in _roles)
             {
-                <span>@L[$"Role.{role}"]</span>
+                <span>@L.RoleName(role.ToString())</span>
             }
         </div>
         @foreach (var area in _saved.GroupBy(setting => setting.Area))
         {
-            <div class="matrix-group">@L[$"PermissionArea.{area.Key}"]</div>
+            <div class="matrix-group">@L.AreaName(area.Key)</div>
             @foreach (var setting in area)
             {
                 var permission = setting.Permission!.Value;
                 var changes = _roles.Where(role => IsChanged(permission, role)).ToList();
                 <div class="matrix-row @(changes.Count > 0 ? "changed" : null)" role="row">
                     <span>
-                        @L[$"Permission.{permission}"]
-                        <small>@(changes.Count > 0 ? Was(permission, changes) : L[$"Permission.{permission}.Hint"])</small>
+                        @L.PermissionName(permission)
+                        <small>@(changes.Count > 0 ? Was(permission, changes) : L.PermissionHint(permission))</small>
                     </span>
                     @foreach (var role in _roles)
                     {
@@ -61,7 +61,7 @@ else
                         else
                         {
                             <input class="check" type="checkbox" checked="@_draft[(permission, role)]"
-                                   aria-label="@($"{L[$"Permission.{permission}"]} — {L[$"Role.{role}"]}")"
+                                   aria-label="@($"{L.PermissionName(permission)} — {L.RoleName(role.ToString())}")"
                                    @onchange="change => _draft[(permission, current)] = change.Value is true" />
                         }
                     }
@@ -120,7 +120,7 @@ else
     // Such as «было: менеджер — да».
     private string Was(Permission permission, List<UserRole> roles) =>
         string.Format(L["Settings.Was"], string.Join(", ", roles.Select(role =>
-            $"{L[$"Role.{role}"]} — {(Saved(permission, role) ? L["Permissions.Yes"] : L["Permissions.No"])}")));
+            $"{L.RoleName(role.ToString())} — {(Saved(permission, role) ? L["Permissions.Yes"] : L["Permissions.No"])}")));
 
     private void Cancel()
     {

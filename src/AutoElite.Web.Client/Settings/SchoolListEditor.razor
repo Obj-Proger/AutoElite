@@ -10,16 +10,19 @@
     is cleared; an item that records use can only be hidden, so that they keep it while new records no longer offer it.
     The system item that the website's form sets itself can only be renamed.
 *@
-<a class="settings-back caption" href="settings/lists">‹ @L["Settings.Section.Lists"]</a>
+<a class="settings-back caption" href="settings/lists">‹ @L.SectionName(SettingsSection.Lists)</a>
 
 <div class="settings-head">
     <div>
-        <h2>@L[$"Lists.{ListName}"]</h2>
-        <p>@L[$"Lists.{ListName}.Lead"]</p>
+        @if (List is { } list)
+        {
+            <h2>@L.ListName(list)</h2>
+            <p>@L.ListLead(list)</p>
+        }
     </div>
 </div>
 
-@if (!Enum.TryParse<SchoolList>(ListName, out _))
+@if (List is not { } shown)
 {
     <p class="error" role="alert">@L["Lists.Unknown"]</p>
 }
@@ -37,7 +40,7 @@ else
         <div class="list-row head">
             <span></span>
             <span>@L["Lists.Name"]</span>
-            <span>@L[$"Lists.{ListName}.Used"]</span>
+            <span>@L["Lists.Used"]</span>
             <span></span>
         </div>
         @foreach (var item in _items)
@@ -105,7 +108,7 @@ else
             </div>
         }
         <form class="list-add inline" @onsubmit="AddAsync">
-            <input class="field" maxlength="100" placeholder="@L[$"Lists.{ListName}.New"]" aria-label="@L[$"Lists.{ListName}.New"]"
+            <input class="field" maxlength="100" placeholder="@L.NewItem(shown)" aria-label="@L.NewItem(shown)"
                    @bind="_newName" @bind:event="oninput" />
             <button class="button secondary small" type="submit" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_newName))">@L["Lists.Add"]</button>
         </form>
@@ -129,6 +132,9 @@ else
     [Parameter, EditorRequired]
     public string ListName { get; set; } = string.Empty;
 
+    // The list the page edits, or null when the address names no list.
+    private SchoolList? List => Enum.TryParse<SchoolList>(ListName, out var list) && Enum.IsDefined(list) ? list : null;
+
     private AutoElite.Client.Api.Api.V1.Lists.Item.WithListItemRequestBuilder Api => CreateApi().Api.V1.Lists[ListName];
 
     /// <inheritdoc />
@@ -136,7 +142,7 @@ else
     {
         _items = null;
         _editing = null;
-        if (Enum.TryParse<SchoolList>(ListName, out _))
+        if (List is not null)
             await ReadAsync();
     }
 

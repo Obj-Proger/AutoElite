@@ -8,7 +8,7 @@
 <nav class="settings-nav" aria-label="@L["Settings.Sections"]">
     @foreach (var (group, sections) in _groups)
     {
-        <div class="settings-nav-group">@L[group]</div>
+        <div class="settings-nav-group">@GroupName(group)</div>
         @foreach (var link in sections)
         {
             <a href="@SettingsSections.Href(link)" class="@(link == Current ? "active" : null)"
@@ -20,7 +20,7 @@
 <select class="field settings-picker" aria-label="@L["Settings.Sections"]" value="@Current" @onchange="Open">
     @foreach (var (group, sections) in _groups)
     {
-        <optgroup label="@L[group]">
+        <optgroup label="@GroupName(group)">
             @foreach (var choice in sections)
             {
                 <option value="@choice">@NameOf(choice)</option>
@@ -31,19 +31,36 @@
 
 @code {
     // The groups of the menu with their sections, in the order the menu shows them.
-    private static readonly (string Group, SettingsSection[] Sections)[] _groups =
+    private static readonly (SettingsGroup Group, SettingsSection[] Sections)[] _groups =
     [
-        ("Settings.GroupSchool", [SettingsSection.Profile, SettingsSection.Site]),
-        ("Settings.GroupRules", [SettingsSection.Money, SettingsSection.Practice]),
-        ("Settings.GroupLists", [SettingsSection.Lists]),
-        ("Settings.GroupAccess", [SettingsSection.Permissions])
+        (SettingsGroup.School, [SettingsSection.Profile, SettingsSection.Site]),
+        (SettingsGroup.Rules, [SettingsSection.Money, SettingsSection.Practice]),
+        (SettingsGroup.Lists, [SettingsSection.Lists]),
+        (SettingsGroup.Access, [SettingsSection.Permissions])
     ];
 
     /// <summary>Gets or sets the open section.</summary>
     [Parameter]
     public SettingsSection Current { get; set; }
 
-    private string NameOf(SettingsSection section) => L[$"Settings.Section.{section}"];
+    // The groups of the sections in the menu.
+    private enum SettingsGroup
+    {
+        School,
+        Rules,
+        Lists,
+        Access
+    }
+
+    private string NameOf(SettingsSection section) => L.SectionName(section);
+
+    private string GroupName(SettingsGroup group) => group switch
+    {
+        SettingsGroup.Rules => L["Settings.GroupRules"],
+        SettingsGroup.Lists => L["Settings.GroupLists"],
+        SettingsGroup.Access => L["Settings.GroupAccess"],
+        _ => L["Settings.GroupSchool"]
+    };
 
     private void Open(ChangeEventArgs change)
     {

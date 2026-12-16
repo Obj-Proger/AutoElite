@@ -22,9 +22,9 @@ public sealed class MoneySettingsViewModel : SettingsSectionViewModel
         [
             .. Enum.GetValues<PaymentMethod>().Select(method => new PaymentMethodChoice(
                 method,
-                AppTexts.Get($"Payment.{method}"),
-                AppTexts.Get($"SchoolSettings.MethodHint.{method}"),
-                new SettingValue<bool>(true, isOn => AppTexts.Get(isOn ? "Settings.On" : "Settings.Off"), Recount)))
+                MoneyViewModel.MethodName(method),
+                SettingsTexts.MethodHint(method),
+                new SettingValue<bool>(true, SettingsTexts.OnOff, Recount)))
         ];
     }
 
