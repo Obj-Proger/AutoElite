@@ -679,6 +679,15 @@
   <data name="Count.DayWordOne" xml:space="preserve">
     <value>день</value>
   </data>
+  <data name="Count.LeadWordFew" xml:space="preserve">
+    <value>заявки</value>
+  </data>
+  <data name="Count.LeadWordMany" xml:space="preserve">
+    <value>заявок</value>
+  </data>
+  <data name="Count.LeadWordOne" xml:space="preserve">
+    <value>заявка</value>
+  </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} минуты</value>
   </data>
@@ -687,6 +696,15 @@
   </data>
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} минуту</value>
+  </data>
+  <data name="Count.OpenLeadFew" xml:space="preserve">
+    <value>{0} открытые заявки</value>
+  </data>
+  <data name="Count.OpenLeadMany" xml:space="preserve">
+    <value>{0} открытых заявок</value>
+  </data>
+  <data name="Count.OpenLeadOne" xml:space="preserve">
+    <value>{0} открытая заявка</value>
   </data>
   <data name="Count.SessionFew" xml:space="preserve">
     <value>{0} сеанса</value>
@@ -705,6 +723,15 @@
   </data>
   <data name="Count.SignInWordOne" xml:space="preserve">
     <value>вход</value>
+  </data>
+  <data name="Count.StudentFew" xml:space="preserve">
+    <value>{0} ученика</value>
+  </data>
+  <data name="Count.StudentMany" xml:space="preserve">
+    <value>{0} учеников</value>
+  </data>
+  <data name="Count.StudentOne" xml:space="preserve">
+    <value>{0} ученик</value>
   </data>
   <data name="Count.YearFew" xml:space="preserve">
     <value>{0} года</value>
@@ -888,6 +915,48 @@
   </data>
   <data name="Courses.Topics" xml:space="preserve">
     <value>Тем</value>
+  </data>
+  <data name="Curator.Assign" xml:space="preserve">
+    <value>Назначить</value>
+  </data>
+  <data name="Curator.Current" xml:space="preserve">
+    <value>Сейчас куратор — {0}.</value>
+  </data>
+  <data name="Curator.HandOver" xml:space="preserve">
+    <value>Передать</value>
+  </data>
+  <data name="Curator.HandOverHint" xml:space="preserve">
+    <value>Ученик получит уведомление о новом менеджере. Вся переписка ученика с офисом остаётся и будет видна новому куратору.</value>
+  </data>
+  <data name="Curator.HandOverTitle" xml:space="preserve">
+    <value>Передать ученика другому куратору</value>
+  </data>
+  <data name="Curator.Missing" xml:space="preserve">
+    <value>Выберите нового куратора.</value>
+  </data>
+  <data name="Curator.New" xml:space="preserve">
+    <value>Новый куратор</value>
+  </data>
+  <data name="Curator.NoManagers" xml:space="preserve">
+    <value>Других действующих менеджеров этого филиала или всей школы нет.</value>
+  </data>
+  <data name="Curator.None" xml:space="preserve">
+    <value>Не назначен. Писать в офис ученик сможет, когда появится куратор.</value>
+  </data>
+  <data name="Curator.Since" xml:space="preserve">
+    <value>с {0}</value>
+  </data>
+  <data name="Curator.Title" xml:space="preserve">
+    <value>Куратор</value>
+  </data>
+  <data name="Curator.WriteInApp" xml:space="preserve">
+    <value>Написать менеджеру можно в мобильном приложении.</value>
+  </data>
+  <data name="Curator.Yours" xml:space="preserve">
+    <value>Ваш менеджер</value>
+  </data>
+  <data name="Curator.YoursHint" xml:space="preserve">
+    <value>Отвечает на вопросы о договоре, оплате и обучении</value>
   </data>
   <data name="Dialog.Close" xml:space="preserve">
     <value>Закрыть</value>
@@ -1497,9 +1566,6 @@
   </data>
   <data name="LeadSettings.Lead" xml:space="preserve">
     <value>Как новые заявки попадают к менеджерам и сколько заявок один менеджер ведёт одновременно.</value>
-  </data>
-  <data name="LeadSettings.Leads" xml:space="preserve">
-    <value>заявок</value>
   </data>
   <data name="LeadSettings.LimitHint" xml:space="preserve">
     <value>Считаются заявки «В работе». Администратор может назначить заявку сверх лимита.</value>
@@ -3688,6 +3754,9 @@
   <data name="StudentCard.WhoOpened" xml:space="preserve">
     <value>Кто открывал данные</value>
   </data>
+  <data name="Students.AllStudents" xml:space="preserve">
+    <value>Все</value>
+  </data>
   <data name="Students.AnyCourse" xml:space="preserve">
     <value>Все курсы</value>
   </data>
@@ -3705,6 +3774,9 @@
   </data>
   <data name="Students.Failed" xml:space="preserve">
     <value>Не удалось загрузить учеников.</value>
+  </data>
+  <data name="Students.Mine" xml:space="preserve">
+    <value>Мои ученики</value>
   </data>
   <data name="Students.Number" xml:space="preserve">
     <value>№ {0}</value>
@@ -4072,17 +4144,32 @@
   <data name="UserCard.ConfirmDeactivate" xml:space="preserve">
     <value>Да, отключить</value>
   </data>
+  <data name="UserCard.CuratorMissing" xml:space="preserve">
+    <value>Выберите, кто станет куратором учеников.</value>
+  </data>
   <data name="UserCard.Deactivate" xml:space="preserve">
     <value>Отключить</value>
   </data>
   <data name="UserCard.DeactivateText" xml:space="preserve">
     <value>Отключённый пользователь не сможет войти, а его сеансы сразу завершатся.</value>
   </data>
+  <data name="UserCard.DeactivateTitle" xml:space="preserve">
+    <value>Отключить пользователя</value>
+  </data>
+  <data name="UserCard.DeactivateWho" xml:space="preserve">
+    <value>{0} больше не сможет войти, все сеансы завершатся.</value>
+  </data>
   <data name="UserCard.Deactivated" xml:space="preserve">
     <value>Пользователь отключён.</value>
   </data>
   <data name="UserCard.Details" xml:space="preserve">
     <value>Имя и телефон</value>
+  </data>
+  <data name="UserCard.HandOverAndDeactivate" xml:space="preserve">
+    <value>Передать и отключить</value>
+  </data>
+  <data name="UserCard.HandOverFirst" xml:space="preserve">
+    <value>Сначала передайте учеников и заявки.</value>
   </data>
   <data name="UserCard.LeadLimit" xml:space="preserve">
     <value>Заявки в работе</value>
@@ -4092,6 +4179,12 @@
   </data>
   <data name="UserCard.LeadWorkload" xml:space="preserve">
     <value>{0} из {1}</value>
+  </data>
+  <data name="UserCard.LeadsHint" xml:space="preserve">
+    <value>Новый ответственный или возврат в «Новые»</value>
+  </data>
+  <data name="UserCard.LeadsToPool" xml:space="preserve">
+    <value>Вернуть в «Новые»</value>
   </data>
   <data name="UserCard.NotAccepted" xml:space="preserve">
     <value>Пользователь ещё не создал пароль.</value>
@@ -4125,6 +4218,9 @@
   </data>
   <data name="UserCard.Since" xml:space="preserve">
     <value>В автошколе с {0}</value>
+  </data>
+  <data name="UserCard.StudentsHint" xml:space="preserve">
+    <value>Новый куратор; переписка остаётся</value>
   </data>
   <data name="UserCard.Title" xml:space="preserve">
     <value>Пользователь</value>

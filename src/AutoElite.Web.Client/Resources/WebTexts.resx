@@ -679,6 +679,15 @@
   <data name="Count.DayWordOne" xml:space="preserve">
     <value>day</value>
   </data>
+  <data name="Count.LeadWordFew" xml:space="preserve">
+    <value>leads</value>
+  </data>
+  <data name="Count.LeadWordMany" xml:space="preserve">
+    <value>leads</value>
+  </data>
+  <data name="Count.LeadWordOne" xml:space="preserve">
+    <value>lead</value>
+  </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} minutes</value>
   </data>
@@ -687,6 +696,15 @@
   </data>
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} minute</value>
+  </data>
+  <data name="Count.OpenLeadFew" xml:space="preserve">
+    <value>{0} open leads</value>
+  </data>
+  <data name="Count.OpenLeadMany" xml:space="preserve">
+    <value>{0} open leads</value>
+  </data>
+  <data name="Count.OpenLeadOne" xml:space="preserve">
+    <value>{0} open lead</value>
   </data>
   <data name="Count.SessionFew" xml:space="preserve">
     <value>{0} sessions</value>
@@ -705,6 +723,15 @@
   </data>
   <data name="Count.SignInWordOne" xml:space="preserve">
     <value>sign-in</value>
+  </data>
+  <data name="Count.StudentFew" xml:space="preserve">
+    <value>{0} students</value>
+  </data>
+  <data name="Count.StudentMany" xml:space="preserve">
+    <value>{0} students</value>
+  </data>
+  <data name="Count.StudentOne" xml:space="preserve">
+    <value>{0} student</value>
   </data>
   <data name="Count.YearFew" xml:space="preserve">
     <value>{0} years</value>
@@ -888,6 +915,48 @@
   </data>
   <data name="Courses.Topics" xml:space="preserve">
     <value>Topics</value>
+  </data>
+  <data name="Curator.Assign" xml:space="preserve">
+    <value>Assign</value>
+  </data>
+  <data name="Curator.Current" xml:space="preserve">
+    <value>The curator now is {0}.</value>
+  </data>
+  <data name="Curator.HandOver" xml:space="preserve">
+    <value>Hand over</value>
+  </data>
+  <data name="Curator.HandOverHint" xml:space="preserve">
+    <value>The student is told who their manager is now. All the messages of the student with the office stay and are seen by the new curator.</value>
+  </data>
+  <data name="Curator.HandOverTitle" xml:space="preserve">
+    <value>Hand the student over to another curator</value>
+  </data>
+  <data name="Curator.Missing" xml:space="preserve">
+    <value>Choose the new curator.</value>
+  </data>
+  <data name="Curator.New" xml:space="preserve">
+    <value>New curator</value>
+  </data>
+  <data name="Curator.NoManagers" xml:space="preserve">
+    <value>No other active manager works for the branch of the contract or for the whole school.</value>
+  </data>
+  <data name="Curator.None" xml:space="preserve">
+    <value>Not assigned. The student can write to the office once a curator is assigned.</value>
+  </data>
+  <data name="Curator.Since" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="Curator.Title" xml:space="preserve">
+    <value>Curator</value>
+  </data>
+  <data name="Curator.WriteInApp" xml:space="preserve">
+    <value>You can write to your manager in the mobile app.</value>
+  </data>
+  <data name="Curator.Yours" xml:space="preserve">
+    <value>Your manager</value>
+  </data>
+  <data name="Curator.YoursHint" xml:space="preserve">
+    <value>Answers questions about the contract, payments and training</value>
   </data>
   <data name="Dialog.Close" xml:space="preserve">
     <value>Close</value>
@@ -1497,9 +1566,6 @@
   </data>
   <data name="LeadSettings.Lead" xml:space="preserve">
     <value>How new leads reach the managers and how many leads one manager works on at once.</value>
-  </data>
-  <data name="LeadSettings.Leads" xml:space="preserve">
-    <value>leads</value>
   </data>
   <data name="LeadSettings.LimitHint" xml:space="preserve">
     <value>The leads in progress count. An administrator may assign a lead over the limit.</value>
@@ -3688,6 +3754,9 @@
   <data name="StudentCard.WhoOpened" xml:space="preserve">
     <value>Who opened the data</value>
   </data>
+  <data name="Students.AllStudents" xml:space="preserve">
+    <value>All</value>
+  </data>
   <data name="Students.AnyCourse" xml:space="preserve">
     <value>All courses</value>
   </data>
@@ -3705,6 +3774,9 @@
   </data>
   <data name="Students.Failed" xml:space="preserve">
     <value>Could not load the students.</value>
+  </data>
+  <data name="Students.Mine" xml:space="preserve">
+    <value>My students</value>
   </data>
   <data name="Students.Number" xml:space="preserve">
     <value>No. {0}</value>
@@ -4072,17 +4144,32 @@
   <data name="UserCard.ConfirmDeactivate" xml:space="preserve">
     <value>Yes, deactivate</value>
   </data>
+  <data name="UserCard.CuratorMissing" xml:space="preserve">
+    <value>Choose who curates the students.</value>
+  </data>
   <data name="UserCard.Deactivate" xml:space="preserve">
     <value>Deactivate</value>
   </data>
   <data name="UserCard.DeactivateText" xml:space="preserve">
     <value>A deactivated user cannot sign in, and their sessions end at once.</value>
   </data>
+  <data name="UserCard.DeactivateTitle" xml:space="preserve">
+    <value>Turn the user off</value>
+  </data>
+  <data name="UserCard.DeactivateWho" xml:space="preserve">
+    <value>{0} will no longer sign in, and all their sessions end.</value>
+  </data>
   <data name="UserCard.Deactivated" xml:space="preserve">
     <value>The user is deactivated.</value>
   </data>
   <data name="UserCard.Details" xml:space="preserve">
     <value>Name and phone</value>
+  </data>
+  <data name="UserCard.HandOverAndDeactivate" xml:space="preserve">
+    <value>Hand over and turn off</value>
+  </data>
+  <data name="UserCard.HandOverFirst" xml:space="preserve">
+    <value>Hand over the students and the leads first.</value>
   </data>
   <data name="UserCard.LeadLimit" xml:space="preserve">
     <value>Leads in progress</value>
@@ -4092,6 +4179,12 @@
   </data>
   <data name="UserCard.LeadWorkload" xml:space="preserve">
     <value>{0} of {1}</value>
+  </data>
+  <data name="UserCard.LeadsHint" xml:space="preserve">
+    <value>The new manager, or back to the new leads</value>
+  </data>
+  <data name="UserCard.LeadsToPool" xml:space="preserve">
+    <value>Back to the new leads</value>
   </data>
   <data name="UserCard.NotAccepted" xml:space="preserve">
     <value>The user has not set a password yet.</value>
@@ -4125,6 +4218,9 @@
   </data>
   <data name="UserCard.Since" xml:space="preserve">
     <value>In the school since {0}</value>
+  </data>
+  <data name="UserCard.StudentsHint" xml:space="preserve">
+    <value>The new curator; the messages with the office stay</value>
   </data>
   <data name="UserCard.Title" xml:space="preserve">
     <value>User</value>

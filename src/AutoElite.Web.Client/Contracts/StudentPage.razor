@@ -12,7 +12,9 @@
 @*
     The card of a student, one contract at a time: how the training goes, theory, driving and tests, and the exams, beside
     the money paid on the contract, its terms and how to reach the student. While the student studies, the price, the
-    gearbox and the term are changed here, and the contract is completed or terminated, each in a dialog.
+    gearbox and the term are changed here, and the contract is completed or terminated, each in a dialog. The curator,
+    the manager who looks after the student under the contract, shows beside them, and the office hands the student
+    over to another manager of the branch.
 *@
 <PageHeader Title="@(_card is null ? L["StudentCard.Title"] : FullName)" ParentTitle="@L["Students.Title"]" ParentHref="students">
     <TitleExtra>
@@ -206,6 +208,32 @@
                             }
                         }
                     </section>
+
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title">@L["Curator.Title"]</h2>
+                            @if (IsActive)
+                            {
+                                <button class="link-button" type="button" @onclick="() => Edit(Editing.Curator)">
+                                    @(_contract.Curator is null ? L["Curator.Assign"] : L["Curator.HandOver"])
+                                </button>
+                            }
+                        </div>
+                        @if (_contract.Curator is { } curator)
+                        {
+                            <div class="person-line">
+                                <Avatar Name="@curator.FullName" />
+                                <div class="person-text">
+                                    <strong>@curator.FullName</strong>
+                                    <span class="caption">@CuratorLine(curator)</span>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="caption">@L["Curator.None"]</p>
+                        }
+                    </section>
                 }
 
                 <section class="card">
@@ -276,6 +304,28 @@
                 <label class="label" for="new-end">@L["Conversion.End"]</label>
                 <InputDate id="new-end" class="field" @bind-Value="_draft.End" />
                 break;
+            case Editing.Curator:
+                @if (_contract?.Curator is { } current)
+                {
+                    <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Curator.Current"], current.FullName)</p>
+                }
+                @if (_managers.Count == 0 && _dialogFailure is null)
+                {
+                    <p class="secondary">@L["Curator.NoManagers"]</p>
+                }
+                else
+                {
+                    <label class="label" for="new-curator">@L["Curator.New"]</label>
+                    <select id="new-curator" class="field" @bind="_draft.CuratorId">
+                        <option value="">@L["LeadSettings.ChooseManager"]</option>
+                        @foreach (var manager in _managers)
+                        {
+                            <option value="@manager.Id">@ManagerOption(manager)</option>
+                        }
+                    </select>
+                    <p class="caption">@L["Curator.HandOverHint"]</p>
+                }
+                break;
             case Editing.Complete:
                 <p class="secondary">@L["StudentCard.CompleteHint"]</p>
                 <label class="label" for="closed-on">@L["StudentCard.ClosedOn"]</label>
@@ -314,6 +364,7 @@
     private StudentCardContract? _current;
     private ContractDetails? _contract;
     private List<PaymentItem> _payments = [];
+    private List<UserListItem> _managers = [];
     private Editing _editing;
     private PaymentItem? _openPayment;
     private bool _isTaking;
@@ -331,7 +382,8 @@
         Transmission,
         Dates,
         Complete,
-        Terminate
+        Terminate,
+        Curator
     }
 
     /// <summary>Gets or sets the identifier of the student.</summary>
@@ -388,6 +440,7 @@
         Editing.Dates => L["StudentCard.EditTerm"],
         Editing.Complete => L["StudentCard.CompleteTitle"],
         Editing.Terminate => L["StudentCard.TerminateTitle"],
+        Editing.Curator => L["Curator.HandOverTitle"],
         _ => string.Empty
     };
 
@@ -395,6 +448,7 @@
     {
         Editing.Complete => L["StudentCard.Complete"],
         Editing.Terminate => L["StudentCard.Terminate"],
+        Editing.Curator => _contract?.Curator is null ? L["Curator.Assign"] : L["Curator.HandOver"],
         _ => L["LeadCard.Save"]
     };
 
@@ -437,7 +491,7 @@
     private void Choose(Guid? contractId) =>
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("contract", contractId), replace: true);
 
-    private void Edit(Editing editing)
+    private async Task Edit(Editing editing)
     {
         if (_contract is null)
             return;
@@ -448,12 +502,58 @@
         _draft.End = DayOf(_contract.EndDate);
         _draft.ClosedOn = _today;
         _draft.Reason = string.Empty;
+        _draft.CuratorId = string.Empty;
         _missing = null;
         _dialogFailure = null;
         _editing = editing;
+        if (editing == Editing.Curator)
+            await ReadManagersAsync();
     }
 
     private void CloseDialog() => _editing = Editing.None;
+
+    // The managers who may curate the student: those of the branch of the contract and those of the whole school, but
+    // the curator now. A failure shows in the dialog.
+    private async Task ReadManagersAsync()
+    {
+        _managers = [];
+        try
+        {
+            var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+            {
+                request.QueryParameters.Role = UserRole.Manager;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.PageSize = 100;
+            });
+            _managers = [.. (page?.Items ?? []).Where(user =>
+                (user.BranchId is null || _contract?.BranchId is null || user.BranchId == _contract.BranchId)
+                && user.Id != _contract?.Curator?.Id)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
+    }
+
+    private string ManagerOption(UserListItem manager)
+    {
+        var name = People.FullName(manager.LastName, manager.FirstName, manager.MiddleName);
+
+        return string.IsNullOrWhiteSpace(manager.BranchName) ? name : $"{name} · {manager.BranchName}";
+    }
+
+    // «Менеджер · Центральный · с 14 дек.»: the role, the branch and since when.
+    private string CuratorLine(ContractCurator curator)
+    {
+        var parts = new List<string> { L.RoleName(WebRoles.Manager) };
+        if (!string.IsNullOrWhiteSpace(curator.BranchName))
+            parts.Add(curator.BranchName);
+        if (curator.AssignedAtUtc is { } since)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["Curator.Since"],
+                TimeZoneInfo.ConvertTime(since, Time.LocalTimeZone).ToString("d MMM yyyy", CultureInfo.CurrentCulture)));
+
+        return string.Join(" · ", parts);
+    }
 
     private async Task SaveAsync()
     {
@@ -494,6 +594,11 @@
                 Reason = _draft.Reason.Trim(),
                 TerminatedOn = DateOf(_draft.ClosedOn)
             }),
+            Editing.Curator => () => contract.Curator.PutAsync(new AssignContractCuratorCommand
+            {
+                ContractId = id,
+                CuratorId = Guid.Parse(_draft.CuratorId)
+            }),
             _ => () => Task.CompletedTask
         };
 
@@ -523,6 +628,7 @@
         Editing.Dates when _draft.End <= _draft.Start => L["Conversion.EndBeforeStart"].Value,
         Editing.Terminate when string.IsNullOrWhiteSpace(_draft.Reason) => L["StudentCard.MissingReason"].Value,
         Editing.Complete or Editing.Terminate when _draft.ClosedOn is null => L["StudentCard.MissingClosedOn"].Value,
+        Editing.Curator when !Guid.TryParse(_draft.CuratorId, out _) => L["Curator.Missing"].Value,
         _ => null
     };
 
@@ -558,5 +664,7 @@
         public DateOnly? ClosedOn { get; set; }
 
         public string Reason { get; set; } = string.Empty;
+
+        public string CuratorId { get; set; } = string.Empty;
     }
 }

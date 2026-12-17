@@ -174,24 +174,9 @@
                 @if (_user.IsActive == true)
                 {
                     <p class="secondary">@L["UserCard.DeactivateText"]</p>
-                    @if (_isConfirmingDeactivation)
-                    {
-                        <div class="inline">
-                            <button class="button danger" type="button" disabled="@_isBusy" @onclick="DeactivateAsync">
-                                @L["UserCard.ConfirmDeactivate"]
-                            </button>
-                            <button class="button secondary" type="button" @onclick="() => _isConfirmingDeactivation = false">
-                                @L["UserCard.Cancel"]
-                            </button>
-                        </div>
-                    }
-                    else
-                    {
-                        <button class="button secondary" type="button" disabled="@_isBusy"
-                                @onclick="() => _isConfirmingDeactivation = true">
-                            @L["UserCard.Deactivate"]
-                        </button>
-                    }
+                    <button class="button secondary" type="button" disabled="@_isBusy" @onclick="OpenDeactivationAsync">
+                        @L["UserCard.Deactivate"]
+                    </button>
                 }
                 else
                 {
@@ -205,6 +190,47 @@
         </div>
     }
 </section>
+
+<Dialog IsOpen="_isConfirmingDeactivation" Title="@L["UserCard.DeactivateTitle"]" OnClose="CloseDeactivation">
+    <div class="form">
+        <p class="secondary">@DeactivationText</p>
+        @if (_handover is { Students: > 0 and var students })
+        {
+            <SettingRule Name="@L.Students(students)" Hint="@L["UserCard.StudentsHint"]" For="students-curator">
+                <select id="students-curator" class="field" @bind="_studentsCurator">
+                    <option value="">@L["LeadSettings.ChooseManager"]</option>
+                    @foreach (var manager in _successors)
+                    {
+                        <option value="@manager.Id">@People.FullName(manager.LastName, manager.FirstName, manager.MiddleName)</option>
+                    }
+                </select>
+            </SettingRule>
+        }
+        @if (_handover is { OpenLeads: > 0 and var leads })
+        {
+            <SettingRule Name="@L.OpenLeads(leads)" Hint="@L["UserCard.LeadsHint"]" For="leads-manager">
+                <select id="leads-manager" class="field" @bind="_leadsManager">
+                    <option value="">@L["UserCard.LeadsToPool"]</option>
+                    @foreach (var manager in _successors)
+                    {
+                        <option value="@manager.Id">@People.FullName(manager.LastName, manager.FirstName, manager.MiddleName)</option>
+                    }
+                </select>
+            </SettingRule>
+        }
+        @if (_isCuratorMissing)
+        {
+            <p class="error" role="alert">@L["UserCard.CuratorMissing"]</p>
+        }
+        <Problems Failure="_dialogFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseDeactivation">@L["UserCard.Cancel"]</button>
+            <button class="button danger" type="button" disabled="@(_isBusy || _handover is null)" @onclick="DeactivateAsync">
+                @(HasHandover ? L["UserCard.HandOverAndDeactivate"] : L["UserCard.ConfirmDeactivate"])
+            </button>
+        </div>
+    </div>
+</Dialog>
 
 @code {
     // The highest limit the API accepts.
@@ -224,6 +250,12 @@
     private bool _isAdministrator;
     private bool _isBusy;
     private bool _isConfirmingDeactivation;
+    private bool _isCuratorMissing;
+    private UserHandover? _handover;
+    private List<UserListItem> _successors = [];
+    private string _studentsCurator = string.Empty;
+    private string _leadsManager = string.Empty;
+    private Exception? _dialogFailure;
     private string? _notice;
     private Exception? _loadFailure;
     private Exception? _failure;
@@ -235,6 +267,20 @@
     /// <summary>Gets or sets the signed-in user.</summary>
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // Whether the user curates students or is responsible for open leads, which go to others first.
+    private bool HasHandover => _handover is { Students: > 0 } or { OpenLeads: > 0 };
+
+    // Who is turned off and, while they leave students or leads, that these go to others first.
+    private string DeactivationText
+    {
+        get
+        {
+            var text = string.Format(CultureInfo.CurrentCulture, L["UserCard.DeactivateWho"], FullName);
+
+            return HasHandover ? $"{text} {L["UserCard.HandOverFirst"]}" : text;
+        }
+    }
 
     private string FullName => _user is null ? string.Empty : People.FullName(_user.LastName, _user.FirstName, _user.MiddleName);
 
@@ -332,10 +378,71 @@
     private Task ResendInvitationAsync() =>
         ChangeAsync(() => CreateApi().Api.V1.Users[UserId].Invitation.PostAsync(), L["UserCard.Resent"]);
 
-    private Task DeactivateAsync() =>
-        ChangeAsync(
-            () => CreateApi().Api.V1.Users[UserId].Deactivate.PostAsync(new DeactivateUserCommand { UserId = UserId }),
-            L["UserCard.Deactivated"]);
+    // Opens the dialog of turning the user off with what they leave behind: the students they curate and their open
+    // leads, and the active managers who may take them.
+    private async Task OpenDeactivationAsync()
+    {
+        _handover = null;
+        _successors = [];
+        _studentsCurator = string.Empty;
+        _leadsManager = string.Empty;
+        _isCuratorMissing = false;
+        _dialogFailure = null;
+        _isConfirmingDeactivation = true;
+        try
+        {
+            var handover = await CreateApi().Api.V1.Users[UserId].Handover.GetAsync();
+            if (handover is { Students: > 0 } or { OpenLeads: > 0 })
+            {
+                var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+                {
+                    request.QueryParameters.Role = UserRole.Manager;
+                    request.QueryParameters.IsActive = true;
+                    request.QueryParameters.PageSize = 100;
+                });
+                _successors = [.. (page?.Items ?? []).Where(manager => manager.Id != UserId)];
+            }
+
+            _handover = handover;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
+    }
+
+    private void CloseDeactivation() => _isConfirmingDeactivation = false;
+
+    private async Task DeactivateAsync()
+    {
+        var curatorId = Guid.TryParse(_studentsCurator, out var curator) ? curator : (Guid?)null;
+        _isCuratorMissing = _handover is { Students: > 0 } && curatorId is null;
+        if (_isCuratorMissing)
+            return;
+
+        _isBusy = true;
+        _dialogFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.Users[UserId].Deactivate.PostAsync(new DeactivateUserCommand
+            {
+                UserId = UserId,
+                StudentsCuratorId = curatorId,
+                LeadsManagerId = Guid.TryParse(_leadsManager, out var manager) ? manager : null
+            });
+            _isConfirmingDeactivation = false;
+            await LoadAsync();
+            _notice = L["UserCard.Deactivated"];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
 
     private Task ReactivateAsync() => ChangeAsync(() => CreateApi().Api.V1.Users[UserId].Reactivate.PostAsync(), L["UserCard.Reactivated"]);
 

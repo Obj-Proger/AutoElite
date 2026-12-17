@@ -1089,6 +1089,20 @@ button {
     border-top: 1px solid var(--color-border);
 }
 
+/* A person on a card: the avatar beside the name and a line about them. */
+.person-line {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.person-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
 /* The warning that the person of a lead may have written before or study already. */
 .match-banner {
     flex-wrap: wrap;

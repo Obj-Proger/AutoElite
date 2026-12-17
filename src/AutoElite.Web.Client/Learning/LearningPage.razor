@@ -60,6 +60,30 @@
             </div>
 
             <aside class="record-side">
+                @if (_curator?.Curator is { } curator)
+                {
+                    <section class="card">
+                        <h2 class="title">@L["Curator.Yours"]</h2>
+                        <div class="person-line">
+                            <Avatar Name="@curator.FullName" />
+                            <div class="person-text">
+                                <strong>@curator.FullName</strong>
+                                <span class="caption">@L["Curator.YoursHint"]</span>
+                            </div>
+                        </div>
+                        @if (CallPhone is { } phone)
+                        {
+                            <div class="contact-row">
+                                <span class="contact-value nowrap">@Phones.Format(phone)</span>
+                                <a class="button secondary small" href="tel:@phone">
+                                    <Icon Name="phone" Class="small" />
+                                    @L["LeadCard.Call"]
+                                </a>
+                            </div>
+                        }
+                        <p class="caption">@L["Curator.WriteInApp"]</p>
+                    </section>
+                }
                 <section class="card">
                     <h2 class="title">@L["StudentCard.Payment"]</h2>
                     <div class="meter">
@@ -146,6 +170,7 @@
     private StudentCardContract? _current;
     private ContractDetails? _contract;
     private List<PaymentItem> _payments = [];
+    private MyCurator? _curator;
     private DateOnly _today;
     private bool _allPayments;
     private bool _hasFailed;
@@ -159,6 +184,9 @@
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
     private IReadOnlyList<StudentCardContract> Contracts => _card?.Contracts ?? [];
+
+    // The work phone of the curator, or the phone of the school when the curator has none.
+    private string? CallPhone => _curator?.Curator?.Phone is { Length: > 0 } phone ? phone : _curator?.SchoolPhone is { Length: > 0 } school ? school : null;
 
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
@@ -187,10 +215,24 @@
                     .OrderByDescending(payment => payment.RegisteredAtUtc)
                     .ToList()
                 : [];
+            _curator = await CuratorAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             _hasFailed = true;
+        }
+    }
+
+    // The manager who looks after the student; a failure only leaves the card out.
+    private async Task<MyCurator?> CuratorAsync()
+    {
+        try
+        {
+            return await CreateApi().Api.V1.Me.Curator.GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return null;
         }
     }
 

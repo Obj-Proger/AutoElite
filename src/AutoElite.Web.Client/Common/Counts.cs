@@ -81,6 +81,54 @@ public static class Counts
         }, count);
     }
 
+    /// <summary>Gives a number of students, such as "12 students".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Students(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.StudentOne"],
+            Form.Few => L["Count.StudentFew"],
+            _ => L["Count.StudentMany"]
+        }, count);
+    }
+
+    /// <summary>Gives a number of open leads, such as "3 open leads".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the words.</returns>
+    public static string OpenLeads(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.OpenLeadOne"],
+            Form.Few => L["Count.OpenLeadFew"],
+            _ => L["Count.OpenLeadMany"]
+        }, count);
+    }
+
+    /// <summary>Gives the word for leads after a number a field holds, such as "leads" after 10.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number in the field.</param>
+    /// <returns>The word.</returns>
+    public static string LeadsWord(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return FormOf(count) switch
+        {
+            Form.One => L["Count.LeadWordOne"],
+            Form.Few => L["Count.LeadWordFew"],
+            _ => L["Count.LeadWordMany"]
+        };
+    }
+
     /// <summary>Gives the word for days after a number a field holds, such as "days" after 30.</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="count">The number in the field.</param>

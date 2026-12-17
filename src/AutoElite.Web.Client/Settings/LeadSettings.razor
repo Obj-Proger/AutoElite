@@ -71,7 +71,7 @@ else
                                 <span class="unit">@L["LeadSettings.SharedLimit"]</span>
                                 <input class="field number" type="number" min="1" max="@MaxLimit" aria-label="@L["LeadSettings.SharedLimit"]"
                                        @bind="_draft.SharedLimit" @bind:event="oninput" />
-                                <span class="unit">@L["LeadSettings.Leads"]</span>
+                                <span class="unit">@L.LeadsWord(_draft.SharedLimit)</span>
                             </div>
                         }
                         @if (_draft.LimitMode == current && current == LeadLimitMode.SharedWithExceptions)
@@ -84,7 +84,7 @@ else
                                         <span class="grow">@item.Name</span>
                                         <input class="field number" type="number" min="1" max="@MaxLimit" aria-label="@item.Name"
                                                @bind="item.Limit" @bind:event="oninput" />
-                                        <span class="unit">@L["LeadSettings.Leads"]</span>
+                                        <span class="unit">@L.LeadsWord(item.Limit)</span>
                                         <button class="link-button muted" type="button" @onclick="() => _draft.Exceptions.Remove(item)">
                                             @L["NextContact.Remove"]
                                         </button>
