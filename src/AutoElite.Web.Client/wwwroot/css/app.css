@@ -785,6 +785,7 @@ button {
 }
 
 .theme-swatch {
+    flex: none;
     width: 28px;
     height: 28px;
     border: 1px solid var(--color-border);
@@ -3372,12 +3373,44 @@ body:has(> .frame, > .auth) > .site-loading {
 }
 
 /* The account page: its cards in two columns, the wide ones across both. */
+/*
+    The account page in two columns: the profile, the password and the recovery codes on the left; the theme and
+    sign-in with a code on the right, its card as tall as the password and the codes together; the sessions below.
+*/
 .account-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+        "profile theme"
+        "password two-factor"
+        "recovery two-factor"
+        "sessions sessions";
     gap: var(--space-lg);
-    align-items: start;
     max-width: 1100px;
+}
+
+.account-profile {
+    grid-area: profile;
+}
+
+.account-theme {
+    grid-area: theme;
+}
+
+.account-password {
+    grid-area: password;
+}
+
+.account-two-factor {
+    grid-area: two-factor;
+}
+
+.account-recovery {
+    grid-area: recovery;
+}
+
+.account-sessions {
+    grid-area: sessions;
 }
 
 .account-grid .wide {
@@ -3468,6 +3501,13 @@ body:has(> .frame, > .auth) > .site-loading {
 @media (max-width: 800px) {
     .account-grid {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "profile"
+            "theme"
+            "password"
+            "two-factor"
+            "recovery"
+            "sessions";
     }
 
     .row-between {
