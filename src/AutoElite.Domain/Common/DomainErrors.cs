@@ -6,6 +6,33 @@ namespace AutoElite.Domain.Common;
 /// </summary>
 public static class DomainErrors
 {
+    /// <summary>Errors related to the <see cref="Entities.AdditionalService"/> aggregate.</summary>
+    public static class AdditionalService
+    {
+        /// <summary>The name is null, empty, or whitespace.</summary>
+        public static readonly Error NameEmpty = new("AdditionalService.NameEmpty", "Service name cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The name exceeds the maximum allowed length.</summary>
+        public static readonly Error NameTooLong = new(
+            "AdditionalService.NameTooLong", "Service name exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The description exceeds the maximum allowed length.</summary>
+        public static readonly Error DescriptionTooLong = new(
+            "AdditionalService.DescriptionTooLong", "Service description exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The unit is not a defined <see cref="Enums.ServiceUnit"/> value.</summary>
+        public static readonly Error UnitNotDefined = new(
+            "AdditionalService.UnitNotDefined", "Service unit is not valid.", ErrorType.Validation);
+
+        /// <summary>The price is zero or negative.</summary>
+        public static readonly Error PriceNotPositive = new(
+            "AdditionalService.PriceNotPositive", "Service price must be greater than zero.", ErrorType.Validation);
+
+        /// <summary>The service is hidden.</summary>
+        public static readonly Error Hidden = new(
+            "AdditionalService.Hidden", "The service is hidden and cannot be added to a contract.", ErrorType.Conflict);
+    }
+
     /// <summary>Errors related to <see cref="ValueObjects.Address"/> validation.</summary>
     public static class Address
     {
@@ -201,6 +228,118 @@ public static class DomainErrors
 
         /// <summary>The quality window is below 1 or above the number of stored grades.</summary>
         public static readonly Error QualityWindowOutOfRange = new("Contract.QualityWindowOutOfRange", "Quality window must be between 1 and 50 lessons.", ErrorType.Validation);
+
+        /// <summary>The discount leaves a price of zero or less.</summary>
+        public static readonly Error DiscountLeavesNothing = new(
+            "Contract.DiscountLeavesNothing", "The discount leaves nothing to pay.", ErrorType.Validation);
+
+        /// <summary>The part of the payment schedule is not on the contract.</summary>
+        public static readonly Error InstallmentNotFound = new(
+            "Contract.InstallmentNotFound", "The contract has no such part of the payment schedule.", ErrorType.NotFound);
+
+        /// <summary>A part of the schedule is due after the contract's end date.</summary>
+        public static readonly Error ScheduleAfterEnd = new(
+            "Contract.ScheduleAfterEnd", "A part of the payment schedule falls after the end of the contract.", ErrorType.Validation);
+
+        /// <summary>The parts of the schedule do not add up to the price.</summary>
+        public static readonly Error ScheduleNotPrice = new(
+            "Contract.ScheduleNotPrice", "The parts of the payment schedule must add up to the contract price.", ErrorType.Validation);
+
+        /// <summary>The parts of the schedule are not in order, or an amount is not valid.</summary>
+        public static readonly Error ScheduleOutOfOrder = new(
+            "Contract.ScheduleOutOfOrder", "The parts of the payment schedule must have increasing dates and positive amounts in the contract currency.", ErrorType.Validation);
+
+        /// <summary>The schedule has too few or too many parts.</summary>
+        public static readonly Error SchedulePartCountOutOfRange = new(
+            "Contract.SchedulePartCountOutOfRange", "A payment schedule has from 1 to 60 parts.", ErrorType.Validation);
+
+        /// <summary>The service line is not on the contract.</summary>
+        public static readonly Error ServiceNotFound = new(
+            "Contract.ServiceNotFound", "The contract has no such service.", ErrorType.NotFound);
+
+        /// <summary>The service line was already provided.</summary>
+        public static readonly Error ServiceProvided = new(
+            "Contract.ServiceProvided", "A service already provided cannot be removed.", ErrorType.Conflict);
+
+        /// <summary>The quantity of a service is out of range.</summary>
+        public static readonly Error ServiceQuantityOutOfRange = new(
+            "Contract.ServiceQuantityOutOfRange", "The quantity of a service must be from 1 to 1000.", ErrorType.Validation);
+
+        /// <summary>The student passed in is not the student of the contract.</summary>
+        public static readonly Error StudentMismatch = new(
+            "Contract.StudentMismatch", "The student is not the student of the contract.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="ValueObjects.ContractOrganization"/> value object.</summary>
+    public static class ContractOrganization
+    {
+        /// <summary>The name is null, empty, or whitespace.</summary>
+        public static readonly Error NameEmpty = new(
+            "ContractOrganization.NameEmpty", "Organization name cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The name exceeds the maximum allowed length.</summary>
+        public static readonly Error NameTooLong = new(
+            "ContractOrganization.NameTooLong", "Organization name exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The taxpayer number is null, empty, or whitespace.</summary>
+        public static readonly Error TaxNumberEmpty = new(
+            "ContractOrganization.TaxNumberEmpty", "Taxpayer number cannot be empty.", ErrorType.Validation);
+
+        /// <summary>A code or number exceeds the maximum allowed length.</summary>
+        public static readonly Error CodeTooLong = new(
+            "ContractOrganization.CodeTooLong", "A code or number of the organization exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>A detail exceeds the maximum allowed length.</summary>
+        public static readonly Error TextTooLong = new(
+            "ContractOrganization.TextTooLong", "A detail of the organization exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The signatory's name is missing.</summary>
+        public static readonly Error SignatoryEmpty = new(
+            "ContractOrganization.SignatoryEmpty", "The person who signs for the organization is required.", ErrorType.Validation);
+
+        /// <summary>The organization's email is missing.</summary>
+        public static readonly Error EmailMissing = new(
+            "ContractOrganization.EmailMissing", "The organization's email is required for receipts and documents.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the parties of a <see cref="Entities.Contract"/>: the customer and the legal representative.</summary>
+    public static class ContractParty
+    {
+        /// <summary>The address exceeds the maximum allowed length.</summary>
+        public static readonly Error AddressTooLong = new(
+            "ContractParty.AddressTooLong", "Address exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The details given do not match the kind of customer.</summary>
+        public static readonly Error CustomerDetailsMismatch = new(
+            "ContractParty.CustomerDetailsMismatch", "The customer's details do not match who the customer is.", ErrorType.Validation);
+
+        /// <summary>The kind is not a defined <see cref="Enums.CustomerKind"/> value.</summary>
+        public static readonly Error CustomerKindNotDefined = new(
+            "ContractParty.CustomerKindNotDefined", "Customer kind is not valid.", ErrorType.Validation);
+
+        /// <summary>Neither a phone number nor an email was given.</summary>
+        public static readonly Error NoContact = new(
+            "ContractParty.NoContact", "A phone number or an email is required.", ErrorType.Validation);
+
+        /// <summary>The relation is not a defined <see cref="Enums.PersonRelation"/> value.</summary>
+        public static readonly Error RelationNotDefined = new(
+            "ContractParty.RelationNotDefined", "Relation to the student is not valid.", ErrorType.Validation);
+
+        /// <summary>A legal representative was given for an adult student.</summary>
+        public static readonly Error RepresentativeForAdult = new(
+            "ContractParty.RepresentativeForAdult", "An adult student signs without a legal representative.", ErrorType.Validation);
+
+        /// <summary>The representative's relation is not one of a legal representative.</summary>
+        public static readonly Error RepresentativeNotLegal = new(
+            "ContractParty.RepresentativeNotLegal", "Only a parent, an adoptive parent, a guardian or a trustee can be a legal representative.", ErrorType.Validation);
+
+        /// <summary>A minor student has no legal representative.</summary>
+        public static readonly Error RepresentativeRequired = new(
+            "ContractParty.RepresentativeRequired", "A minor student needs a legal representative: as the customer or alongside.", ErrorType.Validation);
+
+        /// <summary>Both the customer and a separate representative are legal representatives.</summary>
+        public static readonly Error RepresentativeTwice = new(
+            "ContractParty.RepresentativeTwice", "The customer is already the legal representative.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.Course"/> aggregate.</summary>
@@ -244,6 +383,10 @@ public static class DomainErrors
 
         /// <summary>The operation modifies an inactive course, which is not allowed.</summary>
         public static readonly Error CannotModifyInactive = new("Course.CannotModifyInactive", "An inactive course cannot be modified. Reactivate the course first.", ErrorType.Conflict);
+
+        /// <summary>The theory price is in another currency, not positive, or not below the price.</summary>
+        public static readonly Error TheoryPriceOutOfRange = new(
+            "Course.TheoryPriceOutOfRange", "The theory price must be in the course currency, greater than zero and less than the course price.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="Entities.CourseTopic"/>.</summary>
@@ -270,6 +413,46 @@ public static class DomainErrors
 
         /// <summary>The currency code is well formed but not in the list of supported currencies.</summary>
         public static readonly Error NotSupported = new("Currency.NotSupported", "Currency is not supported.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.Discount"/> aggregate.</summary>
+    public static class Discount
+    {
+        /// <summary>The name is null, empty, or whitespace.</summary>
+        public static readonly Error NameEmpty = new("Discount.NameEmpty", "Discount name cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The name exceeds the maximum allowed length.</summary>
+        public static readonly Error NameTooLong = new(
+            "Discount.NameTooLong", "Discount name exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The description exceeds the maximum allowed length.</summary>
+        public static readonly Error DescriptionTooLong = new(
+            "Discount.DescriptionTooLong", "Discount description exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The kind is not a defined <see cref="Enums.DiscountKind"/> value.</summary>
+        public static readonly Error KindNotDefined = new("Discount.KindNotDefined", "Discount kind is not valid.", ErrorType.Validation);
+
+        /// <summary>The scope is not a defined <see cref="Enums.DiscountScope"/> value.</summary>
+        public static readonly Error ScopeNotDefined = new(
+            "Discount.ScopeNotDefined", "What the discount applies to is not valid.", ErrorType.Validation);
+
+        /// <summary>The percent is out of range or has more than two decimals.</summary>
+        public static readonly Error PercentOutOfRange = new(
+            "Discount.PercentOutOfRange", "A discount percent must be greater than 0 and less than 100, with at most two decimals.", ErrorType.Validation);
+
+        /// <summary>The amount is zero or negative.</summary>
+        public static readonly Error AmountNotPositive = new(
+            "Discount.AmountNotPositive", "A discount amount must be greater than zero.", ErrorType.Validation);
+
+        /// <summary>The discount is hidden.</summary>
+        public static readonly Error Hidden = new("Discount.Hidden", "The discount is hidden and cannot be given.", ErrorType.Conflict);
+
+        /// <summary>The discount is past its last day.</summary>
+        public static readonly Error Expired = new("Discount.Expired", "The discount has expired.", ErrorType.Conflict);
+
+        /// <summary>The discount amount is in another currency.</summary>
+        public static readonly Error CurrencyMismatch = new(
+            "Discount.CurrencyMismatch", "The discount is in another currency than the contract.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.Document"/> aggregate.</summary>
@@ -531,6 +714,34 @@ public static class DomainErrors
         public static readonly Error MiddleNameTooLong = new("FullName.MiddleNameTooLong", "Middle name exceeds the maximum allowed length.", ErrorType.Validation);
     }
 
+    /// <summary>Errors related to the <see cref="ValueObjects.IdentityDocument"/> value object.</summary>
+    public static class IdentityDocument
+    {
+        /// <summary>The kind is not a defined <see cref="Enums.IdentityDocumentKind"/> value.</summary>
+        public static readonly Error KindNotDefined = new(
+            "IdentityDocument.KindNotDefined", "Document kind is not valid.", ErrorType.Validation);
+
+        /// <summary>The number is null, empty, or whitespace.</summary>
+        public static readonly Error NumberEmpty = new(
+            "IdentityDocument.NumberEmpty", "Document number cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The number exceeds the maximum allowed length.</summary>
+        public static readonly Error NumberTooLong = new(
+            "IdentityDocument.NumberTooLong", "Document number exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The issuing authority exceeds the maximum allowed length.</summary>
+        public static readonly Error IssuedByTooLong = new(
+            "IdentityDocument.IssuedByTooLong", "Issuing authority exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The division code exceeds the maximum allowed length.</summary>
+        public static readonly Error DivisionCodeTooLong = new(
+            "IdentityDocument.DivisionCodeTooLong", "Division code exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The date of issue is after today.</summary>
+        public static readonly Error IssuedInFuture = new(
+            "IdentityDocument.IssuedInFuture", "The date of issue cannot be in the future.", ErrorType.Validation);
+    }
+
     /// <summary>Errors related to the <see cref="Entities.Lead"/> aggregate.</summary>
     public static class Lead
     {
@@ -717,6 +928,136 @@ public static class DomainErrors
 
         /// <summary>Only a confirmed payment can be refunded.</summary>
         public static readonly Error NotConfirmed = new("Payment.NotConfirmed", "Only a confirmed payment can be refunded.", ErrorType.Conflict);
+
+        /// <summary>The payment was cancelled.</summary>
+        public static readonly Error Cancelled = new("Payment.Cancelled", "The payment was cancelled.", ErrorType.Conflict);
+
+        /// <summary>The operation needs an online payment.</summary>
+        public static readonly Error NotOnline = new("Payment.NotOnline", "The payment was not made online.", ErrorType.Conflict);
+
+        /// <summary>The payment service is not a defined <see cref="Enums.PaymentProvider"/> value.</summary>
+        public static readonly Error ProviderNotDefined = new(
+            "Payment.ProviderNotDefined", "Payment service is not valid.", ErrorType.Validation);
+
+        /// <summary>The receipt number exceeds the maximum allowed length.</summary>
+        public static readonly Error ReceiptNumberTooLong = new(
+            "Payment.ReceiptNumberTooLong", "Receipt number exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The amount is more than what can still be returned from the payment.</summary>
+        public static readonly Error RefundExceedsRefundable = new(
+            "Payment.RefundExceedsRefundable", "The refund exceeds what can still be returned from the payment.", ErrorType.Validation);
+
+        /// <summary>The receipt of full settlement was already sent.</summary>
+        public static readonly Error SettlementReceiptSent = new(
+            "Payment.SettlementReceiptSent", "The receipt of full settlement was already sent.", ErrorType.Conflict);
+
+        /// <summary>The payment service sent no receipt of prepayment for the payment, so no receipt of settlement follows it.</summary>
+        public static readonly Error NoServiceReceipt = new(
+            "Payment.NoServiceReceipt", "The payment service sent no receipt of prepayment for this payment.", ErrorType.Conflict);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.PaymentGatewaySettings"/> aggregate.</summary>
+    public static class PaymentGatewaySettings
+    {
+        /// <summary>The shop identifier is missing.</summary>
+        public static readonly Error AccountIdEmpty = new(
+            "PaymentGatewaySettings.AccountIdEmpty", "The shop identifier is required.", ErrorType.Validation);
+
+        /// <summary>The shop identifier exceeds the maximum allowed length.</summary>
+        public static readonly Error AccountIdTooLong = new(
+            "PaymentGatewaySettings.AccountIdTooLong", "The shop identifier exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>A key is empty or too long.</summary>
+        public static readonly Error KeyNotValid = new(
+            "PaymentGatewaySettings.KeyNotValid", "The key is empty or too long.", ErrorType.Validation);
+
+        /// <summary>Online payment is switched on before the connection was checked.</summary>
+        public static readonly Error NotChecked = new(
+            "PaymentGatewaySettings.NotChecked", "Check the connection to the payment service before switching online payment on.", ErrorType.Conflict);
+
+        /// <summary>No payment service is set up.</summary>
+        public static readonly Error NotConfigured = new(
+            "PaymentGatewaySettings.NotConfigured", "No payment service is set up.", ErrorType.Conflict);
+
+        /// <summary>The payment service is not a defined <see cref="Enums.PaymentProvider"/> value.</summary>
+        public static readonly Error ProviderNotDefined = new(
+            "PaymentGatewaySettings.ProviderNotDefined", "Payment service is not valid.", ErrorType.Validation);
+
+        /// <summary>Receipts are switched on without the tax system or the VAT rate.</summary>
+        public static readonly Error ReceiptDetailsMissing = new(
+            "PaymentGatewaySettings.ReceiptDetailsMissing", "Receipts need the tax system and the VAT rate.", ErrorType.Validation);
+
+        /// <summary>Receipts are asked of a service that does not send them.</summary>
+        public static readonly Error ReceiptsNotSupported = new(
+            "PaymentGatewaySettings.ReceiptsNotSupported", "This payment service does not send receipts.", ErrorType.Validation);
+
+        /// <summary>No secret key was given for a new payment service.</summary>
+        public static readonly Error SecretKeyRequired = new(
+            "PaymentGatewaySettings.SecretKeyRequired", "The secret key is required.", ErrorType.Validation);
+
+        /// <summary>The tax system is not a defined <see cref="Enums.TaxSystem"/> value.</summary>
+        public static readonly Error TaxSystemNotDefined = new(
+            "PaymentGatewaySettings.TaxSystemNotDefined", "Tax system is not valid.", ErrorType.Validation);
+
+        /// <summary>The VAT rate is not a defined <see cref="Enums.VatRate"/> value.</summary>
+        public static readonly Error VatRateNotDefined = new(
+            "PaymentGatewaySettings.VatRateNotDefined", "VAT rate is not valid.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.PaymentRefund"/> aggregate.</summary>
+    public static class PaymentRefund
+    {
+        /// <summary>The refund is no longer pending.</summary>
+        public static readonly Error NotPending = new(
+            "PaymentRefund.NotPending", "The refund is already completed or failed.", ErrorType.Conflict);
+
+        /// <summary>An online refund was recorded by hand.</summary>
+        public static readonly Error OnlineNeedsService = new(
+            "PaymentRefund.OnlineNeedsService", "An online refund goes through the payment service.", ErrorType.Validation);
+
+        /// <summary>The payment passed in is not the payment of the refund.</summary>
+        public static readonly Error PaymentMismatch = new(
+            "PaymentRefund.PaymentMismatch", "The refund belongs to a different payment.", ErrorType.Validation);
+
+        /// <summary>The payment was not made online.</summary>
+        public static readonly Error PaymentNotOnline = new(
+            "PaymentRefund.PaymentNotOnline", "Only an online payment can be refunded through the payment service.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.PaymentScheduleTemplate"/> aggregate.</summary>
+    public static class PaymentScheduleTemplate
+    {
+        /// <summary>The name is null, empty, or whitespace.</summary>
+        public static readonly Error NameEmpty = new(
+            "PaymentScheduleTemplate.NameEmpty", "Template name cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The name exceeds the maximum allowed length.</summary>
+        public static readonly Error NameTooLong = new(
+            "PaymentScheduleTemplate.NameTooLong", "Template name exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The kind is not a defined <see cref="Enums.ScheduleTemplateKind"/> value.</summary>
+        public static readonly Error KindNotDefined = new(
+            "PaymentScheduleTemplate.KindNotDefined", "Template kind is not valid.", ErrorType.Validation);
+
+        /// <summary>The template has too few or too many parts.</summary>
+        public static readonly Error PartCountOutOfRange = new(
+            "PaymentScheduleTemplate.PartCountOutOfRange", "A template has from 1 to 60 parts.", ErrorType.Validation);
+
+        /// <summary>The shares do not add up to 100 percent.</summary>
+        public static readonly Error SharesNotWhole = new(
+            "PaymentScheduleTemplate.SharesNotWhole", "The shares of the parts must add up to 100%.", ErrorType.Validation);
+
+        /// <summary>The parts are not in order of their due dates.</summary>
+        public static readonly Error PartsOutOfOrder = new(
+            "PaymentScheduleTemplate.PartsOutOfOrder", "Each part must come later than the one before.", ErrorType.Validation);
+
+        /// <summary>The share is out of range or has more than two decimals.</summary>
+        public static readonly Error ShareOutOfRange = new(
+            "PaymentScheduleTemplate.ShareOutOfRange", "A share must be greater than 0% and at most 100%, with at most two decimals.", ErrorType.Validation);
+
+        /// <summary>The offset is out of range.</summary>
+        public static readonly Error OffsetOutOfRange = new(
+            "PaymentScheduleTemplate.OffsetOutOfRange", "A part comes at most 60 months and 365 days after the start.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.PushDevice"/> aggregate.</summary>
@@ -936,6 +1277,14 @@ public static class DomainErrors
 
         /// <summary>The reminder of a next contact is negative or more than a day before it.</summary>
         public static readonly Error NextContactReminderOutOfRange = new("SchoolSettings.NextContactReminderOutOfRange", "The reminder can come from 0 minutes to 24 hours before the contact.", ErrorType.Validation);
+
+        /// <summary>The identifier of the default payment schedule template is an empty GUID.</summary>
+        public static readonly Error ScheduleTemplateIdEmpty = new(
+            "SchoolSettings.ScheduleTemplateIdEmpty", "Schedule template ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The number of days before a due part to remind is out of range.</summary>
+        public static readonly Error PaymentReminderOutOfRange = new(
+            "SchoolSettings.PaymentReminderOutOfRange", "A payment reminder can come from 0 to 30 days before the due date.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>
@@ -1294,6 +1643,10 @@ public static class DomainErrors
         /// <summary>The number of leads a manager may have in progress is out of range.</summary>
         public static readonly Error LeadLimitOutOfRange = new(
             "User.LeadLimitOutOfRange", "The number of leads in progress must be from 1 to 1000.", ErrorType.Validation);
+
+        /// <summary>The date of birth is in the future or more than 120 years ago.</summary>
+        public static readonly Error BirthDateOutOfRange = new(
+            "User.BirthDateOutOfRange", "The date of birth must not be in the future or more than 120 years ago.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.UserRoleAssignment"/> entity.</summary>

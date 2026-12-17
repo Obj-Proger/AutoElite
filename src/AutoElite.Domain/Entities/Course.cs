@@ -39,6 +39,12 @@ public sealed class Course : AuditableEntity
     /// <summary>Gets the current price of the course.</summary>
     public Money Price { get; private set; } = null!;
 
+    /// <summary>
+    /// Gets the part of the price that pays for theory, below the price and in its currency, or <see langword="null"/>
+    /// when theory and driving share the price by their hours. A contract copies the split to estimate refunds.
+    /// </summary>
+    public Money? TheoryPrice { get; private set; }
+
     /// <summary>Gets the number of theory hours.</summary>
     public int TheoryHours { get; private set; }
 
@@ -81,11 +87,21 @@ public sealed class Course : AuditableEntity
     /// <param name="theoryHours">Theory hours, from 0 to <see cref="MaxHours"/>.</param>
     /// <param name="practiceHours">Practice hours, from 0 to <see cref="MaxHours"/>.</param>
     /// <param name="description">An optional description.</param>
+    /// <param name="theoryPrice">
+    /// The part of the price that pays for theory, greater than zero, below the price and in its currency; omit to share
+    /// the price between theory and driving by their hours.
+    /// </param>
     /// <returns>The created course, or the first validation failure encountered.</returns>
     public static Result<Course> Create(
-        string? name, LicenseCategory category, Money price, int theoryHours, int practiceHours, string? description)
+        string? name,
+        LicenseCategory category,
+        Money price,
+        int theoryHours,
+        int practiceHours,
+        string? description,
+        Money? theoryPrice = null)
     {
-        var detailsResult = ValidateDetails(name, category, price, theoryHours, practiceHours, description);
+        var detailsResult = ValidateDetails(name, category, price, theoryHours, practiceHours, description, theoryPrice);
         if (detailsResult.IsFailure)
             return Result.Failure<Course>(detailsResult.Error);
 
@@ -95,12 +111,18 @@ public sealed class Course : AuditableEntity
     /// <summary>Replaces the course details. The rules are the same as in <see cref="Create"/>.</summary>
     /// <returns>A failure if the course is inactive, or the first validation failure encountered.</returns>
     public Result UpdateDetails(
-        string? name, LicenseCategory category, Money price, int theoryHours, int practiceHours, string? description)
+        string? name,
+        LicenseCategory category,
+        Money price,
+        int theoryHours,
+        int practiceHours,
+        string? description,
+        Money? theoryPrice = null)
     {
         if (!IsActive)
             return Result.Failure(DomainErrors.Course.CannotModifyInactive);
 
-        var detailsResult = ValidateDetails(name, category, price, theoryHours, practiceHours, description);
+        var detailsResult = ValidateDetails(name, category, price, theoryHours, practiceHours, description, theoryPrice);
         if (detailsResult.IsFailure)
             return Result.Failure(detailsResult.Error);
 
@@ -255,13 +277,20 @@ public sealed class Course : AuditableEntity
         Name = details.Name;
         Category = details.Category;
         Price = details.Price;
+        TheoryPrice = details.TheoryPrice;
         TheoryHours = details.TheoryHours;
         PracticeHours = details.PracticeHours;
         Description = details.Description;
     }
 
     private static Result<CourseDetails> ValidateDetails(
-        string? name, LicenseCategory category, Money price, int theoryHours, int practiceHours, string? description)
+        string? name,
+        LicenseCategory category,
+        Money price,
+        int theoryHours,
+        int practiceHours,
+        string? description,
+        Money? theoryPrice)
     {
         var nameResult = Guard.RequiredText(name, MaxNameLength, DomainErrors.Course.NameEmpty, DomainErrors.Course.NameTooLong);
         if (nameResult.IsFailure)
@@ -284,10 +313,21 @@ public sealed class Course : AuditableEntity
         if (descriptionResult.IsFailure)
             return Result.Failure<CourseDetails>(descriptionResult.Error);
 
-        return new CourseDetails(nameResult.Value, category, price, theoryHours, practiceHours, descriptionResult.Value);
+        if (theoryPrice is { } theory
+            && (!theory.HasSameCurrencyAs(price) || !theory.IsPositive || theory.Amount >= price.Amount))
+            return Result.Failure<CourseDetails>(DomainErrors.Course.TheoryPriceOutOfRange);
+
+        return new CourseDetails(
+            nameResult.Value, category, price, theoryHours, practiceHours, descriptionResult.Value, theoryPrice);
     }
 
     /// <summary>Validated course details, passed between validation and assignment.</summary>
     private sealed record CourseDetails(
-        string Name, LicenseCategory Category, Money Price, int TheoryHours, int PracticeHours, string? Description);
+        string Name,
+        LicenseCategory Category,
+        Money Price,
+        int TheoryHours,
+        int PracticeHours,
+        string? Description,
+        Money? TheoryPrice);
 }

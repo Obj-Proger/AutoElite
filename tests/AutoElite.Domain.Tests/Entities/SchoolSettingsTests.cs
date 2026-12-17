@@ -288,3 +288,29 @@ public class SchoolSettingsTests
         descriptionResult.Error.Should().Be(DomainErrors.SchoolSettings.DescriptionTooLong);
     }
 }
+
+public class SchoolSettingsPaymentScheduleTests
+{
+    [Fact]
+    public void UpdatePaymentSchedule_ValidValues_Updates()
+    {
+        var settings = SchoolSettings.CreateDefault(Currency.Create("RUB").Value);
+        settings.PaymentReminderDaysBefore.Should().Be(3);
+
+        settings.UpdatePaymentSchedule(BuiltInScheduleTemplates.ThreeParts.Id, 0, false, false).IsSuccess.Should().BeTrue();
+
+        settings.DefaultScheduleTemplateId.Should().Be(BuiltInScheduleTemplates.ThreeParts.Id);
+        settings.PaymentReminderDaysBefore.Should().Be(0);
+        settings.RemindOnDueDate.Should().BeFalse();
+        settings.NotifyCuratorOfOverdue.Should().BeFalse();
+    }
+
+    [Fact]
+    public void UpdatePaymentSchedule_InvalidValues_Fail()
+    {
+        var settings = SchoolSettings.CreateDefault(Currency.Create("RUB").Value);
+
+        settings.UpdatePaymentSchedule(Guid.Empty, 3, true, true).Error.Should().Be(DomainErrors.SchoolSettings.ScheduleTemplateIdEmpty);
+        settings.UpdatePaymentSchedule(null, 31, true, true).Error.Should().Be(DomainErrors.SchoolSettings.PaymentReminderOutOfRange);
+    }
+}

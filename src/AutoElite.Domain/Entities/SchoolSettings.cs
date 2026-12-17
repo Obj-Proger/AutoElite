@@ -12,7 +12,7 @@ namespace AutoElite.Domain.Entities;
 /// The school has exactly one settings record; the application layer creates it with <see cref="CreateDefault"/>
 /// on first start and passes its values to the aggregates that need them.
 /// </remarks>
-public sealed class SchoolSettings : AuditableEntity
+public sealed partial class SchoolSettings : AuditableEntity
 {
     /// <summary>The default number of latest practice grades the quality score averages.</summary>
     public const int DefaultQualityWindowSize = 10;

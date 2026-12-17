@@ -63,6 +63,12 @@ public enum NotificationType
     /// <summary>The student has a new curator.</summary>
     CuratorChanged = 20,
 
+    /// <summary>A part of the payment schedule of the student's contract is due soon or today, or is left to pay.</summary>
+    PaymentDue = 21,
+
+    /// <summary>A part of the payment schedule of a contract the manager curates is overdue.</summary>
+    PaymentOverdue = 22,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }

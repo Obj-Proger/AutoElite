@@ -21,6 +21,12 @@ public sealed class User : AuditableEntity
     /// <summary>The largest number of leads in progress that a manager may be allowed.</summary>
     public const int MaxLeadLimit = 1000;
 
+    /// <summary>The age from which a person signs a contract alone.</summary>
+    public const int AgeOfMajority = 18;
+
+    /// <summary>The greatest age a date of birth may give.</summary>
+    public const int MaxAge = 120;
+
     // Not read-only, so that the persistence layer can load the stored list into it.
     private List<Guid> _zoneBranchIds = [];
 
@@ -78,6 +84,12 @@ public sealed class User : AuditableEntity
     /// </summary>
     public PersonalDataConsent? Consent { get; private set; }
 
+    /// <summary>
+    /// Gets the user's date of birth, or <see langword="null"/> if it is not known. A contract needs it for its
+    /// student, to tell whether a legal representative must sign.
+    /// </summary>
+    public DateOnly? BirthDate { get; private set; }
+
     private User(Guid id, FullName fullName, Email email, PhoneNumber? phone, Guid? branchId, Language preferredLanguage) : base(id)
     {
         FullName = fullName;
@@ -126,6 +138,28 @@ public sealed class User : AuditableEntity
         ArgumentNullException.ThrowIfNull(consent);
         Consent = consent;
     }
+
+    /// <summary>Sets or clears the user's date of birth.</summary>
+    /// <param name="birthDate">The date of birth, or <see langword="null"/> to clear it.</param>
+    /// <param name="today">The current date, in the school's time zone.</param>
+    /// <returns>A failure if the user is inactive, or the date is in the future or more than <see cref="MaxAge"/> years ago.</returns>
+    public Result SetBirthDate(DateOnly? birthDate, DateOnly today)
+    {
+        if (!IsActive)
+            return Result.Failure(DomainErrors.User.CannotModifyInactive);
+
+        if (birthDate is { } date && (date > today || date < today.AddYears(-MaxAge)))
+            return Result.Failure(DomainErrors.User.BirthDateOutOfRange);
+
+        BirthDate = birthDate;
+
+        return Result.Success();
+    }
+
+    /// <summary>Tells whether the user is under <see cref="AgeOfMajority"/> on a day.</summary>
+    /// <param name="day">The day to check.</param>
+    /// <returns><see langword="true"/> if the date of birth is known and the user is a minor on that day.</returns>
+    public bool IsMinorOn(DateOnly day) => BirthDate is { } date && date.AddYears(AgeOfMajority) > day;
 
     /// <summary>
     /// Updates the user's full name and phone number.

@@ -584,6 +584,21 @@ public class ContractTests
     }
 
     [Fact]
+    public void CanTerminate_ReportsWhatTerminateWouldWithoutClosingTheContract()
+    {
+        var contract = CreateContract();
+
+        contract.CanTerminate("Moved to another city", _start.AddDays(10), _now).IsSuccess.Should().BeTrue();
+        contract.CanTerminate(" ", _start.AddDays(10), _now).Error.Should().Be(DomainErrors.Contract.TerminationReasonEmpty);
+        contract.CanTerminate("Moved", DateOnly.FromDateTime(_now).AddDays(-2), _now).Error
+            .Should().Be(DomainErrors.Contract.TerminatedInPastBeforeStart);
+        contract.Status.Should().Be(ContractStatus.Active);
+
+        contract.Terminate("Moved to another city", _start.AddDays(10), _now).IsSuccess.Should().BeTrue();
+        contract.CanTerminate("Again", _start.AddDays(10), _now).Error.Should().Be(DomainErrors.Contract.NotActive);
+    }
+
+    [Fact]
     public void Terminate_WithDebt_IsAllowed()
     {
         var contract = CreateContract();

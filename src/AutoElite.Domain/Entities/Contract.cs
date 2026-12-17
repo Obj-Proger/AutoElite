@@ -10,17 +10,22 @@ namespace AutoElite.Domain.Entities;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The price is copied from the course when the contract is drawn up and may be changed (for example, a discount);
-/// later changes to the course do not affect the contract. The paid amount is the sum of confirmed payments minus
-/// refunds, both applied by the payment workflow. The debt is the price minus the paid amount and is negative when
-/// the student has overpaid.
+/// The price of the course is copied from the course when the contract is drawn up and may be changed; later changes
+/// to the course do not affect the contract. The price of the contract is the price of the course, less a discount,
+/// plus the additional services (see <c>Contract.Money.cs</c>), and may be spread over a payment schedule. The paid
+/// amount is the sum of confirmed payments minus refunds, both applied by the payment workflow. The debt is the price
+/// minus the paid amount and is negative when the student has overpaid.
+/// </para>
+/// <para>
+/// The contract names who orders and pays for the training (the customer) and, for a minor student, the legal
+/// representative (see <c>Contract.Parties.cs</c>).
 /// </para>
 /// <para>
 /// Progress, price and dates change only while the contract is active. Payments and refunds are accepted in any
 /// status, because a debt can be settled, or money returned, after the contract is closed.
 /// </para>
 /// </remarks>
-public sealed class Contract : AuditableEntity
+public sealed partial class Contract : AuditableEntity
 {
     /// <summary>
     /// The number of most recent practice grades the contract keeps; the quality score averages the last
@@ -73,7 +78,9 @@ public sealed class Contract : AuditableEntity
     /// <summary>Gets the planned last day of training.</summary>
     public DateOnly EndDate { get; private set; }
 
-    /// <summary>Gets the agreed price.</summary>
+    /// <summary>
+    /// Gets the price of the contract: the price of the course, less the discount, plus the additional services.
+    /// </summary>
     public Money Price { get; private set; } = null!;
 
     /// <summary>Gets the sum of confirmed payments minus refunds, in the price currency.</summary>
@@ -134,8 +141,11 @@ public sealed class Contract : AuditableEntity
         Category = course.Category;
         Transmission = transmission;
         BranchId = branchId;
+        CoursePrice = price;
         Price = price;
+        DiscountAmount = Money.Zero(price.Currency);
         PaidAmount = Money.Zero(price.Currency);
+        TheoryShare = TheoryShareOf(course);
         StartDate = startDate;
         EndDate = endDate;
         Status = ContractStatus.Active;
@@ -149,13 +159,18 @@ public sealed class Contract : AuditableEntity
     /// <summary>Draws up a new active contract and raises <see cref="ContractCreatedDomainEvent"/>.</summary>
     /// <param name="number">The contract number. Required; uniqueness is checked by the caller.</param>
     /// <param name="student">The student. Checking that the user holds the student role is up to the caller.</param>
-    /// <param name="course">The course; its identifier and licence category are copied.</param>
-    /// <param name="price">The agreed price, usually the course price; must be greater than zero.</param>
+    /// <param name="course">The course; its identifier, licence category and split of the price between theory and
+    /// driving are copied.</param>
+    /// <param name="price">The agreed price of the course, usually the course price; must be greater than zero.</param>
     /// <param name="transmission">The gearbox the student trains on (it determines the licence restriction).</param>
     /// <param name="branchId">The branch, if any.</param>
     /// <param name="startDate">The first day of training.</param>
     /// <param name="endDate">The planned last day of training; must be later than the start.</param>
-    /// <param name="utcNow">The current UTC time, used as the event timestamp.</param>
+    /// <param name="utcNow">The current UTC time, used as the event timestamp and as the day of signing.</param>
+    /// <param name="parties">
+    /// Who orders and pays for the training and who represents a minor student; <see langword="null"/> when the student
+    /// orders it themselves without a representative.
+    /// </param>
     /// <returns>The created contract, or the first validation failure encountered.</returns>
     public static Result<Contract> Create(
         string? number,
@@ -166,7 +181,8 @@ public sealed class Contract : AuditableEntity
         Guid? branchId,
         DateOnly startDate,
         DateOnly endDate,
-        DateTime utcNow)
+        DateTime utcNow,
+        ContractParties? parties = null)
     {
         var numberResult = Guard.RequiredText(number, MaxNumberLength, DomainErrors.Contract.NumberEmpty, DomainErrors.Contract.NumberTooLong);
         if (numberResult.IsFailure)
@@ -193,16 +209,26 @@ public sealed class Contract : AuditableEntity
 
         var contract = new Contract(
             Guid.CreateVersion7(), numberResult.Value, student.Id, course, price, transmission, branchId, startDate, endDate);
+        contract.IsStudentMinor = student.IsMinorOn(DateOnly.FromDateTime(utcNow));
+        var partiesResult = contract.ApplyParties(parties ?? ContractParties.StudentAlone);
+        if (partiesResult.IsFailure)
+            return Result.Failure<Contract>(partiesResult.Error);
+
         contract.RaiseDomainEvent(new ContractCreatedDomainEvent(contract.Id, student.Id, course.Id, utcNow));
 
         return contract;
     }
 
     /// <summary>
-    /// Changes the agreed price. The currency cannot change, because payments are recorded in it.
+    /// Changes the agreed price of the course; the discount and the services are applied to it again and the last parts
+    /// of the payment schedule take the difference. The currency cannot change, because payments are recorded in it.
     /// A price below the paid amount is allowed and leaves an overpayment to refund.
     /// </summary>
-    /// <returns>A failure if the contract is not active, the price is not positive, or its currency differs.</returns>
+    /// <param name="price">The new price of the course.</param>
+    /// <returns>
+    /// A failure if the contract is not active, the price is not positive, its currency differs, or the discount would
+    /// leave nothing to pay.
+    /// </returns>
     public Result ChangePrice(Money price)
     {
         if (Status != ContractStatus.Active)
@@ -214,9 +240,7 @@ public sealed class Contract : AuditableEntity
         if (!price.IsPositive)
             return Result.Failure(DomainErrors.Contract.PriceNotPositive);
 
-        Price = price;
-
-        return Result.Success();
+        return Reprice(price, Discount, _services);
     }
 
     /// <summary>Changes the gearbox the student trains on, for example when they switch to an automatic.</summary>
@@ -410,22 +434,46 @@ public sealed class Contract : AuditableEntity
     /// </returns>
     public Result Terminate(string? reason, DateOnly terminatedOn, DateTime utcNow)
     {
-        if (Status != ContractStatus.Active)
-            return Result.Failure(DomainErrors.Contract.NotActive);
-
-        var reasonResult = Guard.RequiredText(
-            reason, MaxTerminationReasonLength, DomainErrors.Contract.TerminationReasonEmpty, DomainErrors.Contract.TerminationReasonTooLong);
+        var reasonResult = ValidateTermination(reason, terminatedOn, utcNow);
         if (reasonResult.IsFailure)
             return Result.Failure(reasonResult.Error);
-
-        // One day of slack either way, since the current day of the school may differ from the UTC day.
-        var today = DateOnly.FromDateTime(utcNow);
-        if (terminatedOn < StartDate && terminatedOn < today.AddDays(-1))
-            return Result.Failure(DomainErrors.Contract.TerminatedInPastBeforeStart);
 
         Close(ContractStatus.Terminated, terminatedOn, reasonResult.Value, utcNow);
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Tells whether <see cref="Terminate"/> would succeed with these arguments, without changing the contract; used to
+    /// check a termination before steps that cannot be undone, such as a refund through a payment service.
+    /// </summary>
+    /// <param name="reason">Why the contract is terminated.</param>
+    /// <param name="terminatedOn">The date the contract ends.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>The failure <see cref="Terminate"/> would return, or success.</returns>
+    public Result CanTerminate(string? reason, DateOnly terminatedOn, DateTime utcNow)
+    {
+        var reasonResult = ValidateTermination(reason, terminatedOn, utcNow);
+
+        return reasonResult.IsFailure ? Result.Failure(reasonResult.Error) : Result.Success();
+    }
+
+    private Result<string> ValidateTermination(string? reason, DateOnly terminatedOn, DateTime utcNow)
+    {
+        if (Status != ContractStatus.Active)
+            return Result.Failure<string>(DomainErrors.Contract.NotActive);
+
+        var reasonResult = Guard.RequiredText(
+            reason, MaxTerminationReasonLength, DomainErrors.Contract.TerminationReasonEmpty, DomainErrors.Contract.TerminationReasonTooLong);
+        if (reasonResult.IsFailure)
+            return reasonResult;
+
+        // One day of slack either way, since the current day of the school may differ from the UTC day.
+        var today = DateOnly.FromDateTime(utcNow);
+        if (terminatedOn < StartDate && terminatedOn < today.AddDays(-1))
+            return Result.Failure<string>(DomainErrors.Contract.TerminatedInPastBeforeStart);
+
+        return reasonResult;
     }
 
     private void Close(ContractStatus status, DateOnly closedOn, string? terminationReason, DateTime utcNow)
