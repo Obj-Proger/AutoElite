@@ -1279,6 +1279,9 @@
   <data name="LeadCard.AddNote" xml:space="preserve">
     <value>Добавить заметку</value>
   </data>
+  <data name="LeadCard.Advertising" xml:space="preserve">
+    <value>Реклама</value>
+  </data>
   <data name="LeadCard.Branch" xml:space="preserve">
     <value>Филиал</value>
   </data>
@@ -1348,6 +1351,12 @@
   <data name="LeadCard.Failed" xml:space="preserve">
     <value>Не удалось загрузить заявку. Попробуйте позже.</value>
   </data>
+  <data name="LeadCard.FromHomePage" xml:space="preserve">
+    <value>с главной страницы</value>
+  </data>
+  <data name="LeadCard.FromPage" xml:space="preserve">
+    <value>со страницы {0}</value>
+  </data>
   <data name="LeadCard.Journal" xml:space="preserve">
     <value>Журнал</value>
   </data>
@@ -1411,6 +1420,138 @@
   <data name="LeadCard.Write" xml:space="preserve">
     <value>Написать</value>
   </data>
+  <data name="LeadContact.Overdue" xml:space="preserve">
+    <value>{0} · просрочено</value>
+  </data>
+  <data name="LeadJournal.AssignedByQueue" xml:space="preserve">
+    <value>Назначена по очереди: {0}</value>
+  </data>
+  <data name="LeadJournal.Contacted" xml:space="preserve">
+    <value>Связались</value>
+  </data>
+  <data name="LeadJournal.ManagerAssigned" xml:space="preserve">
+    <value>Менеджер: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactRemoved" xml:space="preserve">
+    <value>Следующий контакт снят</value>
+  </data>
+  <data name="LeadJournal.NextContactSet" xml:space="preserve">
+    <value>Следующий контакт: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactSetWithNote" xml:space="preserve">
+    <value>Следующий контакт: {0} — «{1}»</value>
+  </data>
+  <data name="LeadJournal.ReturnedToPool" xml:space="preserve">
+    <value>Возвращена в общую очередь</value>
+  </data>
+  <data name="LeadMatch.Lead" xml:space="preserve">
+    <value>заявка «{0}» от {1}</value>
+  </data>
+  <data name="LeadMatch.LostLead" xml:space="preserve">
+    <value>заявка «{0}» от {1} (отказ: «{2}»)</value>
+  </data>
+  <data name="LeadMatch.More" xml:space="preserve">
+    <value>и ещё {0}</value>
+  </data>
+  <data name="LeadMatch.OpenLead" xml:space="preserve">
+    <value>Открыть заявку</value>
+  </data>
+  <data name="LeadMatch.OpenStudent" xml:space="preserve">
+    <value>Открыть ученика</value>
+  </data>
+  <data name="LeadMatch.SameBoth" xml:space="preserve">
+    <value>Те же телефон и почта</value>
+  </data>
+  <data name="LeadMatch.SameEmail" xml:space="preserve">
+    <value>Та же почта</value>
+  </data>
+  <data name="LeadMatch.SamePhone" xml:space="preserve">
+    <value>Тот же телефон</value>
+  </data>
+  <data name="LeadMatch.Student" xml:space="preserve">
+    <value>ученик {0}</value>
+  </data>
+  <data name="LeadMatch.StudentWithContract" xml:space="preserve">
+    <value>ученик {0} (договор № {1})</value>
+  </data>
+  <data name="LeadMatch.Title" xml:space="preserve">
+    <value>Возможно, этот человек уже обращался.</value>
+  </data>
+  <data name="LeadSettings.AddException" xml:space="preserve">
+    <value>Добавить исключение</value>
+  </data>
+  <data name="LeadSettings.AtTheTime" xml:space="preserve">
+    <value>в назначенное время</value>
+  </data>
+  <data name="LeadSettings.ChooseManager" xml:space="preserve">
+    <value>Выберите менеджера</value>
+  </data>
+  <data name="LeadSettings.DistributionTitle" xml:space="preserve">
+    <value>Распределение новых заявок</value>
+  </data>
+  <data name="LeadSettings.FirstToTake" xml:space="preserve">
+    <value>Кто первый взял</value>
+  </data>
+  <data name="LeadSettings.FirstToTakeHint" xml:space="preserve">
+    <value>Новая заявка видна всем менеджерам её филиала. Берёт тот, кто первым нажмёт «Взять в работу».</value>
+  </data>
+  <data name="LeadSettings.Lead" xml:space="preserve">
+    <value>Как новые заявки попадают к менеджерам и сколько заявок один менеджер ведёт одновременно.</value>
+  </data>
+  <data name="LeadSettings.Leads" xml:space="preserve">
+    <value>заявок</value>
+  </data>
+  <data name="LeadSettings.LimitHint" xml:space="preserve">
+    <value>Считаются заявки «В работе». Администратор может назначить заявку сверх лимита.</value>
+  </data>
+  <data name="LeadSettings.LimitRange" xml:space="preserve">
+    <value>Лимит — число от 1 до {0}.</value>
+  </data>
+  <data name="LeadSettings.LimitTitle" xml:space="preserve">
+    <value>Лимит заявок в работе</value>
+  </data>
+  <data name="LeadSettings.NoLimit" xml:space="preserve">
+    <value>Без лимита</value>
+  </data>
+  <data name="LeadSettings.NoLimitHint" xml:space="preserve">
+    <value>Менеджер берёт сколько угодно заявок.</value>
+  </data>
+  <data name="LeadSettings.PerManager" xml:space="preserve">
+    <value>У каждого свой</value>
+  </data>
+  <data name="LeadSettings.PerManagerHint" xml:space="preserve">
+    <value>Число задаётся в карточке каждого менеджера; у новых — 10.</value>
+  </data>
+  <data name="LeadSettings.Reminder" xml:space="preserve">
+    <value>О следующем контакте</value>
+  </data>
+  <data name="LeadSettings.ReminderHint" xml:space="preserve">
+    <value>Когда менеджер получит уведомление о назначенном контакте.</value>
+  </data>
+  <data name="LeadSettings.RemindersTitle" xml:space="preserve">
+    <value>Напоминания</value>
+  </data>
+  <data name="LeadSettings.RoundRobin" xml:space="preserve">
+    <value>По очереди</value>
+  </data>
+  <data name="LeadSettings.RoundRobinHint" xml:space="preserve">
+    <value>Система сама назначает менеджера филиала по кругу и пропускает тех, у кого заполнен лимит. Если заняты все, заявка ждёт и уходит первому, у кого освободится место. Заявка без филиала — по кругу среди всех менеджеров.</value>
+  </data>
+  <data name="LeadSettings.Shared" xml:space="preserve">
+    <value>Общий для всех</value>
+  </data>
+  <data name="LeadSettings.SharedHint" xml:space="preserve">
+    <value>Одно число для каждого менеджера.</value>
+  </data>
+  <data name="LeadSettings.SharedLimit" xml:space="preserve">
+    <value>Общий лимит</value>
+  </data>
+  <data name="LeadSettings.SharedWithExceptions" xml:space="preserve">
+    <value>Общий, с исключениями</value>
+  </data>
+  <data name="LeadSettings.SharedWithExceptionsHint" xml:space="preserve">
+    <value>Одно число для всех, кроме выбранных менеджеров.</value>
+  </data>
   <data name="Leads.AllBranches" xml:space="preserve">
     <value>Заявки всех филиалов</value>
   </data>
@@ -1428,6 +1569,9 @@
   </data>
   <data name="Leads.BranchLine" xml:space="preserve">
     <value>Филиал «{0}»</value>
+  </data>
+  <data name="Leads.Call" xml:space="preserve">
+    <value>Позвонить</value>
   </data>
   <data name="Leads.Category" xml:space="preserve">
     <value>Категория</value>
@@ -1453,11 +1597,17 @@
   <data name="Leads.Manager" xml:space="preserve">
     <value>Менеджер</value>
   </data>
+  <data name="Leads.Matches" xml:space="preserve">
+    <value>Возможно, этот человек уже обращался или учится</value>
+  </data>
   <data name="Leads.Mine" xml:space="preserve">
     <value>Мои</value>
   </data>
   <data name="Leads.Name" xml:space="preserve">
     <value>Имя</value>
+  </data>
+  <data name="Leads.NextContact" xml:space="preserve">
+    <value>Следующий контакт</value>
   </data>
   <data name="Leads.NoManager" xml:space="preserve">
     <value>не назначен</value>
@@ -1497,6 +1647,9 @@
   </data>
   <data name="Leads.Title" xml:space="preserve">
     <value>Заявки</value>
+  </data>
+  <data name="Leads.Today" xml:space="preserve">
+    <value>Связаться сегодня</value>
   </data>
   <data name="Leads.Workload" xml:space="preserve">
     <value>у вас в работе {0} из {1}</value>
@@ -1675,6 +1828,9 @@
   <data name="Moments.Today" xml:space="preserve">
     <value>сегодня, {0}</value>
   </data>
+  <data name="Moments.Tomorrow" xml:space="preserve">
+    <value>завтра, {0}</value>
+  </data>
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>вчера, {0}</value>
   </data>
@@ -1804,11 +1960,41 @@
   <data name="NewLead.CommentHint" xml:space="preserve">
     <value>Что хочет человек, когда перезвонить</value>
   </data>
+  <data name="NewLead.ContactSection" xml:space="preserve">
+    <value>Контакт</value>
+  </data>
+  <data name="NewLead.Distribution" xml:space="preserve">
+    <value>Распределение</value>
+  </data>
   <data name="NewLead.Email" xml:space="preserve">
     <value>Почта</value>
   </data>
+  <data name="NewLead.InProgress" xml:space="preserve">
+    <value>В работе</value>
+  </data>
   <data name="NewLead.Lead" xml:space="preserve">
     <value>Запишите заявку, пришедшую по телефону, лично или другим путём. Чтобы связаться с человеком, достаточно телефона или почты.</value>
+  </data>
+  <data name="NewLead.Managers" xml:space="preserve">
+    <value>Менеджеров: {0}</value>
+  </data>
+  <data name="NewLead.MatchLead" xml:space="preserve">
+    <value>Заявка «{0}»</value>
+  </data>
+  <data name="NewLead.MatchStudent" xml:space="preserve">
+    <value>Ученик {0}</value>
+  </data>
+  <data name="NewLead.Matches" xml:space="preserve">
+    <value>Совпадения</value>
+  </data>
+  <data name="NewLead.MatchesFound" xml:space="preserve">
+    <value>Найдено совпадений: {0} — подробности справа.</value>
+  </data>
+  <data name="NewLead.MatchesHint" xml:space="preserve">
+    <value>Введите телефон или почту — здесь появятся заявки и ученики с ними, пока вы печатаете.</value>
+  </data>
+  <data name="NewLead.MatchesHow" xml:space="preserve">
+    <value>Телефон и почта проверяются по заявкам и ученикам.</value>
   </data>
   <data name="NewLead.Missing" xml:space="preserve">
     <value>Укажите имя и телефон или почту.</value>
@@ -1822,11 +2008,44 @@
   <data name="NewLead.NoCategory" xml:space="preserve">
     <value>Пока неизвестна</value>
   </data>
+  <data name="NewLead.NoContact" xml:space="preserve">
+    <value>Не назначать</value>
+  </data>
+  <data name="NewLead.NoMatches" xml:space="preserve">
+    <value>Заявок и учеников с таким телефоном или почтой нет.</value>
+  </data>
+  <data name="NewLead.NobodyFree" xml:space="preserve">
+    <value>Свободных нет — заявка подождёт в очереди</value>
+  </data>
+  <data name="NewLead.OfLimit" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="NewLead.Open" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="NewLead.OpenLeads" xml:space="preserve">
+    <value>Открытых заявок</value>
+  </data>
   <data name="NewLead.Own" xml:space="preserve">
     <value>Заявка попадёт в ваш филиал, ответственный — вы.</value>
   </data>
   <data name="NewLead.Phone" xml:space="preserve">
     <value>Телефон</value>
+  </data>
+  <data name="NewLead.Receives" xml:space="preserve">
+    <value>Получит</value>
+  </data>
+  <data name="NewLead.Reopen" xml:space="preserve">
+    <value>Вернуть в работу вместо новой</value>
+  </data>
+  <data name="NewLead.RequestSection" xml:space="preserve">
+    <value>Запрос</value>
+  </data>
+  <data name="NewLead.Routing" xml:space="preserve">
+    <value>Куда попадёт заявка</value>
+  </data>
+  <data name="NewLead.RoutingByBranch" xml:space="preserve">
+    <value>Меняется вместе с филиалом.</value>
   </data>
   <data name="NewLead.Source" xml:space="preserve">
     <value>Источник</value>
@@ -1834,11 +2053,71 @@
   <data name="NewLead.SourceMissing" xml:space="preserve">
     <value>Выберите, откуда пришла заявка.</value>
   </data>
+  <data name="NewLead.StudentCategory" xml:space="preserve">
+    <value>категория {0}</value>
+  </data>
+  <data name="NewLead.StudentContract" xml:space="preserve">
+    <value>договор № {0}</value>
+  </data>
+  <data name="NewLead.StudentCurator" xml:space="preserve">
+    <value>куратор {0}</value>
+  </data>
   <data name="NewLead.Submit" xml:space="preserve">
     <value>Создать заявку</value>
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>Новая заявка</value>
+  </data>
+  <data name="NewLead.WhenHint" xml:space="preserve">
+    <value>Необязательно. Выберите время — в срок придёт напоминание.</value>
+  </data>
+  <data name="NewLead.WhenSection" xml:space="preserve">
+    <value>Когда связаться</value>
+  </data>
+  <data name="NewLead.WhoSee" xml:space="preserve">
+    <value>Увидят</value>
+  </data>
+  <data name="NewLead.You" xml:space="preserve">
+    <value>Вы</value>
+  </data>
+  <data name="NextContact.Contacted" xml:space="preserve">
+    <value>Связались</value>
+  </data>
+  <data name="NextContact.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="NextContact.InAWeek" xml:space="preserve">
+    <value>Через неделю</value>
+  </data>
+  <data name="NextContact.InThreeDays" xml:space="preserve">
+    <value>Через 3 дня</value>
+  </data>
+  <data name="NextContact.InTwoHours" xml:space="preserve">
+    <value>Через 2 часа</value>
+  </data>
+  <data name="NextContact.Missing" xml:space="preserve">
+    <value>Укажите дату и время.</value>
+  </data>
+  <data name="NextContact.None" xml:space="preserve">
+    <value>Не назначен. Назначьте — в срок придёт напоминание.</value>
+  </data>
+  <data name="NextContact.Note" xml:space="preserve">
+    <value>Что сделать</value>
+  </data>
+  <data name="NextContact.Remove" xml:space="preserve">
+    <value>Убрать</value>
+  </data>
+  <data name="NextContact.Schedule" xml:space="preserve">
+    <value>Назначить следующий контакт</value>
+  </data>
+  <data name="NextContact.Time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="NextContact.Title" xml:space="preserve">
+    <value>Следующий контакт</value>
+  </data>
+  <data name="NextContact.TomorrowMorning" xml:space="preserve">
+    <value>Завтра в 10:00</value>
   </data>
   <data name="NotFound.Home" xml:space="preserve">
     <value>На главную</value>
@@ -3030,6 +3309,9 @@
   </data>
   <data name="Settings.WindowRange" xml:space="preserve">
     <value>Окно — от 1 до 50 занятий.</value>
+  </data>
+  <data name="SettingsSection.Leads" xml:space="preserve">
+    <value>Заявки</value>
   </data>
   <data name="SettingsSection.Lists" xml:space="preserve">
     <value>Списки школы</value>

@@ -1279,6 +1279,9 @@
   <data name="LeadCard.AddNote" xml:space="preserve">
     <value>Add the note</value>
   </data>
+  <data name="LeadCard.Advertising" xml:space="preserve">
+    <value>Advertisement</value>
+  </data>
   <data name="LeadCard.Branch" xml:space="preserve">
     <value>Branch</value>
   </data>
@@ -1348,6 +1351,12 @@
   <data name="LeadCard.Failed" xml:space="preserve">
     <value>The lead could not be read. Try again later.</value>
   </data>
+  <data name="LeadCard.FromHomePage" xml:space="preserve">
+    <value>from the home page</value>
+  </data>
+  <data name="LeadCard.FromPage" xml:space="preserve">
+    <value>from the page {0}</value>
+  </data>
   <data name="LeadCard.Journal" xml:space="preserve">
     <value>Journal</value>
   </data>
@@ -1411,6 +1420,138 @@
   <data name="LeadCard.Write" xml:space="preserve">
     <value>Write</value>
   </data>
+  <data name="LeadContact.Overdue" xml:space="preserve">
+    <value>{0} · overdue</value>
+  </data>
+  <data name="LeadJournal.AssignedByQueue" xml:space="preserve">
+    <value>Assigned by the queue: {0}</value>
+  </data>
+  <data name="LeadJournal.Contacted" xml:space="preserve">
+    <value>Contacted</value>
+  </data>
+  <data name="LeadJournal.ManagerAssigned" xml:space="preserve">
+    <value>Manager: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactRemoved" xml:space="preserve">
+    <value>Next contact removed</value>
+  </data>
+  <data name="LeadJournal.NextContactSet" xml:space="preserve">
+    <value>Next contact: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactSetWithNote" xml:space="preserve">
+    <value>Next contact: {0} — “{1}”</value>
+  </data>
+  <data name="LeadJournal.ReturnedToPool" xml:space="preserve">
+    <value>Returned to the shared queue</value>
+  </data>
+  <data name="LeadMatch.Lead" xml:space="preserve">
+    <value>the lead “{0}” of {1}</value>
+  </data>
+  <data name="LeadMatch.LostLead" xml:space="preserve">
+    <value>the lead “{0}” of {1} (declined: “{2}”)</value>
+  </data>
+  <data name="LeadMatch.More" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="LeadMatch.OpenLead" xml:space="preserve">
+    <value>Open the lead</value>
+  </data>
+  <data name="LeadMatch.OpenStudent" xml:space="preserve">
+    <value>Open the student</value>
+  </data>
+  <data name="LeadMatch.SameBoth" xml:space="preserve">
+    <value>The same phone and email</value>
+  </data>
+  <data name="LeadMatch.SameEmail" xml:space="preserve">
+    <value>The same email</value>
+  </data>
+  <data name="LeadMatch.SamePhone" xml:space="preserve">
+    <value>The same phone</value>
+  </data>
+  <data name="LeadMatch.Student" xml:space="preserve">
+    <value>the student {0}</value>
+  </data>
+  <data name="LeadMatch.StudentWithContract" xml:space="preserve">
+    <value>the student {0} (contract No. {1})</value>
+  </data>
+  <data name="LeadMatch.Title" xml:space="preserve">
+    <value>This person may have contacted the school before.</value>
+  </data>
+  <data name="LeadSettings.AddException" xml:space="preserve">
+    <value>Add an exception</value>
+  </data>
+  <data name="LeadSettings.AtTheTime" xml:space="preserve">
+    <value>at the planned time</value>
+  </data>
+  <data name="LeadSettings.ChooseManager" xml:space="preserve">
+    <value>Choose a manager</value>
+  </data>
+  <data name="LeadSettings.DistributionTitle" xml:space="preserve">
+    <value>Distribution of new leads</value>
+  </data>
+  <data name="LeadSettings.FirstToTake" xml:space="preserve">
+    <value>First to take</value>
+  </data>
+  <data name="LeadSettings.FirstToTakeHint" xml:space="preserve">
+    <value>A new lead is seen by every manager of its branch. It goes to whoever presses «Take on» first.</value>
+  </data>
+  <data name="LeadSettings.Lead" xml:space="preserve">
+    <value>How new leads reach the managers and how many leads one manager works on at once.</value>
+  </data>
+  <data name="LeadSettings.Leads" xml:space="preserve">
+    <value>leads</value>
+  </data>
+  <data name="LeadSettings.LimitHint" xml:space="preserve">
+    <value>The leads in progress count. An administrator may assign a lead over the limit.</value>
+  </data>
+  <data name="LeadSettings.LimitRange" xml:space="preserve">
+    <value>A limit is a number from 1 to {0}.</value>
+  </data>
+  <data name="LeadSettings.LimitTitle" xml:space="preserve">
+    <value>Limit of leads in progress</value>
+  </data>
+  <data name="LeadSettings.NoLimit" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="LeadSettings.NoLimitHint" xml:space="preserve">
+    <value>A manager takes as many leads as they like.</value>
+  </data>
+  <data name="LeadSettings.PerManager" xml:space="preserve">
+    <value>Each their own</value>
+  </data>
+  <data name="LeadSettings.PerManagerHint" xml:space="preserve">
+    <value>The number is set on the card of each manager; new managers have 10.</value>
+  </data>
+  <data name="LeadSettings.Reminder" xml:space="preserve">
+    <value>Of the next contact</value>
+  </data>
+  <data name="LeadSettings.ReminderHint" xml:space="preserve">
+    <value>When the manager is told about a planned contact.</value>
+  </data>
+  <data name="LeadSettings.RemindersTitle" xml:space="preserve">
+    <value>Reminders</value>
+  </data>
+  <data name="LeadSettings.RoundRobin" xml:space="preserve">
+    <value>In turn</value>
+  </data>
+  <data name="LeadSettings.RoundRobinHint" xml:space="preserve">
+    <value>The managers of the branch get new leads in turn; those whose limit is reached are skipped. If everyone is busy, the lead waits for the first who has room. A lead without a branch goes in turn among all the managers.</value>
+  </data>
+  <data name="LeadSettings.Shared" xml:space="preserve">
+    <value>One for everyone</value>
+  </data>
+  <data name="LeadSettings.SharedHint" xml:space="preserve">
+    <value>One number for every manager.</value>
+  </data>
+  <data name="LeadSettings.SharedLimit" xml:space="preserve">
+    <value>Shared limit</value>
+  </data>
+  <data name="LeadSettings.SharedWithExceptions" xml:space="preserve">
+    <value>One, with exceptions</value>
+  </data>
+  <data name="LeadSettings.SharedWithExceptionsHint" xml:space="preserve">
+    <value>One number for everyone but the chosen managers.</value>
+  </data>
   <data name="Leads.AllBranches" xml:space="preserve">
     <value>The leads of every branch</value>
   </data>
@@ -1428,6 +1569,9 @@
   </data>
   <data name="Leads.BranchLine" xml:space="preserve">
     <value>{0} branch</value>
+  </data>
+  <data name="Leads.Call" xml:space="preserve">
+    <value>Call</value>
   </data>
   <data name="Leads.Category" xml:space="preserve">
     <value>Category</value>
@@ -1453,11 +1597,17 @@
   <data name="Leads.Manager" xml:space="preserve">
     <value>Manager</value>
   </data>
+  <data name="Leads.Matches" xml:space="preserve">
+    <value>May be the same person as another lead or a student</value>
+  </data>
   <data name="Leads.Mine" xml:space="preserve">
     <value>Mine</value>
   </data>
   <data name="Leads.Name" xml:space="preserve">
     <value>Name</value>
+  </data>
+  <data name="Leads.NextContact" xml:space="preserve">
+    <value>Next contact</value>
   </data>
   <data name="Leads.NoManager" xml:space="preserve">
     <value>not assigned</value>
@@ -1497,6 +1647,9 @@
   </data>
   <data name="Leads.Title" xml:space="preserve">
     <value>Leads</value>
+  </data>
+  <data name="Leads.Today" xml:space="preserve">
+    <value>Contact today</value>
   </data>
   <data name="Leads.Workload" xml:space="preserve">
     <value>you have {0} of {1} in progress</value>
@@ -1675,6 +1828,9 @@
   <data name="Moments.Today" xml:space="preserve">
     <value>today, {0}</value>
   </data>
+  <data name="Moments.Tomorrow" xml:space="preserve">
+    <value>tomorrow, {0}</value>
+  </data>
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>yesterday, {0}</value>
   </data>
@@ -1804,11 +1960,41 @@
   <data name="NewLead.CommentHint" xml:space="preserve">
     <value>What the person wants, when to call back</value>
   </data>
+  <data name="NewLead.ContactSection" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="NewLead.Distribution" xml:space="preserve">
+    <value>Distribution</value>
+  </data>
   <data name="NewLead.Email" xml:space="preserve">
     <value>Email</value>
   </data>
+  <data name="NewLead.InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
   <data name="NewLead.Lead" xml:space="preserve">
     <value>Record a lead that came by phone, in person or another way. A phone or an email is enough to reach the person.</value>
+  </data>
+  <data name="NewLead.Managers" xml:space="preserve">
+    <value>Managers: {0}</value>
+  </data>
+  <data name="NewLead.MatchLead" xml:space="preserve">
+    <value>Lead “{0}”</value>
+  </data>
+  <data name="NewLead.MatchStudent" xml:space="preserve">
+    <value>Student {0}</value>
+  </data>
+  <data name="NewLead.Matches" xml:space="preserve">
+    <value>Matches</value>
+  </data>
+  <data name="NewLead.MatchesFound" xml:space="preserve">
+    <value>Matches found: {0}. See the details on the right.</value>
+  </data>
+  <data name="NewLead.MatchesHint" xml:space="preserve">
+    <value>Enter a phone or an email: the leads and the students with them show up here as you type.</value>
+  </data>
+  <data name="NewLead.MatchesHow" xml:space="preserve">
+    <value>The phone and the email are checked against the leads and the students.</value>
   </data>
   <data name="NewLead.Missing" xml:space="preserve">
     <value>Enter the name and a phone or an email.</value>
@@ -1822,11 +2008,44 @@
   <data name="NewLead.NoCategory" xml:space="preserve">
     <value>Not known yet</value>
   </data>
+  <data name="NewLead.NoContact" xml:space="preserve">
+    <value>Do not plan</value>
+  </data>
+  <data name="NewLead.NoMatches" xml:space="preserve">
+    <value>No leads or students with this phone or email.</value>
+  </data>
+  <data name="NewLead.NobodyFree" xml:space="preserve">
+    <value>Nobody is free: the lead waits in the queue</value>
+  </data>
+  <data name="NewLead.OfLimit" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="NewLead.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="NewLead.OpenLeads" xml:space="preserve">
+    <value>Open leads</value>
+  </data>
   <data name="NewLead.Own" xml:space="preserve">
     <value>The lead goes to your branch, and you are its manager.</value>
   </data>
   <data name="NewLead.Phone" xml:space="preserve">
     <value>Phone</value>
+  </data>
+  <data name="NewLead.Receives" xml:space="preserve">
+    <value>Receives</value>
+  </data>
+  <data name="NewLead.Reopen" xml:space="preserve">
+    <value>Return to work instead of a new one</value>
+  </data>
+  <data name="NewLead.RequestSection" xml:space="preserve">
+    <value>Request</value>
+  </data>
+  <data name="NewLead.Routing" xml:space="preserve">
+    <value>Where the lead goes</value>
+  </data>
+  <data name="NewLead.RoutingByBranch" xml:space="preserve">
+    <value>Changes with the branch.</value>
   </data>
   <data name="NewLead.Source" xml:space="preserve">
     <value>Source</value>
@@ -1834,11 +2053,71 @@
   <data name="NewLead.SourceMissing" xml:space="preserve">
     <value>Choose where the lead came from.</value>
   </data>
+  <data name="NewLead.StudentCategory" xml:space="preserve">
+    <value>category {0}</value>
+  </data>
+  <data name="NewLead.StudentContract" xml:space="preserve">
+    <value>contract No. {0}</value>
+  </data>
+  <data name="NewLead.StudentCurator" xml:space="preserve">
+    <value>curator {0}</value>
+  </data>
   <data name="NewLead.Submit" xml:space="preserve">
     <value>Create the lead</value>
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>New lead</value>
+  </data>
+  <data name="NewLead.WhenHint" xml:space="preserve">
+    <value>Optional. Pick a time, and a reminder comes when it is due.</value>
+  </data>
+  <data name="NewLead.WhenSection" xml:space="preserve">
+    <value>When to contact</value>
+  </data>
+  <data name="NewLead.WhoSee" xml:space="preserve">
+    <value>Will see it</value>
+  </data>
+  <data name="NewLead.You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="NextContact.Contacted" xml:space="preserve">
+    <value>Contacted</value>
+  </data>
+  <data name="NextContact.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="NextContact.InAWeek" xml:space="preserve">
+    <value>In a week</value>
+  </data>
+  <data name="NextContact.InThreeDays" xml:space="preserve">
+    <value>In 3 days</value>
+  </data>
+  <data name="NextContact.InTwoHours" xml:space="preserve">
+    <value>In 2 hours</value>
+  </data>
+  <data name="NextContact.Missing" xml:space="preserve">
+    <value>Enter the date and the time.</value>
+  </data>
+  <data name="NextContact.None" xml:space="preserve">
+    <value>Not planned. Plan it, and a reminder comes when it is due.</value>
+  </data>
+  <data name="NextContact.Note" xml:space="preserve">
+    <value>What to do</value>
+  </data>
+  <data name="NextContact.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="NextContact.Schedule" xml:space="preserve">
+    <value>Plan the next contact</value>
+  </data>
+  <data name="NextContact.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="NextContact.Title" xml:space="preserve">
+    <value>Next contact</value>
+  </data>
+  <data name="NextContact.TomorrowMorning" xml:space="preserve">
+    <value>Tomorrow at 10:00</value>
   </data>
   <data name="NotFound.Home" xml:space="preserve">
     <value>To the front page</value>
@@ -3030,6 +3309,9 @@
   </data>
   <data name="Settings.WindowRange" xml:space="preserve">
     <value>The window holds from 1 to 50 lessons.</value>
+  </data>
+  <data name="SettingsSection.Leads" xml:space="preserve">
+    <value>Leads</value>
   </data>
   <data name="SettingsSection.Lists" xml:space="preserve">
     <value>School lists</value>

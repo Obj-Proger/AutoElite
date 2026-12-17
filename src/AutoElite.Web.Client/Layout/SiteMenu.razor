@@ -1,3 +1,4 @@
+@using System.Security.Claims
 @using System.Globalization
 @implements IDisposable
 @inject NewLeads NewLeads
@@ -74,7 +75,11 @@
 
         var user = (await AuthenticationState).User;
         if (SiteSections.Of(user).Any(item => item.Counter == SiteCounter.NewLeads))
-            await NewLeads.FollowAsync();
+        {
+            var isManager = user.IsInRole(WebRoles.Manager) && !user.IsInRole(WebRoles.Administrator);
+            var userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : (Guid?)null;
+            await NewLeads.FollowAsync(isManager ? userId : null);
+        }
     }
 
     private void OnCountChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);

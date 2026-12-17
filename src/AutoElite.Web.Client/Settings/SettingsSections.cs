@@ -9,6 +9,9 @@ public enum SettingsSection
     /// <summary>The public website and the privacy policy that its forms ask consent to.</summary>
     Site,
 
+    /// <summary>How new leads reach the managers, the limit of leads in progress and the reminder of a contact.</summary>
+    Leads,
+
     /// <summary>The currency and the ways the school takes money.</summary>
     Money,
 

@@ -1,84 +1,240 @@
 @page "/leads/new"
 @attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
+@implements IDisposable
 @inject Func<AutoEliteApiClient> CreateApi
 @inject NavigationManager Navigation
 @inject NewLeads NewLeads
+@inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
 
 @*
     Recording a lead that came by phone, in person or another way. A manager's lead goes to their branch, and they are
     its manager, as the API decides; an administrator chooses the branch, or none, so that every manager sees the lead.
-    The page of the lead opens once it is recorded.
+    The form may plan the first contact at once. Beside it, what helps to decide before saving: the leads and the
+    students with the same phone or email, found as they are typed, with a way to return a declined lead to work in
+    place of a new one, and where the lead will go: to the caller, to the manager next in the queue, or to the
+    managers who will see it. The page of the lead opens once it is recorded.
 *@
 <PageHeader Title="@L["NewLead.Title"]" ParentTitle="@L["Leads.Title"]" ParentHref="leads" />
 
-<section class="page narrow">
+<section class="page">
     <p class="secondary">@L["NewLead.Lead"]</p>
 
-    <EditForm class="form" Model="_form" OnSubmit="CreateAsync">
-        <label class="label" for="name">@L["NewLead.Name"]</label>
-        <InputText id="name" class="field" autocomplete="off" @bind-Value="_form.Name" />
-        <label class="label" for="phone">@L["NewLead.Phone"]</label>
-        <InputText id="phone" class="field" type="tel" placeholder="+79991234567" autocomplete="off" @bind-Value="_form.Phone" />
-        <label class="label" for="email">@L["NewLead.Email"]</label>
-        <InputText id="email" class="field" type="email" autocomplete="off" @bind-Value="_form.Email" />
+    <div class="record">
+        <div class="record-main">
+            <section class="card">
+                <EditForm class="form" Model="_form" OnSubmit="CreateAsync">
+                    <h2 class="title">@L["NewLead.ContactSection"]</h2>
+                    <label class="label" for="name">@L["NewLead.Name"]</label>
+                    <InputText id="name" class="field" autocomplete="off" @bind-Value="_form.Name" />
+                    <label class="label" for="phone">@L["NewLead.Phone"]</label>
+                    <input id="phone" class="field" type="tel" placeholder="+79991234567" autocomplete="off"
+                           @bind="_form.Phone" @bind:event="oninput" @bind:after="FindMatchesSoon" />
+                    @if (MatchCount > 0)
+                    {
+                        <p class="caption due">@string.Format(CultureInfo.CurrentCulture, L["NewLead.MatchesFound"], MatchCount)</p>
+                    }
+                    <label class="label" for="email">@L["NewLead.Email"]</label>
+                    <input id="email" class="field" type="email" placeholder="name@example.com" autocomplete="off"
+                           @bind="_form.Email" @bind:event="oninput" @bind:after="FindMatchesSoon" />
 
-        <label class="label" for="source">@L["NewLead.Source"]</label>
-        <InputSelect id="source" class="field" @bind-Value="_form.SourceId">
-            <option value="">@L["NewLead.ChooseSource"]</option>
-            @foreach (var source in _sources)
-            {
-                <option value="@source.Id">@source.Name</option>
-            }
-        </InputSelect>
+                    <h2 class="title form-section">@L["NewLead.RequestSection"]</h2>
+                    <div class="field-pair">
+                        <div class="field-stack">
+                            <label class="label" for="source">@L["NewLead.Source"]</label>
+                            <InputSelect id="source" class="field" @bind-Value="_form.SourceId">
+                                <option value="">@L["NewLead.ChooseSource"]</option>
+                                @foreach (var source in _sources)
+                                {
+                                    <option value="@source.Id">@source.Name</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="field-stack">
+                            <label class="label" for="category">@L["NewLead.Category"]</label>
+                            <InputSelect id="category" class="field" @bind-Value="_form.Category">
+                                <option value="">@L["NewLead.NoCategory"]</option>
+                                @foreach (var category in Enum.GetValues<LicenseCategory>())
+                                {
+                                    <option value="@category">@category</option>
+                                }
+                            </InputSelect>
+                        </div>
+                    </div>
 
-        <label class="label" for="category">@L["NewLead.Category"]</label>
-        <InputSelect id="category" class="field" @bind-Value="_form.Category">
-            <option value="">@L["NewLead.NoCategory"]</option>
-            @foreach (var category in Enum.GetValues<LicenseCategory>())
-            {
-                <option value="@category">@category</option>
-            }
-        </InputSelect>
+                    @if (_isAdministrator)
+                    {
+                        <label class="label" for="branch">@L["NewLead.Branch"]</label>
+                        <InputSelect id="branch" class="field" @bind-Value="_form.BranchId" @bind-Value:after="ReadRoutingAsync">
+                            <option value="">@L["NewLead.NoBranch"]</option>
+                            @foreach (var branch in _branches)
+                            {
+                                <option value="@branch.Id">@branch.Name</option>
+                            }
+                        </InputSelect>
+                    }
 
-        <label class="label" for="comment">@L["NewLead.Comment"]</label>
-        <InputTextArea id="comment" class="field area" rows="4" placeholder="@L["NewLead.CommentHint"]" @bind-Value="_form.Comment" />
+                    <label class="label" for="comment">@L["NewLead.Comment"]</label>
+                    <InputTextArea id="comment" class="field area" rows="3" placeholder="@L["NewLead.CommentHint"]" @bind-Value="_form.Comment" />
 
-        @if (_isAdministrator)
-        {
-            <label class="label" for="branch">@L["NewLead.Branch"]</label>
-            <InputSelect id="branch" class="field" @bind-Value="_form.BranchId">
-                <option value="">@L["NewLead.NoBranch"]</option>
-                @foreach (var branch in _branches)
+                    <div class="card-heading form-section">
+                        <h2 class="title">@L["NewLead.WhenSection"]</h2>
+                        @if (_plan.IsSet)
+                        {
+                            <button class="link-button muted" type="button" @onclick="_plan.Clear">@L["NewLead.NoContact"]</button>
+                        }
+                    </div>
+                    <NextContactPicker Plan="_plan" Changed="StateHasChanged" />
+                    @if (_plan.IsSet)
+                    {
+                        <input class="field" type="text" maxlength="500" placeholder="@L["NextContact.Note"]"
+                               aria-label="@L["NextContact.Note"]" @bind="_plan.Note" />
+                    }
+                    else
+                    {
+                        <p class="caption">@L["NewLead.WhenHint"]</p>
+                    }
+
+                    @if (_isMissing)
+                    {
+                        <p class="error" role="alert">@L["NewLead.Missing"]</p>
+                    }
+                    @if (_isSourceMissing)
+                    {
+                        <p class="error" role="alert">@L["NewLead.SourceMissing"]</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="inline">
+                        <button class="button" type="submit" disabled="@_isBusy">@L["NewLead.Submit"]</button>
+                        <a class="button secondary" href="leads">@L["LeadCard.Cancel"]</a>
+                    </div>
+                </EditForm>
+            </section>
+        </div>
+
+        <aside class="record-side">
+            <section class="card">
+                <h2 class="title">
+                    @L["NewLead.Matches"]
+                    @if (MatchCount > 0)
+                    {
+                        <span class="secondary"> · @MatchCount</span>
+                    }
+                </h2>
+                @if (_matches is null)
                 {
-                    <option value="@branch.Id">@branch.Name</option>
+                    <p class="caption">@L["NewLead.MatchesHint"]</p>
                 }
-            </InputSelect>
-        }
-        else
-        {
-            <p class="caption">@L["NewLead.Own"]</p>
-        }
+                else if (MatchCount == 0)
+                {
+                    <p class="caption">@L["NewLead.NoMatches"]</p>
+                }
+                else
+                {
+                    <p class="caption">@MatchSummary()</p>
+                    @foreach (var lead in _matches.Leads ?? [])
+                    {
+                        <div class="match">
+                            <div class="card-heading">
+                                <strong>@string.Format(CultureInfo.CurrentCulture, L["NewLead.MatchLead"], lead.ContactName)</strong>
+                                <span class="badge @LeadTexts.ToneOf(lead.Status)">@L.StatusName(lead.Status)</span>
+                            </div>
+                            <span class="caption">@LeadLine(lead)</span>
+                            @if (!string.IsNullOrWhiteSpace(lead.LastNote))
+                            {
+                                <span class="match-note">«@lead.LastNote»</span>
+                            }
+                            <div class="inline">
+                                <a class="link-button" href="leads/@lead.Id" target="_blank">@L["NewLead.Open"]</a>
+                                @if (lead.Status == LeadStatus.Lost && lead.Id is { } lostId)
+                                {
+                                    <button class="link-button" type="button" disabled="@_isBusy" @onclick="() => ReopenAsync(lostId)">
+                                        @L["NewLead.Reopen"]
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @foreach (var student in _matches.Students ?? [])
+                    {
+                        <div class="match">
+                            <div class="card-heading">
+                                <strong>@string.Format(CultureInfo.CurrentCulture, L["NewLead.MatchStudent"], student.FullName)</strong>
+                                @if (student.ContractStatus is { } contractStatus)
+                                {
+                                    <span class="badge @ContractTexts.ToneOf(contractStatus)">@L.StatusName(contractStatus)</span>
+                                }
+                            </div>
+                            <span class="caption">@StudentLine(student)</span>
+                            @if (student.UserId is { } studentId)
+                            {
+                                <div class="inline">
+                                    <a class="link-button" href="@StudentHref(studentId, student.ContractId)" target="_blank">@L["NewLead.Open"]</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </section>
 
-        @if (_isMissing)
-        {
-            <p class="error" role="alert">@L["NewLead.Missing"]</p>
-        }
-        @if (_isSourceMissing)
-        {
-            <p class="error" role="alert">@L["NewLead.SourceMissing"]</p>
-        }
-        <Problems Failure="_failure" />
-        <button class="button" type="submit" disabled="@_isBusy">@L["NewLead.Submit"]</button>
-    </EditForm>
+            @if (_routing is { } routing)
+            {
+                <section class="card">
+                    <h2 class="title">@L["NewLead.Routing"]</h2>
+                    <dl class="facts">
+                        <dt>@L["NewLead.Distribution"]</dt>
+                        <dd>@DistributionName(routing.Distribution)</dd>
+                        @if (routing.ToCaller == true)
+                        {
+                            <dt>@L["NewLead.Receives"]</dt>
+                            <dd>@L["NewLead.You"]</dd>
+                        }
+                        else if (routing.ManagerName is { Length: > 0 } managerName)
+                        {
+                            <dt>@L["NewLead.Receives"]</dt>
+                            <dd>@managerName</dd>
+                        }
+                        else if (routing.Distribution == LeadDistribution.FirstToTake)
+                        {
+                            <dt>@L["NewLead.WhoSee"]</dt>
+                            <dd>@string.Format(CultureInfo.CurrentCulture, L["NewLead.Managers"], routing.ManagersWhoSee ?? 0)</dd>
+                        }
+                        else
+                        {
+                            <dt>@L["NewLead.Receives"]</dt>
+                            <dd>@L["NewLead.NobodyFree"]</dd>
+                        }
+                        @if (routing.ManagerLeads is { } leads)
+                        {
+                            <dt>@(routing.ToCaller == true ? L["NewLead.InProgress"] : L["NewLead.OpenLeads"])</dt>
+                            <dd>
+                                @(routing.ManagerLimit is { } limit
+                                    ? string.Format(CultureInfo.CurrentCulture, L["NewLead.OfLimit"], leads, limit)
+                                    : leads.ToString(CultureInfo.CurrentCulture))
+                            </dd>
+                        }
+                    </dl>
+                    <p class="caption">@(_isAdministrator ? L["NewLead.RoutingByBranch"] : L["NewLead.Own"])</p>
+                </section>
+            }
+        </aside>
+    </div>
 </section>
 
 @code {
+    // How long the typing of a phone or an email pauses before the matches are looked for.
+    private static readonly TimeSpan MatchesDelay = TimeSpan.FromMilliseconds(400);
+
     private readonly Draft _form = new();
+    private readonly ContactPlan _plan = new();
     private List<BranchItem> _branches = [];
     private List<ListItemOption> _sources = [];
+    private LeadMatches? _matches;
+    private LeadRouting? _routing;
+    private CancellationTokenSource? _typing;
     private bool _isAdministrator;
     private bool _isMissing;
     private bool _isSourceMissing;
@@ -88,6 +244,8 @@
     /// <summary>Gets or sets the signed-in user.</summary>
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private int MatchCount => (_matches?.Leads?.Count ?? 0) + (_matches?.Students?.Count ?? 0);
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
@@ -106,6 +264,147 @@
         {
             _failure = exception;
         }
+
+        await ReadRoutingAsync();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _typing?.Cancel();
+        _typing?.Dispose();
+    }
+
+    // Where the lead will go from the chosen branch; a failure only leaves the card out.
+    private async Task ReadRoutingAsync()
+    {
+        try
+        {
+            var branchId = Guid.TryParse(_form.BranchId, out var id) ? id : (Guid?)null;
+            _routing = await CreateApi().Api.V1.Leads.Routing.GetAsync(request => request.QueryParameters.BranchId = branchId);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _routing = null;
+        }
+    }
+
+    // Looks for the matches once the typing pauses, so that every key does not ask the API.
+    private async Task FindMatchesSoon()
+    {
+        if (_typing is not null)
+            await _typing.CancelAsync();
+
+        _typing?.Dispose();
+        _typing = new CancellationTokenSource();
+        var token = _typing.Token;
+        try
+        {
+            await Task.Delay(MatchesDelay, token);
+            await FindMatchesAsync(token);
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer key press looks for the matches instead.
+        }
+    }
+
+    private async Task FindMatchesAsync(CancellationToken cancellationToken)
+    {
+        var phone = Optional(_form.Phone);
+        var email = Optional(_form.Email);
+        if (phone is null && email is null)
+        {
+            _matches = null;
+
+            return;
+        }
+
+        try
+        {
+            _matches = await CreateApi().Api.V1.Leads.Matches.GetAsync(request =>
+            {
+                request.QueryParameters.Phone = phone;
+                request.QueryParameters.Email = email;
+            }, cancellationToken);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _matches = null;
+        }
+    }
+
+    private string MatchSummary()
+    {
+        var all = (_matches?.Leads ?? []).Select(lead => (lead.ByPhone, lead.ByEmail))
+            .Concat((_matches?.Students ?? []).Select(student => (student.ByPhone, student.ByEmail)))
+            .ToList();
+        var same = (all.Any(match => match.ByPhone == true), all.Any(match => match.ByEmail == true)) switch
+        {
+            (true, true) => L["LeadMatch.SameBoth"],
+            (true, false) => L["LeadMatch.SamePhone"],
+            _ => L["LeadMatch.SameEmail"]
+        };
+
+        return $"{same}. {L["NewLead.MatchesHow"]}";
+    }
+
+    // «2 нояб. · «Не подходит расписание» · Петрова А. В.»: when, why it was declined and whose it is.
+    private string LeadLine(LeadMatchItem lead)
+    {
+        var parts = new List<string>();
+        if (lead.CreatedAtUtc is { } at)
+            parts.Add(TimeZoneInfo.ConvertTime(at, Time.LocalTimeZone).ToString("d MMM yyyy", CultureInfo.CurrentCulture));
+        if (!string.IsNullOrWhiteSpace(lead.LostReasonName))
+            parts.Add($"«{lead.LostReasonName}»");
+        if (!string.IsNullOrWhiteSpace(lead.ManagerName))
+            parts.Add(lead.ManagerName);
+
+        return string.Join(" · ", parts);
+    }
+
+    // «Категория A · договор № 2025-000041 · куратор Петрова А. В.»
+    private string StudentLine(StudentMatchItem student)
+    {
+        var parts = new List<string>();
+        if (student.Category is { } category)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["NewLead.StudentCategory"], category));
+        if (!string.IsNullOrWhiteSpace(student.ContractNumber))
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["NewLead.StudentContract"], student.ContractNumber));
+        if (!string.IsNullOrWhiteSpace(student.CuratorName))
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["NewLead.StudentCurator"], student.CuratorName));
+
+        return string.Join(" · ", parts);
+    }
+
+    private static string StudentHref(Guid studentId, Guid? contractId) =>
+        contractId is { } id ? $"students/{studentId}?contract={id}" : $"students/{studentId}";
+
+    private string DistributionName(LeadDistribution? distribution) => distribution switch
+    {
+        LeadDistribution.RoundRobin => L["LeadSettings.RoundRobin"],
+        _ => L["LeadSettings.FirstToTake"]
+    };
+
+    // Returns the declined lead to work in place of a new one and opens it.
+    private async Task ReopenAsync(Guid leadId)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Leads[leadId].Reopen.PostAsync();
+            await NewLeads.RefreshAsync();
+            Navigation.NavigateTo($"leads/{leadId}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async Task CreateAsync()
@@ -120,6 +419,7 @@
         _isBusy = true;
         try
         {
+            var contactAt = _plan.MomentIn(Time);
             var created = await CreateApi().Api.V1.Leads.PostAsync(new CreateLeadCommand
             {
                 ContactName = _form.Name.Trim(),
@@ -128,7 +428,9 @@
                 SourceId = sourceId,
                 DesiredCategory = Enum.TryParse<LicenseCategory>(_form.Category, out var category) ? category : null,
                 Comment = Optional(_form.Comment),
-                BranchId = Guid.TryParse(_form.BranchId, out var branchId) ? branchId : null
+                BranchId = Guid.TryParse(_form.BranchId, out var branchId) ? branchId : null,
+                NextContactAtUtc = contactAt,
+                NextContactNote = contactAt is null ? null : Optional(_plan.Note)
             });
             await NewLeads.RefreshAsync();
             Navigation.NavigateTo($"leads/{created?.Id}");

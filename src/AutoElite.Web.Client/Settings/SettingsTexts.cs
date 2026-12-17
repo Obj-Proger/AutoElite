@@ -43,6 +43,7 @@ public static class SettingsTexts
     public static string SectionName(this IStringLocalizer<WebTexts> L, SettingsSection section) => section switch
     {
         SettingsSection.Site => L["SettingsSection.Site"],
+        SettingsSection.Leads => L["SettingsSection.Leads"],
         SettingsSection.Money => L["SettingsSection.Money"],
         SettingsSection.Practice => L["SettingsSection.Practice"],
         SettingsSection.Lists => L["SettingsSection.Lists"],

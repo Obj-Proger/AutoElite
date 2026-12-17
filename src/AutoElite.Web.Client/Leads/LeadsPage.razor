@@ -11,7 +11,9 @@
 
 @*
     The leads that the user can see, newest first, a page at a time: a manager sees the leads of their branch and those
-    without a branch, an administrator those of every branch, as the API decides. The status, the manager, the category,
+    without a branch, an administrator those of every branch, as the API decides. The first tab, «Contact today», holds
+    the open leads whose next contact is due by the end of today, the overdue first: a manager's own ones, every one
+    for an administrator. The status, the manager, the category,
     the source, the branch and the text that the user looks for are kept in the address of the page, so that going back
     from a lead returns to the same list.
 *@
@@ -34,7 +36,7 @@
                 </button>
             }
         </div>
-        @if (_isManager)
+        @if (_isManager && !IsToday)
         {
             <div class="segments" role="group" aria-label="@L["Leads.Responsible"]">
                 <button type="button" aria-pressed="@(Mine ? "true" : "false")" @onclick="() => Open(mine: true)">
@@ -100,11 +102,25 @@
                     <tr>
                         <th>@L["Leads.Name"]</th>
                         <th data-priority="medium">@L["Leads.Contacts"]</th>
-                        <th data-priority="low">@L["Leads.Category"]</th>
-                        <th data-priority="low">@L["Leads.Source"]</th>
+                        @if (ShowsContacts)
+                        {
+                            <th>@L["Leads.NextContact"]</th>
+                        }
+                        @if (!IsToday)
+                        {
+                            <th data-priority="low">@L["Leads.Category"]</th>
+                            <th data-priority="low">@L["Leads.Source"]</th>
+                        }
                         <th>@L["Leads.Status"]</th>
                         <th data-priority="low">@L["Leads.Manager"]</th>
-                        <th data-priority="medium">@L["Leads.Received"]</th>
+                        @if (IsToday)
+                        {
+                            <th data-priority="medium"><span class="visually-hidden">@L["Leads.Call"]</span></th>
+                        }
+                        else
+                        {
+                            <th data-priority="medium">@L["Leads.Received"]</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
@@ -115,10 +131,19 @@
                                 <a class="cell-person" href="leads/@lead.Id">
                                     <Avatar Name="@(lead.ContactName ?? string.Empty)" Size="small" />
                                     <span class="cell-text">
-                                        <span class="cell-title">@lead.ContactName</span>
-                                        @if (!string.IsNullOrWhiteSpace(lead.Comment))
+                                        <span class="cell-title">
+                                            @lead.ContactName
+                                            @if (lead.HasMatches == true)
+                                            {
+                                                <span class="match-mark" title="@L["Leads.Matches"]">
+                                                    <Icon Name="users" Class="small" />
+                                                    <span class="visually-hidden">@L["Leads.Matches"]</span>
+                                                </span>
+                                            }
+                                        </span>
+                                        @if (LineOf(lead) is { } line)
                                         {
-                                            <span class="cell-line">@lead.Comment</span>
+                                            <span class="cell-line">@line</span>
                                         }
                                         <span class="cell-sub">@ContactOf(lead)</span>
                                     </span>
@@ -135,8 +160,26 @@
                                     <span class="@(string.IsNullOrEmpty(lead.Phone) ? null : "cell-line")">@lead.Email</span>
                                 }
                             </td>
-                            <td data-priority="low">@lead.DesiredCategory</td>
-                            <td data-priority="low"><span class="badge muted">@lead.SourceName</span></td>
+                            @if (ShowsContacts)
+                            {
+                                <td class="nowrap">
+                                    @if (lead.NextContactAtUtc is { } contactAt)
+                                    {
+                                        <span class="@(LeadContacts.IsOverdue(contactAt, Time) ? "overdue" : "due")">
+                                            @LeadContacts.When(L, contactAt, Time)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="secondary">—</span>
+                                    }
+                                </td>
+                            }
+                            @if (!IsToday)
+                            {
+                                <td data-priority="low">@lead.DesiredCategory</td>
+                                <td data-priority="low"><span class="badge muted">@lead.SourceName</span></td>
+                            }
                             <td><span class="badge @LeadTexts.ToneOf(lead.Status)">@L.StatusName(lead.Status)</span></td>
                             <td data-priority="low">
                                 @if (string.IsNullOrEmpty(lead.ManagerName))
@@ -148,9 +191,24 @@
                                     @lead.ManagerName
                                 }
                             </td>
-                            <td data-priority="medium" class="nowrap">
-                                @(lead.CreatedAtUtc is { } received ? Moments.Short(L, received, Time) : null)
-                            </td>
+                            @if (IsToday)
+                            {
+                                <td data-priority="medium" class="actions-cell">
+                                    @if (!string.IsNullOrEmpty(lead.Phone))
+                                    {
+                                        <a class="button secondary small" href="tel:@lead.Phone">
+                                            <Icon Name="phone" Class="small" />
+                                            @L["Leads.Call"]
+                                        </a>
+                                    }
+                                </td>
+                            }
+                            else
+                            {
+                                <td data-priority="medium" class="nowrap">
+                                    @(lead.CreatedAtUtc is { } received ? Moments.Short(L, received, Time) : null)
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>
@@ -174,14 +232,20 @@
 @code {
     private const int PageSize = 20;
     private const string AllStatuses = "All";
+    private const string Today = "Today";
 
-    // The choices of the status, in the order of the funnel; All shows every status.
+    // The choices of the status: the contacts due today, then the statuses in the order of the funnel; All shows every
+    // status.
     private static readonly string[] _statusChoices =
-        [nameof(LeadStatus.New), nameof(LeadStatus.InProgress), nameof(LeadStatus.Converted), nameof(LeadStatus.Lost), AllStatuses];
+    [
+        Today, nameof(LeadStatus.New), nameof(LeadStatus.InProgress), nameof(LeadStatus.Converted), nameof(LeadStatus.Lost),
+        AllStatuses
+    ];
 
     private PagedListOfLeadListItem? _leads;
     private List<BranchItem> _branches = [];
     private List<ListItemOption> _sources = [];
+    private int? _todayCount;
     private int? _newCount;
     private int? _inProgressCount;
     private string? _subtitle;
@@ -191,7 +255,10 @@
     private bool _isLoading;
     private bool _hasFailed;
 
-    /// <summary>Gets or sets the status of the leads, the name of a <see cref="LeadStatus"/> or All; new leads by default.</summary>
+    /// <summary>
+    /// Gets or sets the tab of the list: Today, the name of a <see cref="LeadStatus"/> or All; the contacts due today by
+    /// default.
+    /// </summary>
     [SupplyParameterFromQuery(Name = "status")]
     public string? Status { get; set; }
 
@@ -223,7 +290,12 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private string StatusChoice => Status is { } status && _statusChoices.Contains(status) ? status : nameof(LeadStatus.New);
+    private string StatusChoice => Status is { } status && _statusChoices.Contains(status) ? status : Today;
+
+    private bool IsToday => StatusChoice == Today;
+
+    // The tabs whose leads have a next contact show its column.
+    private bool ShowsContacts => StatusChoice is Today or nameof(LeadStatus.InProgress);
 
     private int CurrentPage => Page is > 0 and var page ? page : 1;
 
@@ -269,10 +341,12 @@
         _hasFailed = false;
         try
         {
-            var list = ReadAsync(StatusFilter(StatusChoice), CurrentPage, PageSize);
-            var news = ReadAsync(LeadStatus.New, 1, 1);
-            var inProgress = ReadAsync(LeadStatus.InProgress, 1, 1);
+            var list = ReadAsync(StatusChoice, CurrentPage, PageSize);
+            var today = ReadAsync(Today, 1, 1);
+            var news = ReadAsync(nameof(LeadStatus.New), 1, 1);
+            var inProgress = ReadAsync(nameof(LeadStatus.InProgress), 1, 1);
             _leads = await list;
+            _todayCount = (await today)?.TotalCount;
             _newCount = (await news)?.TotalCount;
             _inProgressCount = (await inProgress)?.TotalCount;
         }
@@ -286,12 +360,15 @@
         }
     }
 
-    // Reads a page of the leads in a status with the other conditions of the page.
-    private Task<PagedListOfLeadListItem?> ReadAsync(LeadStatus? status, int page, int pageSize) =>
+    // Reads a page of the leads of a tab with the other conditions of the page; a manager's tab of today holds their own
+    // contacts.
+    private Task<PagedListOfLeadListItem?> ReadAsync(string choice, int page, int pageSize) =>
         CreateApi().Api.V1.Leads.GetAsync(request =>
         {
-            request.QueryParameters.Status = status;
-            request.QueryParameters.ManagerId = _isManager && Mine ? _userId : null;
+            var isToday = choice == Today;
+            request.QueryParameters.Status = StatusFilter(choice);
+            request.QueryParameters.NextContactBeforeUtc = isToday ? LeadContacts.EndOfToday(Time) : null;
+            request.QueryParameters.ManagerId = _isManager && (Mine || isToday) ? _userId : null;
             request.QueryParameters.Category = Enum.TryParse<LicenseCategory>(Category, out var category) ? category : null;
             request.QueryParameters.SourceId = Guid.TryParse(Source, out var sourceId) ? sourceId : null;
             request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
@@ -306,6 +383,7 @@
     // The name of a choice of the status, with the number of the leads that wait for work.
     private string StatusChoiceName(string choice) => choice switch
     {
+        Today => WithCount(L["Leads.Today"], _todayCount),
         nameof(LeadStatus.New) => WithCount(L["Leads.StatusNew"], _newCount),
         nameof(LeadStatus.InProgress) => WithCount(L["Leads.StatusInProgress"], _inProgressCount),
         nameof(LeadStatus.Converted) => L["Leads.StatusConverted"],
@@ -315,6 +393,14 @@
 
     private static string WithCount(string name, int? count) =>
         count is > 0 ? string.Create(CultureInfo.CurrentCulture, $"{name} · {count}") : name;
+
+    // The line under the name: what the planned contact is about in the tab of today, the comment elsewhere.
+    private string? LineOf(LeadListItem lead)
+    {
+        var line = IsToday ? lead.NextContactNote ?? lead.Comment : lead.Comment;
+
+        return string.IsNullOrWhiteSpace(line) ? null : line;
+    }
 
     // The contact of a lead under its name, for a narrow table that drops the column of the contacts.
     private static string ContactOf(LeadListItem lead) =>

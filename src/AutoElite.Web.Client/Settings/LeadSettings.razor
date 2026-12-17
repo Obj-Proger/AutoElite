@@ -1,0 +1,343 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The leads: how new leads reach the managers, to the first who takes one or to each in turn; how many leads a manager
+    keeps in progress at once, with no limit, one limit for everyone, one limit with exceptions for chosen managers, or a
+    limit of their own on each manager's card; and how long before a planned contact its manager is reminded.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["SettingsSection.Leads"]</h2>
+        <p>@L["LeadSettings.Lead"]</p>
+    </div>
+</div>
+
+@if (_draft is null || _saved is null)
+{
+    @if (_failure is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    <Problems Failure="_failure" />
+}
+else
+{
+    <section class="card">
+        <h3>@L["LeadSettings.DistributionTitle"]</h3>
+        <div class="radios" role="radiogroup" aria-label="@L["LeadSettings.DistributionTitle"]">
+            @foreach (var distribution in _distributions)
+            {
+                var current = distribution;
+                <div class="radio-card @(_draft.Distribution == current ? "on" : null)">
+                    <input id="lead-distribution-@current" type="radio" name="lead-distribution" checked="@(_draft.Distribution == current)"
+                           @onchange="() => _draft.Distribution = current" />
+                    <div class="radio-text">
+                        <label for="lead-distribution-@current">
+                            <strong>@DistributionName(current)</strong>
+                            <span>@DistributionHint(current)</span>
+                        </label>
+                    </div>
+                </div>
+            }
+        </div>
+        @if (_draft.Distribution != _saved.Distribution)
+        {
+            <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Settings.Was"], DistributionName(_saved.Distribution))</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["LeadSettings.LimitTitle"]</h3>
+        <p class="rule-hint">@L["LeadSettings.LimitHint"]</p>
+        <div class="radios" role="radiogroup" aria-label="@L["LeadSettings.LimitTitle"]">
+            @foreach (var mode in _modes)
+            {
+                var current = mode;
+                <div class="radio-card @(_draft.LimitMode == current ? "on" : null)">
+                    <input id="lead-limit-@current" type="radio" name="lead-limit" checked="@(_draft.LimitMode == current)"
+                           @onchange="() => _draft.LimitMode = current" />
+                    <div class="radio-text">
+                        <label for="lead-limit-@current">
+                            <strong>@ModeName(current)</strong>
+                            <span>@ModeHint(current)</span>
+                        </label>
+                        @if (_draft.LimitMode == current && current is LeadLimitMode.Shared or LeadLimitMode.SharedWithExceptions)
+                        {
+                            <div class="inline limit-row">
+                                <span class="unit">@L["LeadSettings.SharedLimit"]</span>
+                                <input class="field number" type="number" min="1" max="@MaxLimit" aria-label="@L["LeadSettings.SharedLimit"]"
+                                       @bind="_draft.SharedLimit" @bind:event="oninput" />
+                                <span class="unit">@L["LeadSettings.Leads"]</span>
+                            </div>
+                        }
+                        @if (_draft.LimitMode == current && current == LeadLimitMode.SharedWithExceptions)
+                        {
+                            <div class="limit-exceptions">
+                                @foreach (var exception in _draft.Exceptions)
+                                {
+                                    var item = exception;
+                                    <div class="limit-exception">
+                                        <span class="grow">@item.Name</span>
+                                        <input class="field number" type="number" min="1" max="@MaxLimit" aria-label="@item.Name"
+                                               @bind="item.Limit" @bind:event="oninput" />
+                                        <span class="unit">@L["LeadSettings.Leads"]</span>
+                                        <button class="link-button muted" type="button" @onclick="() => _draft.Exceptions.Remove(item)">
+                                            @L["NextContact.Remove"]
+                                        </button>
+                                    </div>
+                                }
+                                @if (FreeManagers.Count > 0)
+                                {
+                                    <div class="inline limit-row">
+                                        <select class="field" aria-label="@L["LeadSettings.AddException"]" @bind="_newException">
+                                            <option value="">@L["LeadSettings.ChooseManager"]</option>
+                                            @foreach (var manager in FreeManagers)
+                                            {
+                                                <option value="@manager.Id">@ManagerName(manager)</option>
+                                            }
+                                        </select>
+                                        <button class="button secondary small" type="button" disabled="@string.IsNullOrEmpty(_newException)"
+                                                @onclick="AddException">@L["LeadSettings.AddException"]</button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        @if (!_draft.SameLimits(_saved))
+        {
+            <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Settings.Was"], LimitText(_saved))</p>
+        }
+        @if (!_draft.HasValidLimits)
+        {
+            <p class="error" role="alert">@string.Format(CultureInfo.CurrentCulture, L["LeadSettings.LimitRange"], MaxLimit)</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["LeadSettings.RemindersTitle"]</h3>
+        <SettingRule Name="@L["LeadSettings.Reminder"]" Hint="@L["LeadSettings.ReminderHint"]" For="lead-reminder"
+                     Was="@(_draft.Reminder == _saved.Reminder ? null : ReminderText(_saved.Reminder))">
+            <select id="lead-reminder" class="field" @bind="_draft.Reminder">
+                @foreach (var minutes in ReminderChoices)
+                {
+                    <option value="@minutes">@ReminderText(minutes)</option>
+                }
+            </select>
+        </SettingRule>
+    </section>
+
+    <Problems Failure="_failure" />
+    <SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="_draft.HasValidLimits" OnCancel="Cancel" OnSave="SaveAsync" />
+}
+
+@code {
+    private const int MaxLimit = 1000;
+
+    private static readonly LeadDistribution[] _distributions = [LeadDistribution.FirstToTake, LeadDistribution.RoundRobin];
+
+    private static readonly LeadLimitMode[] _modes =
+        [LeadLimitMode.None, LeadLimitMode.Shared, LeadLimitMode.SharedWithExceptions, LeadLimitMode.PerManager];
+
+    // The choices of the reminder before a planned contact, in minutes; at the time itself first.
+    private static readonly int[] _reminderChoices = [0, 15, 30, 60];
+
+    private Draft? _saved;
+    private Draft? _draft;
+    private List<UserListItem> _managers = [];
+    private string _newException = string.Empty;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private int Changes => _draft is null || _saved is null
+        ? 0
+        : (_draft.Distribution != _saved.Distribution ? 1 : 0) + (_draft.SameLimits(_saved) ? 0 : 1)
+            + (_draft.Reminder != _saved.Reminder ? 1 : 0);
+
+    // The managers who have no exception yet.
+    private List<UserListItem> FreeManagers =>
+        [.. _managers.Where(manager => _draft?.Exceptions.All(exception => exception.ManagerId != manager.Id) ?? false)];
+
+    private IEnumerable<int> ReminderChoices =>
+        _draft is { Reminder: var current } && !_reminderChoices.Contains(current) ? _reminderChoices.Append(current).Order() : _reminderChoices;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var page = await CreateApi().Api.V1.Users.GetAsync(request =>
+            {
+                request.QueryParameters.Role = UserRole.Manager;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.PageSize = 100;
+            });
+            _managers = page?.Items ?? [];
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        var settings = await CreateApi().Api.V1.Settings.Leads.GetAsync();
+        if (settings is null)
+            return;
+
+        _saved = Draft.From(settings);
+        _draft = _saved.Copy();
+    }
+
+    private string ManagerName(UserListItem manager) => People.FullName(manager.LastName, manager.FirstName, manager.MiddleName);
+
+    private void AddException()
+    {
+        if (_draft is null || !Guid.TryParse(_newException, out var managerId))
+            return;
+
+        var manager = _managers.FirstOrDefault(user => user.Id == managerId);
+        if (manager is null)
+            return;
+
+        _draft.Exceptions.Add(new LimitException(managerId, ManagerName(manager), _draft.SharedLimit));
+        _newException = string.Empty;
+    }
+
+    private string DistributionName(LeadDistribution distribution) => distribution switch
+    {
+        LeadDistribution.RoundRobin => L["LeadSettings.RoundRobin"],
+        _ => L["LeadSettings.FirstToTake"]
+    };
+
+    private string DistributionHint(LeadDistribution distribution) => distribution switch
+    {
+        LeadDistribution.RoundRobin => L["LeadSettings.RoundRobinHint"],
+        _ => L["LeadSettings.FirstToTakeHint"]
+    };
+
+    private string ModeName(LeadLimitMode mode) => mode switch
+    {
+        LeadLimitMode.Shared => L["LeadSettings.Shared"],
+        LeadLimitMode.SharedWithExceptions => L["LeadSettings.SharedWithExceptions"],
+        LeadLimitMode.PerManager => L["LeadSettings.PerManager"],
+        _ => L["LeadSettings.NoLimit"]
+    };
+
+    private string ModeHint(LeadLimitMode mode) => mode switch
+    {
+        LeadLimitMode.Shared => L["LeadSettings.SharedHint"],
+        LeadLimitMode.SharedWithExceptions => L["LeadSettings.SharedWithExceptionsHint"],
+        LeadLimitMode.PerManager => L["LeadSettings.PerManagerHint"],
+        _ => L["LeadSettings.NoLimitHint"]
+    };
+
+    private string LimitText(Draft draft) => draft.LimitMode switch
+    {
+        LeadLimitMode.Shared or LeadLimitMode.SharedWithExceptions =>
+            $"{ModeName(draft.LimitMode)}, {draft.SharedLimit.ToString(CultureInfo.CurrentCulture)}",
+        _ => ModeName(draft.LimitMode)
+    };
+
+    private string ReminderText(int minutes) => minutes == 0
+        ? L["LeadSettings.AtTheTime"]
+        : string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderValue"], SettingsTexts.Duration(L, minutes));
+
+    private void Cancel()
+    {
+        _draft = _saved?.Copy();
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var withExceptions = _draft.LimitMode == LeadLimitMode.SharedWithExceptions;
+            await CreateApi().Api.V1.Settings.Leads.PutAsync(new UpdateLeadSettingsCommand
+            {
+                Distribution = _draft.Distribution,
+                LimitMode = _draft.LimitMode,
+                SharedLimit = _draft.SharedLimit,
+                Exceptions = withExceptions
+                    ? [.. _draft.Exceptions.Select(exception => new LeadLimitExceptionInput { ManagerId = exception.ManagerId, Limit = exception.Limit })]
+                    : [],
+                NextContactReminderMinutes = _draft.Reminder
+            });
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // A manager with a limit of their own while the school keeps one limit for the others.
+    private sealed class LimitException(Guid managerId, string name, int limit)
+    {
+        public Guid ManagerId { get; } = managerId;
+
+        public string Name { get; } = name;
+
+        public int Limit { get; set; } = limit;
+    }
+
+    // The lead settings as the controls hold them.
+    private sealed class Draft
+    {
+        public LeadDistribution Distribution { get; set; }
+
+        public LeadLimitMode LimitMode { get; set; }
+
+        public int SharedLimit { get; set; }
+
+        public List<LimitException> Exceptions { get; init; } = [];
+
+        public int Reminder { get; set; }
+
+        public bool HasValidLimits =>
+            SharedLimit is >= 1 and <= MaxLimit
+            && (LimitMode != LeadLimitMode.SharedWithExceptions || Exceptions.All(exception => exception.Limit is >= 1 and <= MaxLimit));
+
+        public static Draft From(LeadSettingsDetails settings) => new()
+        {
+            Distribution = settings.Distribution ?? LeadDistribution.FirstToTake,
+            LimitMode = settings.LimitMode ?? LeadLimitMode.None,
+            SharedLimit = settings.SharedLimit ?? 10,
+            Exceptions = [.. (settings.Exceptions ?? []).Select(item =>
+                new LimitException(item.ManagerId ?? Guid.Empty, item.ManagerName ?? string.Empty, item.Limit ?? 10))],
+            Reminder = settings.NextContactReminderMinutes ?? 0
+        };
+
+        public Draft Copy() => new()
+        {
+            Distribution = Distribution,
+            LimitMode = LimitMode,
+            SharedLimit = SharedLimit,
+            Exceptions = [.. Exceptions.Select(exception => new LimitException(exception.ManagerId, exception.Name, exception.Limit))],
+            Reminder = Reminder
+        };
+
+        public bool SameLimits(Draft other) =>
+            LimitMode == other.LimitMode && SharedLimit == other.SharedLimit
+            && Exceptions.Select(exception => (exception.ManagerId, exception.Limit))
+                .SequenceEqual(other.Exceptions.Select(exception => (exception.ManagerId, exception.Limit)));
+    }
+}

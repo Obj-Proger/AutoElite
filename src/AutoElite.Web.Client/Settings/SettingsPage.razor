@@ -41,6 +41,9 @@
                     case SettingsSection.Site:
                         <SiteSettings />
                         break;
+                    case SettingsSection.Leads:
+                        <LeadSettings />
+                        break;
                     case SettingsSection.Money:
                         <MoneySettings Settings="_settings" OnSaved="ReadAsync" />
                         break;

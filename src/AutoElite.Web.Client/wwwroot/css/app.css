@@ -914,6 +914,191 @@ button {
     white-space: nowrap;
 }
 
+/* The time of a planned contact: due in the accent, past in red. */
+.due {
+    color: var(--tone-accent);
+}
+
+.overdue {
+    color: var(--color-danger);
+}
+
+/* The mark of a lead that may be the same person as another lead or a student. */
+.match-mark {
+    display: inline-flex;
+    margin-left: 6px;
+    color: var(--color-warning);
+    vertical-align: -2px;
+}
+
+.actions-cell {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* The planned next contact: its time stands out on the card; in the picker the date and the time share one row. */
+.next-when {
+    font-size: var(--font-size-title);
+    font-weight: 600;
+}
+
+.contact-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.contact-picker .date-time {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 8px;
+}
+
+.contact-picker .date-time .field {
+    min-width: 0;
+}
+
+.contact-picker .chip {
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: inherit;
+    background: none;
+}
+
+.contact-picker .chip.on {
+    background: rgba(201, 169, 110, 0.12);
+}
+
+/* A second line of a fact, such as the page an advertisement led to or the comment on a lost reason. */
+.facts .cell-line {
+    display: block;
+    margin-top: 2px;
+}
+
+/* Two fields side by side in a form, each with its label above it; a section title of a long form. */
+.field-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+}
+
+.field-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-width: 0;
+}
+
+.form .form-section {
+    margin-top: var(--space-md);
+}
+
+/* A lead or a student that has the same phone or email as the lead being recorded. */
+.match {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+}
+
+.match-note {
+    font-size: 14px;
+}
+
+@media (max-width: 560px) {
+    .field-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Choices shown as cards with a radio button, a name and what the choice means; controls of the chosen one under it. */
+.radios {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.radio-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.radio-card.on {
+    border-color: var(--color-accent);
+}
+
+.radio-card > input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--color-accent);
+}
+
+.radio-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.radio-text label {
+    cursor: pointer;
+}
+
+.radio-text strong {
+    display: block;
+    font-weight: 500;
+}
+
+.radio-text label span {
+    display: block;
+    margin-top: 3px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-label);
+    line-height: 1.45;
+}
+
+.limit-row {
+    flex-wrap: wrap;
+}
+
+.limit-exceptions {
+    display: flex;
+    flex-direction: column;
+}
+
+.limit-exception {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 14px;
+    border-top: 1px solid var(--color-border);
+}
+
+.limit-exceptions .limit-row {
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+}
+
+/* The warning that the person of a lead may have written before or study already. */
+.match-banner {
+    flex-wrap: wrap;
+    margin-bottom: var(--space-lg);
+}
+
+.match-banner .grow {
+    min-width: 260px;
+}
+
 /*
     A table narrower than its columns drops the columns that matter least instead of scrolling: those marked
     `data-priority="low"` first, then those marked `data-priority="medium"`. A cell may carry a `.cell-sub` line
@@ -2735,7 +2920,8 @@ body:has(> .frame, > .auth) > .site-loading {
     width: 100%;
 }
 
-.rule .field.number {
+.rule .field.number,
+.radio-card .field.number {
     width: 76px;
     text-align: center;
 }
@@ -2744,7 +2930,8 @@ body:has(> .frame, > .auth) > .site-loading {
     width: 320px;
 }
 
-.rule .unit {
+.rule .unit,
+.radio-card .unit {
     color: var(--color-text-secondary);
     font-size: 14px;
     white-space: nowrap;

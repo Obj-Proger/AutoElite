@@ -14,7 +14,10 @@
     newest first, beside how to reach them and where the lead stands. The main action follows the status: a new lead is
     taken on, which makes a manager its manager when it has none and which their limit of leads in progress may not
     allow; a lead in progress gets its contract; a declined one returns to work. An open lead is declined with the
-    reason, gets another manager or, from an administrator, another branch, and its contact is corrected.
+    reason, gets another manager or, from an administrator, another branch, and its contact is corrected. An open lead
+    also has its next contact planned, with a reminder when it is due, and warns when the same phone or email already
+    belongs to another lead or to a student; the advertisement that brought the person to the site shows among the
+    details, and the journal records the contacts and the managers next to the notes.
 *@
 <PageHeader Title="@(_lead?.ContactName ?? L["LeadCard.Title"])" ParentTitle="@L["Leads.Title"]" ParentHref="leads">
     <TitleExtra>
@@ -70,6 +73,22 @@
     else
     {
         <Problems Failure="_failure" />
+
+        @if (_matches is { } matches && (matches.Leads is { Count: > 0 } || matches.Students is { Count: > 0 }))
+        {
+            <p class="banner match-banner" role="status">
+                <Icon Name="triangle-alert" />
+                <span class="grow"><strong>@L["LeadMatch.Title"]</strong> @MatchText(matches)</span>
+                @if (matches.Leads is [{ Id: { } matchId }, ..])
+                {
+                    <a class="link-button" href="leads/@matchId">@L["LeadMatch.OpenLead"]</a>
+                }
+                @if (matches.Students is [{ UserId: { } studentId } student, ..])
+                {
+                    <a class="link-button" href="@StudentHref(studentId, student.ContractId)">@L["LeadMatch.OpenStudent"]</a>
+                }
+            </p>
+        }
 
         <div class="record">
             <div class="record-main">
@@ -152,11 +171,77 @@
                     }
                 </section>
 
+                @if (IsOpen)
+                {
+                    <section class="card next-contact">
+                        @if (_isPlanning)
+                        {
+                            <h2 class="title">@L["NextContact.Title"]</h2>
+                            <EditForm class="form" Model="_plan" OnSubmit="ScheduleAsync">
+                                <NextContactPicker Plan="_plan" />
+                                <input class="field" type="text" maxlength="500" placeholder="@L["NextContact.Note"]"
+                                       aria-label="@L["NextContact.Note"]" @bind="_plan.Note" />
+                                @if (_isPlanMissing)
+                                {
+                                    <p class="error" role="alert">@L["NextContact.Missing"]</p>
+                                }
+                                <div class="inline">
+                                    <button class="button small" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+                                    <button class="link-button" type="button" @onclick="StopPlanning">@L["LeadCard.Cancel"]</button>
+                                </div>
+                            </EditForm>
+                        }
+                        else if (_lead.NextContactAtUtc is { } contactAt)
+                        {
+                            <div class="card-heading">
+                                <h2 class="title">@L["NextContact.Title"]</h2>
+                                <button class="link-button" type="button" @onclick="StartPlanning">@L["LeadCard.Change"]</button>
+                            </div>
+                            <p class="next-when @(LeadContacts.IsOverdue(contactAt, Time) ? "overdue" : "due")">
+                                @Capitalized(LeadContacts.When(L, contactAt, Time))
+                            </p>
+                            @if (!string.IsNullOrWhiteSpace(_lead.NextContactNote))
+                            {
+                                <p class="prose">@_lead.NextContactNote</p>
+                            }
+                            <div class="inline">
+                                <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="ContactedAsync">
+                                    <Icon Name="check" Class="small" />
+                                    @L["NextContact.Contacted"]
+                                </button>
+                                <button class="link-button muted" type="button" disabled="@_isBusy" @onclick="RemoveContactAsync">
+                                    @L["NextContact.Remove"]
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            <h2 class="title">@L["NextContact.Title"]</h2>
+                            <p class="caption">@L["NextContact.None"]</p>
+                            <button class="button secondary small" type="button" @onclick="StartPlanning">
+                                <Icon Name="calendar" Class="small" />
+                                @L["NextContact.Schedule"]
+                            </button>
+                        }
+                    </section>
+                }
+
                 <section class="card">
                     <h2 class="title">@L["LeadCard.Details"]</h2>
                     <dl class="facts">
                         <dt>@L["LeadCard.Source"]</dt>
                         <dd>@_lead.SourceName</dd>
+                        @if (_lead.Attribution is { } attribution && AdvertisementOf(attribution) is { Length: > 0 } advertisement)
+                        {
+                            <dt>@L["LeadCard.Advertising"]</dt>
+                            <dd>
+                                @advertisement
+                                @if (!string.IsNullOrWhiteSpace(attribution.LandingPage))
+                                {
+                                    <span class="cell-line caption">@PageText(attribution.LandingPage)</span>
+                                }
+                            </dd>
+                        }
                         <dt>@L["LeadCard.Category"]</dt>
                         <dd>@(_lead.DesiredCategory?.ToString() ?? L["LeadCard.NoCategory"])</dd>
 
@@ -318,7 +403,9 @@
     private readonly NoteDraft _note = new();
     private readonly DeclineDraft _decline = new();
     private readonly ContactDraft _contact = new();
+    private readonly ContactPlan _plan = new();
     private LeadDetails? _lead;
+    private LeadMatches? _matches;
     private LeadWorkload? _workload;
     private string? _contractHref;
     private List<BranchItem> _branches = [];
@@ -335,8 +422,13 @@
     private bool _isEditingContact;
     private bool _isReasonMissing;
     private bool _isContactMissing;
+    private bool _isPlanning;
+    private bool _isPlanMissing;
     private Exception? _failure;
     private Exception? _dialogFailure;
+
+    // How many matches the warning names.
+    private const int MatchesShown = 3;
 
     private enum Editing
     {
@@ -363,7 +455,9 @@
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
         _isManager = user.IsInRole(WebRoles.Manager);
         _lead = null;
+        _matches = null;
         _editing = Editing.None;
+        _isPlanning = false;
         await LoadAsync();
     }
 
@@ -376,6 +470,7 @@
             _lead = await CreateApi().Api.V1.Leads[LeadId].GetAsync();
             _workload = _lead?.Status == LeadStatus.New && _isManager ? await CreateApi().Api.V1.Me.LeadWorkload.GetAsync() : null;
             _contractHref = await ContractHrefAsync(_lead);
+            _matches = IsOpen ? await MatchesAsync(_lead!) : null;
         }
         catch (ApiException exception) when (exception.ResponseStatusCode is 403 or 404)
         {
@@ -398,15 +493,131 @@
         return contract?.StudentId is { } studentId ? $"students/{studentId}?contract={contractId}" : null;
     }
 
-    // The notes and the changes of the status in one journal, newest first.
+    // The other leads and the students with the same phone or email; a failure only leaves the warning out.
+    private async Task<LeadMatches?> MatchesAsync(LeadDetails lead)
+    {
+        if (string.IsNullOrEmpty(lead.Phone) && string.IsNullOrEmpty(lead.Email))
+            return null;
+
+        try
+        {
+            return await CreateApi().Api.V1.Leads.Matches.GetAsync(request =>
+            {
+                request.QueryParameters.Phone = lead.Phone;
+                request.QueryParameters.Email = lead.Email;
+                request.QueryParameters.ExceptLeadId = lead.Id;
+            });
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    // What matched and where: «Тот же телефон — заявка «…» от 2 нояб. (отказ: «Дорого»), ученик «…» (договор № …).»
+    private string MatchText(LeadMatches matches)
+    {
+        var leads = matches.Leads ?? [];
+        var students = matches.Students ?? [];
+        var byPhone = leads.Any(match => match.ByPhone == true) || students.Any(match => match.ByPhone == true);
+        var byEmail = leads.Any(match => match.ByEmail == true) || students.Any(match => match.ByEmail == true);
+        var same = (byPhone, byEmail) switch
+        {
+            (true, true) => L["LeadMatch.SameBoth"],
+            (true, false) => L["LeadMatch.SamePhone"],
+            _ => L["LeadMatch.SameEmail"]
+        };
+        var places = leads.Select(LeadPlace).Concat(students.Select(StudentPlace)).ToList();
+        var shown = string.Join(", ", places.Take(MatchesShown));
+        var more = places.Count > MatchesShown
+            ? " " + string.Format(CultureInfo.CurrentCulture, L["LeadMatch.More"], places.Count - MatchesShown)
+            : string.Empty;
+
+        return $"{same} — {shown}{more}.";
+    }
+
+    private string LeadPlace(LeadMatchItem match)
+    {
+        var day = match.CreatedAtUtc is { } at
+            ? TimeZoneInfo.ConvertTime(at, Time.LocalTimeZone).ToString("d MMM yyyy", CultureInfo.CurrentCulture)
+            : string.Empty;
+
+        return string.IsNullOrWhiteSpace(match.LostReasonName)
+            ? string.Format(CultureInfo.CurrentCulture, L["LeadMatch.Lead"], match.ContactName, day)
+            : string.Format(CultureInfo.CurrentCulture, L["LeadMatch.LostLead"], match.ContactName, day, match.LostReasonName);
+    }
+
+    private string StudentPlace(StudentMatchItem match) => string.IsNullOrWhiteSpace(match.ContractNumber)
+        ? string.Format(CultureInfo.CurrentCulture, L["LeadMatch.Student"], match.FullName)
+        : string.Format(CultureInfo.CurrentCulture, L["LeadMatch.StudentWithContract"], match.FullName, match.ContractNumber);
+
+    private static string StudentHref(Guid studentId, Guid? contractId) =>
+        contractId is { } id ? $"students/{studentId}?contract={id}" : $"students/{studentId}";
+
+    // The marks of the advertisement in the link that brought the person to the site: «yandex · cpc · vesna-2027».
+    private static string AdvertisementOf(LeadAttributionItem attribution) => string.Join(" · ",
+        new[] { attribution.Source, attribution.Medium, attribution.Campaign }.Where(mark => !string.IsNullOrWhiteSpace(mark)));
+
+    private string PageText(string page) => page is "/" or ""
+        ? L["LeadCard.FromHomePage"]
+        : string.Format(CultureInfo.CurrentCulture, L["LeadCard.FromPage"], page);
+
+    private static string Capitalized(string text) =>
+        text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+
+    private void StartPlanning()
+    {
+        _plan.Note = _lead?.NextContactNote ?? string.Empty;
+        if (_lead?.NextContactAtUtc is { } planned)
+            _plan.Set(TimeZoneInfo.ConvertTime(planned, Time.LocalTimeZone).DateTime);
+        else
+            _plan.Set(LeadContacts.QuickChoices(L, Time)[1].At);
+
+        _isPlanMissing = false;
+        _isPlanning = true;
+    }
+
+    private void StopPlanning() => _isPlanning = false;
+
+    // The date and the time are the user's, in their time zone.
+    private async Task ScheduleAsync()
+    {
+        _isPlanMissing = !_plan.IsSet;
+        if (_plan.MomentIn(Time) is not { } contactAt)
+            return;
+
+        if (await RunAsync(() => CreateApi().Api.V1.Leads[LeadId].NextContact.PutAsync(new ScheduleLeadContactCommand
+        {
+            LeadId = LeadId,
+            ContactAtUtc = contactAt,
+            Note = Optional(_plan.Note)
+        })))
+            _isPlanning = false;
+    }
+
+    // Once the person is reached, the form of the next contact opens at once, to plan the one after it.
+    private async Task ContactedAsync()
+    {
+        if (await RunAsync(() => CreateApi().Api.V1.Leads[LeadId].Contacted.PostAsync()))
+        {
+            StartPlanning();
+            _plan.Note = string.Empty;
+        }
+    }
+
+    private Task RemoveContactAsync() => RunAsync(() => CreateApi().Api.V1.Leads[LeadId].NextContact.DeleteAsync());
+
+    // The notes, the changes of the status and the work with the lead in one journal, newest first.
     private IEnumerable<JournalEntry> Journal()
     {
         var notes = (_lead?.Notes ?? []).Select(note => new JournalEntry(
             note.WrittenAtUtc, true, note.AuthorName ?? string.Empty, note.Text ?? string.Empty));
         var changes = (_lead?.StatusHistory ?? []).Select(change => new JournalEntry(
             change.ChangedAtUtc, false, change.ChangedByName ?? string.Empty, ChangeText(change)));
+        var activities = (_lead?.Activities ?? []).Select(activity => new JournalEntry(
+            activity.OccurredAtUtc, false, activity.ByName ?? string.Empty, ActivityText(activity)));
 
-        return notes.Concat(changes)
+        return notes.Concat(changes).Concat(activities)
             .OrderByDescending(entry => entry.At)
             .Select(entry => entry with { When = entry.At is { } at ? Moments.Short(L, at, Time) : string.Empty });
     }
@@ -421,6 +632,21 @@
             ? text
             : $"{text}. {string.Format(CultureInfo.CurrentCulture, L["LeadCard.Reason"], change.Reason)}";
     }
+
+    private string ActivityText(LeadActivityItem activity) => activity.Kind switch
+    {
+        LeadActivityKind.NextContactSet when activity.ContactAtUtc is { } at => string.IsNullOrWhiteSpace(activity.Text)
+            ? string.Format(CultureInfo.CurrentCulture, L["LeadJournal.NextContactSet"], Moments.Short(L, at, Time))
+            : string.Format(CultureInfo.CurrentCulture, L["LeadJournal.NextContactSetWithNote"], Moments.Short(L, at, Time), activity.Text),
+        LeadActivityKind.Contacted => L["LeadJournal.Contacted"],
+        LeadActivityKind.NextContactRemoved => L["LeadJournal.NextContactRemoved"],
+        LeadActivityKind.ManagerAssigned when activity.ByUserId is null =>
+            string.Format(CultureInfo.CurrentCulture, L["LeadJournal.AssignedByQueue"], activity.ManagerName),
+        LeadActivityKind.ManagerAssigned =>
+            string.Format(CultureInfo.CurrentCulture, L["LeadJournal.ManagerAssigned"], activity.ManagerName),
+        LeadActivityKind.ReturnedToPool => L["LeadJournal.ReturnedToPool"],
+        _ => string.Empty
+    };
 
     private Task TakeAsync() => RunAsync(() => CreateApi().Api.V1.Leads[LeadId].StartWork.PostAsync());
 
