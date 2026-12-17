@@ -25,6 +25,15 @@
   <data name="Action.Complete" xml:space="preserve">
     <value>Завершение занятия</value>
   </data>
+  <data name="Action.LeadContact" xml:space="preserve">
+    <value>Следующий контакт по заявке</value>
+  </data>
+  <data name="Action.LeadContactRemoved" xml:space="preserve">
+    <value>Отмена следующего контакта</value>
+  </data>
+  <data name="Action.LeadContacted" xml:space="preserve">
+    <value>Отметка «Связались»</value>
+  </data>
   <data name="Action.Message" xml:space="preserve">
     <value>Отправка сообщения</value>
   </data>
@@ -247,6 +256,9 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>Отмена</value>
   </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
   <data name="Common.Continue" xml:space="preserve">
     <value>Продолжить</value>
   </data>
@@ -318,6 +330,27 @@
   </data>
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} минуту</value>
+  </data>
+  <data name="Curator.Hint" xml:space="preserve">
+    <value>Договор, оплата, обучение</value>
+  </data>
+  <data name="Curator.Line" xml:space="preserve">
+    <value>Куратор — {0}, с {1}</value>
+  </data>
+  <data name="Curator.None" xml:space="preserve">
+    <value>Менеджер пока не назначен</value>
+  </data>
+  <data name="Curator.NoneHint" xml:space="preserve">
+    <value>На вопросы ответят по телефону автошколы</value>
+  </data>
+  <data name="Curator.OfficeChat" xml:space="preserve">
+    <value>Переписка с учеником</value>
+  </data>
+  <data name="Curator.Write" xml:space="preserve">
+    <value>Написать</value>
+  </data>
+  <data name="Curator.Yours" xml:space="preserve">
+    <value>Ваш менеджер</value>
   </data>
   <data name="Documents.Add" xml:space="preserve">
     <value>Добавить документ</value>
@@ -508,6 +541,9 @@
   <data name="Lead.AddNote" xml:space="preserve">
     <value>Добавить заметку</value>
   </data>
+  <data name="Lead.Advertisement" xml:space="preserve">
+    <value>Реклама: {0}</value>
+  </data>
   <data name="Lead.Category" xml:space="preserve">
     <value>категория {0}</value>
   </data>
@@ -531,6 +567,9 @@
   </data>
   <data name="Lead.InProgress" xml:space="preserve">
     <value>в работе</value>
+  </data>
+  <data name="Lead.Journal" xml:space="preserve">
+    <value>Журнал</value>
   </data>
   <data name="Lead.Lost" xml:space="preserve">
     <value>отказ</value>
@@ -562,9 +601,6 @@
   <data name="Lead.NotePlaceholder" xml:space="preserve">
     <value>О чём договорились</value>
   </data>
-  <data name="Lead.Notes" xml:space="preserve">
-    <value>Заметки</value>
-  </data>
   <data name="Lead.Reopen" xml:space="preserve">
     <value>Вернуть в работу</value>
   </data>
@@ -574,11 +610,62 @@
   <data name="Lead.Title" xml:space="preserve">
     <value>Заявка</value>
   </data>
-  <data name="Leads.Empty" xml:space="preserve">
-    <value>Новых заявок и заявок в работе нет.</value>
+  <data name="LeadCard.FromHomePage" xml:space="preserve">
+    <value>с главной страницы</value>
   </data>
-  <data name="Leads.Mine" xml:space="preserve">
-    <value>В работе у вас</value>
+  <data name="LeadCard.FromPage" xml:space="preserve">
+    <value>со страницы {0}</value>
+  </data>
+  <data name="LeadJournal.AssignedByQueue" xml:space="preserve">
+    <value>Назначена по очереди: {0}</value>
+  </data>
+  <data name="LeadJournal.Contacted" xml:space="preserve">
+    <value>Связались</value>
+  </data>
+  <data name="LeadJournal.ManagerAssigned" xml:space="preserve">
+    <value>Менеджер: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactRemoved" xml:space="preserve">
+    <value>Следующий контакт снят</value>
+  </data>
+  <data name="LeadJournal.NextContactSet" xml:space="preserve">
+    <value>Следующий контакт: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactSetWithNote" xml:space="preserve">
+    <value>Следующий контакт: {0} — «{1}»</value>
+  </data>
+  <data name="LeadJournal.ReturnedToPool" xml:space="preserve">
+    <value>Возвращена в общую очередь</value>
+  </data>
+  <data name="LeadMatch.Lead" xml:space="preserve">
+    <value>заявка «{0}» от {1}</value>
+  </data>
+  <data name="LeadMatch.LostLead" xml:space="preserve">
+    <value>заявка «{0}» от {1} (отказ: «{2}»)</value>
+  </data>
+  <data name="LeadMatch.More" xml:space="preserve">
+    <value>и ещё {0}</value>
+  </data>
+  <data name="LeadMatch.Open" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="LeadMatch.Student" xml:space="preserve">
+    <value>ученик {0}</value>
+  </data>
+  <data name="LeadMatch.StudentWithContract" xml:space="preserve">
+    <value>ученик {0} (договор № {1})</value>
+  </data>
+  <data name="LeadMatch.Text" xml:space="preserve">
+    <value>Возможно, этот человек уже обращался: {0}.</value>
+  </data>
+  <data name="Leads.All" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="Leads.Empty" xml:space="preserve">
+    <value>Заявок пока нет.</value>
+  </data>
+  <data name="Leads.InProgress" xml:space="preserve">
+    <value>В работе</value>
   </data>
   <data name="Leads.MineOf" xml:space="preserve">
     <value>В работе у вас: {0} из {1}</value>
@@ -586,11 +673,26 @@
   <data name="Leads.New" xml:space="preserve">
     <value>Новые</value>
   </data>
+  <data name="Leads.NoneInProgress" xml:space="preserve">
+    <value>Заявок в работе нет.</value>
+  </data>
+  <data name="Leads.NoneNew" xml:space="preserve">
+    <value>Новых заявок нет.</value>
+  </data>
+  <data name="Leads.NoneToday" xml:space="preserve">
+    <value>На сегодня контактов нет. Новые заявки — во вкладке «Новые».</value>
+  </data>
   <data name="Leads.Offline" xml:space="preserve">
     <value>Заявки на {0}; они могли устареть.</value>
   </data>
   <data name="Leads.Title" xml:space="preserve">
     <value>Заявки</value>
+  </data>
+  <data name="Leads.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="Leads.WithCount" xml:space="preserve">
+    <value>{0} · {1}</value>
   </data>
   <data name="Lesson.Absent" xml:space="preserve">
     <value>Пропущено</value>
@@ -805,6 +907,18 @@
   <data name="MethodHint.Online" xml:space="preserve">
     <value>Ученик оплачивает на сайте или в приложении.</value>
   </data>
+  <data name="Moments.Today" xml:space="preserve">
+    <value>сегодня, {0}</value>
+  </data>
+  <data name="Moments.Tomorrow" xml:space="preserve">
+    <value>завтра, {0}</value>
+  </data>
+  <data name="Moments.Yesterday" xml:space="preserve">
+    <value>вчера, {0}</value>
+  </data>
+  <data name="Moments.YesterdayWord" xml:space="preserve">
+    <value>вчера</value>
+  </data>
   <data name="Money.CancelPayment" xml:space="preserve">
     <value>Отменить платёж</value>
   </data>
@@ -910,6 +1024,9 @@
   <data name="NewLead.NoName" xml:space="preserve">
     <value>Укажите, как зовут человека.</value>
   </data>
+  <data name="NewLead.NoNextContact" xml:space="preserve">
+    <value>Не назначать</value>
+  </data>
   <data name="NewLead.NoSource" xml:space="preserve">
     <value>Выберите, откуда пришла заявка.</value>
   </data>
@@ -919,6 +1036,9 @@
   <data name="NewLead.PhonePlaceholder" xml:space="preserve">
     <value>+7 900 000-00-00</value>
   </data>
+  <data name="NewLead.Reopen" xml:space="preserve">
+    <value>Вернуть в работу вместо новой</value>
+  </data>
   <data name="NewLead.Save" xml:space="preserve">
     <value>Сохранить заявку</value>
   </data>
@@ -927,6 +1047,12 @@
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>Новая заявка</value>
+  </data>
+  <data name="NewLead.When" xml:space="preserve">
+    <value>Когда связаться</value>
+  </data>
+  <data name="NewLead.WhenHint" xml:space="preserve">
+    <value>В срок придёт напоминание. Контакт можно не назначать.</value>
   </data>
   <data name="NewPhoto.Hint" xml:space="preserve">
     <value>Передвиньте фото, чтобы в круге оказалось нужное, и подберите масштаб.</value>
@@ -948,6 +1074,54 @@
   </data>
   <data name="NewPhoto.ZoomOut" xml:space="preserve">
     <value>Уменьшить</value>
+  </data>
+  <data name="NextContact.Change" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="NextContact.Contacted" xml:space="preserve">
+    <value>Связались</value>
+  </data>
+  <data name="NextContact.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="NextContact.InAWeek" xml:space="preserve">
+    <value>Через неделю</value>
+  </data>
+  <data name="NextContact.InThreeDays" xml:space="preserve">
+    <value>Через 3 дня</value>
+  </data>
+  <data name="NextContact.InTwoHours" xml:space="preserve">
+    <value>Через 2 часа</value>
+  </data>
+  <data name="NextContact.None" xml:space="preserve">
+    <value>Не назначен. Назначьте — в срок придёт напоминание.</value>
+  </data>
+  <data name="NextContact.Note" xml:space="preserve">
+    <value>Что сделать</value>
+  </data>
+  <data name="NextContact.NotePlaceholder" xml:space="preserve">
+    <value>Например, перезвонить и рассказать о группах</value>
+  </data>
+  <data name="NextContact.Overdue" xml:space="preserve">
+    <value>{0} · просрочено</value>
+  </data>
+  <data name="NextContact.Remove" xml:space="preserve">
+    <value>Убрать следующий контакт</value>
+  </data>
+  <data name="NextContact.Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="NextContact.Schedule" xml:space="preserve">
+    <value>Назначить</value>
+  </data>
+  <data name="NextContact.Time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="NextContact.Title" xml:space="preserve">
+    <value>Следующий контакт</value>
+  </data>
+  <data name="NextContact.TomorrowMorning" xml:space="preserve">
+    <value>Завтра в 10:00</value>
   </data>
   <data name="Notifications.All" xml:space="preserve">
     <value>Все</value>

@@ -20,6 +20,18 @@ public partial class LeadPage : ContentPage
         await _viewModel.LoadAsync();
     }
 
+    /// <inheritdoc />
+    protected override bool OnBackButtonPressed()
+    {
+        // The back button closes the panel of the next contact before it leaves the lead.
+        if (!_viewModel.IsPlanning)
+            return base.OnBackButtonPressed();
+
+        _viewModel.ClosePlanCommand.Execute(null);
+
+        return true;
+    }
+
     // The tile of a note brings the field of a new note into use.
     private void OnNoteTapped(object? sender, TappedEventArgs args) => NoteEditor.Focus();
 }

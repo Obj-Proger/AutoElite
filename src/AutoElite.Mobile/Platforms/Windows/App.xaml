@@ -36,6 +36,27 @@
             <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
             <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="Transparent" />
             <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="Transparent" />
+            <!-- The calendar date picker and the time picker of the plan of a contact, inside the same border. -->
+            <Thickness x:Key="CalendarDatePickerBorderThemeThickness">0</Thickness>
+            <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundFocused" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBackgroundDisabled" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushDisabled" Color="Transparent" />
+            <Thickness x:Key="TimePickerBorderThemeThickness">0</Thickness>
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundFocused" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundDisabled" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushDisabled" Color="Transparent" />
         </ResourceDictionary>
     </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>

@@ -3,9 +3,9 @@
 <!--
     The styles of Noir Modern (design/README.md). Controls look right without a style; text, buttons and cards take a
     named style for their role: Display, Headline, Title, BodyLarge, Secondary, Caption, ErrorText and Overline for labels,
-    SecondaryButton, Segment in a SegmentBar for a choice of views, Field for the border around an entry, Card and
-    HighlightCard. Colors are dynamic resources, so that
-    the light theme can take the place of the dark one while the application runs (AppPalette).
+    SecondaryButton, Segment in a SegmentBar for a choice of views, Chip for a quick choice among a few, Field for the
+    border around an entry, Card and HighlightCard. Colors are dynamic resources, so that the light theme can take the
+    place of the dark one while the application runs (AppPalette).
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -284,6 +284,34 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="MinimumHeightRequest" Value="{StaticResource TouchTarget}" />
         <Setter Property="controls:FieldFocus.IsEnabled" Value="True" />
+    </Style>
+
+    <Style TargetType="DatePicker">
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+        <Setter Property="FontFamily" Value="TextRegular" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource TouchTarget}" />
+        <Setter Property="controls:FieldFocus.IsEnabled" Value="True" />
+    </Style>
+
+    <Style TargetType="TimePicker">
+        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+        <Setter Property="FontFamily" Value="TextRegular" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource TouchTarget}" />
+        <Setter Property="controls:FieldFocus.IsEnabled" Value="True" />
+    </Style>
+
+    <Style x:Key="Chip" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{DynamicResource Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource Border}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="MinimumHeightRequest" Value="40" />
+        <Setter Property="Margin" Value="0,0,8,8" />
     </Style>
 
     <Style x:Key="Field" TargetType="Border">

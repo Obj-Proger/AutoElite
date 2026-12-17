@@ -10,9 +10,9 @@ using WinAutomation = Microsoft.UI.Xaml.Automation.AutomationProperties;
 namespace AutoElite.Mobile.Controls;
 
 /// <summary>
-/// Removes the frames that the platforms draw around entries, editors and pickers, since the pages draw their own
+/// Removes the frames that the platforms draw around entries, editors and pickers of items, dates and times, since the pages draw their own
 /// border around a field (the Field style, with <see cref="FieldFocus"/>): the underline of Android here, the frame and
-/// background of the text box and combo box of Windows in Platforms/Windows/App.xaml. The title of a picker is the
+/// background of the text box, the combo box and the date and time pickers of Windows in Platforms/Windows/App.xaml. The title of a picker is the
 /// header of the combo box of Windows, which showed it inside the field under the caption that the page puts above it,
 /// so the name twice; there it stays what it is on Android, the hint in the muted colour of the title while nothing is
 /// chosen and the name that screen readers say.
@@ -26,6 +26,8 @@ internal static class NativeFields
         EntryHandler.Mapper.AppendToMapping(nameof(NativeFields), (handler, _) => RemoveUnderline(handler.PlatformView));
         EditorHandler.Mapper.AppendToMapping(nameof(NativeFields), (handler, _) => RemoveUnderline(handler.PlatformView));
         PickerHandler.Mapper.AppendToMapping(nameof(NativeFields), (handler, _) => RemoveUnderline(handler.PlatformView));
+        DatePickerHandler.Mapper.AppendToMapping(nameof(NativeFields), (handler, _) => RemoveUnderline(handler.PlatformView));
+        TimePickerHandler.Mapper.AppendToMapping(nameof(NativeFields), (handler, _) => RemoveUnderline(handler.PlatformView));
 #elif WINDOWS
         // The header comes from a template bound to the picker, which both the title and its colour set again.
         PickerHandler.Mapper.AppendToMapping(nameof(IPicker.Title), (handler, picker) => TitleAsHint(handler, picker));

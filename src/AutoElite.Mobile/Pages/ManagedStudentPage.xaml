@@ -10,10 +10,10 @@
     Title="{l:Text Student.Title}">
 
     <!--
-        The student for a manager: the avatar, name and contacts with writing and calling, the driving lessons ahead,
-        which are moved or cancelled from their rows, then each contract on a highlighted card with its money first,
-        recording a payment when it is active, its progress and its payments; a payment that waits for its money has a
-        button to confirm it.
+        The student for a manager: the avatar, name and contacts with writing and calling, the curator, with the office
+        chat for the curator themselves, the driving lessons ahead, which are moved or cancelled from their rows, then
+        each contract on a highlighted card with its money first, recording a payment when it is active, its progress
+        and its payments; a payment that waits for its money has a button to confirm it.
     -->
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
         <ScrollView>
@@ -25,6 +25,22 @@
                     WriteCommand="{Binding WriteCommand}"
                     CallCommand="{Binding CallCommand}"
                     CanCall="{Binding HasPhone}" />
+
+                <Border Style="{StaticResource Card}" Padding="16,12" IsVisible="{Binding HasCurator}">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                        <controls:AppIcon Name="user" Size="20" Color="{DynamicResource TextMuted}" />
+                        <Label Grid.Column="1" Style="{StaticResource Secondary}" Text="{Binding Curator}" VerticalOptions="Center" />
+                        <Button
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Style="{StaticResource LinkButton}"
+                            Text="{l:Text Curator.OfficeChat}"
+                            Command="{Binding OfficeChatCommand}"
+                            IsVisible="{Binding IsCurator}"
+                            HorizontalOptions="Start"
+                            Margin="-8,0,0,-8" />
+                    </Grid>
+                </Border>
 
                 <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
                 <controls:EmptyState Icon="wallet" Text="{Binding EmptyText}" HidesWithoutText="True" />

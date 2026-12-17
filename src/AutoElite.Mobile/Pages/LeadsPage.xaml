@@ -12,8 +12,9 @@
     ControlTemplate="{StaticResource TabPage}">
 
     <!--
-        The leads of a manager: the new ones first, then those they are working on; each opens the lead. The button at
-        the bottom records a lead that came by phone or in person.
+        The leads of a manager in four views: «Today», the contacts due by the end of the day with what each is about and
+        its time at the right, red once it has passed; the new ones; those in progress, with the workload; and every lead.
+        Each opens the lead. The button at the bottom records a lead that came by phone or in person.
     -->
     <ContentPage.Resources>
         <DataTemplate x:Key="Lead" x:DataType="pages:LeadEntry">
@@ -28,11 +29,31 @@
                         <Label
                             FontSize="13"
                             TextColor="{DynamicResource TextSecondary}"
-                            Text="{Binding Contacts}"
+                            Text="{Binding Details}"
+                            MaxLines="2"
                             LineBreakMode="TailTruncation" />
-                        <Label Style="{StaticResource Caption}" Text="{Binding Details}" />
+                        <Label Style="{StaticResource Caption}" Text="{Binding Contacts}" LineBreakMode="TailTruncation" />
                     </VerticalStackLayout>
-                    <controls:AppIcon Grid.Column="2" Name="chevron-right" Size="18" Color="{DynamicResource TextMuted}" />
+                    <controls:AppIcon
+                        Grid.Column="2"
+                        Name="chevron-right"
+                        Size="18"
+                        Color="{DynamicResource TextMuted}"
+                        IsVisible="{Binding ShowsChevron}" />
+                    <Label
+                        Grid.Column="2"
+                        FontFamily="TextSemiBold"
+                        FontSize="15"
+                        Text="{Binding Time}"
+                        TextColor="{DynamicResource AccentText}"
+                        VerticalOptions="Center"
+                        IsVisible="{Binding HasTime}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsOverdue}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource Danger}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -41,36 +62,75 @@
     <Grid>
         <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
             <ScrollView>
-                <controls:PageColumn Padding="20,8,20,96" Spacing="16" MaximumWidthRequest="1200">
+                <controls:PageColumn Padding="20,8,20,96" Spacing="14" MaximumWidthRequest="1200">
+                    <Border Style="{StaticResource SegmentBar}" MaximumWidthRequest="640" HorizontalOptions="Fill">
+                        <controls:SegmentRow>
+                            <Button
+                                Style="{StaticResource Segment}"
+                                Text="{Binding TodayTitle}"
+                                Command="{Binding ShowCommand}"
+                                CommandParameter="Today">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding ShowsToday}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button
+                                Style="{StaticResource Segment}"
+                                Text="{Binding NewTitle}"
+                                Command="{Binding ShowCommand}"
+                                CommandParameter="New">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding ShowsNew}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button
+                                Style="{StaticResource Segment}"
+                                Text="{l:Text Leads.InProgress}"
+                                Command="{Binding ShowCommand}"
+                                CommandParameter="InProgress">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding ShowsInProgress}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button
+                                Style="{StaticResource Segment}"
+                                Text="{l:Text Leads.All}"
+                                Command="{Binding ShowCommand}"
+                                CommandParameter="All">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding ShowsAll}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </controls:SegmentRow>
+                    </Border>
                     <controls:NoticeBanner Text="{Binding Notice}" />
+                    <Label
+                        Style="{StaticResource Overline}"
+                        TextColor="{DynamicResource TextMuted}"
+                        Text="{Binding Workload}"
+                        IsVisible="{Binding HasWorkload}"
+                        Margin="4,0" />
                     <controls:EmptyState
                         Icon="inbox"
                         Text="{Binding EmptyText}"
                         ActionText="{l:Text NewLead.Title}"
                         Command="{Binding NewLeadCommand}"
                         HidesWithoutText="True" />
-
-                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasNewLeads}">
-                        <Label
-                            Style="{StaticResource Overline}"
-                            TextColor="{DynamicResource TextMuted}"
-                            Text="{l:Text Leads.New}"
-                            Margin="4,0" />
-                        <controls:AdaptiveGrid
-                            BindableLayout.ItemsSource="{Binding NewLeads}"
-                            BindableLayout.ItemTemplate="{StaticResource Lead}" />
-                    </VerticalStackLayout>
-
-                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasMyLeads}">
-                        <Label
-                            Style="{StaticResource Overline}"
-                            TextColor="{DynamicResource TextMuted}"
-                            Text="{Binding MyLeadsTitle}"
-                            Margin="4,0" />
-                        <controls:AdaptiveGrid
-                            BindableLayout.ItemsSource="{Binding MyLeads}"
-                            BindableLayout.ItemTemplate="{StaticResource Lead}" />
-                    </VerticalStackLayout>
+                    <controls:AdaptiveGrid
+                        BindableLayout.ItemsSource="{Binding Entries}"
+                        BindableLayout.ItemTemplate="{StaticResource Lead}" />
                 </controls:PageColumn>
             </ScrollView>
         </RefreshView>

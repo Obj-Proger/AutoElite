@@ -12,9 +12,9 @@
 
     <!--
         Today: what matters most first. The lesson going on or the next one in the highlighted card, the figures of the
-        role of the user, what needs their attention, then the following lessons as rows, beside them on a wide window;
-        what to do with a lesson is offered when its row is tapped. Pulling the page down sends the waiting actions and
-        reads everything again.
+        role of the user, a student's manager in the office, what needs their attention, then the following lessons as
+        rows, beside them on a wide window; what to do with a lesson is offered when its row is tapped. Pulling the page
+        down sends the waiting actions and reads everything again.
     -->
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
         <ScrollView>
@@ -79,6 +79,28 @@
                         Text="{l:Text Home.Book}"
                         Command="{Binding BookCommand}"
                         IsVisible="{Binding IsStudent}" />
+
+                    <!-- A student: their manager in the office, to write to or to call. -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ShowsCurator}">
+                        <VerticalStackLayout Spacing="14">
+                            <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{l:Text Curator.Yours}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                <controls:Avatar Name="{Binding CuratorName}" Size="48" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label FontFamily="TextSemiBold" FontSize="16" Text="{Binding CuratorName}" />
+                                    <Label Style="{StaticResource Secondary}" Text="{Binding CuratorHint}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <Button Text="{l:Text Curator.Write}" Command="{Binding WriteToCuratorCommand}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Text="{l:Text Student.Call}"
+                                    Command="{Binding CallCuratorCommand}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
 
                     <!-- An instructor: the lessons of the day and the free slots. -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding IsInstructor}">

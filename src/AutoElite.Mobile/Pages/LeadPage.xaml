@@ -10,10 +10,12 @@
     Title="{l:Text Lead.Title}">
 
     <!--
-        The lead: the person with their contacts, the status as a pill with where the lead came from and its manager;
-        calling, writing and a note as three tiles; what they wrote; marking the lead lost; then the notes with a field
-        for a new one. The bar at the bottom takes a new lead on, with how many the user already works on, or opens a
-        lost one again.
+        The lead: the person with their contacts, the status as a pill with where the lead came from, the advertisement
+        and its manager; calling, writing and a note as three tiles; the warning that the person may have come before,
+        with a button that opens the first match; the next contact, with «Contacted» and «Change», or a button that plans
+        one; what they wrote; marking the lead lost; then the journal of notes and contacts with a field for a new note.
+        The bar at the bottom takes a new lead on, with how many the user already works on, or opens a lost one again. The
+        next contact is planned in a panel that rises from the bottom over the page.
     -->
     <Grid RowDefinitions="*,Auto">
         <ScrollView>
@@ -40,6 +42,12 @@
                                 HorizontalTextAlignment="Center"
                                 Margin="4,2" />
                         </FlexLayout>
+                        <Label
+                            Style="{StaticResource Caption}"
+                            Text="{Binding Advertisement}"
+                            IsVisible="{Binding HasAdvertisement}"
+                            HorizontalOptions="Center"
+                            HorizontalTextAlignment="Center" />
                         <Label
                             Style="{StaticResource Caption}"
                             Text="{Binding State}"
@@ -116,6 +124,61 @@
 
                     <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
 
+                    <Border Style="{StaticResource Card}" Stroke="{DynamicResource Warning}" StrokeThickness="1" IsVisible="{Binding HasMatch}">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                            <controls:AppIcon Name="triangle-alert" Size="20" Color="{DynamicResource Warning}" VerticalOptions="Start" />
+                            <Label Grid.Column="1" Style="{StaticResource Secondary}" Text="{Binding MatchText}" />
+                            <Button
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Style="{StaticResource LinkButton}"
+                                Text="{l:Text LeadMatch.Open}"
+                                Command="{Binding OpenMatchCommand}"
+                                HorizontalOptions="Start" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource HighlightCard}" IsVisible="{Binding IsOpen}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label
+                                Style="{StaticResource Overline}"
+                                TextColor="{DynamicResource TextMuted}"
+                                Text="{l:Text NextContact.Title}" />
+                            <VerticalStackLayout Spacing="4" IsVisible="{Binding HasNextContact}">
+                                <Label
+                                    FontFamily="DisplaySemiBold"
+                                    FontSize="20"
+                                    Text="{Binding NextContactWhen}"
+                                    TextColor="{DynamicResource AccentText}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsContactOverdue}" Value="True">
+                                            <Setter Property="TextColor" Value="{DynamicResource Danger}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                                <Label Style="{StaticResource BodyLarge}" Text="{Binding NextContactNote}" IsVisible="{Binding HasNextContactNote}" />
+                            </VerticalStackLayout>
+                            <Label
+                                Style="{StaticResource Secondary}"
+                                Text="{l:Text NextContact.None}"
+                                IsVisible="{Binding HasNoNextContact}" />
+                            <Label Style="{StaticResource Caption}" Text="{l:Text Lesson.Waiting}" IsVisible="{Binding IsContactWaiting}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding HasNextContact}">
+                                <Button Text="{l:Text NextContact.Contacted}" Command="{Binding ContactedCommand}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Text="{l:Text NextContact.Change}"
+                                    Command="{Binding PlanCommand}" />
+                            </Grid>
+                            <Button
+                                Style="{StaticResource SecondaryButton}"
+                                Text="{l:Text NextContact.Schedule}"
+                                Command="{Binding PlanCommand}"
+                                IsVisible="{Binding HasNoNextContact}" />
+                        </VerticalStackLayout>
+                    </Border>
+
                     <Border Style="{StaticResource Card}" IsVisible="{Binding HasComment}">
                         <VerticalStackLayout Spacing="8">
                             <Label
@@ -149,7 +212,7 @@
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Spacing="10">
-                    <Label Style="{StaticResource Title}" Text="{l:Text Lead.Notes}" />
+                    <Label Style="{StaticResource Title}" Text="{l:Text Lead.Journal}" />
                     <Border Style="{StaticResource Field}">
                         <controls:GrowingEditor
                             x:Name="NoteEditor"
@@ -192,6 +255,49 @@
                 Text="{Binding Workload}"
                 HorizontalOptions="Center"
                 IsVisible="{Binding IsNew}" />
+        </Grid>
+
+        <!-- The panel of the next contact over the page, dimmed behind it; a tap on the dimmed page closes it. -->
+        <Grid Grid.RowSpan="2" IsVisible="{Binding IsPlanning}">
+            <BoxView Color="Black" Opacity="0.55">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ClosePlanCommand}" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border
+                VerticalOptions="End"
+                MaximumWidthRequest="640"
+                Padding="20,10,20,24"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 24,24,0,0"
+                BackgroundColor="{DynamicResource Surface}">
+                <VerticalStackLayout Spacing="14">
+                    <BoxView WidthRequest="40" HeightRequest="4" CornerRadius="2" Color="{DynamicResource Border}" HorizontalOptions="Center" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Style="{StaticResource Title}" Text="{l:Text NextContact.Title}" VerticalOptions="Center" />
+                        <Border
+                            Grid.Column="1"
+                            WidthRequest="40"
+                            HeightRequest="40"
+                            StrokeThickness="0"
+                            BackgroundColor="Transparent"
+                            SemanticProperties.Description="{l:Text Common.Close}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ClosePlanCommand}" />
+                            </Border.GestureRecognizers>
+                            <controls:AppIcon Name="x" Size="20" Color="{DynamicResource TextMuted}" />
+                        </Border>
+                    </Grid>
+                    <controls:ContactPlanView BindingContext="{Binding Plan}" />
+                    <Button Text="{l:Text NextContact.Save}" Command="{Binding SavePlanCommand}" />
+                    <Button
+                        Style="{StaticResource LinkButton}"
+                        Text="{l:Text NextContact.Remove}"
+                        Command="{Binding RemoveContactCommand}"
+                        IsVisible="{Binding HasNextContact}"
+                        HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
         </Grid>
     </Grid>
 

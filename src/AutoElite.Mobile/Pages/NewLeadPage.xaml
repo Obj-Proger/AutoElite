@@ -11,7 +11,8 @@
 
     <!--
         What a manager types while the person is on the phone: the contact first, the phone number with the keyboard of
-        digits, then where the person came from, the category and what they asked.
+        digits, and under it the warning when the person may have come before; then where the person came from, the
+        category and what they asked; then when to contact them next.
     -->
     <ScrollView>
         <controls:PageColumn Padding="20,8,20,32" MaximumWidthRequest="560" Spacing="14">
@@ -37,6 +38,25 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border Style="{StaticResource Card}" Stroke="{DynamicResource Warning}" StrokeThickness="1" IsVisible="{Binding HasMatch}">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                    <controls:AppIcon Name="triangle-alert" Size="20" Color="{DynamicResource Warning}" VerticalOptions="Start" />
+                    <Label Grid.Column="1" Style="{StaticResource Secondary}" Text="{Binding MatchText}" />
+                    <FlexLayout Grid.Row="1" Grid.Column="1" Wrap="Wrap" AlignItems="Center">
+                        <Button
+                            Style="{StaticResource LinkButton}"
+                            Text="{l:Text LeadMatch.Open}"
+                            Command="{Binding OpenMatchCommand}"
+                            Margin="0,0,16,0" />
+                        <Button
+                            Style="{StaticResource LinkButton}"
+                            Text="{l:Text NewLead.Reopen}"
+                            Command="{Binding ReopenMatchCommand}"
+                            IsVisible="{Binding CanReopenMatch}" />
+                    </FlexLayout>
+                </Grid>
+            </Border>
+
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <Label Style="{StaticResource Caption}" Text="{l:Text NewLead.Source}" />
@@ -57,6 +77,27 @@
                             Placeholder="{l:Text NewLead.CommentPlaceholder}"
                             MaxLength="2000" />
                     </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label
+                            Style="{StaticResource Overline}"
+                            TextColor="{DynamicResource TextMuted}"
+                            Text="{l:Text NewLead.When}"
+                            VerticalOptions="Center" />
+                        <Button
+                            Grid.Column="1"
+                            Style="{StaticResource LinkButton}"
+                            Text="{l:Text NewLead.NoNextContact}"
+                            Command="{Binding Plan.ClearCommand}"
+                            IsVisible="{Binding Plan.IsSet}"
+                            Margin="0,-12,-8,-12" />
+                    </Grid>
+                    <controls:ContactPlanView BindingContext="{Binding Plan}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text NewLead.WhenHint}" />
                 </VerticalStackLayout>
             </Border>
 

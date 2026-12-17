@@ -8,10 +8,10 @@ namespace AutoElite.Mobile.Schedule;
 
 /// <summary>
 /// The chats of the signed-in user and their latest messages, read from the API or, without a network, from the
-/// device, and the read position of the user in a chat; the people they can start a personal chat with; turning the
-/// notifications of a chat off, leaving a group chat and deleting a message. Text messages are sent through the
-/// offline queue; files need the network: each is attached to the chat first and then sent with one message. Files
-/// are opened through <see cref="DocumentFiles"/>.
+/// device, and the read position of the user in a chat; the people they can start a personal chat with; the office chat
+/// of a student with their curator; turning the notifications of a chat off, leaving a group chat and deleting a
+/// message. Text messages are sent through the offline queue; files need the network: each is attached to the chat
+/// first and then sent with one message. Files are opened through <see cref="DocumentFiles"/>.
 /// </summary>
 /// <param name="cache">What the user last read.</param>
 /// <param name="createApi">Creates the client of the API.</param>
@@ -67,6 +67,22 @@ public sealed class Chats(OfflineCache cache, Func<AutoEliteApiClient> createApi
     {
         var chat = await createApi().Api.V1.Chats.Direct.PostAsync(
             new OpenDirectChatCommand { UserId = userId }, cancellationToken: cancellationToken);
+
+        return chat?.ChatId ?? throw new InvalidOperationException("The API answered without the chat.");
+    }
+
+    /// <summary>
+    /// Gives the office chat of a student with their curator, which the API creates if they have none yet; the student
+    /// opens their own, the curator that of one of their students. The messages stay in the chat when the student is
+    /// handed over to another curator.
+    /// </summary>
+    /// <param name="studentId">The student, for the curator; <see langword="null"/> for the student themselves.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The chat.</returns>
+    public async Task<Guid> OpenOfficeAsync(Guid? studentId, CancellationToken cancellationToken)
+    {
+        var chat = await createApi().Api.V1.Chats.Office.PostAsync(
+            new OpenOfficeChatCommand { StudentId = studentId }, cancellationToken: cancellationToken);
 
         return chat?.ChatId ?? throw new InvalidOperationException("The API answered without the chat.");
     }

@@ -8,21 +8,35 @@ namespace AutoElite.Mobile.Pages;
 /// <summary>
 /// A lead that a manager records while the person is still on the phone or at the desk: the name, the phone number as
 /// it is dictated, an email address if the person prefers it, where they came from, the licence category they want if
-/// they know it, and what they asked. The sources are the ones the school offers, in its order, as last read; the lead
-/// goes to the manager, who takes it on at once, and its page opens in place of this one. Recording needs the network.
+/// they know it, what they asked and when to contact them next. While the phone number or the email address is typed, the
+/// earlier leads and the students with the same one are looked up, and a warning names them, with the first to open and,
+/// when it is a lost lead, to take back into work in place of a new one. The sources are the ones the school offers, in
+/// its order, as last read; the lead goes to the manager, who takes it on at once, and its page opens in place of this
+/// one. Recording needs the network.
 /// </summary>
 public sealed class NewLeadViewModel : ViewModel
 {
     private static readonly LicenseCategory[] _categories = Enum.GetValues<LicenseCategory>();
 
+    // How long the typing pauses before the contacts are looked up.
+    private static readonly TimeSpan _lookUpPause = TimeSpan.FromMilliseconds(600);
+
     private readonly LeadBook _leads;
+    // Counts the changes of the contacts, so that a look-up started before a later change is dropped.
+    private int _lookUps;
+    private MatchWarning? _match;
 
     /// <summary>Initializes a new instance of the <see cref="NewLeadViewModel"/> class.</summary>
     /// <param name="leads">The leads of the school.</param>
-    public NewLeadViewModel(LeadBook leads)
+    /// <param name="timeProvider">The clock, for the next contact.</param>
+    public NewLeadViewModel(LeadBook leads, TimeProvider timeProvider)
     {
         _leads = leads;
+        Plan = new ContactPlan(timeProvider);
+        Plan.Open();
         SaveCommand = new Command(async () => await SaveAsync(), () => !IsBusy);
+        OpenMatchCommand = new Command(async () => await (_match?.OpenAsync() ?? Task.CompletedTask));
+        ReopenMatchCommand = new Command(async () => await ReopenMatchAsync(), () => !IsBusy);
     }
 
     /// <summary>Gets or sets the name the person gave.</summary>
@@ -32,19 +46,51 @@ public sealed class NewLeadViewModel : ViewModel
         set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets or sets the phone number as typed.</summary>
+    /// <summary>Gets or sets the phone number as typed; a pause in the typing looks it up.</summary>
     public string Phone
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+                LookUpSoon();
+        }
     } = string.Empty;
 
-    /// <summary>Gets or sets the email address, if the person gave one.</summary>
+    /// <summary>Gets or sets the email address, if the person gave one; a pause in the typing looks it up.</summary>
     public string Email
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+                LookUpSoon();
+        }
     } = string.Empty;
+
+    /// <summary>Gets the warning that the person may have come before, or <see langword="null"/>.</summary>
+    public string? MatchText
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasMatch));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether an earlier lead or a student has the same contacts.</summary>
+    public bool HasMatch => MatchText is not null;
+
+    /// <summary>Gets a value indicating whether the first match is a lost lead, which can be taken back into work.</summary>
+    public bool CanReopenMatch
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets when to contact the person next, if planned.</summary>
+    public ContactPlan Plan { get; }
 
     // The sources the school offers for new leads, as the picker lists them.
     private IReadOnlyList<ListItemOption> _sources = [];
@@ -94,13 +140,22 @@ public sealed class NewLeadViewModel : ViewModel
         get;
         private set
         {
-            if (SetProperty(ref field, value))
-                SaveCommand.ChangeCanExecute();
+            if (!SetProperty(ref field, value))
+                return;
+
+            SaveCommand.ChangeCanExecute();
+            ReopenMatchCommand.ChangeCanExecute();
         }
     }
 
     /// <summary>Gets the command that records the lead and opens it.</summary>
     public Command SaveCommand { get; }
+
+    /// <summary>Gets the command that opens the first earlier lead or student with the same contacts.</summary>
+    public Command OpenMatchCommand { get; }
+
+    /// <summary>Gets the command that takes the lost lead found back into work in place of a new one, and opens it.</summary>
+    public Command ReopenMatchCommand { get; }
 
     /// <summary>Reads the sources the school offers, from the API or, without a network, as last read.</summary>
     /// <returns>A task that completes when the sources are listed.</returns>
@@ -161,12 +216,73 @@ public sealed class NewLeadViewModel : ViewModel
                     Email = email,
                     SourceId = sourceId,
                     DesiredCategory = CategoryIndex > 0 ? _categories[Math.Min(CategoryIndex - 1, _categories.Length - 1)] : null,
-                    Comment = Optional(Comment)
+                    Comment = Optional(Comment),
+                    NextContactAtUtc = Plan.MomentUtc,
+                    NextContactNote = Plan.MomentUtc is null ? null : Plan.NoteToSend
                 },
                 CancellationToken.None);
             await TakeOnAsync(leadId);
             await Routes.ReplaceAsync(
                 Routes.Lead, new Dictionary<string, object> { [LeadViewModel.LeadParameter] = new LeadRequest(leadId, name) });
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Message = ProblemTexts.Of(exception);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    // The contacts are looked up once the typing pauses; a later change drops the look-up of an earlier one.
+    private async void LookUpSoon()
+    {
+        var lookUp = ++_lookUps;
+        await Task.Delay(_lookUpPause);
+        if (lookUp == _lookUps)
+            await LookUpAsync(lookUp);
+    }
+
+    private async Task LookUpAsync(int lookUp)
+    {
+        var phone = PhoneNumbers.Normalize(Phone);
+        var email = Optional(Email);
+        MatchWarning? match = null;
+        if (phone.Length > 0 || email is not null)
+        {
+            try
+            {
+                match = MatchWarning.Of(
+                    await _leads.FindMatchesAsync(phone.Length == 0 ? null : phone, email, null, CancellationToken.None));
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+            {
+                // The warning is a help, not a step: without the network the lead is recorded as usual.
+            }
+        }
+
+        if (lookUp != _lookUps)
+            return;
+
+        _match = match;
+        MatchText = match?.Text;
+        CanReopenMatch = match?.LostLeadId is not null;
+    }
+
+    // The person is the one of a lost lead: that lead goes back into work and opens, and no new one is recorded.
+    private async Task ReopenMatchAsync()
+    {
+        if (_match is not { LostLeadId: { } leadId } match)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            await _leads.ReopenAsync(leadId, CancellationToken.None);
+            await Routes.ReplaceAsync(
+                Routes.Lead,
+                new Dictionary<string, object> { [LeadViewModel.LeadParameter] = new LeadRequest(leadId, match.LostLeadName ?? string.Empty) });
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {

@@ -21,6 +21,9 @@ internal static class PendingActionTexts
             MarkTheoryAttendance => AppTexts.Get("Action.Attendance"),
             SendChatMessage => AppTexts.Get("Action.Message"),
             RateDrivingLesson => AppTexts.Get("Action.Rating"),
+            ScheduleLeadContact => AppTexts.Get("Action.LeadContact"),
+            MarkLeadContacted => AppTexts.Get("Action.LeadContacted"),
+            RemoveLeadContact => AppTexts.Get("Action.LeadContactRemoved"),
             _ => AppTexts.Get("Action.Other")
         };
         var why = action.RejectedWithStatusCode switch

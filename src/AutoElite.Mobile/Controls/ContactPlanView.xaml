@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    x:Class="AutoElite.Mobile.Controls.ContactPlanView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:ContactPlan">
+
+    <!--
+        When to contact the person of a lead next: the quick choices as chips, the chosen one filled, then the date and
+        the time, which a chip fills in and which can be changed by hand, and what the contact is about. While nothing is
+        planned the date and the time stand faded, and choosing either plans the contact.
+    -->
+    <VerticalStackLayout Spacing="10">
+        <FlexLayout Wrap="Wrap" Margin="0,0,-8,-8" BindableLayout.ItemsSource="{Binding Choices}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="pages:ContactChoice">
+                    <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Name}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ChooseCommand}" />
+                        </Border.GestureRecognizers>
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
+                                <Setter Property="Stroke" Value="{DynamicResource Primary}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Label
+                            FontFamily="TextSemiBold"
+                            FontSize="14"
+                            Text="{Binding Name}"
+                            TextColor="{DynamicResource Text}"
+                            VerticalOptions="Center">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
+                                    <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </Border>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </FlexLayout>
+
+        <Grid ColumnDefinitions="3*,2*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="6">
+            <Grid.Triggers>
+                <DataTrigger TargetType="Grid" Binding="{Binding IsSet}" Value="False">
+                    <Setter Property="Opacity" Value="0.55" />
+                </DataTrigger>
+            </Grid.Triggers>
+            <Label Style="{StaticResource Caption}" Text="{l:Text NextContact.Date}" />
+            <Label Grid.Column="1" Style="{StaticResource Caption}" Text="{l:Text NextContact.Time}" />
+            <Border Grid.Row="1" Style="{StaticResource Field}">
+                <DatePicker Date="{Binding Date}" MinimumDate="{Binding Today}" Format="ddd, d MMM yyyy" />
+            </Border>
+            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}">
+                <TimePicker Time="{Binding Time}" Format="HH:mm" />
+            </Border>
+        </Grid>
+
+        <VerticalStackLayout Spacing="6" IsVisible="{Binding IsSet}">
+            <Label Style="{StaticResource Caption}" Text="{l:Text NextContact.Note}" />
+            <Border Style="{StaticResource Field}">
+                <Entry Text="{Binding Note}" Placeholder="{l:Text NextContact.NotePlaceholder}" MaxLength="300" ReturnType="Done" />
+            </Border>
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+
+</ContentView>

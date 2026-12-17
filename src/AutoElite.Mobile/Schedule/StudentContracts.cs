@@ -6,8 +6,8 @@ using AutoElite.Client.Offline;
 namespace AutoElite.Mobile.Schedule;
 
 /// <summary>
-/// The contracts of the signed-in student with the progress of their training, and their payments, read from the API
-/// or, without a network, from the device.
+/// The contracts of the signed-in student with the progress of their training, their payments and their manager in the
+/// office, read from the API or, without a network, from the device.
 /// </summary>
 /// <param name="cache">What the user last read.</param>
 /// <param name="createApi">Creates the client of the API.</param>
@@ -21,6 +21,19 @@ public sealed class StudentContracts(OfflineCache cache, Func<AutoEliteApiClient
             "me/contracts",
             token => createApi().Api.V1.Me.Contracts.GetAsync(cancellationToken: token),
             ContractListItem.CreateFromDiscriminatorValue,
+            cancellationToken);
+
+    /// <summary>
+    /// Reads the curator of the student, the manager who answers about the contract, the payments and the training, with
+    /// the phone number of the school to call while there is none.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The curator, if any, and the phone number of the school.</returns>
+    public Task<Cached<MyCurator>> ReadCuratorAsync(CancellationToken cancellationToken) =>
+        cache.GetAsync(
+            "me/curator",
+            token => createApi().Api.V1.Me.Curator.GetAsync(cancellationToken: token),
+            MyCurator.CreateFromDiscriminatorValue,
             cancellationToken);
 
     /// <summary>Reads the card of a contract with the progress of the training.</summary>

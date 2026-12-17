@@ -6,11 +6,13 @@ using AutoElite.Client.Offline;
 namespace AutoElite.Mobile.Schedule;
 
 /// <summary>
-/// The leads of the school as a manager works with them in the application: the new ones of their branch scope and
-/// those they are working on, a lead with its notes, read from the API or, without a network, from the device; and the
-/// actions of the funnel short of a contract, which is drawn up on the website: recording a lead that came by phone or in
-/// person, taking a lead on, writing a note, marking it lost and opening it again; and how many leads the user works on
-/// of the number their limit allows. The actions need the network.
+/// The leads of the school as a manager works with them in the application: those whose next contact is due today, the
+/// new ones of their branch scope, those they are working on and every lead, a lead with its notes and its journal, read
+/// from the API or, without a network, from the device; the earlier leads and the students with the same phone number or
+/// email address; and the actions of the funnel short of a contract, which is drawn up on the website: recording a lead
+/// that came by phone or in person, taking a lead on, writing a note, marking it lost and opening it again; and how many
+/// leads the user works on of the number their limit allows. These actions need the network; the next contact of a lead
+/// is planned through the offline queue.
 /// </summary>
 /// <param name="cache">What the user last read.</param>
 /// <param name="createApi">Creates the client of the API.</param>
@@ -25,12 +27,62 @@ public sealed class LeadBook(OfflineCache cache, Func<AutoEliteApiClient> create
     public Task<Cached<IReadOnlyList<LeadListItem>>> ReadNewAsync(CancellationToken cancellationToken) =>
         ReadAsync("leads/new", LeadStatus.New, null, cancellationToken);
 
-    /// <summary>Reads the leads a manager is working on, the newest first.</summary>
-    /// <param name="managerId">The manager.</param>
+    /// <summary>Reads the leads a manager is working on, or every lead in progress, the newest first.</summary>
+    /// <param name="managerId">The manager, or <see langword="null"/> for every lead in progress.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The leads.</returns>
-    public Task<Cached<IReadOnlyList<LeadListItem>>> ReadInProgressAsync(Guid managerId, CancellationToken cancellationToken) =>
+    public Task<Cached<IReadOnlyList<LeadListItem>>> ReadInProgressAsync(Guid? managerId, CancellationToken cancellationToken) =>
         ReadAsync("leads/mine", LeadStatus.InProgress, managerId, cancellationToken);
+
+    /// <summary>
+    /// Reads the open leads of a manager, or every open lead, whose next contact is due by a moment, such as the end of
+    /// today.
+    /// </summary>
+    /// <param name="managerId">The manager, or <see langword="null"/> for every open lead.</param>
+    /// <param name="dueBy">The moment by which the contact is due.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The leads.</returns>
+    public Task<Cached<IReadOnlyList<LeadListItem>>> ReadDueAsync(
+        Guid? managerId, DateTimeOffset dueBy, CancellationToken cancellationToken) =>
+        cache.GetListAsync(
+            "leads/today",
+            async token => (await createApi().Api.V1.Leads.GetAsync(
+                request =>
+                {
+                    request.QueryParameters.ManagerId = managerId;
+                    request.QueryParameters.NextContactBeforeUtc = dueBy;
+                    request.QueryParameters.PageSize = PageSize;
+                },
+                token))?.Items,
+            LeadListItem.CreateFromDiscriminatorValue,
+            cancellationToken);
+
+    /// <summary>Reads the leads of the user's branch scope in every status, the newest first.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The leads.</returns>
+    public Task<Cached<IReadOnlyList<LeadListItem>>> ReadAllAsync(CancellationToken cancellationToken) =>
+        ReadAsync("leads/all", null, null, cancellationToken);
+
+    /// <summary>
+    /// Finds the earlier leads and the students with the same phone number or email address, so that a person who already
+    /// came is not handled twice; it needs the network.
+    /// </summary>
+    /// <param name="phone">The phone number, if any.</param>
+    /// <param name="email">The email address, if any.</param>
+    /// <param name="exceptLeadId">The lead that is looked at, which is left out, if any.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The leads and the students found.</returns>
+    public async Task<LeadMatches> FindMatchesAsync(
+        string? phone, string? email, Guid? exceptLeadId, CancellationToken cancellationToken) =>
+        await createApi().Api.V1.Leads.Matches.GetAsync(
+            request =>
+            {
+                request.QueryParameters.Phone = phone;
+                request.QueryParameters.Email = email;
+                request.QueryParameters.ExceptLeadId = exceptLeadId;
+            },
+            cancellationToken)
+        ?? new LeadMatches();
 
     /// <summary>Reads how many leads the user works on and how many their limit allows.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
@@ -123,7 +175,7 @@ public sealed class LeadBook(OfflineCache cache, Func<AutoEliteApiClient> create
         createApi().Api.V1.Leads[leadId].Reopen.PostAsync(cancellationToken: cancellationToken);
 
     private Task<Cached<IReadOnlyList<LeadListItem>>> ReadAsync(
-        string key, LeadStatus status, Guid? managerId, CancellationToken cancellationToken) =>
+        string key, LeadStatus? status, Guid? managerId, CancellationToken cancellationToken) =>
         cache.GetListAsync(
             key,
             async token => (await createApi().Api.V1.Leads.GetAsync(

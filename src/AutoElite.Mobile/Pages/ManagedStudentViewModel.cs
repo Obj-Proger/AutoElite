@@ -9,11 +9,12 @@ using Microsoft.Kiota.Abstractions;
 namespace AutoElite.Mobile.Pages;
 
 /// <summary>
-/// The card of a student for a manager or an administrator: how to reach them, their driving lessons of the next weeks,
-/// then each contract with what was paid and what is owed, the progress of the training and the payments, read from
-/// the API or, without a network, from the device. The manager writes to the student, calls them, moves a driving
-/// lesson to another slot or cancels it, records a payment towards a contract and confirms a payment whose money has
-/// come; these need the network.
+/// The card of a student for a manager or an administrator: how to reach them, their curator, their driving lessons of
+/// the next weeks, then each contract with what was paid and what is owed, the progress of the training and the
+/// payments, read from the API or, without a network, from the device. The manager writes to the student, calls them,
+/// moves a driving lesson to another slot or cancels it, records a payment towards a contract and confirms a payment
+/// whose money has come; the curator of the student also opens the office chat, which stays with the student when they
+/// are handed over. These need the network.
 /// </summary>
 public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
 {
@@ -41,6 +42,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
         _chats = chats;
         _timeProvider = timeProvider;
         WriteCommand = new Command(async () => await WriteAsync());
+        OfficeChatCommand = new Command(async () => await OpenOfficeChatAsync());
         CallCommand = new Command(async () => await CallAsync(), () => HasPhone);
         RefreshCommand = new Command(async () => await RefreshAsync());
     }
@@ -75,6 +77,27 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             if (SetProperty(ref field, value))
                 CallCommand.ChangeCanExecute();
         }
+    }
+
+    /// <summary>Gets the curator of the student, with the date they took the student on, or <see langword="null"/>.</summary>
+    public string? Curator
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasCurator));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the student has a curator.</summary>
+    public bool HasCurator => Curator is not null;
+
+    /// <summary>Gets a value indicating whether the user is the curator of the student, who writes in the office chat.</summary>
+    public bool IsCurator
+    {
+        get;
+        private set => SetProperty(ref field, value);
     }
 
     /// <summary>Gets the driving lessons the student has booked in the next weeks, the earliest first.</summary>
@@ -129,6 +152,9 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
     /// <summary>Gets the command that opens the personal chat with the student.</summary>
     public Command WriteCommand { get; }
 
+    /// <summary>Gets the command that opens the office chat of the student with their curator.</summary>
+    public Command OfficeChatCommand { get; }
+
     /// <summary>Gets the command that calls the student.</summary>
     public Command CallCommand { get; }
 
@@ -178,6 +204,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             }
 
             ContractEntries = entries;
+            await ShowCuratorAsync(student);
             savedAt = await ReadLessonsAsync(savedAt);
             Notice = savedAt is { } saved
                 ? AppTexts.Format("Contracts.Offline", saved.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
@@ -185,6 +212,45 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             EmptyText = entries.Count == 0 ? AppTexts.Get("Contracts.Empty") : null;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            Notice = ProblemTexts.Of(exception);
+        }
+    }
+
+    // The curator of the active contract, else of the latest one; the user who is the curator writes in the office chat.
+    private async Task ShowCuratorAsync(StudentCard student)
+    {
+        var contracts = (student.Contracts ?? []).Select(item => item?.Contract).OfType<ContractDetails>().ToList();
+        var curator = (contracts.FirstOrDefault(contract => contract.Status == ContractStatus.Active) ?? contracts.FirstOrDefault())
+            ?.Curator;
+        Curator = curator is { FullName: { } name }
+            ? AppTexts.Format(
+                "Curator.Line",
+                name,
+                curator.AssignedAtUtc?.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) ?? string.Empty)
+            : null;
+        try
+        {
+            var userId = (await _session.GetProfileAsync(CancellationToken.None)).Value.Id;
+            IsCurator = curator?.Id is { } curatorId && curatorId == userId;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            IsCurator = false;
+        }
+    }
+
+    private async Task OpenOfficeChatAsync()
+    {
+        try
+        {
+            var chatId = await _chats.OpenOfficeAsync(_studentId, CancellationToken.None);
+            await Routes.OpenAsync(
+                Routes.Chat,
+                new Dictionary<string, object> { [ChatViewModel.ChatParameter] = new ChatRequest(chatId, Name, IsPersonal: true) });
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException
+            or InvalidOperationException)
         {
             Notice = ProblemTexts.Of(exception);
         }

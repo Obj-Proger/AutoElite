@@ -1,5 +1,7 @@
 using System.Globalization;
 using AutoElite.Client.Api.Models;
+using AutoElite.Client.Offline;
+using AutoElite.Client.Offline.Actions;
 using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
@@ -8,11 +10,16 @@ using Microsoft.Kiota.Abstractions;
 namespace AutoElite.Mobile.Pages;
 
 /// <summary>
-/// A lead for a manager: who the person is, how to reach them, what they wrote, where the lead is in the funnel and its
-/// notes, read from the API or, without a network, from the device. The manager calls or writes to the person, takes a
-/// new lead on, which makes them its manager when it has none and which their limit of leads in progress may not allow,
-/// writes a note, marks an open lead lost with the reason and opens a lost one again; these need the network. The
-/// contract of a lead is drawn up on the website, which the page opens on the lead.
+/// A lead for a manager: who the person is, how to reach them, what they wrote, the advertisement it came from, where the
+/// lead is in the funnel, when the person is to be contacted next and the journal of notes and contacts, read from the
+/// API or, without a network, from the device; while the lead is open, a warning when an earlier lead or a student has
+/// the same phone number or email address, which opens the first of them. The manager calls or writes to the person,
+/// takes a new lead on, which makes them its manager when it has none and which their limit of leads in progress may not
+/// allow, writes a note, marks an open lead lost with the reason and opens a lost one again; these need the network. The
+/// next contact is planned in a panel from the bottom, with quick choices, and recorded as done or taken back through
+/// the offline queue: a change that waits to be sent shows at once, marked as waiting. After a contact is done the panel
+/// opens again to plan the next one. The contract of a lead is drawn up on the website, which the page opens on the
+/// lead.
 /// </summary>
 public sealed class LeadViewModel : ViewModel, IQueryAttributable
 {
@@ -21,17 +28,37 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
 
     private readonly LeadBook _leads;
     private readonly Website _website;
+    private readonly OfflineSynchronizer _synchronizer;
+    private readonly OfflineQueue _queue;
+    private readonly TimeProvider _timeProvider;
     private Guid _leadId;
+    private DateTimeOffset? _nextContactAt;
+    private string? _nextContactNote;
+    private Func<Task>? _openMatch;
     private string? _phone;
     private string? _email;
 
     /// <summary>Initializes a new instance of the <see cref="LeadViewModel"/> class.</summary>
     /// <param name="leads">The leads of the school.</param>
     /// <param name="website">The website of the school, where the contract is drawn up.</param>
-    public LeadViewModel(LeadBook leads, Website website)
+    /// <param name="synchronizer">Sends the changes of the next contact, at once or once the API can be reached.</param>
+    /// <param name="queue">The changes waiting to be sent, which the page shows before they are.</param>
+    /// <param name="timeProvider">The clock.</param>
+    public LeadViewModel(
+        LeadBook leads, Website website, OfflineSynchronizer synchronizer, OfflineQueue queue, TimeProvider timeProvider)
     {
         _leads = leads;
         _website = website;
+        _synchronizer = synchronizer;
+        _queue = queue;
+        _timeProvider = timeProvider;
+        Plan = new ContactPlan(timeProvider);
+        PlanCommand = new Command(OpenPlan);
+        ClosePlanCommand = new Command(() => IsPlanning = false);
+        SavePlanCommand = new Command(async () => await SavePlanAsync());
+        ContactedCommand = new Command(async () => await MarkContactedAsync());
+        RemoveContactCommand = new Command(async () => await RemoveContactAsync());
+        OpenMatchCommand = new Command(async () => await (_openMatch?.Invoke() ?? Task.CompletedTask));
         ContractCommand = new Command(async () => await OpenContractAsync());
         CallCommand = new Command(async () => await CallAsync(), () => HasPhone);
         EmailCommand = new Command(async () => await EmailAsync(), () => HasEmail);
@@ -61,6 +88,92 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         get;
         private set => SetProperty(ref field, value);
     } = string.Empty;
+
+    /// <summary>Gets the advertisement the lead came from with its page on the website, or <see langword="null"/>.</summary>
+    public string? Advertisement
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasAdvertisement));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the lead came from an advertisement.</summary>
+    public bool HasAdvertisement => Advertisement is not null;
+
+    /// <summary>Gets the warning that the person may have come before, with whom, or <see langword="null"/>.</summary>
+    public string? MatchText
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasMatch));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether an earlier lead or a student has the same contacts.</summary>
+    public bool HasMatch => MatchText is not null;
+
+    /// <summary>Gets when the person is to be contacted next, with whether it is overdue, or <see langword="null"/>.</summary>
+    public string? NextContactWhen
+    {
+        get;
+        private set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+
+            OnPropertyChanged(nameof(HasNextContact));
+            OnPropertyChanged(nameof(HasNoNextContact));
+        }
+    }
+
+    /// <summary>Gets what the next contact is about, if anything.</summary>
+    public string? NextContactNote
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasNextContactNote));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the next contact has a note.</summary>
+    public bool HasNextContactNote => !string.IsNullOrWhiteSpace(NextContactNote);
+
+    /// <summary>Gets a value indicating whether a next contact is planned.</summary>
+    public bool HasNextContact => NextContactWhen is not null;
+
+    /// <summary>Gets a value indicating whether no next contact is planned, so that the card offers to plan one.</summary>
+    public bool HasNoNextContact => NextContactWhen is null;
+
+    /// <summary>Gets a value indicating whether the planned contact has passed, which shows its time in red.</summary>
+    public bool IsContactOverdue
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets a value indicating whether a change of the next contact waits to be sent.</summary>
+    public bool IsContactWaiting
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets when the next contact is planned in the panel at the bottom.</summary>
+    public ContactPlan Plan { get; }
+
+    /// <summary>Gets a value indicating whether the panel that plans the next contact is open.</summary>
+    public bool IsPlanning
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
     /// <summary>Gets what the person wrote, if anything.</summary>
     public string? Comment
@@ -104,7 +217,7 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Gets the notes of the lead, the latest first.</summary>
+    /// <summary>Gets the notes of the lead and the entries of its journal, such as a contact planned, the latest first.</summary>
     public IReadOnlyList<string> Notes
     {
         get;
@@ -158,7 +271,10 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         }
     }
 
-    /// <summary>Gets a value indicating whether the lead is open, new or in progress, so that it can be marked lost.</summary>
+    /// <summary>
+    /// Gets a value indicating whether the lead is open, new or in progress, so that it can be marked lost and its next
+    /// contact planned.
+    /// </summary>
     public bool IsOpen
     {
         get;
@@ -230,6 +346,24 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
     /// <summary>Gets the command that writes the note.</summary>
     public Command AddNoteCommand { get; }
 
+    /// <summary>Gets the command that opens the panel that plans the next contact, or changes the planned one.</summary>
+    public Command PlanCommand { get; }
+
+    /// <summary>Gets the command that closes the panel without a change.</summary>
+    public Command ClosePlanCommand { get; }
+
+    /// <summary>Gets the command that plans the next contact as chosen in the panel.</summary>
+    public Command SavePlanCommand { get; }
+
+    /// <summary>Gets the command that records that the person was contacted as planned, then opens the panel for the next.</summary>
+    public Command ContactedCommand { get; }
+
+    /// <summary>Gets the command that takes the planned contact back.</summary>
+    public Command RemoveContactCommand { get; }
+
+    /// <summary>Gets the command that opens the first earlier lead or student with the same contacts.</summary>
+    public Command OpenMatchCommand { get; }
+
     /// <inheritdoc />
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -249,7 +383,9 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         {
             var lead = await _leads.ReadAsync(_leadId, CancellationToken.None);
             Show(lead.Value);
+            await ShowNextContactAsync();
             Workload = IsNew ? await WorkloadAsync() : null;
+            await FindMatchesAsync(lead.IsFromCache);
             Notice = lead.IsFromCache
                 ? AppTexts.Format("Leads.Offline", lead.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
@@ -279,6 +415,12 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         LessonTexts.DetailsOf(
             note.WrittenAtUtc?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), note.AuthorName, note.Text);
 
+    private static string? ActivityLineOf(LeadActivityItem activity) =>
+        LeadTexts.ActivityOf(activity) is { } text
+            ? LessonTexts.DetailsOf(
+                activity.OccurredAtUtc?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), activity.ByName, text)
+            : null;
+
     private void Show(LeadDetails lead)
     {
         Name = lead.ContactName ?? string.Empty;
@@ -289,6 +431,11 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
         Contacts = LessonTexts.DetailsOf(lead.Phone, lead.Email);
         Details = LeadTexts.DetailsOf(lead.SourceName, lead.DesiredCategory, lead.CreatedAtUtc);
         Comment = lead.Comment;
+        Advertisement = LeadTexts.AdvertisementOf(lead.Attribution) is { } advertisement
+            ? AppTexts.Format("Lead.Advertisement", advertisement)
+            : null;
+        _nextContactAt = lead.NextContactAtUtc;
+        _nextContactNote = lead.NextContactNote;
         var status = LeadTexts.StatusOf(lead.Status);
         Status = string.Concat(status[..1].ToUpper(CultureInfo.CurrentCulture), status[1..]);
         StatusTone = lead.Status switch
@@ -302,19 +449,116 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
             lead.Status == LeadStatus.Lost ? lead.LostReasonName : null,
             lead.Status == LeadStatus.Lost ? lead.LostComment : null,
             lead.ManagerName is { } manager ? AppTexts.Format("Lead.Manager", manager) : AppTexts.Get("Lead.NoManager"));
-        Notes = [.. (lead.Notes ?? []).OfType<LeadNoteItem>().OrderByDescending(note => note.WrittenAtUtc).Select(NoteOf)];
+        var notes = (lead.Notes ?? []).OfType<LeadNoteItem>().Select(note => (At: note.WrittenAtUtc, Text: NoteOf(note)));
+        var activities = (lead.Activities ?? []).OfType<LeadActivityItem>()
+            .Select(activity => (At: activity.OccurredAtUtc, Text: ActivityLineOf(activity)))
+            .Where(entry => entry.Text is not null)
+            .Select(entry => (entry.At, Text: entry.Text!));
+        Notes = [.. notes.Concat(activities).OrderByDescending(entry => entry.At).Select(entry => entry.Text)];
         IsNew = lead.Status == LeadStatus.New;
         IsOpen = lead.Status is LeadStatus.New or LeadStatus.InProgress;
         IsLost = lead.Status == LeadStatus.Lost;
     }
 
-    // Sends an action, then reads the lead again; a failure is shown on the page.
+    // The next contact as the API last told it, with the changes still waiting in the queue applied on top, the latest
+    // last, so that a contact planned without a network shows at once.
+    private async Task ShowNextContactAsync()
+    {
+        var at = _nextContactAt;
+        var note = _nextContactNote;
+        var isWaiting = false;
+        foreach (var action in (await _queue.ListAsync(CancellationToken.None)).Where(action => !action.IsRejected))
+        {
+            switch (action.Action)
+            {
+                case ScheduleLeadContact planned when planned.LeadId == _leadId:
+                    (at, note, isWaiting) = (planned.ContactAtUtc, planned.Note, true);
+                    break;
+                case MarkLeadContacted contacted when contacted.LeadId == _leadId:
+                case RemoveLeadContact removed when removed.LeadId == _leadId:
+                    (at, note, isWaiting) = (null, null, true);
+                    break;
+            }
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        _nextContactAt = at;
+        _nextContactNote = note;
+        NextContactWhen = at is { } moment ? LeadTexts.ContactWhenOf(moment, now) : null;
+        NextContactNote = at is null ? null : note;
+        IsContactOverdue = at < now;
+        IsContactWaiting = isWaiting;
+    }
+
+    // The earlier leads and students with the same contacts, while the lead is open and the network is there.
+    private async Task FindMatchesAsync(bool isOffline)
+    {
+        MatchText = null;
+        _openMatch = null;
+        if (!IsOpen || isOffline || (_phone is null && _email is null))
+            return;
+
+        try
+        {
+            var warning = MatchWarning.Of(await _leads.FindMatchesAsync(_phone, _email, _leadId, CancellationToken.None));
+            MatchText = warning?.Text;
+            _openMatch = warning?.OpenAsync;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // The warning is a help, not a step: without it the lead is worked on as usual.
+        }
+    }
+
+    // The panel opens on the planned contact, or on tomorrow morning, the usual choice, when none is planned.
+    private void OpenPlan()
+    {
+        Plan.Open(_nextContactAt, _nextContactNote);
+        if (!Plan.IsSet)
+            Plan.Set(Plan.Choices[1].At);
+
+        IsPlanning = true;
+    }
+
+    private async Task SavePlanAsync()
+    {
+        if (Plan.MomentUtc is not { } moment)
+            return;
+
+        IsPlanning = false;
+        await SubmitAsync(new ScheduleLeadContact(_leadId, moment, Plan.NoteToSend));
+    }
+
+    // The contact is done; the panel opens at once for the next one, with nothing planned yet but the usual choice.
+    private async Task MarkContactedAsync()
+    {
+        await SubmitAsync(new MarkLeadContacted(_leadId));
+        Plan.Open();
+        Plan.Set(Plan.Choices[1].At);
+        IsPlanning = true;
+    }
+
+    private async Task RemoveContactAsync()
+    {
+        IsPlanning = false;
+        await SubmitAsync(new RemoveLeadContact(_leadId));
+    }
+
+    // The change goes through the queue: it is sent at once when the API can be reached, else once it can; the lead is
+    // read again either way, and a change still waiting shows on top of it.
+    private async Task SubmitAsync(OfflineAction action)
+    {
+        await _synchronizer.SubmitAsync(action, CancellationToken.None);
+        await LoadAsync();
+    }
+
     private async Task OpenContractAsync()
     {
         if (!await _website.OpenAsync(string.Create(CultureInfo.InvariantCulture, $"leads/{_leadId}")))
             Notice = AppTexts.Get("Website.Unavailable");
     }
 
+    // Sends an action, then reads the lead again; a failure is shown on the page.
     private async Task RunAsync(Func<Task<bool>> action)
     {
         if (IsBusy)

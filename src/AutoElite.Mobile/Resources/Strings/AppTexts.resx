@@ -25,6 +25,15 @@
   <data name="Action.Complete" xml:space="preserve">
     <value>Completing a lesson</value>
   </data>
+  <data name="Action.LeadContact" xml:space="preserve">
+    <value>Next contact with a lead</value>
+  </data>
+  <data name="Action.LeadContactRemoved" xml:space="preserve">
+    <value>Removing the next contact</value>
+  </data>
+  <data name="Action.LeadContacted" xml:space="preserve">
+    <value>Contact with a lead</value>
+  </data>
   <data name="Action.Message" xml:space="preserve">
     <value>Sending a message</value>
   </data>
@@ -247,6 +256,9 @@
   <data name="Common.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Common.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="Common.Continue" xml:space="preserve">
     <value>Continue</value>
   </data>
@@ -318,6 +330,27 @@
   </data>
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} minute</value>
+  </data>
+  <data name="Curator.Hint" xml:space="preserve">
+    <value>Contract, payments, training</value>
+  </data>
+  <data name="Curator.Line" xml:space="preserve">
+    <value>Curator: {0}, since {1}</value>
+  </data>
+  <data name="Curator.None" xml:space="preserve">
+    <value>No manager yet</value>
+  </data>
+  <data name="Curator.NoneHint" xml:space="preserve">
+    <value>The school answers by phone</value>
+  </data>
+  <data name="Curator.OfficeChat" xml:space="preserve">
+    <value>Messages with the student</value>
+  </data>
+  <data name="Curator.Write" xml:space="preserve">
+    <value>Write</value>
+  </data>
+  <data name="Curator.Yours" xml:space="preserve">
+    <value>Your manager</value>
   </data>
   <data name="Documents.Add" xml:space="preserve">
     <value>Add a document</value>
@@ -508,6 +541,9 @@
   <data name="Lead.AddNote" xml:space="preserve">
     <value>Add the note</value>
   </data>
+  <data name="Lead.Advertisement" xml:space="preserve">
+    <value>Advertising: {0}</value>
+  </data>
   <data name="Lead.Category" xml:space="preserve">
     <value>category {0}</value>
   </data>
@@ -531,6 +567,9 @@
   </data>
   <data name="Lead.InProgress" xml:space="preserve">
     <value>in progress</value>
+  </data>
+  <data name="Lead.Journal" xml:space="preserve">
+    <value>Journal</value>
   </data>
   <data name="Lead.Lost" xml:space="preserve">
     <value>lost</value>
@@ -562,9 +601,6 @@
   <data name="Lead.NotePlaceholder" xml:space="preserve">
     <value>What was said</value>
   </data>
-  <data name="Lead.Notes" xml:space="preserve">
-    <value>Notes</value>
-  </data>
   <data name="Lead.Reopen" xml:space="preserve">
     <value>Reopen</value>
   </data>
@@ -574,11 +610,62 @@
   <data name="Lead.Title" xml:space="preserve">
     <value>Lead</value>
   </data>
-  <data name="Leads.Empty" xml:space="preserve">
-    <value>There are no new leads and none in progress.</value>
+  <data name="LeadCard.FromHomePage" xml:space="preserve">
+    <value>from the home page</value>
   </data>
-  <data name="Leads.Mine" xml:space="preserve">
-    <value>Yours in progress</value>
+  <data name="LeadCard.FromPage" xml:space="preserve">
+    <value>from the page {0}</value>
+  </data>
+  <data name="LeadJournal.AssignedByQueue" xml:space="preserve">
+    <value>Assigned by the queue: {0}</value>
+  </data>
+  <data name="LeadJournal.Contacted" xml:space="preserve">
+    <value>Contacted</value>
+  </data>
+  <data name="LeadJournal.ManagerAssigned" xml:space="preserve">
+    <value>Manager: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactRemoved" xml:space="preserve">
+    <value>Next contact removed</value>
+  </data>
+  <data name="LeadJournal.NextContactSet" xml:space="preserve">
+    <value>Next contact: {0}</value>
+  </data>
+  <data name="LeadJournal.NextContactSetWithNote" xml:space="preserve">
+    <value>Next contact: {0} — «{1}»</value>
+  </data>
+  <data name="LeadJournal.ReturnedToPool" xml:space="preserve">
+    <value>Returned to the shared queue</value>
+  </data>
+  <data name="LeadMatch.Lead" xml:space="preserve">
+    <value>lead «{0}» of {1}</value>
+  </data>
+  <data name="LeadMatch.LostLead" xml:space="preserve">
+    <value>lead «{0}» of {1} (lost: «{2}»)</value>
+  </data>
+  <data name="LeadMatch.More" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="LeadMatch.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="LeadMatch.Student" xml:space="preserve">
+    <value>student {0}</value>
+  </data>
+  <data name="LeadMatch.StudentWithContract" xml:space="preserve">
+    <value>student {0} (contract No. {1})</value>
+  </data>
+  <data name="LeadMatch.Text" xml:space="preserve">
+    <value>This person may have contacted us before: {0}.</value>
+  </data>
+  <data name="Leads.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Leads.Empty" xml:space="preserve">
+    <value>There are no leads yet.</value>
+  </data>
+  <data name="Leads.InProgress" xml:space="preserve">
+    <value>In progress</value>
   </data>
   <data name="Leads.MineOf" xml:space="preserve">
     <value>Yours in progress: {0} of {1}</value>
@@ -586,11 +673,26 @@
   <data name="Leads.New" xml:space="preserve">
     <value>New</value>
   </data>
+  <data name="Leads.NoneInProgress" xml:space="preserve">
+    <value>There are no leads in progress.</value>
+  </data>
+  <data name="Leads.NoneNew" xml:space="preserve">
+    <value>There are no new leads.</value>
+  </data>
+  <data name="Leads.NoneToday" xml:space="preserve">
+    <value>No contacts are due today. New leads are on the «New» tab.</value>
+  </data>
   <data name="Leads.Offline" xml:space="preserve">
     <value>Leads as of {0}; they may be out of date.</value>
   </data>
   <data name="Leads.Title" xml:space="preserve">
     <value>Leads</value>
+  </data>
+  <data name="Leads.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Leads.WithCount" xml:space="preserve">
+    <value>{0} · {1}</value>
   </data>
   <data name="Lesson.Absent" xml:space="preserve">
     <value>Missed</value>
@@ -805,6 +907,18 @@
   <data name="MethodHint.Online" xml:space="preserve">
     <value>Paid by the student on the site or in the app.</value>
   </data>
+  <data name="Moments.Today" xml:space="preserve">
+    <value>today, {0}</value>
+  </data>
+  <data name="Moments.Tomorrow" xml:space="preserve">
+    <value>tomorrow, {0}</value>
+  </data>
+  <data name="Moments.Yesterday" xml:space="preserve">
+    <value>yesterday, {0}</value>
+  </data>
+  <data name="Moments.YesterdayWord" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
   <data name="Money.CancelPayment" xml:space="preserve">
     <value>Cancel the payment</value>
   </data>
@@ -910,6 +1024,9 @@
   <data name="NewLead.NoName" xml:space="preserve">
     <value>Enter the name the person gave.</value>
   </data>
+  <data name="NewLead.NoNextContact" xml:space="preserve">
+    <value>Don't plan</value>
+  </data>
   <data name="NewLead.NoSource" xml:space="preserve">
     <value>Choose where the lead came from.</value>
   </data>
@@ -919,6 +1036,9 @@
   <data name="NewLead.PhonePlaceholder" xml:space="preserve">
     <value>+7 900 000-00-00</value>
   </data>
+  <data name="NewLead.Reopen" xml:space="preserve">
+    <value>Reopen it instead of a new one</value>
+  </data>
   <data name="NewLead.Save" xml:space="preserve">
     <value>Save the lead</value>
   </data>
@@ -927,6 +1047,12 @@
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>New lead</value>
+  </data>
+  <data name="NewLead.When" xml:space="preserve">
+    <value>When to contact</value>
+  </data>
+  <data name="NewLead.WhenHint" xml:space="preserve">
+    <value>A reminder comes on time. The contact can be left unplanned.</value>
   </data>
   <data name="NewPhoto.Hint" xml:space="preserve">
     <value>Move the photo so that the circle shows what it should, and choose the zoom.</value>
@@ -948,6 +1074,54 @@
   </data>
   <data name="NewPhoto.ZoomOut" xml:space="preserve">
     <value>Zoom out</value>
+  </data>
+  <data name="NextContact.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="NextContact.Contacted" xml:space="preserve">
+    <value>Contacted</value>
+  </data>
+  <data name="NextContact.Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="NextContact.InAWeek" xml:space="preserve">
+    <value>In a week</value>
+  </data>
+  <data name="NextContact.InThreeDays" xml:space="preserve">
+    <value>In 3 days</value>
+  </data>
+  <data name="NextContact.InTwoHours" xml:space="preserve">
+    <value>In 2 hours</value>
+  </data>
+  <data name="NextContact.None" xml:space="preserve">
+    <value>Not planned. Plan one and a reminder comes on time.</value>
+  </data>
+  <data name="NextContact.Note" xml:space="preserve">
+    <value>What to do</value>
+  </data>
+  <data name="NextContact.NotePlaceholder" xml:space="preserve">
+    <value>For example, call back about the groups</value>
+  </data>
+  <data name="NextContact.Overdue" xml:space="preserve">
+    <value>{0} · overdue</value>
+  </data>
+  <data name="NextContact.Remove" xml:space="preserve">
+    <value>Remove the next contact</value>
+  </data>
+  <data name="NextContact.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="NextContact.Schedule" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="NextContact.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="NextContact.Title" xml:space="preserve">
+    <value>Next contact</value>
+  </data>
+  <data name="NextContact.TomorrowMorning" xml:space="preserve">
+    <value>Tomorrow at 10:00</value>
   </data>
   <data name="Notifications.All" xml:space="preserve">
     <value>All</value>
