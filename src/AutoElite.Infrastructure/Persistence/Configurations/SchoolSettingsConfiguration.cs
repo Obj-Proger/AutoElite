@@ -37,5 +37,12 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
             .HasField("_twoFactorRoles")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .ElementType(element => element.HasConversion<string>());
+        builder.OwnsMany(settings => settings.LeadLimitExceptions, exceptions =>
+        {
+            exceptions.ToJson();
+            exceptions.Property(exception => exception.ManagerId);
+            exceptions.Property(exception => exception.Limit);
+        });
+        builder.Navigation(settings => settings.LeadLimitExceptions).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

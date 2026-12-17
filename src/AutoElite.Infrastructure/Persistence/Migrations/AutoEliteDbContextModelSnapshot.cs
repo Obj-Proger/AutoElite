@@ -364,6 +364,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<DateTime?>("CuratorAssignedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("curator_assigned_at_utc");
+
+                    b.Property<Guid?>("CuratorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("curator_id");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date")
                         .HasColumnName("end_date");
@@ -463,6 +471,9 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CourseId")
                         .HasDatabaseName("ix_contracts_course_id");
+
+                    b.HasIndex("CuratorId")
+                        .HasDatabaseName("ix_contracts_curator_id");
 
                     b.HasIndex("Number")
                         .IsUnique()
@@ -1190,6 +1201,23 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("modified_by_user_id");
 
+                    b.Property<DateTime?>("NextContactAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_contact_at_utc");
+
+                    b.Property<string>("NextContactNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("next_contact_note");
+
+                    b.Property<DateTime?>("NextContactRemindedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_contact_reminded_at_utc");
+
+                    b.Property<Guid?>("NextContactSetByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("next_contact_set_by_user_id");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
@@ -1210,6 +1238,21 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("status");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Attribution", "AutoElite.Domain.Entities.Lead.Attribution#LeadAttribution", b1 =>
+                        {
+                            b1.Property<string>("Campaign");
+
+                            b1.Property<string>("LandingPage");
+
+                            b1.Property<string>("Medium");
+
+                            b1.Property<string>("Source");
+
+                            b1
+                                .ToJson("attribution")
+                                .HasColumnType("jsonb");
+                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Consent", "AutoElite.Domain.Entities.Lead.Consent#PersonalDataConsent", b1 =>
                         {
@@ -1237,6 +1280,13 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.HasIndex("ManagerId")
                         .HasDatabaseName("ix_leads_manager_id");
 
+                    b.HasIndex("NextContactAtUtc")
+                        .HasDatabaseName("ix_leads_next_contact_at_utc")
+                        .HasFilter("next_contact_at_utc IS NOT NULL");
+
+                    b.HasIndex("NextContactSetByUserId")
+                        .HasDatabaseName("ix_leads_next_contact_set_by_user_id");
+
                     b.HasIndex("SourceId")
                         .HasDatabaseName("ix_leads_source_id");
 
@@ -1244,6 +1294,58 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_leads_status_created_at_utc");
 
                     b.ToTable("leads", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.LeadActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<DateTime?>("ContactAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contact_at_utc");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("LeadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lead_id");
+
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("manager_id");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at_utc");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lead_activities");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_lead_activities_by_user_id");
+
+                    b.HasIndex("LeadId")
+                        .HasDatabaseName("ix_lead_activities_lead_id");
+
+                    b.HasIndex("ManagerId", "Kind", "OccurredAtUtc")
+                        .HasDatabaseName("ix_lead_activities_manager_id_kind_occurred_at_utc");
+
+                    b.ToTable("lead_activities", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.LeadNote", b =>
@@ -1964,6 +2066,18 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
 
+                    b.Property<string>("LeadDistribution")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lead_distribution");
+
+                    b.Property<string>("LeadLimitMode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lead_limit_mode");
+
                     b.PrimitiveCollection<TimeSpan[]>("LessonReminderLeadTimes")
                         .IsRequired()
                         .HasColumnType("interval[]")
@@ -1995,6 +2109,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<TimeSpan>("NextContactReminderLeadTime")
+                        .HasColumnType("interval")
+                        .HasColumnName("next_contact_reminder_lead_time");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
@@ -2013,6 +2131,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<TimeSpan>("SessionIdleLifetime")
                         .HasColumnType("interval")
                         .HasColumnName("session_idle_lifetime");
+
+                    b.Property<int>("SharedLeadLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("shared_lead_limit");
 
                     b.Property<bool>("Singleton")
                         .HasColumnType("boolean")
@@ -3647,6 +3769,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
                     b.HasOne("AutoElite.Domain.Entities.User", null)
                         .WithMany()
+                        .HasForeignKey("CuratorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contracts_user_curator_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
@@ -3878,12 +4006,40 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_leads_user_manager_id");
 
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("NextContactSetByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_leads_user_next_contact_set_by_user_id");
+
                     b.HasOne("AutoElite.Domain.Entities.ListItem", null)
                         .WithMany()
                         .HasForeignKey("SourceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_leads_list_item_source_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.LeadActivity", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_lead_activities_user_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Lead", null)
+                        .WithMany("Activities")
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lead_activities_lead_lead_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ManagerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_lead_activities_user_manager_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.LeadNote", b =>
@@ -4024,6 +4180,35 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_questions_course_topics_topic_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.SchoolSettings", b =>
+                {
+                    b.OwnsMany("AutoElite.Domain.Entities.LeadLimitException", "LeadLimitExceptions", b1 =>
+                        {
+                            b1.Property<Guid>("SchoolSettingsId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Limit");
+
+                            b1.Property<Guid>("ManagerId");
+
+                            b1.HasKey("SchoolSettingsId", "__synthesizedOrdinal");
+
+                            b1.ToTable("school_settings");
+
+                            b1
+                                .ToJson("lead_limit_exceptions")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SchoolSettingsId")
+                                .HasConstraintName("fk_school_settings_school_settings_school_settings_id");
+                        });
+
+                    b.Navigation("LeadLimitExceptions");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.SessionQuestion", b =>
@@ -4315,6 +4500,8 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Lead", b =>
                 {
+                    b.Navigation("Activities");
+
                     b.Navigation("Notes");
 
                     b.Navigation("StatusHistory");

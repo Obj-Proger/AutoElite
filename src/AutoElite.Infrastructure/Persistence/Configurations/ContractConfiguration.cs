@@ -32,6 +32,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
             .ElementType(grade => grade.HasPrecision(GradePrecision, Contract.GradeDecimals));
 
         builder.HasOne<User>().WithMany().HasForeignKey(contract => contract.StudentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(contract => contract.CuratorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Course>().WithMany().HasForeignKey(contract => contract.CourseId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Branch>().WithMany().HasForeignKey(contract => contract.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(contract => contract.StartDate);
