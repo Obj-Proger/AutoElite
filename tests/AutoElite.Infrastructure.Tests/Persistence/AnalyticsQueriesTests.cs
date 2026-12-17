@@ -113,8 +113,10 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
         // 20:00 UTC on March 31 is already April 1 in Yekaterinburg.
         var aprilByLocalTime = Paid(contract, 5_000m, new DateTime(2026, 3, 31, 20, 0, 0, DateTimeKind.Utc));
         var refunded = Paid(contract, 3_000m, new DateTime(2026, 3, 5, 6, 0, 0, DateTimeKind.Utc));
-        refunded.Refund(contract, "Отказ от обучения", new DateTime(2026, 4, 10, 6, 0, 0, DateTimeKind.Utc))
-            .IsSuccess.Should().BeTrue();
+        var refund = PaymentRefund.Record(
+                refunded, contract, Money.Create(3_000m, TrainingRecords.Rubles).Value, PaymentMethod.Cash,
+                "Отказ от обучения", null, student.Id, new DateTime(2026, 4, 10, 6, 0, 0, DateTimeKind.Utc))
+            .Value;
         var otherBranchPayment = Paid(otherContract, 7_000m, new DateTime(2026, 3, 10, 6, 0, 0, DateTimeKind.Utc));
         var pending = Payment.Register(
                 contract, Money.Create(1_000m, TrainingRecords.Rubles).Value, PaymentMethod.Cash, "Оплата обучения", null,
@@ -122,7 +124,7 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
             .Value;
         await SaveAsync(
             _now, branch, otherBranch, student, course, contract, otherContract, march, aprilByLocalTime, refunded,
-            otherBranchPayment, pending);
+            otherBranchPayment, pending, refund);
         await using var context = database.CreateContext();
 
         var revenue = await Queries(context).GetRevenueAsync(Scope(branch.Id), CancellationToken);

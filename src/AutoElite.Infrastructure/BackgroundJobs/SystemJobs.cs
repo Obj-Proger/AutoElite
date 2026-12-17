@@ -2,6 +2,8 @@ using AutoElite.Application.Common.Messaging;
 using AutoElite.Application.Leads.AssignWaitingLeads;
 using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
+using AutoElite.Application.Payments.Online.ReconcileOnlinePayments;
+using AutoElite.Application.Payments.Reminders.SendPaymentReminders;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;
 using Hangfire;
 
@@ -48,6 +50,20 @@ internal sealed class SystemJobs(IDispatcher dispatcher)
     [DisableConcurrentExecution(OverlapTimeoutSeconds)]
     public Task AssignWaitingLeadsAsync(CancellationToken cancellationToken) =>
         SendAsync(new AssignWaitingLeadsCommand(), cancellationToken);
+
+    /// <summary>Brings online payments and refunds in line with the payment service and sends settlement receipts.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task ReconcileOnlinePaymentsAsync(CancellationToken cancellationToken) =>
+        SendAsync(new ReconcileOnlinePaymentsCommand(), cancellationToken);
+
+    /// <summary>Reminds students of the parts of their payment schedules and curators of overdue parts.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task SendPaymentRemindersAsync(CancellationToken cancellationToken) =>
+        SendAsync(new SendPaymentRemindersCommand(), cancellationToken);
 
     private async Task SendAsync(ICommand command, CancellationToken cancellationToken)
     {

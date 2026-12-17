@@ -4,6 +4,9 @@ using AutoElite.Application.Contracts;
 using AutoElite.Application.Contracts.ChangeContractPrice;
 using AutoElite.Application.Contracts.ChangeContractTransmission;
 using AutoElite.Application.Contracts.CompleteContract;
+using AutoElite.Application.Contracts.ContractMoney;
+using AutoElite.Application.Contracts.GetContractMoney;
+using AutoElite.Application.Contracts.QuoteContract;
 using AutoElite.Application.Contracts.DrawUpContract;
 using AutoElite.Application.Contracts.GetContract;
 using AutoElite.Application.Contracts.AssignContractCurator;
@@ -170,5 +173,107 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Terminate(Guid contractId, TerminateContractCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>
+    /// Works out the price and the payment schedule of a contract before it is drawn up, for the contract form: the
+    /// course price, the discount, the services and the parts of the schedule.
+    /// </summary>
+    /// <param name="query">The course, the dates, the discount, the services and the schedule.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The price with its parts and the schedule.</returns>
+    [HttpPost("quote")]
+    [ProducesResponseType<ContractQuote>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> Quote(QuoteContractQuery query, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(query, cancellationToken));
+
+    /// <summary>
+    /// Reads the money of a contract: how its price is made up, the payment schedule with what is paid of each part,
+    /// the parties, and whether the student can pay online; a student reads only their own contracts.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The money of the contract.</returns>
+    [HttpGet("{contractId:guid}/money")]
+    [ProducesResponseType<ContractMoneyDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetMoney(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetContractMoneyQuery(contractId), cancellationToken));
+
+    /// <summary>Gives a discount of the catalog to a contract, or takes it off; the price and the schedule follow.</summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The discount, or none to take it off.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{contractId:guid}/discount")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ApplyDiscount(
+        Guid contractId, ApplyContractDiscountCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>Adds an additional service of the catalog to a contract; the price and the schedule follow.</summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The service and how many units.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The identifier of the new line.</returns>
+    [HttpPost("{contractId:guid}/services")]
+    [ProducesResponseType<CreatedResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> AddService(Guid contractId, AddContractServiceCommand command, CancellationToken cancellationToken) =>
+        RespondCreatedIn(
+            await dispatcher.Send(command with { ContractId = contractId }, cancellationToken), nameof(GetMoney), new { contractId });
+
+    /// <summary>Removes an additional service that was not provided from a contract.</summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="lineId">The line of the service.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{contractId:guid}/services/{lineId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RemoveService(Guid contractId, Guid lineId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new RemoveContractServiceCommand(contractId, lineId), cancellationToken));
+
+    /// <summary>Marks an additional service of a contract as provided, or not; the refund estimate counts it.</summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="lineId">The line; it takes the place of the one in the body.</param>
+    /// <param name="command">Whether the service is provided.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{contractId:guid}/services/{lineId:guid}/provided")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> SetServiceProvided(
+        Guid contractId, Guid lineId, SetContractServiceProvidedCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId, LineId = lineId }, cancellationToken));
+
+    /// <summary>
+    /// Sets the payment schedule of a contract from a template, or from parts given by hand that add up to the price.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The template or the parts.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{contractId:guid}/schedule")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> SetSchedule(Guid contractId, SetContractScheduleCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>
+    /// Changes who orders and pays under a contract and who represents a minor student, with the student's date of
+    /// birth when it is not known yet.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The parties and the date of birth.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{contractId:guid}/parties")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ChangeParties(
+        Guid contractId, ChangeContractPartiesCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
 }

@@ -28,7 +28,7 @@ internal sealed class DrawUpContractCommandHandler(
 
         var terms = new ContractTerms(
             command.CourseId, command.Transmission, command.StartDate, command.EndDate, command.PriceAmount, command.Number);
-        var contractResult = await contractFactory.CreateAsync(student, terms, branchId, curatorResult.Value, cancellationToken);
+        var contractResult = await contractFactory.CreateAsync(student, terms, command.Offer, branchId, curatorResult.Value, cancellationToken);
 
         return contractResult.IsFailure ? Result.Failure<Guid>(contractResult.Error) : contractResult.Value.Id;
     }

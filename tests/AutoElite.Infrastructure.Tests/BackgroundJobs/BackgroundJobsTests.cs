@@ -28,7 +28,9 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         RecurringJobsRegistrar.RemindLeadContactsJobId,
         RecurringJobsRegistrar.AssignWaitingLeadsJobId,
         RecurringJobsRegistrar.CleanUpJobId,
-        RecurringJobsRegistrar.RemoveOrphanFilesJobId
+        RecurringJobsRegistrar.RemoveOrphanFilesJobId,
+        RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId,
+        RecurringJobsRegistrar.SendPaymentRemindersJobId
     ];
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -107,6 +109,10 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         scheduled[RecurringJobsRegistrar.RemindLeadContactsJobId].Cron.Should().Be(Cron.Minutely());
         scheduled[RecurringJobsRegistrar.AssignWaitingLeadsJobId].Cron.Should().Be(Cron.Minutely());
         scheduled[RecurringJobsRegistrar.CleanUpJobId].Job.Type.Should().Be<MaintenanceJobs>();
+        scheduled[RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId].Cron.Should().Be(Cron.MinuteInterval(5));
+        scheduled[RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId].Job.Method.Name
+            .Should().Be(nameof(SystemJobs.ReconcileOnlinePaymentsAsync));
+        scheduled[RecurringJobsRegistrar.SendPaymentRemindersJobId].Cron.Should().Be(Cron.Hourly());
     }
 
     [Fact]

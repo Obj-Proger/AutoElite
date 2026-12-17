@@ -15,4 +15,13 @@ internal sealed class ContractRepository(AutoEliteDbContext dbContext) : Reposit
         await Aggregates
             .Where(contract => contract.CuratorId == curatorId && contract.Status == ContractStatus.Active)
             .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Contract>> GetActiveWithInstallmentsDueAsync(
+        DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
+        await Aggregates
+            .Where(contract => contract.Status == ContractStatus.Active
+                && contract.Installments.Any(part => part.DueDate >= from && part.DueDate <= to))
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
 }

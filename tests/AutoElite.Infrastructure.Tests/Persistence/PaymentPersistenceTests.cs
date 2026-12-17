@@ -1,6 +1,7 @@
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.Common.Pagination;
 using AutoElite.Application.Payments;
+using AutoElite.Domain.Common;
 using AutoElite.Domain.Enums;
 using AutoElite.Infrastructure.Persistence.Queries;
 using AutoElite.Infrastructure.Persistence.Repositories;
@@ -41,34 +42,109 @@ public sealed class PaymentPersistenceTests(DatabaseFixture database) : IClassFi
         await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
     }
 
-    [Fact]
-    public async Task Save_PaymentConfirmedThenRefunded_StoresItsHistoryAndThePaidAmount()
+    private async Task<PaymentRefund> RefundAsync(
+        Guid paymentId, Guid contractId, Func<Payment, Contract, Result<PaymentRefund>> refund)
     {
+        await using var context = database.CreateContext();
+        var payment = await new PaymentRepository(context).GetByIdAsync(paymentId, CancellationToken);
+        var contract = await new ContractRepository(context).GetByIdAsync(contractId, CancellationToken);
+        var result = refund(payment!, contract!);
+        result.IsSuccess.Should().BeTrue();
+        context.Add(result.Value);
+        await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
+
+        return result.Value;
+    }
+
+    [Fact]
+    public async Task Save_PaymentConfirmedThenRefunded_StoresItsHistoryTheRefundAndThePaidAmount()
+    {
+        var manager = TrainingRecords.Person("Орлова", "Мария", null);
         var student = TrainingRecords.Person("Кузнецов");
         var course = TrainingRecords.NewCourse();
         var contract = TrainingRecords.NewContract(TrainingRecords.Number(), student, course);
         var payment = Payment.Register(
                 contract, Money.Create(15_000m, TrainingRecords.Rubles).Value, PaymentMethod.BankTransfer, "Первый взнос",
-                "ПП-1024", null, _now)
+                "ПП-1024", null, _now, "ЧЕК-7")
             .Value;
-        await SaveAsync(student, course, contract, payment);
+        await SaveAsync(manager, student, course, contract, payment);
 
         await ChangeAsync(payment.Id, contract.Id, (tracked, trackedContract) =>
             tracked.Confirm(trackedContract, _now.AddHours(1)).IsSuccess.Should().BeTrue());
-        await ChangeAsync(payment.Id, contract.Id, (tracked, trackedContract) =>
-            tracked.Refund(trackedContract, "Ошибочный платёж", _now.AddHours(2)).IsSuccess.Should().BeTrue());
+        var refund = await RefundAsync(payment.Id, contract.Id, (tracked, trackedContract) =>
+            PaymentRefund.Record(
+                tracked, trackedContract, Money.Create(15_000m, TrainingRecords.Rubles).Value, PaymentMethod.BankTransfer,
+                "Ошибочный платёж", "ПП-2048", manager.Id, _now.AddHours(2)));
 
         await using var reader = database.CreateContext();
         var loaded = await new PaymentRepository(reader).GetByIdAsync(payment.Id, CancellationToken);
         var loadedContract = await new ContractRepository(reader).GetByIdAsync(contract.Id, CancellationToken);
+        var loadedRefund = await new PaymentRefundRepository(reader).GetByIdAsync(refund.Id, CancellationToken);
         loaded!.Amount.Should().Be(Money.Create(15_000m, TrainingRecords.Rubles).Value);
         loaded.Method.Should().Be(PaymentMethod.BankTransfer);
         loaded.ExternalReference.Should().Be("ПП-1024");
+        loaded.ReceiptNumber.Should().Be("ЧЕК-7");
         loaded.Status.Should().Be(PaymentStatus.Refunded);
         loaded.ConfirmedAtUtc.Should().Be(_now.AddHours(1));
         loaded.RefundedAtUtc.Should().Be(_now.AddHours(2));
-        loaded.Reason.Should().Be("Ошибочный платёж");
+        loaded.RefundedAmount.Should().Be(Money.Create(15_000m, TrainingRecords.Rubles).Value);
+        loaded.PendingRefundAmount.Amount.Should().Be(0m);
         loadedContract!.PaidAmount.Amount.Should().Be(0m);
+        loadedRefund!.PaymentId.Should().Be(payment.Id);
+        loadedRefund.Amount.Should().Be(Money.Create(15_000m, TrainingRecords.Rubles).Value);
+        loadedRefund.Method.Should().Be(PaymentMethod.BankTransfer);
+        loadedRefund.Reason.Should().Be("Ошибочный платёж");
+        loadedRefund.ExternalReference.Should().Be("ПП-2048");
+        loadedRefund.Status.Should().Be(RefundStatus.Completed);
+        loadedRefund.RequestedByUserId.Should().Be(manager.Id);
+        loadedRefund.CompletedAtUtc.Should().Be(_now.AddHours(2));
+    }
+
+    [Fact]
+    public async Task Save_OnlinePaymentPartlyRefundedThroughTheService_KeepsTheRefundPendingAndFindsIt()
+    {
+        var manager = TrainingRecords.Person("Орлова", "Мария", null);
+        var student = TrainingRecords.Person("Кузнецов");
+        var course = TrainingRecords.NewCourse();
+        var contract = TrainingRecords.NewContract(TrainingRecords.Number(), student, course);
+        var payment = Payment.Register(
+                contract, Money.Create(20_000m, TrainingRecords.Rubles).Value, PaymentMethod.Online, "Оплата обучения", null,
+                null, _now)
+            .Value;
+        var reference = $"pay-{Guid.NewGuid():N}";
+        payment.StartOnline(PaymentProvider.YooKassa, reference, serviceSendsReceipt: true).IsSuccess.Should().BeTrue();
+        payment.Confirm(contract, _now.AddMinutes(5)).IsSuccess.Should().BeTrue();
+        await SaveAsync(manager, student, course, contract, payment);
+
+        var refund = await RefundAsync(payment.Id, contract.Id, (tracked, _) =>
+            PaymentRefund.Request(
+                tracked, Money.Create(5_000m, TrainingRecords.Rubles).Value, "Перенос занятий", manager.Id, _now.AddDays(1)));
+        var refundReference = $"ref-{Guid.NewGuid():N}";
+        await using (var context = database.CreateContext())
+        {
+            var tracked = await new PaymentRefundRepository(context).GetByIdAsync(refund.Id, CancellationToken);
+            tracked!.SetExternalReference(refundReference).IsSuccess.Should().BeTrue();
+            await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
+        }
+
+        await using var reader = database.CreateContext();
+        var payments = new PaymentRepository(reader);
+        var refunds = new PaymentRefundRepository(reader);
+        var loaded = await payments.GetByExternalReferenceAsync(reference, CancellationToken);
+        var refundable = await payments.GetRefundableOfContractAsync(contract.Id, CancellationToken);
+        var loadedRefund = await refunds.GetByExternalReferenceAsync(refundReference, CancellationToken);
+        var pending = await refunds.GetPendingAsync(500, CancellationToken);
+
+        loaded!.Id.Should().Be(payment.Id);
+        loaded.Status.Should().Be(PaymentStatus.Confirmed);
+        loaded.ServiceSentReceipt.Should().BeTrue();
+        loaded.PendingRefundAmount.Should().Be(Money.Create(5_000m, TrainingRecords.Rubles).Value);
+        loaded.RefundableAmount.Should().Be(Money.Create(15_000m, TrainingRecords.Rubles).Value);
+        refundable.Select(item => item.Id).Should().Equal(payment.Id);
+        loadedRefund!.Id.Should().Be(refund.Id);
+        loadedRefund.Status.Should().Be(RefundStatus.Pending);
+        loadedRefund.Method.Should().Be(PaymentMethod.Online);
+        pending.Select(item => item.Id).Should().Contain(refund.Id);
     }
 
     [Fact]

@@ -94,6 +94,27 @@
   <data name="Account.UserDeactivated" xml:space="preserve">
     <value>Ваша учётная запись деактивирована. Обратитесь в автошколу.</value>
   </data>
+  <data name="AdditionalService.DescriptionTooLong" xml:space="preserve">
+    <value>Описание услуги слишком длинное.</value>
+  </data>
+  <data name="AdditionalService.Hidden" xml:space="preserve">
+    <value>Услуга скрыта — добавить её в договор нельзя.</value>
+  </data>
+  <data name="AdditionalService.NameEmpty" xml:space="preserve">
+    <value>Укажите название услуги.</value>
+  </data>
+  <data name="AdditionalService.NameTooLong" xml:space="preserve">
+    <value>Название услуги слишком длинное.</value>
+  </data>
+  <data name="AdditionalService.NotFound" xml:space="preserve">
+    <value>Услуга не найдена.</value>
+  </data>
+  <data name="AdditionalService.PriceNotPositive" xml:space="preserve">
+    <value>Цена услуги должна быть больше нуля.</value>
+  </data>
+  <data name="AdditionalService.UnitNotDefined" xml:space="preserve">
+    <value>Единица услуги указана неверно.</value>
+  </data>
   <data name="Address.CityEmpty" xml:space="preserve">
     <value>Город не может быть пустым.</value>
   </data>
@@ -235,6 +256,9 @@
   <data name="ChatMessage.TooManyAttachments" xml:space="preserve">
     <value>В сообщении может быть не больше 10 вложений.</value>
   </data>
+  <data name="Contract.BirthDateRequired" xml:space="preserve">
+    <value>Для договора нужна дата рождения ученика.</value>
+  </data>
   <data name="Contract.CuratorAlreadyAssigned" xml:space="preserve">
     <value>Этот менеджер уже куратор ученика.</value>
   </data>
@@ -247,11 +271,149 @@
   <data name="Contract.CuratorOfAnotherBranch" xml:space="preserve">
     <value>Менеджер работает в другом филиале, чем договор.</value>
   </data>
+  <data name="Contract.DiscountLeavesNothing" xml:space="preserve">
+    <value>Скидка не оставляет суммы к оплате.</value>
+  </data>
+  <data name="Contract.InstallmentNotFound" xml:space="preserve">
+    <value>В графике платежей договора нет такой части.</value>
+  </data>
   <data name="Contract.NoCurator" xml:space="preserve">
     <value>У ученика пока нет куратора.</value>
   </data>
   <data name="Contract.NotTheCurator" xml:space="preserve">
     <value>В переписке с офисом участвуют только ученик и его куратор.</value>
+  </data>
+  <data name="Contract.ScheduleAfterEnd" xml:space="preserve">
+    <value>Часть графика платежей выпадает после окончания договора.</value>
+  </data>
+  <data name="Contract.ScheduleNotPrice" xml:space="preserve">
+    <value>Сумма частей графика платежей должна равняться цене договора.</value>
+  </data>
+  <data name="Contract.ScheduleOutOfOrder" xml:space="preserve">
+    <value>Даты частей графика должны идти по возрастанию, суммы — быть больше нуля и в валюте договора.</value>
+  </data>
+  <data name="Contract.SchedulePartCountOutOfRange" xml:space="preserve">
+    <value>В графике платежей может быть от 1 до 60 частей.</value>
+  </data>
+  <data name="Contract.ServiceNotFound" xml:space="preserve">
+    <value>В договоре нет такой услуги.</value>
+  </data>
+  <data name="Contract.ServiceProvided" xml:space="preserve">
+    <value>Оказанную услугу убрать из договора нельзя.</value>
+  </data>
+  <data name="Contract.ServiceQuantityOutOfRange" xml:space="preserve">
+    <value>Количество услуги — от 1 до 1000.</value>
+  </data>
+  <data name="Contract.StudentMismatch" xml:space="preserve">
+    <value>Ученик не относится к этому договору.</value>
+  </data>
+  <data name="ContractInstallment.NotFound" xml:space="preserve">
+    <value>Часть графика платежей не найдена.</value>
+  </data>
+  <data name="ContractOrganization.CodeTooLong" xml:space="preserve">
+    <value>Код или номер организации слишком длинный.</value>
+  </data>
+  <data name="ContractOrganization.EmailMissing" xml:space="preserve">
+    <value>Укажите e-mail организации — на него придут чеки и документы.</value>
+  </data>
+  <data name="ContractOrganization.NameEmpty" xml:space="preserve">
+    <value>Укажите название организации.</value>
+  </data>
+  <data name="ContractOrganization.NameTooLong" xml:space="preserve">
+    <value>Название организации слишком длинное.</value>
+  </data>
+  <data name="ContractOrganization.SignatoryEmpty" xml:space="preserve">
+    <value>Укажите, кто подписывает договор от организации.</value>
+  </data>
+  <data name="ContractOrganization.TaxNumberEmpty" xml:space="preserve">
+    <value>Укажите ИНН организации.</value>
+  </data>
+  <data name="ContractOrganization.TextTooLong" xml:space="preserve">
+    <value>Реквизит организации слишком длинный.</value>
+  </data>
+  <data name="ContractParty.AddressTooLong" xml:space="preserve">
+    <value>Адрес слишком длинный.</value>
+  </data>
+  <data name="ContractParty.CustomerDetailsMismatch" xml:space="preserve">
+    <value>Данные заказчика не соответствуют выбранному виду заказчика.</value>
+  </data>
+  <data name="ContractParty.CustomerKindNotDefined" xml:space="preserve">
+    <value>Вид заказчика указан неверно.</value>
+  </data>
+  <data name="ContractParty.NoContact" xml:space="preserve">
+    <value>Укажите телефон или e-mail.</value>
+  </data>
+  <data name="ContractParty.RelationNotDefined" xml:space="preserve">
+    <value>Кем приходится ученику — указано неверно.</value>
+  </data>
+  <data name="ContractParty.RepresentativeForAdult" xml:space="preserve">
+    <value>Совершеннолетний ученик подписывает договор сам, без законного представителя.</value>
+  </data>
+  <data name="ContractParty.RepresentativeNotLegal" xml:space="preserve">
+    <value>Законным представителем может быть только родитель, усыновитель, опекун или попечитель.</value>
+  </data>
+  <data name="ContractParty.RepresentativeRequired" xml:space="preserve">
+    <value>Для несовершеннолетнего ученика нужен законный представитель — заказчиком или вместе с ним.</value>
+  </data>
+  <data name="ContractParty.RepresentativeTwice" xml:space="preserve">
+    <value>Заказчик уже является законным представителем.</value>
+  </data>
+  <data name="ContractServiceLine.NotFound" xml:space="preserve">
+    <value>Услуга в договоре не найдена.</value>
+  </data>
+  <data name="Course.TheoryPriceOutOfRange" xml:space="preserve">
+    <value>Цена теории — в валюте курса, больше нуля и меньше цены курса.</value>
+  </data>
+  <data name="Discount.AmountNotPositive" xml:space="preserve">
+    <value>Сумма скидки должна быть больше нуля.</value>
+  </data>
+  <data name="Discount.CurrencyMismatch" xml:space="preserve">
+    <value>Скидка задана в другой валюте, чем договор.</value>
+  </data>
+  <data name="Discount.DescriptionTooLong" xml:space="preserve">
+    <value>Описание скидки слишком длинное.</value>
+  </data>
+  <data name="Discount.Expired" xml:space="preserve">
+    <value>Срок действия скидки истёк.</value>
+  </data>
+  <data name="Discount.Hidden" xml:space="preserve">
+    <value>Скидка скрыта — дать её нельзя.</value>
+  </data>
+  <data name="Discount.KindNotDefined" xml:space="preserve">
+    <value>Вид скидки указан неверно.</value>
+  </data>
+  <data name="Discount.NameEmpty" xml:space="preserve">
+    <value>Укажите название скидки.</value>
+  </data>
+  <data name="Discount.NameTooLong" xml:space="preserve">
+    <value>Название скидки слишком длинное.</value>
+  </data>
+  <data name="Discount.NotFound" xml:space="preserve">
+    <value>Скидка не найдена.</value>
+  </data>
+  <data name="Discount.PercentOutOfRange" xml:space="preserve">
+    <value>Процент скидки — больше 0 и меньше 100, не более двух знаков после запятой.</value>
+  </data>
+  <data name="Discount.ScopeNotDefined" xml:space="preserve">
+    <value>На что действует скидка — указано неверно.</value>
+  </data>
+  <data name="IdentityDocument.DivisionCodeTooLong" xml:space="preserve">
+    <value>Код подразделения слишком длинный.</value>
+  </data>
+  <data name="IdentityDocument.IssuedByTooLong" xml:space="preserve">
+    <value>Название органа, выдавшего документ, слишком длинное.</value>
+  </data>
+  <data name="IdentityDocument.IssuedInFuture" xml:space="preserve">
+    <value>Дата выдачи не может быть в будущем.</value>
+  </data>
+  <data name="IdentityDocument.KindNotDefined" xml:space="preserve">
+    <value>Вид документа указан неверно.</value>
+  </data>
+  <data name="IdentityDocument.NumberEmpty" xml:space="preserve">
+    <value>Укажите серию и номер документа.</value>
+  </data>
+  <data name="IdentityDocument.NumberTooLong" xml:space="preserve">
+    <value>Номер документа слишком длинный.</value>
   </data>
   <data name="Lead.LostCommentTooLong" xml:space="preserve">
     <value>Комментарий слишком длинный.</value>
@@ -304,8 +466,140 @@
   <data name="Lists.OrderMismatch" xml:space="preserve">
     <value>Новый порядок должен содержать каждый пункт списка ровно один раз.</value>
   </data>
+  <data name="Payment.AmountOverDebt" xml:space="preserve">
+    <value>Сумма должна быть больше нуля и не больше долга.</value>
+  </data>
+  <data name="Payment.Cancelled" xml:space="preserve">
+    <value>Платёж отменён.</value>
+  </data>
   <data name="Payment.MethodNotAccepted" xml:space="preserve">
     <value>Школа не принимает оплату этим способом.</value>
+  </data>
+  <data name="Payment.NoServiceReceipt" xml:space="preserve">
+    <value>Платёжный сервис не отправлял чек предоплаты по этому платежу.</value>
+  </data>
+  <data name="Payment.NothingToPay" xml:space="preserve">
+    <value>По договору нечего оплачивать.</value>
+  </data>
+  <data name="Payment.NotOnline" xml:space="preserve">
+    <value>Это не онлайн-платёж.</value>
+  </data>
+  <data name="Payment.OnlineUnavailable" xml:space="preserve">
+    <value>Онлайн-оплата сейчас недоступна.</value>
+  </data>
+  <data name="Payment.ProviderNotDefined" xml:space="preserve">
+    <value>Платёжный сервис указан неверно.</value>
+  </data>
+  <data name="Payment.ReceiptNumberTooLong" xml:space="preserve">
+    <value>Номер чека слишком длинный.</value>
+  </data>
+  <data name="Payment.RefundExceedsRefundable" xml:space="preserve">
+    <value>Сумма возврата больше, чем можно вернуть по этому платежу.</value>
+  </data>
+  <data name="Payment.ServiceAmountMismatch" xml:space="preserve">
+    <value>Платёжный сервис сообщает другую сумму этого платежа.</value>
+  </data>
+  <data name="Payment.ServiceNotSetUp" xml:space="preserve">
+    <value>Платёжный сервис этого платежа больше не подключён.</value>
+  </data>
+  <data name="Payment.SettlementReceiptSent" xml:space="preserve">
+    <value>Чек полного расчёта уже отправлен.</value>
+  </data>
+  <data name="PaymentGatewaySettings.AccountIdEmpty" xml:space="preserve">
+    <value>Укажите идентификатор магазина.</value>
+  </data>
+  <data name="PaymentGatewaySettings.AccountIdTooLong" xml:space="preserve">
+    <value>Идентификатор магазина слишком длинный.</value>
+  </data>
+  <data name="PaymentGatewaySettings.KeyNotValid" xml:space="preserve">
+    <value>Ключ пустой или слишком длинный.</value>
+  </data>
+  <data name="PaymentGatewaySettings.NotChecked" xml:space="preserve">
+    <value>Сначала проверьте подключение к платёжному сервису.</value>
+  </data>
+  <data name="PaymentGatewaySettings.NotConfigured" xml:space="preserve">
+    <value>Платёжный сервис не подключён.</value>
+  </data>
+  <data name="PaymentGatewaySettings.NotFound" xml:space="preserve">
+    <value>Настройки онлайн-оплаты не найдены.</value>
+  </data>
+  <data name="PaymentGatewaySettings.ProviderNotDefined" xml:space="preserve">
+    <value>Платёжный сервис указан неверно.</value>
+  </data>
+  <data name="PaymentGatewaySettings.ReceiptDetailsMissing" xml:space="preserve">
+    <value>Для чеков укажите систему налогообложения и НДС.</value>
+  </data>
+  <data name="PaymentGatewaySettings.ReceiptsNotSupported" xml:space="preserve">
+    <value>Этот платёжный сервис не формирует чеки.</value>
+  </data>
+  <data name="PaymentGatewaySettings.SecretKeyRequired" xml:space="preserve">
+    <value>Укажите секретный ключ.</value>
+  </data>
+  <data name="PaymentGatewaySettings.TaxSystemNotDefined" xml:space="preserve">
+    <value>Система налогообложения указана неверно.</value>
+  </data>
+  <data name="PaymentGatewaySettings.VatRateNotDefined" xml:space="preserve">
+    <value>Ставка НДС указана неверно.</value>
+  </data>
+  <data name="PaymentRefund.NotFound" xml:space="preserve">
+    <value>Возврат не найден.</value>
+  </data>
+  <data name="PaymentRefund.NotPending" xml:space="preserve">
+    <value>Возврат уже завершён или отклонён.</value>
+  </data>
+  <data name="PaymentRefund.OnlineNeedsService" xml:space="preserve">
+    <value>Онлайн-возврат проходит через платёжный сервис.</value>
+  </data>
+  <data name="PaymentRefund.PaymentMismatch" xml:space="preserve">
+    <value>Возврат относится к другому платежу.</value>
+  </data>
+  <data name="PaymentRefund.PaymentNotOnline" xml:space="preserve">
+    <value>Через платёжный сервис можно вернуть только онлайн-платёж.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.KindNotDefined" xml:space="preserve">
+    <value>Вид шаблона указан неверно.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.NameEmpty" xml:space="preserve">
+    <value>Укажите название шаблона.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.NameTooLong" xml:space="preserve">
+    <value>Название шаблона слишком длинное.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.NotFound" xml:space="preserve">
+    <value>Шаблон графика платежей не найден.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.OffsetOutOfRange" xml:space="preserve">
+    <value>Часть может наступать не позже чем через 60 месяцев и 365 дней от начала.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.PartCountOutOfRange" xml:space="preserve">
+    <value>В шаблоне может быть от 1 до 60 частей.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.PartsOutOfOrder" xml:space="preserve">
+    <value>Каждая часть должна идти позже предыдущей.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.ShareOutOfRange" xml:space="preserve">
+    <value>Доля части — больше 0 % и не более 100 %, не более двух знаков после запятой.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.SharesNotWhole" xml:space="preserve">
+    <value>Доли частей в сумме должны давать 100 %.</value>
+  </data>
+  <data name="PaymentService.CurrencyNotSupported" xml:space="preserve">
+    <value>Платёжный сервис не принимает оплату в валюте договора.</value>
+  </data>
+  <data name="PaymentService.InvalidCredentials" xml:space="preserve">
+    <value>Платёжный сервис не принял идентификатор магазина или ключ.</value>
+  </data>
+  <data name="PaymentService.InvalidNotification" xml:space="preserve">
+    <value>Уведомление не от платёжного сервиса.</value>
+  </data>
+  <data name="PaymentService.ReceiptsNotSetUp" xml:space="preserve">
+    <value>Чеки не настроены: выберите систему налогообложения и ставку НДС.</value>
+  </data>
+  <data name="PaymentService.Rejected" xml:space="preserve">
+    <value>Платёжный сервис отклонил операцию.</value>
+  </data>
+  <data name="PaymentService.Unreachable" xml:space="preserve">
+    <value>Платёжный сервис не ответил. Попробуйте позже.</value>
   </data>
   <data name="Permissions.ChangesRequired" xml:space="preserve">
     <value>Укажите хотя бы одно изменение прав.</value>
@@ -337,6 +631,9 @@
   <data name="PracticeRecord.StudentIdEmpty" xml:space="preserve">
     <value>Идентификатор ученика не может быть пустым.</value>
   </data>
+  <data name="Pricing.DefaultTemplateHidden" xml:space="preserve">
+    <value>Шаблон, с которого начинаются новые договоры, нельзя скрыть — сначала выберите другой.</value>
+  </data>
   <data name="PushDevice.InstallationIdEmpty" xml:space="preserve">
     <value>Не указана установка приложения на устройстве.</value>
   </data>
@@ -351,6 +648,21 @@
   </data>
   <data name="PushDevice.UserIdEmpty" xml:space="preserve">
     <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
+  <data name="Refund.ExceedsRefundable" xml:space="preserve">
+    <value>Сумма больше, чем можно вернуть из платежей по договору.</value>
+  </data>
+  <data name="Refund.NothingToRefund" xml:space="preserve">
+    <value>По этому платежу возвращать нечего.</value>
+  </data>
+  <data name="Refund.PaymentNotInService" xml:space="preserve">
+    <value>У онлайн-платежа нет номера в платёжном сервисе.</value>
+  </data>
+  <data name="Refund.TerminationDateRequired" xml:space="preserve">
+    <value>Укажите дату расторжения.</value>
+  </data>
+  <data name="Refund.WayNotDefined" xml:space="preserve">
+    <value>Выберите способ возврата.</value>
   </data>
   <data name="Request.UnreadableValue" xml:space="preserve">
     <value>Значение не удалось прочитать.</value>
@@ -1156,11 +1468,17 @@
   <data name="SchoolSettings.PaymentMethodNotDefined" xml:space="preserve">
     <value>Неизвестный способ оплаты.</value>
   </data>
+  <data name="SchoolSettings.PaymentReminderOutOfRange" xml:space="preserve">
+    <value>Напоминание об оплате — от 0 до 30 дней до срока.</value>
+  </data>
   <data name="SchoolSettings.QualityWindowOutOfRange" xml:space="preserve">
     <value>Окно оценки качества должно быть от 1 до 50 занятий.</value>
   </data>
   <data name="SchoolSettings.ReminderLeadTimeOutOfRange" xml:space="preserve">
     <value>Каждое напоминание должно приходить не раньше чем за 7 дней и не позже чем за 15 минут до занятия.</value>
+  </data>
+  <data name="SchoolSettings.ScheduleTemplateIdEmpty" xml:space="preserve">
+    <value>Шаблон графика не указан.</value>
   </data>
   <data name="SchoolSettings.SessionIdleLifetimeOutOfRange" xml:space="preserve">
     <value>Сеанс без действий может жить от 1 до 90 дней.</value>
@@ -1548,6 +1866,9 @@
   </data>
   <data name="User.AlreadyInactive" xml:space="preserve">
     <value>Пользователь уже деактивирован.</value>
+  </data>
+  <data name="User.BirthDateOutOfRange" xml:space="preserve">
+    <value>Дата рождения не может быть в будущем или более 120 лет назад.</value>
   </data>
   <data name="User.BranchIdEmpty" xml:space="preserve">
     <value>Идентификатор филиала не может быть пустым.</value>

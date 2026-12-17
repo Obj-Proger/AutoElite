@@ -26,4 +26,11 @@ public interface IClientLinks
     /// <param name="newEmail">The new address, which the token is bound to.</param>
     /// <param name="token">The email change token.</param>
     Uri EmailChange(Guid userId, Email newEmail, string token);
+
+    /// <summary>
+    /// Builds the link the payment service sends the payer back to after an online payment; the page checks the payment
+    /// and shows how it went.
+    /// </summary>
+    /// <param name="paymentId">The identifier of the payment.</param>
+    Uri PaymentReturn(Guid paymentId);
 }

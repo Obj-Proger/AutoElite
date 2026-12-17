@@ -28,6 +28,9 @@ public sealed class ChatTextCipher
     /// <summary>Binds the cipher texts of authenticator keys to their purpose.</summary>
     private static readonly byte[] _authenticatorKeyData = "AutoElite.UserAccount.AuthenticatorKey"u8.ToArray();
 
+    /// <summary>Binds a stored key of the payment service to its purpose, so it cannot pass for another value.</summary>
+    private static readonly byte[] _paymentKeyData = "AutoElite.PaymentGateway.Key"u8.ToArray();
+
     private readonly FrozenDictionary<string, byte[]> _keys;
     private readonly string _currentKeyId;
 
@@ -79,6 +82,19 @@ public sealed class ChatTextCipher
     /// The stored form is malformed, its key is not configured, or it was changed after it was made.
     /// </exception>
     internal string DecryptAuthenticatorKey(string stored) => Decrypt(stored, _authenticatorKeyData);
+
+    /// <summary>Encrypts a key of the payment service with the current key.</summary>
+    /// <param name="paymentKey">The key of the payment service.</param>
+    /// <returns>The stored form.</returns>
+    internal string EncryptPaymentKey(string paymentKey) => Encrypt(paymentKey, _paymentKeyData);
+
+    /// <summary>Decrypts a stored key of the payment service.</summary>
+    /// <param name="stored">The stored form made by <see cref="EncryptPaymentKey"/>.</param>
+    /// <returns>The key of the payment service.</returns>
+    /// <exception cref="CryptographicException">
+    /// The stored form is malformed, its key is not configured, or it was changed after it was made.
+    /// </exception>
+    internal string DecryptPaymentKey(string stored) => Decrypt(stored, _paymentKeyData);
 
     private string Encrypt(string text, byte[] associatedData)
     {

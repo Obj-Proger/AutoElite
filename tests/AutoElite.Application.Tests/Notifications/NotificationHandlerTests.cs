@@ -76,7 +76,7 @@ public class NotificationHandlerTests
             TestContext.Current.CancellationToken);
 
         var notification = _notifications.Items.Should().ContainSingle().Which;
-        notification.Title.Should().Be("Payment refunded");
+        notification.Title.Should().Be("Money refunded");
         notification.Body.Should().Contain("500\u00A0₽");
     }
 

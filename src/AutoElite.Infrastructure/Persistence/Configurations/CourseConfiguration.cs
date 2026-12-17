@@ -16,6 +16,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(course => course.Name).HasMaxLength(Course.MaxNameLength);
         builder.Property(course => course.Description).HasMaxLength(Course.MaxDescriptionLength);
         builder.ComplexProperty(course => course.Price, price => price.MapMoney());
+        builder.ComplexProperty(course => course.TheoryPrice, price => price.MapMoney());
 
         builder.HasMany(course => course.Topics).WithOne().HasForeignKey(CourseKey).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(course => course.Topics).UsePropertyAccessMode(PropertyAccessMode.Field);

@@ -139,11 +139,41 @@
   <data name="PaymentConfirmed.Title" xml:space="preserve">
     <value>Платёж получен</value>
   </data>
+  <data name="PaymentDue.Body" xml:space="preserve">
+    <value>По договору {0} до {2:d} нужно оплатить {1}.</value>
+  </data>
+  <data name="PaymentDue.Title" xml:space="preserve">
+    <value>Скоро оплата</value>
+  </data>
+  <data name="PaymentDueToday.Body" xml:space="preserve">
+    <value>По договору {0} сегодня нужно оплатить {1}.</value>
+  </data>
+  <data name="PaymentDueToday.Title" xml:space="preserve">
+    <value>Сегодня день оплаты</value>
+  </data>
+  <data name="PaymentLate.Body" xml:space="preserve">
+    <value>По договору {0} к {2:d} нужно было оплатить {1}, оплата не поступила.</value>
+  </data>
+  <data name="PaymentLate.Title" xml:space="preserve">
+    <value>Оплата просрочена</value>
+  </data>
+  <data name="PaymentLeft.Body" xml:space="preserve">
+    <value>По договору {0} осталось оплатить {1}.</value>
+  </data>
+  <data name="PaymentLeft.Title" xml:space="preserve">
+    <value>Напоминание об оплате</value>
+  </data>
+  <data name="PaymentOverdue.Body" xml:space="preserve">
+    <value>{0}: по договору {1} не оплачено {2}, срок был {3:d}.</value>
+  </data>
+  <data name="PaymentOverdue.Title" xml:space="preserve">
+    <value>Просрочена оплата</value>
+  </data>
   <data name="PaymentRefunded.Body" xml:space="preserve">
-    <value>Ваш платёж на сумму {0} по договору {1} возвращён.</value>
+    <value>По договору {1} вам возвращено {0}.</value>
   </data>
   <data name="PaymentRefunded.Title" xml:space="preserve">
-    <value>Платёж возвращён</value>
+    <value>Деньги возвращены</value>
   </data>
   <data name="RateDrivingLesson.Body" xml:space="preserve">
     <value>Как прошло занятие по вождению {0:d MMMM 'в' HH:mm}? Ваша оценка помогает нам учить лучше.</value>

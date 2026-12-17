@@ -62,7 +62,10 @@ public sealed class PaymentsControllerTests(ApiFactory api)
         var number = Uri.EscapeDataString(afterRefund.GetProperty("number").GetString()!);
         var report = await admin.GetJsonAsync($"/api/v1/payments?from={today}&to={today}&search={number}");
 
-        refunded.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        refunded.StatusCode.Should().Be(HttpStatusCode.OK);
+        var outcome = await refunded.ReadJsonAsync();
+        outcome.GetProperty("completed").GetDecimal().Should().Be(20000m);
+        outcome.GetProperty("pending").GetDecimal().Should().Be(0m);
         cancelled.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var statuses = history.EnumerateArray().ToDictionary(
             payment => payment.GetProperty("id").GetGuid(), payment => payment.GetProperty("status").GetString());

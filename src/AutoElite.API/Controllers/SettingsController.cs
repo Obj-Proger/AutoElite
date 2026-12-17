@@ -9,7 +9,9 @@ using AutoElite.Application.Settings.GetSchoolSettings;
 using AutoElite.Application.Settings.GetSignInSettings;
 using AutoElite.Application.Settings.GetWebsite;
 using AutoElite.Application.Settings.UpdateLeadSettings;
+using AutoElite.Application.Settings.PaymentGateway;
 using AutoElite.Application.Settings.UpdateMoneySettings;
+using AutoElite.Application.Settings.UpdatePaymentScheduleSettings;
 using AutoElite.Application.Settings.UpdatePracticeSettings;
 using AutoElite.Application.Settings.UpdateSchoolProfile;
 using AutoElite.Application.Settings.UpdateSignInSettings;
@@ -171,5 +173,69 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [HttpPut("permissions")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateRolePermissions(UpdateRolePermissionsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>
+    /// Changes the payment schedule a new contract starts with and the reminders about its parts, in the section
+    /// «Contract and money».
+    /// </summary>
+    /// <param name="command">The default template and the reminders.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("payment-schedule")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> UpdatePaymentSchedule(
+        UpdatePaymentScheduleSettingsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Reads the settings of online payment; keys are never returned, only hints to recognise them by.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The settings.</returns>
+    [HttpGet("payment-gateway")]
+    [ProducesResponseType<PaymentGatewayDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPaymentGateway(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetPaymentGatewayQuery(), cancellationToken));
+
+    /// <summary>
+    /// Sets the payment service and the school's account in it; empty keys keep the stored ones. A change needs a new
+    /// check of the connection before students can pay.
+    /// </summary>
+    /// <param name="command">The service, the account, the keys and the test mode.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The settings.</returns>
+    [HttpPut("payment-gateway")]
+    [ProducesResponseType<PaymentGatewayDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfigurePaymentGateway(
+        ConfigurePaymentGatewayCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Checks that the payment service accepts the account and the key, and records the check.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The settings.</returns>
+    [HttpPost("payment-gateway/check")]
+    [ProducesResponseType<PaymentGatewayDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CheckPaymentGateway(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new CheckPaymentGatewayCommand(), cancellationToken));
+
+    /// <summary>Lets students pay online, or stops it; the connection must be checked first.</summary>
+    /// <param name="command">Whether students can pay online.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The settings.</returns>
+    [HttpPut("payment-gateway/enabled")]
+    [ProducesResponseType<PaymentGatewayDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> SetOnlinePaymentEnabled(
+        SetOnlinePaymentEnabledCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Sets the receipts under Federal Law 54-FZ the payment service sends, and the school's taxes on them.</summary>
+    /// <param name="command">Whether receipts are sent, the tax system, the VAT rate and the settlement receipts.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The settings.</returns>
+    [HttpPut("payment-gateway/receipts")]
+    [ProducesResponseType<PaymentGatewayDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> UpdatePaymentReceipts(UpdatePaymentReceiptsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 }

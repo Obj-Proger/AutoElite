@@ -127,4 +127,49 @@ internal static class EntityTypeBuilderExtensions
         consent.Property(value => value.PolicyVersion);
         consent.Property(value => value.GivenAtUtc);
     }
+
+    /// <summary>
+    /// Maps a <see cref="ContractPerson"/> to one JSON column, null when there is none; the enumerations are stored by
+    /// name, as everywhere else.
+    /// </summary>
+    /// <param name="person">The builder of the complex property.</param>
+    public static void MapContractPerson(this ComplexPropertyBuilder<ContractPerson> person)
+    {
+        person.ToJson();
+        person.MapReadOnlyProperties();
+        person.Property(value => value.Relation).HasConversion<string>();
+        person.Property(value => value.DocumentKind).HasConversion<string>();
+        person.Ignore(value => value.Name);
+        person.Ignore(value => value.Document);
+        person.Ignore(value => value.IsLegalRepresentative);
+    }
+
+    /// <summary>
+    /// Maps every get-only auto-property of a value object stored as a complex type, which EF Core does not map by
+    /// convention; it then fills them through the private constructor whose parameters have the same names. Computed
+    /// properties, which have no backing field, are left out.
+    /// </summary>
+    /// <typeparam name="TValue">The value object.</typeparam>
+    /// <param name="value">The builder of the complex property.</param>
+    public static void MapReadOnlyProperties<TValue>(this ComplexPropertyBuilder<TValue> value)
+        where TValue : notnull
+    {
+        foreach (var property in ReadOnlyAutoProperties(typeof(TValue)))
+            value.Property(property.PropertyType, property.Name);
+    }
+
+    /// <summary>Maps every get-only auto-property of the elements of a complex collection.</summary>
+    /// <typeparam name="TElement">The value object of the elements.</typeparam>
+    /// <param name="elements">The builder of the complex collection.</param>
+    public static void MapReadOnlyProperties<TElement>(this ComplexCollectionBuilder<TElement> elements)
+        where TElement : notnull
+    {
+        foreach (var property in ReadOnlyAutoProperties(typeof(TElement)))
+            elements.Property(property.PropertyType, property.Name);
+    }
+
+    private static IEnumerable<System.Reflection.PropertyInfo> ReadOnlyAutoProperties(Type type) =>
+        type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+            .Where(property => property.SetMethod is null
+                && type.GetField($"<{property.Name}>k__BackingField", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) is not null);
 }

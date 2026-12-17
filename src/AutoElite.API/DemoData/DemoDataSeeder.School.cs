@@ -1,4 +1,5 @@
 using AutoElite.Application.Branches.CreateBranch;
+using AutoElite.Application.Contracts;
 using AutoElite.Application.Contracts.CompleteContract;
 using AutoElite.Application.Contracts.DrawUpContract;
 using AutoElite.Application.Contracts.TerminateContract;
@@ -169,6 +170,14 @@ internal sealed partial class DemoDataSeeder
             cancellationToken);
     }
 
+    // Every demo student is an adult, born on a day of their own between 1990 and 2006.
+    private static DateOnly BirthDateOf(string login)
+    {
+        var seed = login.Sum(character => character);
+
+        return new DateOnly(1990 + seed % 17, 1 + seed % 12, 1 + seed % 28);
+    }
+
     // Draws up a contract on the course of category B for a student, from a day, with a scanned copy of it.
     private async Task<Guid> DrawUpAsync(
         DemoSchool school, DemoCaller manager, string login, Transmission transmission, DateOnly start, Guid branchId,
@@ -176,7 +185,8 @@ internal sealed partial class DemoDataSeeder
     {
         var student = school.Students[login];
         var contractId = await SendAsync(manager, new DrawUpContractCommand(
-            student.UserId, school.CourseB, transmission, start, start.AddDays(120), BranchId: branchId), cancellationToken);
+            student.UserId, school.CourseB, transmission, start, start.AddDays(120), BranchId: branchId,
+            Offer: new ContractOffer(BirthDateOf(login))), cancellationToken);
         school.Contracts[login] = contractId;
         var person = DemoCatalog.People.Single(candidate => candidate.Login == login);
         await AttachPdfAsync(

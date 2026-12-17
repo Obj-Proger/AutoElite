@@ -1,5 +1,6 @@
 using AutoElite.Application.Contracts;
 using AutoElite.Application.Leads;
+using AutoElite.Application.Settings;
 using AutoElite.Application.Users;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
@@ -36,8 +37,22 @@ internal sealed class ContractFixture
 
     public ContractStudents CreateContractStudents(FakeCurrentUser caller) => new(Users, Roles, caller);
 
+    public FakeDiscountRepository Discounts { get; } = new();
+
+    public FakeAdditionalServiceRepository Services { get; } = new();
+
+    public FakeScheduleTemplateRepository Templates { get; } = FakeScheduleTemplateRepository.WithBuiltIns();
+
+    public FakeSchoolSettingsRepository Settings { get; } = new();
+
+    public ContractPricing CreatePricing() => new(Discounts, Services, Templates, new SchoolSettingsProvider(Settings));
+
+    public LocalTimes CreateLocalTimes() => new(Branches, Settings);
+
     public ContractFactory CreateContractFactory(FakeCurrentUser? caller = null) =>
-        new(Contracts, new FakeContractNumberGenerator(), Courses, caller ?? TestData.Administrator(), TestData.Clock());
+        new(
+            Contracts, new FakeContractNumberGenerator(), Courses, caller ?? TestData.Administrator(), CreatePricing(),
+            CreateLocalTimes(), TestData.Clock());
 
     public ContractCurators CreateContractCurators(FakeCurrentUser caller) => new(new StaffMembers(Users, Roles), caller);
 

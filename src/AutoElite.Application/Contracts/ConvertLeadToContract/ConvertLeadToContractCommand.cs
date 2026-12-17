@@ -19,6 +19,10 @@ namespace AutoElite.Application.Contracts.ConvertLeadToContract;
 /// <param name="EndDate">The planned last day of training, later than the start.</param>
 /// <param name="PriceAmount">The agreed price in the course currency; empty for the course price.</param>
 /// <param name="Number">The number of the paper contract, unique; empty to give out the next number.</param>
+/// <param name="Offer">
+/// The student's date of birth, the parties, the discount, the services and the payment schedule; the date of birth is
+/// required unless an existing student's profile has it.
+/// </param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 public sealed record ConvertLeadToContractCommand(
     Guid LeadId,
@@ -34,4 +38,5 @@ public sealed record ConvertLeadToContractCommand(
     DateOnly StartDate,
     DateOnly EndDate,
     decimal? PriceAmount = null,
-    string? Number = null) : ICommand<LeadConversion>;
+    string? Number = null,
+    ContractOffer? Offer = null) : ICommand<LeadConversion>;

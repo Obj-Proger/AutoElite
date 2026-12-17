@@ -86,7 +86,8 @@ public sealed class StudentJourneyTests(ApiFactory api)
             CourseId = courseId,
             Transmission = Transmission.Manual,
             StartDate = today,
-            EndDate = today.AddMonths(4)
+            EndDate = today.AddMonths(4),
+            Offer = new { StudentBirthDate = new DateOnly(2000, 1, 1) }
         });
         var conversion = await converted.ReadJsonAsync();
         var studentId = conversion.GetProperty("studentId").GetGuid();

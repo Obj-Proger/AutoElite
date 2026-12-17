@@ -1,3 +1,4 @@
+using AutoElite.Application.Contracts;
 using AutoElite.Application.Contracts.ConvertLeadToContract;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
@@ -27,7 +28,20 @@ public class ConvertLeadToContractCommandHandlerTests
 
     private ConvertLeadToContractCommand Command(Guid leadId, Guid? existingStudentId = null) => new(
         leadId, existingStudentId, "Petrova", "Anna", null, null, null, Language.Russian,
-        _fixture.Course.Id, Transmission.Manual, ContractFixture.Start, ContractFixture.End);
+        _fixture.Course.Id, Transmission.Manual, ContractFixture.Start, ContractFixture.End,
+        Offer: new ContractOffer(TestData.AdultBirthDate));
+
+    [Fact]
+    public async Task Handle_NewStudentWithoutBirthDate_FailsAndRegistersNobody()
+    {
+        var lead = SeedLead(_fixture.SeedBranch().Id);
+
+        var result = await Handle(Command(lead.Id) with { Offer = null });
+
+        result.Error.Should().Be(ApplicationErrors.Contract.BirthDateRequired);
+        _fixture.Contracts.Items.Should().BeEmpty();
+        lead.Status.Should().NotBe(LeadStatus.Converted);
+    }
 
     private Lead SeedLead(Guid? branchId = null)
     {
@@ -58,6 +72,7 @@ public class ConvertLeadToContractCommandHandlerTests
         (await _fixture.Roles.GetRolesAsync(student.Id, TestContext.Current.CancellationToken)).Should().Equal(UserRole.Student);
         _fixture.Identity.Accounts.Should().ContainKey(student.Id);
 
+        student.BirthDate.Should().Be(TestData.AdultBirthDate);
         var contract = _fixture.Contracts.Items.Should().ContainSingle().Which;
         contract.Id.Should().Be(result.Value.ContractId);
         contract.StudentId.Should().Be(student.Id);

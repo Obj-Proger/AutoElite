@@ -37,7 +37,8 @@ internal sealed class RegisterPaymentCommandHandler(
             command.Purpose,
             command.ExternalReference,
             currentUser.GetRequiredUserId(),
-            utcNow);
+            utcNow,
+            command.ReceiptNumber);
         if (paymentResult.IsFailure)
             return Result.Failure<Guid>(paymentResult.Error);
 

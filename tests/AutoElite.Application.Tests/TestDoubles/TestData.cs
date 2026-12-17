@@ -14,8 +14,15 @@ internal static class TestData
         string email = "ivan@example.com",
         Guid? branchId = null,
         Language language = Language.Russian,
-        string firstName = "Ivan") =>
-        User.Create(FullName.Create("Ivanov", firstName).Value, Email.Create(email).Value, null, branchId, Now, language).Value;
+        string firstName = "Ivan")
+    {
+        var user = User.Create(FullName.Create("Ivanov", firstName).Value, Email.Create(email).Value, null, branchId, Now, language).Value;
+        user.SetBirthDate(AdultBirthDate, DateOnly.FromDateTime(Now));
+        return user;
+    }
+
+    /// <summary>The date of birth test users get: an adult, so contracts can be drawn up for them.</summary>
+    public static readonly DateOnly AdultBirthDate = new(2000, 1, 1);
 
     public static Branch NewBranch(string name = "Central") =>
         Branch.Create(name, Address.Create("Yekaterinburg", "Lenina 1").Value, null, "Asia/Yekaterinburg").Value;

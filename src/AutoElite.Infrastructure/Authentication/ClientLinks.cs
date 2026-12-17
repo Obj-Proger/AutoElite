@@ -18,6 +18,9 @@ internal sealed class ClientLinks(IOptions<ClientOptions> options) : IClientLink
     /// <summary>The page that confirms a new email address.</summary>
     public const string EmailChangePage = "confirm-email-change";
 
+    /// <summary>The page the payer comes back to after an online payment.</summary>
+    public const string PaymentReturnPage = "payment-return";
+
     /// <inheritdoc />
     public Uri Website()
     {
@@ -38,6 +41,10 @@ internal sealed class ClientLinks(IOptions<ClientOptions> options) : IClientLink
     /// <inheritdoc />
     public Uri EmailChange(Guid userId, Email newEmail, string token) =>
         Page(EmailChangePage, ("userId", userId.ToString()), ("email", newEmail.Value), ("token", token));
+
+    /// <inheritdoc />
+    public Uri PaymentReturn(Guid paymentId) =>
+        Page(PaymentReturnPage, ("paymentId", paymentId.ToString()));
 
     private Uri Page(string page, params (string Name, string Value)[] parameters)
     {

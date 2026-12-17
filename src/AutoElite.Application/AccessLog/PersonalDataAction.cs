@@ -28,7 +28,10 @@ public enum PersonalDataAction
     ChangeLead = 8,
 
     /// <summary>Exported the access log itself.</summary>
-    ExportAccessLog = 9
+    ExportAccessLog = 9,
+
+    /// <summary>Changed who orders and pays for a contract or represents its student, with their details.</summary>
+    ChangeContractParties = 10
 }
 
 /// <summary>The kinds of actions the access log is filtered by.</summary>
@@ -52,7 +55,8 @@ public static class PersonalDataActions
     public static PersonalDataAccessKind KindOf(PersonalDataAction action) => action switch
     {
         PersonalDataAction.ExportReport or PersonalDataAction.ExportAccessLog => PersonalDataAccessKind.Export,
-        PersonalDataAction.ChangeUser or PersonalDataAction.ChangeLead => PersonalDataAccessKind.Change,
+        PersonalDataAction.ChangeUser or PersonalDataAction.ChangeLead or PersonalDataAction.ChangeContractParties
+            => PersonalDataAccessKind.Change,
         _ => PersonalDataAccessKind.View
     };
 

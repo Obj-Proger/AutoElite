@@ -43,6 +43,30 @@ internal static class NotificationTexts
     public const string CuratorChanged = "CuratorChanged";
 
     /// <summary>
+    /// A part of the schedule of contract <c>{0}</c> for <c>{1}</c> (money) is due on <c>{2}</c> (a day); to the
+    /// student.
+    /// </summary>
+    public const string PaymentDue = "PaymentDue";
+
+    /// <summary>A part of the schedule of contract <c>{0}</c> for <c>{1}</c> (money) is due today; to the student.</summary>
+    public const string PaymentDueToday = "PaymentDueToday";
+
+    /// <summary>
+    /// A part of the schedule of contract <c>{0}</c> for <c>{1}</c> (money) was due on <c>{2}</c> (a day) and is not
+    /// paid; to the student, when the manager reminds them.
+    /// </summary>
+    public const string PaymentLate = "PaymentLate";
+
+    /// <summary>Contract <c>{0}</c> has <c>{1}</c> (money) left to pay; to the student, when the manager reminds them.</summary>
+    public const string PaymentLeft = "PaymentLeft";
+
+    /// <summary>
+    /// Student <c>{0}</c> has not paid <c>{2}</c> (money) of contract <c>{1}</c>, which was due on <c>{3}</c> (a day); to
+    /// the curator.
+    /// </summary>
+    public const string PaymentOverdue = "PaymentOverdue";
+
+    /// <summary>
     /// A student booked a driving lesson of the instructor: <c>{0}</c> is the student, <c>{1}</c> the local start.
     /// </summary>
     public const string DrivingLessonBooked = "DrivingLessonBooked";

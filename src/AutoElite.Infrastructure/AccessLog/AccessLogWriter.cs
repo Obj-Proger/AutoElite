@@ -48,7 +48,8 @@ internal sealed class AccessLogWriter(
 
         return action switch
         {
-            PersonalDataAction.ViewContract => AccessLogSubject.User(await StudentOfContractAsync(dbContext, id, cancellationToken)),
+            PersonalDataAction.ViewContract or PersonalDataAction.ChangeContractParties
+                => AccessLogSubject.User(await StudentOfContractAsync(dbContext, id, cancellationToken)),
             PersonalDataAction.OpenDocument => await OwnerOfDocumentAsync(dbContext, id, cancellationToken),
             PersonalDataAction.ViewLead or PersonalDataAction.ChangeLead => AccessLogSubject.Lead(id),
             PersonalDataAction.ExportReport => AccessLogSubject.None,

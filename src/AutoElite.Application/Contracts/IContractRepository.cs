@@ -12,4 +12,10 @@ public interface IContractRepository : IRepository<Contract>
     /// <param name="curatorId">The identifier of the manager.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<Contract>> GetActiveCuratedByAsync(Guid curatorId, CancellationToken cancellationToken = default);
+
+    /// <summary>Loads the active contracts that have a part of the payment schedule due within the days.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<Contract>> GetActiveWithInstallmentsDueAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
 }

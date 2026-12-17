@@ -12,6 +12,9 @@ using AutoElite.Application.Leads;
 using AutoElite.Application.Lists;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Payments;
+using AutoElite.Application.Payments.Online;
+using AutoElite.Application.Payments.Refunds;
+using AutoElite.Application.Pricing;
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Practice;
 using AutoElite.Application.PrivacyPolicies;
@@ -37,6 +40,7 @@ using AutoElite.Infrastructure.Identity;
 using AutoElite.Infrastructure.Import;
 using AutoElite.Infrastructure.Mail;
 using AutoElite.Infrastructure.Outbox;
+using AutoElite.Infrastructure.Payments;
 using AutoElite.Infrastructure.Persistence;
 using AutoElite.Infrastructure.Persistence.Interceptors;
 using AutoElite.Infrastructure.Persistence.Queries;
@@ -173,8 +177,19 @@ public static class DependencyInjection
         services.AddScoped<IRepository<Notification>>(provider => provider.GetRequiredService<INotificationRepository>());
         services.AddScoped<INotificationQueries, NotificationQueries>();
         services.AddScoped<IEmailQueue, EmailQueue>();
-        services.AddScoped<IRepository<Payment>, PaymentRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<IRepository<Payment>>(provider => provider.GetRequiredService<IPaymentRepository>());
+        services.AddScoped<IPaymentRefundRepository, PaymentRefundRepository>();
+        services.AddScoped<IRepository<PaymentRefund>>(provider => provider.GetRequiredService<IPaymentRefundRepository>());
         services.AddScoped<IPaymentQueries, PaymentQueries>();
+        services.AddScoped<IRefundQueries, RefundQueries>();
+        services.AddScoped<IPaymentGatewaySettingsRepository, PaymentGatewaySettingsRepository>();
+        services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IRepository<Discount>>(provider => provider.GetRequiredService<IDiscountRepository>());
+        services.AddScoped<IAdditionalServiceRepository, AdditionalServiceRepository>();
+        services.AddScoped<IRepository<AdditionalService>>(provider => provider.GetRequiredService<IAdditionalServiceRepository>());
+        services.AddScoped<IScheduleTemplateRepository, ScheduleTemplateRepository>();
+        services.AddScoped<IRepository<PaymentScheduleTemplate>>(provider => provider.GetRequiredService<IScheduleTemplateRepository>());
         services.AddScoped<IListItemRepository, ListItemRepository>();
         services.AddScoped<IRepository<ListItem>>(provider => provider.GetRequiredService<IListItemRepository>());
         services.AddScoped<IStaffTaskRepository, StaffTaskRepository>();
@@ -188,6 +203,7 @@ public static class DependencyInjection
         services.AddScoped<IAnalyticsQueries, AnalyticsQueries>();
 
         AddChatEncryption(services, configuration);
+        AddPaymentGateways(services, configuration);
         AddOutbox(services, configuration);
         AddEmailDelivery(services, configuration);
         AddPush(services, configuration);
@@ -306,6 +322,31 @@ public static class DependencyInjection
             new SettingsValidator<OutboxOptions>(options => options.Problems()));
         services.AddSingleton<OutboxProcessor>();
         services.AddHostedService<OutboxWorker>();
+    }
+
+    /// <summary>
+    /// Registers the payment services students pay through online, YooKassa and Stripe, behind the port the
+    /// application layer uses, and the protection of their keys.
+    /// </summary>
+    private static void AddPaymentGateways(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PaymentGatewayOptions>().Bind(configuration.GetSection(PaymentGatewayOptions.SectionName));
+        services.AddHttpClient<YooKassaGateway>((provider, client) =>
+        {
+            var options = provider.GetRequiredService<IOptions<PaymentGatewayOptions>>().Value;
+            client.BaseAddress = options.YooKassaBaseUrl;
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
+        services.AddHttpClient<StripeGateway>((provider, client) =>
+        {
+            var options = provider.GetRequiredService<IOptions<PaymentGatewayOptions>>().Value;
+            client.BaseAddress = options.StripeBaseUrl;
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
+        services.AddTransient<IProviderGateway>(provider => provider.GetRequiredService<YooKassaGateway>());
+        services.AddTransient<IProviderGateway>(provider => provider.GetRequiredService<StripeGateway>());
+        services.AddScoped<IPaymentGateway, PaymentGateway>();
+        services.AddSingleton<ISecretProtector, SecretProtector>();
     }
 
     /// <summary>

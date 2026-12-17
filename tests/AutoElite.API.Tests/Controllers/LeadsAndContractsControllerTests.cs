@@ -109,7 +109,8 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
             CourseId = courseId,
             Transmission = Transmission.Manual,
             StartDate = _start,
-            EndDate = _start.AddMonths(3)
+            EndDate = _start.AddMonths(3),
+            Offer = new { StudentBirthDate = new DateOnly(2000, 1, 1) }
         });
         var conversion = await converted.ReadJsonAsync();
         var contractId = conversion.GetProperty("contractId").GetGuid();
@@ -158,7 +159,8 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
             CourseId = courseId,
             Transmission = Transmission.Manual,
             StartDate = _start,
-            EndDate = _start.AddMonths(3)
+            EndDate = _start.AddMonths(3),
+            Offer = new { StudentBirthDate = new DateOnly(2000, 1, 1) }
         });
         var conversion = await converted.ReadJsonAsync();
         var contractId = conversion.GetProperty("contractId").GetGuid();

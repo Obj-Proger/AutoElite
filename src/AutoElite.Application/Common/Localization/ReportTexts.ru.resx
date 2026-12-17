@@ -16,6 +16,9 @@
   <data name="AccessLog.Title" xml:space="preserve">
     <value>Журнал доступа к персональным данным</value>
   </data>
+  <data name="Action.ChangeContractParties" xml:space="preserve">
+    <value>Изменение сторон договора</value>
+  </data>
   <data name="Action.ChangeLead" xml:space="preserve">
     <value>Изменение контактов заявки</value>
   </data>

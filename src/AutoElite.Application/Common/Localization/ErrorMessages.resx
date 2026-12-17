@@ -13,6 +13,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AdditionalService.NotFound" xml:space="preserve">
+    <value>Service was not found.</value>
+  </data>
   <data name="AnswerOption.NotFound" xml:space="preserve">
     <value>Answer option was not found.</value>
   </data>
@@ -31,11 +34,20 @@
   <data name="Contract.NotFound" xml:space="preserve">
     <value>Contract was not found.</value>
   </data>
+  <data name="ContractInstallment.NotFound" xml:space="preserve">
+    <value>Payment schedule part was not found.</value>
+  </data>
+  <data name="ContractServiceLine.NotFound" xml:space="preserve">
+    <value>Contract service was not found.</value>
+  </data>
   <data name="Course.NotFound" xml:space="preserve">
     <value>Course was not found.</value>
   </data>
   <data name="CourseTopic.NotFound" xml:space="preserve">
     <value>Course topic was not found.</value>
+  </data>
+  <data name="Discount.NotFound" xml:space="preserve">
+    <value>Discount was not found.</value>
   </data>
   <data name="Document.NotFound" xml:space="preserve">
     <value>Document was not found.</value>
@@ -81,6 +93,15 @@
   </data>
   <data name="Payment.NotFound" xml:space="preserve">
     <value>Payment was not found.</value>
+  </data>
+  <data name="PaymentGatewaySettings.NotFound" xml:space="preserve">
+    <value>Online payment settings were not found.</value>
+  </data>
+  <data name="PaymentRefund.NotFound" xml:space="preserve">
+    <value>Refund was not found.</value>
+  </data>
+  <data name="PaymentScheduleTemplate.NotFound" xml:space="preserve">
+    <value>Payment schedule template was not found.</value>
   </data>
   <data name="PracticeRecord.NotFound" xml:space="preserve">
     <value>Practice record was not found.</value>

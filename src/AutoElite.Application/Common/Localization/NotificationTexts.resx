@@ -139,11 +139,41 @@
   <data name="PaymentConfirmed.Title" xml:space="preserve">
     <value>Payment received</value>
   </data>
+  <data name="PaymentDue.Body" xml:space="preserve">
+    <value>Under contract {0}, {1} is due by {2:d}.</value>
+  </data>
+  <data name="PaymentDue.Title" xml:space="preserve">
+    <value>Payment due soon</value>
+  </data>
+  <data name="PaymentDueToday.Body" xml:space="preserve">
+    <value>Under contract {0}, {1} is due today.</value>
+  </data>
+  <data name="PaymentDueToday.Title" xml:space="preserve">
+    <value>Payment due today</value>
+  </data>
+  <data name="PaymentLate.Body" xml:space="preserve">
+    <value>Under contract {0}, {1} was due by {2:d} and has not been paid.</value>
+  </data>
+  <data name="PaymentLate.Title" xml:space="preserve">
+    <value>Payment overdue</value>
+  </data>
+  <data name="PaymentLeft.Body" xml:space="preserve">
+    <value>Under contract {0}, {1} is left to pay.</value>
+  </data>
+  <data name="PaymentLeft.Title" xml:space="preserve">
+    <value>Payment reminder</value>
+  </data>
+  <data name="PaymentOverdue.Body" xml:space="preserve">
+    <value>{0} has not paid {2} under contract {1}, due by {3:d}.</value>
+  </data>
+  <data name="PaymentOverdue.Title" xml:space="preserve">
+    <value>Payment overdue</value>
+  </data>
   <data name="PaymentRefunded.Body" xml:space="preserve">
-    <value>Your payment of {0} under contract {1} has been refunded.</value>
+    <value>{0} has been refunded to you under contract {1}.</value>
   </data>
   <data name="PaymentRefunded.Title" xml:space="preserve">
-    <value>Payment refunded</value>
+    <value>Money refunded</value>
   </data>
   <data name="RateDrivingLesson.Body" xml:space="preserve">
     <value>How was your driving lesson on {0:MMMM d 'at' h:mm tt}? Your rating helps us teach better.</value>

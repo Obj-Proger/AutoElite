@@ -22,6 +22,9 @@
   <data name="AccessLog.AnyStaff" xml:space="preserve">
     <value>Все сотрудники</value>
   </data>
+  <data name="AccessLog.ChangeContractParties" xml:space="preserve">
+    <value>Изменение сторон договора</value>
+  </data>
   <data name="AccessLog.ChangeLead" xml:space="preserve">
     <value>Изменение заявки</value>
   </data>

@@ -25,6 +25,77 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.AdditionalService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("unit");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "AutoElite.Domain.Entities.AdditionalService.Price#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("price_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("price_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_additional_services");
+
+                    b.ToTable("additional_services", (string)null);
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.AnswerOption", b =>
                 {
                     b.Property<Guid>("Id")
@@ -372,9 +443,19 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("curator_id");
 
+                    b.Property<string>("CustomerKind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("customer_kind");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date")
                         .HasColumnName("end_date");
+
+                    b.Property<bool>("IsStudentMinor")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_student_minor");
 
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -425,11 +506,143 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("termination_reason");
 
+                    b.Property<decimal>("TheoryShare")
+                        .HasPrecision(9, 8)
+                        .HasColumnType("numeric(9,8)")
+                        .HasColumnName("theory_share");
+
                     b.Property<string>("Transmission")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("transmission");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "CoursePrice", "AutoElite.Domain.Entities.Contract.CoursePrice#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("course_price_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("course_price_currency");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "CustomerOrganization", "AutoElite.Domain.Entities.Contract.CustomerOrganization#ContractOrganization", b1 =>
+                        {
+                            b1.Property<string>("BankAccount");
+
+                            b1.Property<string>("BankCode");
+
+                            b1.Property<string>("BankName");
+
+                            b1.Property<string>("Email")
+                                .IsRequired();
+
+                            b1.Property<string>("LegalAddress");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<string>("Phone");
+
+                            b1.Property<string>("RegistrationNumber");
+
+                            b1.Property<string>("RegistrationReasonCode");
+
+                            b1.Property<string>("SignatoryAuthority");
+
+                            b1.Property<string>("SignatoryName")
+                                .IsRequired();
+
+                            b1.Property<string>("SignatoryPosition");
+
+                            b1.Property<string>("TaxNumber")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("customer_organization")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "CustomerPerson", "AutoElite.Domain.Entities.Contract.CustomerPerson#ContractPerson", b1 =>
+                        {
+                            b1.Property<string>("Address");
+
+                            b1.Property<string>("DocumentDivisionCode");
+
+                            b1.Property<string>("DocumentIssuedBy");
+
+                            b1.Property<DateOnly?>("DocumentIssuedOn");
+
+                            b1.Property<string>("DocumentKind")
+                                .HasMaxLength(64);
+
+                            b1.Property<string>("DocumentNumber");
+
+                            b1.Property<string>("Email");
+
+                            b1.Property<string>("FirstName")
+                                .IsRequired();
+
+                            b1.Property<string>("LastName")
+                                .IsRequired();
+
+                            b1.Property<string>("MiddleName");
+
+                            b1.Property<string>("Phone");
+
+                            b1.Property<string>("Relation")
+                                .IsRequired()
+                                .HasMaxLength(64);
+
+                            b1
+                                .ToJson("customer_person")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Discount", "AutoElite.Domain.Entities.Contract.Discount#ContractDiscount", b1 =>
+                        {
+                            b1.Property<Guid>("DiscountId");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(64);
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<string>("Scope")
+                                .IsRequired()
+                                .HasMaxLength(64);
+
+                            b1.Property<decimal>("Value");
+
+                            b1
+                                .ToJson("discount")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "DiscountAmount", "AutoElite.Domain.Entities.Contract.DiscountAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("discount_amount_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("discount_amount_currency");
+                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "PaidAmount", "AutoElite.Domain.Entities.Contract.PaidAmount#Money", b1 =>
                         {
@@ -463,6 +676,42 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                                 .HasColumnName("price_currency");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Representative", "AutoElite.Domain.Entities.Contract.Representative#ContractPerson", b1 =>
+                        {
+                            b1.Property<string>("Address");
+
+                            b1.Property<string>("DocumentDivisionCode");
+
+                            b1.Property<string>("DocumentIssuedBy");
+
+                            b1.Property<DateOnly?>("DocumentIssuedOn");
+
+                            b1.Property<string>("DocumentKind")
+                                .HasMaxLength(64);
+
+                            b1.Property<string>("DocumentNumber");
+
+                            b1.Property<string>("Email");
+
+                            b1.Property<string>("FirstName")
+                                .IsRequired();
+
+                            b1.Property<string>("LastName")
+                                .IsRequired();
+
+                            b1.Property<string>("MiddleName");
+
+                            b1.Property<string>("Phone");
+
+                            b1.Property<string>("Relation")
+                                .IsRequired()
+                                .HasMaxLength(64);
+
+                            b1
+                                .ToJson("representative")
+                                .HasColumnType("jsonb");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_contracts");
 
@@ -486,6 +735,127 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_contracts_student_id");
 
                     b.ToTable("contracts", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.ContractInstallment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateOnly?>("OverdueReportedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("overdue_reported_on");
+
+                    b.Property<DateOnly?>("RemindedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("reminded_on");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "AutoElite.Domain.Entities.ContractInstallment.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("amount_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("amount_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_contract_installments");
+
+                    b.HasIndex("DueDate")
+                        .HasDatabaseName("ix_contract_installments_due_date");
+
+                    b.HasIndex("ContractId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contract_installments_contract_id_number");
+
+                    b.ToTable("contract_installments", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.ContractServiceLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AddedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at_utc");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<bool>("IsProvided")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_provided");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("service_id");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("unit");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "UnitPrice", "AutoElite.Domain.Entities.ContractServiceLine.UnitPrice#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("unit_price_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("unit_price_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_contract_services");
+
+                    b.HasIndex("ContractId")
+                        .HasDatabaseName("ix_contract_services_contract_id");
+
+                    b.HasIndex("ServiceId")
+                        .HasDatabaseName("ix_contract_services_service_id");
+
+                    b.ToTable("contract_services", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Course", b =>
@@ -565,6 +935,20 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                                 .HasColumnName("price_currency");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "TheoryPrice", "AutoElite.Domain.Entities.Course.TheoryPrice#Money", b1 =>
+                        {
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("theory_price_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("theory_price_currency");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_courses");
 
@@ -603,6 +987,90 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_course_topics_course_id");
 
                     b.ToTable("course_topics", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.Discount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal?>("Percent")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)")
+                        .HasColumnName("percent");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("scope");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_until");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "AutoElite.Domain.Entities.Discount.Amount#Money", b1 =>
+                        {
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("amount_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("amount_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_discounts");
+
+                    b.ToTable("discounts", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Document", b =>
@@ -1666,6 +2134,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("modified_by_user_id");
 
+                    b.Property<string>("Provider")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("provider");
+
                     b.Property<string>("Purpose")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1676,6 +2149,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("reason");
+
+                    b.Property<string>("ReceiptNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("receipt_number");
 
                     b.Property<DateTime?>("RefundedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -1694,6 +2172,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<bool>("ServiceSentReceipt")
+                        .HasColumnType("boolean")
+                        .HasColumnName("service_sent_receipt");
+
+                    b.Property<DateTime?>("SettlementReceiptSentAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settlement_receipt_sent_at_utc");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1721,6 +2207,38 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                                 .HasColumnName("amount_currency");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "PendingRefundAmount", "AutoElite.Domain.Entities.Payment.PendingRefundAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("pending_refund_amount_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("pending_refund_amount_currency");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "RefundedAmount", "AutoElite.Domain.Entities.Payment.RefundedAmount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("refunded_amount_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("refunded_amount_currency");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_payments");
 
@@ -1740,6 +2258,312 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_payments_student_id");
 
                     b.ToTable("payments", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PaymentGatewaySettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTime?>("CheckedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<bool>("IsTestMode")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_test_mode");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("ProtectedSecretKey")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("protected_secret_key");
+
+                    b.Property<string>("ProtectedWebhookSecret")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("protected_webhook_secret");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("provider");
+
+                    b.Property<bool>("ReceiptsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("receipts_enabled");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("SecretKeyHint")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("secret_key_hint");
+
+                    b.Property<bool>("SendSettlementReceipts")
+                        .HasColumnType("boolean")
+                        .HasColumnName("send_settlement_receipts");
+
+                    b.Property<bool>("Singleton")
+                        .HasColumnType("boolean")
+                        .HasColumnName("singleton");
+
+                    b.Property<string>("TaxSystem")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("tax_system");
+
+                    b.Property<string>("VatRate")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("vat_rate");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_gateway_settings");
+
+                    b.HasIndex("Singleton")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_gateway_settings_singleton");
+
+                    b.ToTable("payment_gateway_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payment_gateway_settings_singleton", "singleton");
+                        });
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PaymentRefund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("ExternalReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_reference");
+
+                    b.Property<DateTime?>("FailedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("failed_at_utc");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("method");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "AutoElite.Domain.Entities.PaymentRefund.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("amount_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("amount_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_refunds");
+
+                    b.HasIndex("ContractId")
+                        .HasDatabaseName("ix_payment_refunds_contract_id");
+
+                    b.HasIndex("ExternalReference")
+                        .HasDatabaseName("ix_payment_refunds_external_reference");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("ix_payment_refunds_payment_id");
+
+                    b.HasIndex("RequestedByUserId")
+                        .HasDatabaseName("ix_payment_refunds_requested_by_user_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_payment_refunds_status")
+                        .HasFilter("status = 'Pending'");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_payment_refunds_student_id");
+
+                    b.ToTable("payment_refunds", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PaymentScheduleTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CustomName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("custom_name");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_parts", "AutoElite.Domain.Entities.PaymentScheduleTemplate._parts#SchedulePart", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("OffsetDays");
+
+                            b1.Property<int>("OffsetMonths");
+
+                            b1.Property<decimal>("SharePercent");
+
+                            b1
+                                .ToJson("parts")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_schedule_templates");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_schedule_templates_code")
+                        .HasFilter("code IS NOT NULL");
+
+                    b.HasIndex("SortOrder")
+                        .HasDatabaseName("ix_payment_schedule_templates_sort_order");
+
+                    b.ToTable("payment_schedule_templates", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.PracticeRecord", b =>
@@ -2056,6 +2880,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("default_currency");
 
+                    b.Property<Guid?>("DefaultScheduleTemplateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("default_schedule_template_id");
+
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)")
@@ -2113,6 +2941,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("interval")
                         .HasColumnName("next_contact_reminder_lead_time");
 
+                    b.Property<bool>("NotifyCuratorOfOverdue")
+                        .HasColumnType("boolean")
+                        .HasColumnName("notify_curator_of_overdue");
+
+                    b.Property<int>("PaymentReminderDaysBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("payment_reminder_days_before");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
@@ -2121,6 +2957,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<int>("QualityWindowSize")
                         .HasColumnType("integer")
                         .HasColumnName("quality_window_size");
+
+                    b.Property<bool>("RemindOnDueDate")
+                        .HasColumnType("boolean")
+                        .HasColumnName("remind_on_due_date");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -2907,6 +3747,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date")
+                        .HasColumnName("birth_date");
 
                     b.Property<Guid?>("BranchId")
                         .HasColumnType("uuid")
@@ -3781,6 +4625,33 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_contracts_user_student_id");
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.ContractInstallment", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany("Installments")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_contract_installments_contracts_contract_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.ContractServiceLine", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany("Services")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_contract_services_contracts_contract_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.AdditionalService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contract_services_additional_services_service_id");
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.CourseTopic", b =>
                 {
                     b.HasOne("AutoElite.Domain.Entities.Course", null)
@@ -4139,6 +5010,37 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_payments_user_student_id");
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.PaymentRefund", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_refunds_contracts_contract_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_refunds_payments_payment_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_refunds_user_requested_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_refunds_user_student_id");
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.PracticeRecord", b =>
                 {
                     b.HasOne("AutoElite.Domain.Entities.Question", null)
@@ -4481,6 +5383,13 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AutoElite.Domain.Entities.Chat", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.Contract", b =>
+                {
+                    b.Navigation("Installments");
+
+                    b.Navigation("Services");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Course", b =>

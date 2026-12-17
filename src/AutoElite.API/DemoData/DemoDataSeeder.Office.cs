@@ -1,3 +1,4 @@
+using AutoElite.Application.Contracts;
 using AutoElite.Application.Contracts.ConvertLeadToContract;
 using AutoElite.Application.Leads.AddLeadNote;
 using AutoElite.Application.Leads.CreateLead;
@@ -77,7 +78,7 @@ internal sealed partial class DemoDataSeeder
                 school.Manager,
                 new ConvertLeadToContractCommand(
                     convertedLead, school.Students["student3"].UserId, null, null, null, null, null, Language.Russian, school.CourseB,
-                    Transmission.Automatic, today.AddDays(-2), today.AddDays(118)),
+                    Transmission.Automatic, today.AddDays(-2), today.AddDays(118), Offer: new ContractOffer(BirthDateOf("student3"))),
                 cancellationToken);
             school.Contracts["student3"] = conversion.ContractId;
             await SendAsync(school.Manager, new EnrollInStudyGroupCommand(school.CentralGroupId, conversion.ContractId), cancellationToken);

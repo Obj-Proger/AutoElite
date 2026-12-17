@@ -12,7 +12,10 @@ public class ListTextsTests
         new("AutoElite.Application.Common.Localization.ListTexts", typeof(SupportedLanguages).Assembly);
 
     private static readonly IReadOnlyList<string> _keys =
-        [.. BuiltInListItems.All.Select(item => $"{item.List}.{item.Code}")];
+        [
+            .. BuiltInListItems.All.Select(item => $"{item.List}.{item.Code}"),
+            .. BuiltInScheduleTemplates.All.Select(template => $"ScheduleTemplates.{template.Code}"),
+        ];
 
     private static Dictionary<string, string> ReadResources(CultureInfo culture) =>
         _resources.GetResourceSet(culture, createIfNotExists: true, tryParents: false)!

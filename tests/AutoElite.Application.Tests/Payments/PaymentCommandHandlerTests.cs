@@ -2,19 +2,23 @@ using AutoElite.Application.Contracts;
 using AutoElite.Application.Payments;
 using AutoElite.Application.Payments.CancelPayment;
 using AutoElite.Application.Payments.ConfirmPayment;
+using AutoElite.Application.Payments.Online;
 using AutoElite.Application.Payments.RefundPayment;
+using AutoElite.Application.Payments.Refunds;
 using AutoElite.Application.Payments.RegisterPayment;
 using AutoElite.Application.Payments.SetPaymentReference;
 using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AutoElite.Application.Tests.Payments;
 
 public class PaymentCommandHandlerTests
 {
     private readonly FakeContractRepository _contracts = new();
-    private readonly InMemoryRepository<Payment> _payments = new();
+    private readonly FakePaymentRepository _payments = new();
+    private readonly FakePaymentRefundRepository _refunds = new();
     private readonly FakeSchoolSettingsRepository _settings = new();
     private readonly FakeCurrentUser _manager = TestData.Manager(null);
     private readonly Course _course = TestData.NewCourse();
@@ -22,6 +26,16 @@ public class PaymentCommandHandlerTests
     private ContractAccess CreateContractAccess(FakeCurrentUser? caller = null) => new(_contracts, caller ?? _manager);
 
     private PaymentAccess CreatePaymentAccess(FakeCurrentUser? caller = null) => new(_payments, CreateContractAccess(caller));
+
+    private ContractRefunds CreateRefunds()
+    {
+        var online = new OnlinePayments(
+            new PaymentGatewaySettingsProvider(new FakePaymentGatewaySettingsRepository()), new FakeSecretProtector(),
+            new FakePaymentGateway(), _contracts, _payments, new FakeUserRepository(), new InMemoryRepository<Course>(),
+            TestData.Clock(), NullLogger<OnlinePayments>.Instance);
+
+        return new ContractRefunds(_payments, _refunds, online, new FakePaymentGateway(), _manager, TestData.Clock());
+    }
 
     private Contract SeedContract(Guid? branchId = null)
     {
@@ -151,24 +165,27 @@ public class PaymentCommandHandlerTests
         var contract = SeedContract();
         var paymentId = (await Register(contract.Id, confirmNow: true)).Value;
 
-        var result = await new RefundPaymentCommandHandler(CreatePaymentAccess(), TestData.Clock())
+        var result = await new RefundPaymentCommandHandler(CreatePaymentAccess(), CreateRefunds())
             .Handle(new RefundPaymentCommand(paymentId, "Course cancelled"), TestContext.Current.CancellationToken);
 
-        result.IsSuccess.Should().BeTrue();
+        result.Value.Completed.Should().Be(15000m);
         _payments.Items.Single().Status.Should().Be(PaymentStatus.Refunded);
         contract.PaidAmount.IsZero.Should().BeTrue();
+        var refund = _refunds.Items.Should().ContainSingle().Which;
+        refund.Status.Should().Be(RefundStatus.Completed);
+        refund.Method.Should().Be(PaymentMethod.Cash);
     }
 
     [Fact]
-    public async Task Refund_RegisteredPayment_ReturnsNotConfirmed()
+    public async Task Refund_RegisteredPayment_ReturnsNothingToRefund()
     {
         var contract = SeedContract();
         var paymentId = (await Register(contract.Id)).Value;
 
-        var result = await new RefundPaymentCommandHandler(CreatePaymentAccess(), TestData.Clock())
+        var result = await new RefundPaymentCommandHandler(CreatePaymentAccess(), CreateRefunds())
             .Handle(new RefundPaymentCommand(paymentId, "Mistake"), TestContext.Current.CancellationToken);
 
-        result.Error.Should().Be(DomainErrors.Payment.NotConfirmed);
+        result.Error.Should().Be(ApplicationErrors.Refund.NothingToRefund);
     }
 
     [Fact]

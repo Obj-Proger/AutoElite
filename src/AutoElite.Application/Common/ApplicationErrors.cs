@@ -168,6 +168,10 @@ public static class ApplicationErrors
         /// <summary>The caller is not the curator of the student whose office chat they open.</summary>
         public static readonly Error NotTheCurator = Error.Forbidden(
             "Contract.NotTheCurator", "Only the student and their curator take part in the office chat.");
+
+        /// <summary>The student has no date of birth and none was given.</summary>
+        public static readonly Error BirthDateRequired = Error.Validation(
+            "Contract.BirthDateRequired", "The student's date of birth is required to draw up a contract.");
     }
 
     /// <summary>Errors of courses that need more than the course to check.</summary>
@@ -374,6 +378,26 @@ public static class ApplicationErrors
         /// <summary>The school does not take money the way the payment was made, as its settings say.</summary>
         public static readonly Error MethodNotAccepted = Error.Validation(
             "Payment.MethodNotAccepted", "The school does not accept payments made this way.");
+
+        /// <summary>Online payment is switched off or not set up.</summary>
+        public static readonly Error OnlineUnavailable = Error.Conflict(
+            "Payment.OnlineUnavailable", "Online payment is not available now.");
+
+        /// <summary>The payment service a payment went through is no longer set up.</summary>
+        public static readonly Error ServiceNotSetUp = Error.Conflict(
+            "Payment.ServiceNotSetUp", "The payment service of this payment is no longer set up.");
+
+        /// <summary>The amount in the payment service differs from the recorded one.</summary>
+        public static readonly Error ServiceAmountMismatch = Error.Conflict(
+            "Payment.ServiceAmountMismatch", "The payment service reports another amount for this payment.");
+
+        /// <summary>The contract is not active or has no debt.</summary>
+        public static readonly Error NothingToPay = Error.Conflict(
+            "Payment.NothingToPay", "The contract has nothing left to pay.");
+
+        /// <summary>The amount of an online payment is not positive or exceeds the debt.</summary>
+        public static readonly Error AmountOverDebt = Error.Validation(
+            "Payment.AmountOverDebt", "The amount must be greater than zero and at most the debt.");
     }
 
     /// <summary>Errors of theory lessons that need more than the lesson to check.</summary>
@@ -603,5 +627,65 @@ public static class ApplicationErrors
         /// <summary>The user must connect an authenticator app before doing anything else.</summary>
         public static readonly Error TwoFactorSetupRequired = Error.Forbidden(
             "Auth.TwoFactorSetupRequired", "Set up sign-in with a code before you continue.");
+    }
+
+    /// <summary>Errors related to the catalogs of discounts, services and payment schedules.</summary>
+    public static class Pricing
+    {
+        /// <summary>The default schedule template would be hidden.</summary>
+        public static readonly Error DefaultTemplateHidden = Error.Conflict(
+            "Pricing.DefaultTemplateHidden", "The template new contracts start with must be offered; choose another default first.");
+    }
+
+    /// <summary>Errors related to returning money of contracts.</summary>
+    public static class Refund
+    {
+        /// <summary>The refund exceeds what is left of the contract's confirmed payments.</summary>
+        public static readonly Error ExceedsRefundable = Error.Validation(
+            "Refund.ExceedsRefundable", "The amount is more than can be returned from the payments of the contract.");
+
+        /// <summary>The payment has nothing left that can be returned.</summary>
+        public static readonly Error NothingToRefund = Error.Conflict(
+            "Refund.NothingToRefund", "Nothing is left to return from this payment.");
+
+        /// <summary>An online payment to return through its service has no identifier there.</summary>
+        public static readonly Error PaymentNotInService = Error.Conflict(
+            "Refund.PaymentNotInService", "The online payment has no number in the payment service.");
+
+        /// <summary>The way of the refund is not defined.</summary>
+        public static readonly Error WayNotDefined = Error.Validation(
+            "Refund.WayNotDefined", "Choose how the money goes back.");
+
+        /// <summary>The contract is to be terminated, but the day is not given.</summary>
+        public static readonly Error TerminationDateRequired = Error.Validation(
+            "Refund.TerminationDateRequired", "Enter the day of termination.");
+    }
+
+    /// <summary>Errors the payment service port reports; adapters map the answers of the services to them.</summary>
+    public static class PaymentService
+    {
+        /// <summary>The payment service could not be reached or failed; nothing is known about the operation.</summary>
+        public static readonly Error Unreachable = Error.Failure(
+            "PaymentService.Unreachable", "The payment service did not answer. Try again later.");
+
+        /// <summary>The payment service refused the operation; the message carries its reason.</summary>
+        public static readonly Error Rejected = Error.Validation(
+            "PaymentService.Rejected", "The payment service refused the operation.");
+
+        /// <summary>The payment service rejected the account or the key.</summary>
+        public static readonly Error InvalidCredentials = Error.Validation(
+            "PaymentService.InvalidCredentials", "The payment service did not accept the shop identifier or the key.");
+
+        /// <summary>A notification is not signed by the service or cannot be read.</summary>
+        public static readonly Error InvalidNotification = Error.Validation(
+            "PaymentService.InvalidNotification", "The notification is not from the payment service.");
+
+        /// <summary>The payment service does not support the currency.</summary>
+        public static readonly Error CurrencyNotSupported = Error.Validation(
+            "PaymentService.CurrencyNotSupported", "The payment service does not take payments in the contract currency.");
+
+        /// <summary>A receipt is needed, but the tax system or VAT rate is missing.</summary>
+        public static readonly Error ReceiptsNotSetUp = Error.Conflict(
+            "PaymentService.ReceiptsNotSetUp", "Receipts are not set up: choose the tax system and the VAT rate.");
     }
 }

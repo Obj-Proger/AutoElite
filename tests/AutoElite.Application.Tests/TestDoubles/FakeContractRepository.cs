@@ -12,4 +12,12 @@ internal sealed class FakeContractRepository : InMemoryRepository<Contract>, ICo
     public Task<IReadOnlyList<Contract>> GetActiveCuratedByAsync(Guid curatorId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Contract>>(
             [.. Items.Where(contract => contract.CuratorId == curatorId && contract.Status == ContractStatus.Active)]);
+
+    public Task<IReadOnlyList<Contract>> GetActiveWithInstallmentsDueAsync(
+        DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Contract>>(
+            [
+                .. Items.Where(contract => contract.Status == ContractStatus.Active
+                    && contract.Installments.Any(part => part.DueDate >= from && part.DueDate <= to))
+            ]);
 }

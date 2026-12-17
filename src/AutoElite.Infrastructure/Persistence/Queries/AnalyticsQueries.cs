@@ -68,26 +68,23 @@ internal sealed class AnalyticsQueries(AutoEliteDbContext dbContext, TimeProvide
             join contract in dbContext.Set<Contract>() on payment.ContractId equals contract.Id
             where branchIds == null || branchIds.Contains(contract.BranchId)
             select payment;
-        var moves = await payments
-            .Where(paid => (paid.ConfirmedAtUtc >= startUtc && paid.ConfirmedAtUtc < endUtc)
-                || (paid.RefundedAtUtc >= startUtc && paid.RefundedAtUtc < endUtc))
-            .Select(paid => new
-            {
-                paid.Amount.Amount,
-                paid.Amount.Currency,
-                paid.ConfirmedAtUtc,
-                paid.RefundedAtUtc
-            })
-            .ToListAsync(cancellationToken);
-
-        bool InPeriod(DateTime? atUtc) => atUtc >= startUtc && atUtc < endUtc;
-
-        var received = moves
-            .Where(move => InPeriod(move.ConfirmedAtUtc))
+        var received = (await payments
+            .Where(paid => paid.ConfirmedAtUtc >= startUtc && paid.ConfirmedAtUtc < endUtc)
+            .Select(paid => new { paid.Amount.Amount, paid.Amount.Currency, paid.ConfirmedAtUtc })
+            .ToListAsync(cancellationToken))
             .Select(move => (Month: MonthOf(move.ConfirmedAtUtc!.Value, scope.TimeZone), move.Currency.Code, move.Amount, Refund: false));
-        var refunded = moves
-            .Where(move => InPeriod(move.RefundedAtUtc))
-            .Select(move => (Month: MonthOf(move.RefundedAtUtc!.Value, scope.TimeZone), move.Currency.Code, move.Amount, Refund: true));
+
+        // Money goes back in refunds, part of a payment or all of it, each counted in the month it was returned.
+        var refunds =
+            from refund in dbContext.Set<PaymentRefund>().AsNoTracking()
+            join contract in dbContext.Set<Contract>() on refund.ContractId equals contract.Id
+            where branchIds == null || branchIds.Contains(contract.BranchId)
+            select refund;
+        var refunded = (await refunds
+            .Where(refund => refund.Status == RefundStatus.Completed && refund.CompletedAtUtc >= startUtc && refund.CompletedAtUtc < endUtc)
+            .Select(refund => new { refund.Amount.Amount, refund.Amount.Currency, refund.CompletedAtUtc })
+            .ToListAsync(cancellationToken))
+            .Select(move => (Month: MonthOf(move.CompletedAtUtc!.Value, scope.TimeZone), move.Currency.Code, move.Amount, Refund: true));
 
         return
         [

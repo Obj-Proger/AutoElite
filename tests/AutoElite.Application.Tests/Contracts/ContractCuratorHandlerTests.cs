@@ -104,7 +104,8 @@ public class ContractCuratorHandlerTests
             .Handle(
                 new ConvertLeadToContractCommand(
                     lead.Id, null, "Petrova", "Anna", null, "anna@example.com", null, Language.Russian, _fixture.Course.Id,
-                    Transmission.Manual, ContractFixture.Start, ContractFixture.End),
+                    Transmission.Manual, ContractFixture.Start, ContractFixture.End,
+                    Offer: new ContractOffer(TestData.AdultBirthDate)),
                 Ct);
 
         result.IsSuccess.Should().BeTrue();

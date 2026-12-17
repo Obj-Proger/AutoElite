@@ -12,4 +12,6 @@ internal sealed class FakeClientLinks : IClientLinks
 
     public Uri EmailChange(Guid userId, Email newEmail, string token) =>
         new($"https://app.test/confirm-email?user={userId}&email={newEmail}&token={token}");
+
+    public Uri PaymentReturn(Guid paymentId) => new($"https://app.test/payment-return?paymentId={paymentId}");
 }

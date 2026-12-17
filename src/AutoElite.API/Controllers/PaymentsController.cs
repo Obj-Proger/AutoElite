@@ -6,6 +6,13 @@ using AutoElite.Application.Payments.ConfirmPayment;
 using AutoElite.Application.Payments.GetContractPayments;
 using AutoElite.Application.Payments.GetMyPayments;
 using AutoElite.Application.Payments.GetPayments;
+using AutoElite.Application.Payments.Online.CheckOnlinePayment;
+using AutoElite.Application.Payments.Online.HandlePaymentNotification;
+using AutoElite.Application.Payments.Online.StartOnlinePayment;
+using AutoElite.Application.Payments.Refunds;
+using AutoElite.Application.Payments.Refunds.GetRefundEstimate;
+using AutoElite.Application.Payments.Refunds.RefundContract;
+using AutoElite.Application.Payments.Reminders.RemindContractPayment;
 using AutoElite.Application.Payments.RefundPayment;
 using AutoElite.Application.Payments.RegisterPayment;
 using AutoElite.Application.Payments.SetPaymentReference;
@@ -101,12 +108,16 @@ public sealed class PaymentsController(IDispatcher dispatcher) : ApiControllerBa
     public async Task<IActionResult> Confirm(Guid paymentId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new ConfirmPaymentCommand(paymentId), cancellationToken));
 
-    /// <summary>Returns a confirmed payment in full, with the reason; the debt of the contract grows back.</summary>
+    /// <summary>
+    /// Returns what is left of a confirmed payment the way it came in; an online payment goes back through its payment
+    /// service and may take a while.
+    /// </summary>
     /// <param name="paymentId">The payment; it takes the place of the one in the body.</param>
-    /// <param name="command">The reason.</param>
+    /// <param name="command">The reason of the refund.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>What happened to the money.</returns>
     [HttpPost("{paymentId:guid}/refund")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<RefundOutcome>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Refund(Guid paymentId, RefundPaymentCommand command, CancellationToken cancellationToken) =>
@@ -137,4 +148,99 @@ public sealed class PaymentsController(IDispatcher dispatcher) : ApiControllerBa
     public async Task<IActionResult> SetReference(
         Guid paymentId, SetPaymentReferenceCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { PaymentId = paymentId }, cancellationToken));
+
+    /// <summary>Lists the refunds of a contract; a student reads only their own contracts.</summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The refunds, oldest first.</returns>
+    [HttpGet("/" + ApiRoutes.Prefix + "/contracts/{contractId:guid}/refunds")]
+    [ProducesResponseType<IReadOnlyList<RefundItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetContractRefunds(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetContractRefundsQuery(contractId), cancellationToken));
+
+    /// <summary>
+    /// Estimates what to return to the customer of a contract: what was paid, what the training received is worth, and
+    /// the payments the money can come back from.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The estimate.</returns>
+    [HttpGet("/" + ApiRoutes.Prefix + "/contracts/{contractId:guid}/refund-estimate")]
+    [ProducesResponseType<RefundEstimateDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetRefundEstimate(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetRefundEstimateQuery(contractId), cancellationToken));
+
+    /// <summary>
+    /// Returns part or all of the money paid under a contract over its payments, the latest first, and terminates the
+    /// contract too if asked.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The amount, how it goes back, the reason and the termination.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>What happened to the money.</returns>
+    [HttpPost("/" + ApiRoutes.Prefix + "/contracts/{contractId:guid}/refunds")]
+    [ProducesResponseType<RefundOutcome>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RefundContract(Guid contractId, RefundContractCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>Reminds the student of a contract to pay the next part of the schedule, or the debt.</summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("/" + ApiRoutes.Prefix + "/contracts/{contractId:guid}/payment-reminders")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RemindPayment(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new RemindContractPaymentCommand(contractId), cancellationToken));
+
+    /// <summary>
+    /// Starts an online payment of the signed-in student's contract; the student pays on the page of the payment
+    /// service the answer leads to and comes back to the client's return page.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The amount; by default the next part of the schedule.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The payment and the address of the page to pay on.</returns>
+    [HttpPost("/" + ApiRoutes.Prefix + "/contracts/{contractId:guid}/online-payments")]
+    [ProducesResponseType<OnlinePaymentStarted>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> StartOnlinePayment(
+        Guid contractId, StartOnlinePaymentCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>Asks the payment service how an online payment went, records it and reports it.</summary>
+    /// <param name="paymentId">The payment.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>How the payment stands.</returns>
+    [HttpPost("{paymentId:guid}/check")]
+    [ProducesResponseType<OnlinePaymentState>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> CheckOnlinePayment(Guid paymentId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new CheckOnlinePaymentCommand(paymentId), cancellationToken));
+
+    /// <summary>
+    /// Takes a notification of the payment service. The service is told to send it again when the answer is not
+    /// successful; what the notification names is always read back from the service.
+    /// </summary>
+    /// <param name="provider">The payment service that sends it.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("notifications/{provider}")]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    [RequestSizeLimit(MaxNotificationBytes)]
+    public async Task<IActionResult> Notify(PaymentProvider provider, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(Request.Body);
+        var body = await reader.ReadToEndAsync(cancellationToken);
+        var signature = Request.Headers["Stripe-Signature"].FirstOrDefault();
+
+        return Respond(await dispatcher.Send(new HandlePaymentNotificationCommand(provider, body, signature), cancellationToken));
+    }
+
+    /// <summary>The largest notification taken, in bytes; the services send far less.</summary>
+    private const int MaxNotificationBytes = 256 * 1024;
 }

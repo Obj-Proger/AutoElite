@@ -45,7 +45,7 @@ internal sealed class ConvertLeadToContractCommandHandler(
         if (curatorResult.IsFailure)
             return Result.Failure<LeadConversion>(curatorResult.Error);
 
-        var contractResult = await contractFactory.CreateAsync(student, terms, branchId, curatorResult.Value, cancellationToken);
+        var contractResult = await contractFactory.CreateAsync(student, terms, command.Offer, branchId, curatorResult.Value, cancellationToken);
         if (contractResult.IsFailure)
             return Result.Failure<LeadConversion>(contractResult.Error);
 

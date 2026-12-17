@@ -175,6 +175,9 @@ internal static class ReportTexts
     /// <summary>The name of <see cref="PersonalDataAction.ChangeLead"/>.</summary>
     public const string ActionChangeLead = "Action.ChangeLead";
 
+    /// <summary>The name of <see cref="PersonalDataAction.ChangeContractParties"/>.</summary>
+    public const string ActionChangeContractParties = "Action.ChangeContractParties";
+
     /// <summary>The name of <see cref="PersonalDataAction.ExportAccessLog"/>.</summary>
     public const string ActionExportAccessLog = "Action.ExportAccessLog";
 
@@ -207,6 +210,7 @@ internal static class ReportTexts
         PersonalDataAction.ExportReport => ActionExportReport,
         PersonalDataAction.ChangeUser => ActionChangeUser,
         PersonalDataAction.ChangeLead => ActionChangeLead,
+        PersonalDataAction.ChangeContractParties => ActionChangeContractParties,
         _ => ActionExportAccessLog
     }, culture);
 

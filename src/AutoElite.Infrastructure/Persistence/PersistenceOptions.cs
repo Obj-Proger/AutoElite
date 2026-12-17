@@ -27,7 +27,10 @@ internal static class PersistenceOptions
         where TBuilder : DbContextOptionsBuilder
     {
         builder
-            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable))
+            // A contract loads its services and its payment schedule with it: split queries keep the rows from multiplying.
+            .UseNpgsql(
+                connectionString,
+                npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable).UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
             .UseSnakeCaseNamingConvention()
             .ReplaceService<IModelCacheKeyFactory, AutoEliteModelCacheKeyFactory>()
             .AddInterceptors(

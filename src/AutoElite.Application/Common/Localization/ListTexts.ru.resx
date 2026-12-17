@@ -52,4 +52,16 @@
   <data name="LostReasons.TooExpensive" xml:space="preserve">
     <value>Дорого</value>
   </data>
+  <data name="ScheduleTemplates.AtOnce" xml:space="preserve">
+    <value>Сразу всей суммой</value>
+  </data>
+  <data name="ScheduleTemplates.Halves" xml:space="preserve">
+    <value>Двумя частями</value>
+  </data>
+  <data name="ScheduleTemplates.Monthly" xml:space="preserve">
+    <value>Ежемесячно</value>
+  </data>
+  <data name="ScheduleTemplates.ThreeParts" xml:space="preserve">
+    <value>Тремя частями</value>
+  </data>
 </root>

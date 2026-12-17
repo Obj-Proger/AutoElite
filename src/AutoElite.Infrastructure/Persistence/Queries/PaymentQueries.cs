@@ -24,7 +24,41 @@ internal sealed class PaymentQueries(AutoEliteDbContext dbContext) : IPaymentQue
             .ThenBy(row => row.Id)
             .ToListAsync(cancellationToken);
 
-        return new ContractPayments(contract.StudentId, contract.BranchId, [.. payments.Select(ToItem)]);
+        var refunds = await (
+                from refund in dbContext.Set<PaymentRefund>().AsNoTracking()
+                join requester in dbContext.Set<User>() on refund.RequestedByUserId equals requester.Id into requesters
+                from requester in requesters.DefaultIfEmpty()
+                where refund.ContractId == contractId
+                orderby refund.RequestedAtUtc, refund.Id
+                select new
+                {
+                    refund.Id,
+                    refund.PaymentId,
+                    refund.Amount.Amount,
+                    refund.Amount.Currency,
+                    refund.Method,
+                    refund.Reason,
+                    refund.Status,
+                    refund.ExternalReference,
+                    refund.FailureReason,
+                    refund.RequestedAtUtc,
+                    refund.CompletedAtUtc,
+                    LastName = requester == null ? null : requester.FullName.LastName,
+                    FirstName = requester == null ? null : requester.FullName.FirstName,
+                    MiddleName = requester == null ? null : requester.FullName.MiddleName
+                })
+            .ToListAsync(cancellationToken);
+
+        return new ContractPayments(
+            contract.StudentId,
+            contract.BranchId,
+            [.. payments.Select(ToItem)],
+            [
+                .. refunds.Select(refund => new RefundItem(
+                    refund.Id, refund.PaymentId, refund.Amount, refund.Currency.Code, refund.Method, refund.Reason, refund.Status,
+                    refund.ExternalReference, refund.FailureReason, refund.RequestedAtUtc, refund.CompletedAtUtc,
+                    PersonNames.Format(refund.LastName, refund.FirstName, refund.MiddleName)))
+            ]);
     }
 
     /// <inheritdoc />
@@ -65,7 +99,8 @@ internal sealed class PaymentQueries(AutoEliteDbContext dbContext) : IPaymentQue
             row.Currency.Code, row.Method, row.Purpose, row.ExternalReference, row.Status, row.RegisteredAtUtc,
             row.RegisteredByUserId,
             PersonNames.Format(row.RegistrarLastName, row.RegistrarFirstName, row.RegistrarMiddleName), row.ConfirmedAtUtc,
-            row.RefundedAtUtc, row.CancelledAtUtc, row.Reason);
+            row.RefundedAtUtc, row.CancelledAtUtc, row.Reason, row.Provider, row.ReceiptNumber, row.RefundedAmount,
+            row.PendingRefundAmount);
 
     /// <summary>The payments of the report: the filter applied and the scope enforced.</summary>
     private IQueryable<PaymentRow> Matching(PaymentReportFilter filter, DataScope scope)
@@ -140,7 +175,11 @@ internal sealed class PaymentQueries(AutoEliteDbContext dbContext) : IPaymentQue
             ConfirmedAtUtc = payment.ConfirmedAtUtc,
             RefundedAtUtc = payment.RefundedAtUtc,
             CancelledAtUtc = payment.CancelledAtUtc,
-            Reason = payment.Reason
+            Reason = payment.Reason,
+            Provider = payment.Provider,
+            ReceiptNumber = payment.ReceiptNumber,
+            RefundedAmount = payment.RefundedAmount.Amount,
+            PendingRefundAmount = payment.PendingRefundAmount.Amount
         };
 
     /// <summary>The columns of a payment that the read models are built from.</summary>
@@ -191,5 +230,13 @@ internal sealed class PaymentQueries(AutoEliteDbContext dbContext) : IPaymentQue
         public DateTime? CancelledAtUtc { get; init; }
 
         public string? Reason { get; init; }
+
+        public PaymentProvider? Provider { get; init; }
+
+        public string? ReceiptNumber { get; init; }
+
+        public decimal RefundedAmount { get; init; }
+
+        public decimal PendingRefundAmount { get; init; }
     }
 }

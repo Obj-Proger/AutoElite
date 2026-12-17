@@ -15,6 +15,10 @@ namespace AutoElite.Application.Settings;
 /// <param name="StudentCancellationNoticeMinutes">How long before a lesson a student may still cancel it.</param>
 /// <param name="LessonReminderLeadTimeMinutes">How long before a lesson the participants are reminded, longest first.</param>
 /// <param name="AcceptedPaymentMethods">The ways the school takes money, which the form of a new payment offers.</param>
+/// <param name="DefaultScheduleTemplateId">The payment schedule template a new contract starts with, if any.</param>
+/// <param name="PaymentReminderDaysBefore">Days before a part of the schedule is due to remind the student; 0 is off.</param>
+/// <param name="RemindOnDueDate">Whether to remind the student on the day a part is due as well.</param>
+/// <param name="NotifyCuratorOfOverdue">Whether to tell the curator when a part becomes overdue.</param>
 public sealed record SchoolSettingsDetails(
     string Name,
     string? Description,
@@ -26,7 +30,11 @@ public sealed record SchoolSettingsDetails(
     int LowRatingThreshold,
     int StudentCancellationNoticeMinutes,
     IReadOnlyList<int> LessonReminderLeadTimeMinutes,
-    IReadOnlyList<PaymentMethod> AcceptedPaymentMethods)
+    IReadOnlyList<PaymentMethod> AcceptedPaymentMethods,
+    Guid? DefaultScheduleTemplateId,
+    int PaymentReminderDaysBefore,
+    bool RemindOnDueDate,
+    bool NotifyCuratorOfOverdue)
 {
     /// <summary>Copies the values of the settings record.</summary>
     /// <param name="settings">The settings record.</param>
@@ -45,6 +53,10 @@ public sealed record SchoolSettingsDetails(
             settings.LowRatingThreshold,
             (int)settings.StudentCancellationNotice.TotalMinutes,
             [.. settings.LessonReminderLeadTimes.Select(leadTime => (int)leadTime.TotalMinutes)],
-            settings.AcceptedPaymentMethods);
+            settings.AcceptedPaymentMethods,
+            settings.DefaultScheduleTemplateId,
+            settings.PaymentReminderDaysBefore,
+            settings.RemindOnDueDate,
+            settings.NotifyCuratorOfOverdue);
     }
 }

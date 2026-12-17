@@ -16,6 +16,10 @@ namespace AutoElite.Application.Contracts.DrawUpContract;
 /// <param name="CuratorId">
 /// The manager who looks after the student; empty for the manager who draws up the contract, or none.
 /// </param>
+/// <param name="Offer">
+/// The student's date of birth, the parties, the discount, the services and the payment schedule; the date of birth is
+/// required unless the student's profile has it.
+/// </param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 public sealed record DrawUpContractCommand(
     Guid StudentId,
@@ -26,4 +30,5 @@ public sealed record DrawUpContractCommand(
     decimal? PriceAmount = null,
     string? Number = null,
     Guid? BranchId = null,
-    Guid? CuratorId = null) : ICommand<Guid>;
+    Guid? CuratorId = null,
+    ContractOffer? Offer = null) : ICommand<Guid>;

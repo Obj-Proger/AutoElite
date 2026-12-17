@@ -16,6 +16,9 @@
   <data name="AccessLog.Title" xml:space="preserve">
     <value>Access log to personal data</value>
   </data>
+  <data name="Action.ChangeContractParties" xml:space="preserve">
+    <value>Changed contract parties</value>
+  </data>
   <data name="Action.ChangeLead" xml:space="preserve">
     <value>Changed lead contacts</value>
   </data>

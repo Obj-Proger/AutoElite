@@ -24,6 +24,14 @@ internal sealed class LocalTimes(IRepository<Branch> branchRepository, ISchoolSe
         return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcTime, DateTimeKind.Utc), timeZone);
     }
 
+    /// <summary>Gets the current day where a branch, or the school when no branch is given, works.</summary>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="branchId">The branch, or <see langword="null"/> for the school's time zone.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The local date.</returns>
+    public async Task<DateOnly> TodayAsync(DateTime utcNow, Guid? branchId, CancellationToken cancellationToken) =>
+        DateOnly.FromDateTime(await ToLocalAsync(utcNow, branchId, cancellationToken));
+
     /// <summary>Gets the time zone of the branch, or the school's time zone for records not tied to a branch.</summary>
     /// <param name="branchId">The branch, if any.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>

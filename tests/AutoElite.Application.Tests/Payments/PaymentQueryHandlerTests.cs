@@ -23,7 +23,7 @@ public class PaymentQueryHandlerTests
     private Guid SeedContractHistory(Guid studentId, Guid? branchId = null)
     {
         var contractId = Guid.CreateVersion7();
-        _queries.Seed(contractId, new ContractPayments(studentId, branchId, [Item(studentId)]));
+        _queries.Seed(contractId, new ContractPayments(studentId, branchId, [Item(studentId)], []));
 
         return contractId;
     }

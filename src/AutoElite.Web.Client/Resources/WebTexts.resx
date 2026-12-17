@@ -22,6 +22,9 @@
   <data name="AccessLog.AnyStaff" xml:space="preserve">
     <value>All the staff</value>
   </data>
+  <data name="AccessLog.ChangeContractParties" xml:space="preserve">
+    <value>Changed contract parties</value>
+  </data>
   <data name="AccessLog.ChangeLead" xml:space="preserve">
     <value>Changed a lead</value>
   </data>

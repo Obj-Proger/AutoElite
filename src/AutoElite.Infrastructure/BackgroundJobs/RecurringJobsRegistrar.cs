@@ -27,6 +27,12 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
     /// <summary>The identifier of the job that removes stored files no document names.</summary>
     public const string RemoveOrphanFilesJobId = "remove-orphan-files";
 
+    /// <summary>The identifier of the job that brings online payments and refunds in line with the payment service.</summary>
+    public const string ReconcileOnlinePaymentsJobId = "reconcile-online-payments";
+
+    /// <summary>The identifier of the job that reminds students of the parts of their payment schedules.</summary>
+    public const string SendPaymentRemindersJobId = "send-payment-reminders";
+
     private static readonly RecurringJobOptions _utc = new() { TimeZone = TimeZoneInfo.Utc };
 
     /// <inheritdoc />
@@ -43,6 +49,13 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
             RemindLeadContactsJobId, jobs => jobs.RemindLeadContactsAsync(CancellationToken.None), Cron.Minutely(), _utc);
         recurringJobs.AddOrUpdate<SystemJobs>(
             AssignWaitingLeadsJobId, jobs => jobs.AssignWaitingLeadsAsync(CancellationToken.None), Cron.Minutely(), _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            ReconcileOnlinePaymentsJobId,
+            jobs => jobs.ReconcileOnlinePaymentsAsync(CancellationToken.None),
+            Cron.MinuteInterval(5),
+            _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            SendPaymentRemindersJobId, jobs => jobs.SendPaymentRemindersAsync(CancellationToken.None), Cron.Hourly(), _utc);
         recurringJobs.AddOrUpdate<MaintenanceJobs>(
             CleanUpJobId, jobs => jobs.CleanUpAsync(CancellationToken.None), Cron.Daily(3), _utc);
         recurringJobs.AddOrUpdate<FileCleanupJob>(

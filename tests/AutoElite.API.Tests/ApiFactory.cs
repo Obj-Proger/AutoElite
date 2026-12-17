@@ -62,6 +62,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 DateTime.UtcNow)
             .Value;
 
+        // An adult, so that contracts can be drawn up for the user without a legal representative.
+        user.SetBirthDate(new DateOnly(2000, 1, 1), DateOnly.FromDateTime(DateTime.UtcNow)).IsSuccess.Should().BeTrue();
+
         await using (var scope = Services.CreateAsyncScope())
         {
             var services = scope.ServiceProvider;
