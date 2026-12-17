@@ -12,6 +12,7 @@ namespace AutoElite.Application.Contracts.GetContracts;
 /// <param name="BranchId">Only contracts of this branch.</param>
 /// <param name="StudentId">Only contracts of this student.</param>
 /// <param name="HasDebt">Only contracts with, or only without, an amount still owed.</param>
+/// <param name="CuratorId">Only contracts this manager curates: the list «My students».</param>
 /// <param name="Page">The page number, starting from 1.</param>
 /// <param name="PageSize">The number of contracts per page.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
@@ -23,4 +24,5 @@ public sealed record GetContractsQuery(
     Guid? StudentId = null,
     bool? HasDebt = null,
     int Page = 1,
-    int PageSize = PageRequest.DefaultPageSize) : IQuery<PagedList<ContractListItem>>, IPagedQuery;
+    int PageSize = PageRequest.DefaultPageSize,
+    Guid? CuratorId = null) : IQuery<PagedList<ContractListItem>>, IPagedQuery;

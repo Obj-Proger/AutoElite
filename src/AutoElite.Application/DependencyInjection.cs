@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<LeadQueue>();
         services.AddScoped<ContractStudents>();
         services.AddScoped<ContractFactory>();
+        services.AddScoped<ContractCurators>();
         services.AddScoped<ContractAccess>();
         services.AddScoped<PaymentAccess>();
         services.AddScoped<StudyGroupAccess>();

@@ -6,7 +6,9 @@ using AutoElite.Application.Contracts.ChangeContractTransmission;
 using AutoElite.Application.Contracts.CompleteContract;
 using AutoElite.Application.Contracts.DrawUpContract;
 using AutoElite.Application.Contracts.GetContract;
+using AutoElite.Application.Contracts.AssignContractCurator;
 using AutoElite.Application.Contracts.GetContracts;
+using AutoElite.Application.Contracts.GetMyCurator;
 using AutoElite.Application.Contracts.GetMyContracts;
 using AutoElite.Application.Contracts.RescheduleContract;
 using AutoElite.Application.Contracts.TerminateContract;
@@ -29,6 +31,7 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
     /// <param name="branchId">The branch.</param>
     /// <param name="studentId">The student.</param>
     /// <param name="hasDebt">Whether the student owes money on the contracts.</param>
+    /// <param name="curatorId">Only contracts this manager curates: the list «My students».</param>
     /// <param name="page">The page, from 1.</param>
     /// <param name="pageSize">The number of contracts on a page.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
@@ -42,11 +45,23 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
         Guid? branchId,
         Guid? studentId,
         bool? hasDebt,
+        Guid? curatorId,
         int page = 1,
         int pageSize = PageRequest.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
         Respond(await dispatcher.Send(
-            new GetContractsQuery(search, status, courseId, branchId, studentId, hasDebt, page, pageSize), cancellationToken));
+            new GetContractsQuery(search, status, courseId, branchId, studentId, hasDebt, page, pageSize, curatorId),
+            cancellationToken));
+
+    /// <summary>
+    /// Reads «Your manager» for the signed-in student: the curator to write to and call, and the phone of the school.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The curator, if any, and the phone of the school.</returns>
+    [HttpGet("/" + ApiRoutes.Prefix + "/me/curator")]
+    [ProducesResponseType<MyCurator>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyCurator(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetMyCuratorQuery(), cancellationToken));
 
     /// <summary>Lists the contracts of the signed-in student.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
@@ -79,6 +94,20 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> DrawUpContract(DrawUpContractCommand command, CancellationToken cancellationToken) =>
         RespondCreated(await dispatcher.Send(command, cancellationToken), nameof(GetContract), "contractId");
+
+    /// <summary>
+    /// Hands the student of a contract over to another manager, who takes over the office chat with its history.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The manager.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{contractId:guid}/curator")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> AssignCurator(
+        Guid contractId, AssignContractCuratorCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
 
     /// <summary>Changes the price of a contract.</summary>
     /// <param name="contractId">The contract; it takes the place of the one in the body.</param>

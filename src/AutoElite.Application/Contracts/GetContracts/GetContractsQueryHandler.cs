@@ -16,7 +16,7 @@ internal sealed class GetContractsQueryHandler(IContractQueries contractQueries,
             return PagedList<ContractListItem>.Empty(page);
 
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        var filter = new ContractListFilter(search, query.Status, query.CourseId, query.BranchId, query.StudentId, query.HasDebt);
+        var filter = new ContractListFilter(search, query.Status, query.CourseId, query.BranchId, query.StudentId, query.HasDebt, query.CuratorId);
 
         return await contractQueries.GetListAsync(filter, scope, page, cancellationToken);
     }

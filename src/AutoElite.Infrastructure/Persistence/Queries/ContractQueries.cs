@@ -39,6 +39,9 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         if (filter.StudentId is { } studentId)
             rows = rows.Where(row => row.StudentId == studentId);
 
+        if (filter.CuratorId is { } curatorId)
+            rows = rows.Where(row => row.CuratorId == curatorId);
+
         if (filter.HasDebt is { } hasDebt)
             rows = rows.Where(row => (row.PriceAmount > row.PaidAmount) == hasDebt);
 
@@ -68,7 +71,27 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
                 row.Transmission, row.BranchId, row.BranchName, row.Status, row.StartDate, row.EndDate, row.ClosedOn,
                 row.TerminationReason, row.Currency.Code, row.PriceAmount, row.PaidAmount, row.PriceAmount - row.PaidAmount,
                 row.CompletedPracticeHours, row.CoursePracticeHours, row.AttendedTheoryLessons, row.QualityScore,
-                row.CreatedAtUtc);
+                row.CreatedAtUtc,
+                row.CuratorId is { } curatorId
+                    ? new ContractCurator(
+                        curatorId, CuratorName(row)!, row.CuratorBranchName, row.CuratorPhone?.Value, row.CuratorAssignedAtUtc)
+                    : null);
+    }
+
+    /// <inheritdoc />
+    public async Task<ContractCurator?> GetStudentCuratorAsync(Guid studentId, CancellationToken cancellationToken = default)
+    {
+        var row = await Rows()
+            .Where(found => found.StudentId == studentId && found.CuratorId != null)
+            .OrderByDescending(found => found.Status == ContractStatus.Active)
+            .ThenByDescending(found => found.StartDate)
+            .ThenByDescending(found => found.Number)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row is null
+            ? null
+            : new ContractCurator(
+                row.CuratorId!.Value, CuratorName(row)!, row.CuratorBranchName, row.CuratorPhone?.Value, row.CuratorAssignedAtUtc);
     }
 
     private static IQueryable<ContractRow> Latest(IQueryable<ContractRow> rows) =>
@@ -78,7 +101,10 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         new(
             row.Id, row.Number, row.StudentId, StudentName(row), row.CourseId, row.CourseName, row.Category,
             row.Transmission, row.BranchId, row.BranchName, row.Status, row.StartDate, row.EndDate, row.Currency.Code,
-            row.PriceAmount, row.PaidAmount, row.PriceAmount - row.PaidAmount);
+            row.PriceAmount, row.PaidAmount, row.PriceAmount - row.PaidAmount, row.CuratorId, CuratorName(row));
+
+    private static string? CuratorName(ContractRow row) =>
+        PersonNames.Format(row.CuratorLastName, row.CuratorFirstName, row.CuratorMiddleName);
 
     private static string StudentName(ContractRow row) =>
         PersonNames.Format(row.StudentLastName, row.StudentFirstName, row.StudentMiddleName)!;
@@ -89,6 +115,10 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         join course in dbContext.Set<Course>() on contract.CourseId equals course.Id
         join branch in dbContext.Set<Branch>() on contract.BranchId equals (Guid?)branch.Id into branches
         from branch in branches.DefaultIfEmpty()
+        join curator in dbContext.Set<User>() on contract.CuratorId equals (Guid?)curator.Id into curators
+        from curator in curators.DefaultIfEmpty()
+        join curatorBranch in dbContext.Set<Branch>() on curator.BranchId equals (Guid?)curatorBranch.Id into curatorBranches
+        from curatorBranch in curatorBranches.DefaultIfEmpty()
         select new ContractRow
         {
             Id = contract.Id,
@@ -116,7 +146,14 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
             CompletedPracticeHours = contract.CompletedPracticeHours,
             AttendedTheoryLessons = contract.AttendedTheoryLessons,
             QualityScore = contract.QualityScore,
-            CreatedAtUtc = contract.CreatedAtUtc
+            CreatedAtUtc = contract.CreatedAtUtc,
+            CuratorId = contract.CuratorId,
+            CuratorLastName = curator == null ? null : curator.FullName.LastName,
+            CuratorFirstName = curator == null ? null : curator.FullName.FirstName,
+            CuratorMiddleName = curator == null ? null : curator.FullName.MiddleName,
+            CuratorPhone = curator == null ? null : curator.Phone,
+            CuratorBranchName = curatorBranch == null ? null : curatorBranch.Name,
+            CuratorAssignedAtUtc = contract.CuratorAssignedAtUtc
         };
 
     /// <summary>The columns of a contract that the read models are built from.</summary>
@@ -173,5 +210,19 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         public decimal? QualityScore { get; init; }
 
         public DateTime CreatedAtUtc { get; init; }
+
+        public Guid? CuratorId { get; init; }
+
+        public string? CuratorLastName { get; init; }
+
+        public string? CuratorFirstName { get; init; }
+
+        public string? CuratorMiddleName { get; init; }
+
+        public PhoneNumber? CuratorPhone { get; init; }
+
+        public string? CuratorBranchName { get; init; }
+
+        public DateTime? CuratorAssignedAtUtc { get; init; }
     }
 }

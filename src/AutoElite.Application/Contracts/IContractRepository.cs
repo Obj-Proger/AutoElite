@@ -7,4 +7,9 @@ public interface IContractRepository : IRepository<Contract>
     /// <param name="number">The trimmed number.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<bool> NumberExistsAsync(string number, CancellationToken cancellationToken = default);
+
+    /// <summary>Loads the active contracts a manager curates, which go to another manager when the manager leaves.</summary>
+    /// <param name="curatorId">The identifier of the manager.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<Contract>> GetActiveCuratedByAsync(Guid curatorId, CancellationToken cancellationToken = default);
 }

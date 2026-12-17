@@ -1,5 +1,6 @@
 using AutoElite.Application.Contracts;
 using AutoElite.Domain.Entities;
+using AutoElite.Domain.Enums;
 
 namespace AutoElite.Application.Tests.TestDoubles;
 
@@ -7,4 +8,8 @@ internal sealed class FakeContractRepository : InMemoryRepository<Contract>, ICo
 {
     public Task<bool> NumberExistsAsync(string number, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.Any(contract => string.Equals(contract.Number, number, StringComparison.OrdinalIgnoreCase)));
+
+    public Task<IReadOnlyList<Contract>> GetActiveCuratedByAsync(Guid curatorId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Contract>>(
+            [.. Items.Where(contract => contract.CuratorId == curatorId && contract.Status == ContractStatus.Active)]);
 }

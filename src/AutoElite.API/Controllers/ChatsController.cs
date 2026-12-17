@@ -12,6 +12,7 @@ using AutoElite.Application.Chats.LeaveChat;
 using AutoElite.Application.Chats.MarkChatRead;
 using AutoElite.Application.Chats.MuteChat;
 using AutoElite.Application.Chats.OpenDirectChat;
+using AutoElite.Application.Chats.OpenOfficeChat;
 using AutoElite.Application.Chats.RemoveChatMember;
 using AutoElite.Application.Chats.RenameChat;
 using AutoElite.Application.Chats.SendChatMessage;
@@ -82,6 +83,24 @@ public sealed class ChatsController(IDispatcher dispatcher) : ApiControllerBase
     [ProducesResponseType<DirectChat>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> OpenDirectChat(OpenDirectChatCommand command, CancellationToken cancellationToken)
+    {
+        var result = await dispatcher.Send(command, cancellationToken);
+
+        return result.IsSuccess ? Ok(new DirectChat(result.Value)) : Failure(result.Error);
+    }
+
+    /// <summary>
+    /// Gives the office chat of a student, where the student writes to the school and the curator answers, creating it
+    /// on first use: a student opens their own, a curator the chat of a student they look after.
+    /// </summary>
+    /// <param name="command">The student; empty for the signed-in student.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The chat.</returns>
+    [HttpPost("office")]
+    [ProducesResponseType<DirectChat>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> OpenOfficeChat(OpenOfficeChatCommand command, CancellationToken cancellationToken)
     {
         var result = await dispatcher.Send(command, cancellationToken);
 

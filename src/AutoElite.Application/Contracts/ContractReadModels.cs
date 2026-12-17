@@ -7,13 +7,15 @@ namespace AutoElite.Application.Contracts;
 /// <param name="BranchId">Only contracts of this branch.</param>
 /// <param name="StudentId">Only contracts of this student.</param>
 /// <param name="HasDebt">Only contracts with, or only without, an amount still owed.</param>
+/// <param name="CuratorId">Only contracts this manager curates: the list «My students».</param>
 public sealed record ContractListFilter(
     string? Search,
     ContractStatus? Status,
     Guid? CourseId,
     Guid? BranchId,
     Guid? StudentId,
-    bool? HasDebt);
+    bool? HasDebt,
+    Guid? CuratorId = null);
 
 /// <summary>A row of the contract list.</summary>
 /// <param name="Id">The identifier of the contract.</param>
@@ -33,6 +35,8 @@ public sealed record ContractListFilter(
 /// <param name="PriceAmount">The agreed price.</param>
 /// <param name="PaidAmount">The confirmed payments minus refunds.</param>
 /// <param name="DebtAmount">The amount still owed; negative for an overpayment.</param>
+/// <param name="CuratorId">The manager who looks after the student under the contract, if any.</param>
+/// <param name="CuratorName">The full name of the curator, if any.</param>
 public sealed record ContractListItem(
     Guid Id,
     string Number,
@@ -50,7 +54,9 @@ public sealed record ContractListItem(
     string Currency,
     decimal PriceAmount,
     decimal PaidAmount,
-    decimal DebtAmount);
+    decimal DebtAmount,
+    Guid? CuratorId = null,
+    string? CuratorName = null);
 
 /// <summary>The card of a contract with the progress of the training (FR-4.2, FR-4.3).</summary>
 /// <param name="Id">The identifier of the contract.</param>
@@ -77,6 +83,7 @@ public sealed record ContractListItem(
 /// <param name="AttendedTheoryLessons">The theory lessons attended.</param>
 /// <param name="QualityScore">The training quality score, if any lesson was graded.</param>
 /// <param name="CreatedAtUtc">When the contract was drawn up.</param>
+/// <param name="Curator">The manager who looks after the student under the contract, if any.</param>
 public sealed record ContractDetails(
     Guid Id,
     string Number,
@@ -101,4 +108,16 @@ public sealed record ContractDetails(
     int CoursePracticeHours,
     int AttendedTheoryLessons,
     decimal? QualityScore,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    ContractCurator? Curator = null);
+
+/// <summary>
+/// The curator of a contract: the manager who looks after the student, and to whom the student writes in the office
+/// chat.
+/// </summary>
+/// <param name="Id">The manager.</param>
+/// <param name="FullName">The full name of the manager.</param>
+/// <param name="BranchName">The branch the manager works for, if not the whole school.</param>
+/// <param name="Phone">The work phone of the manager, if known.</param>
+/// <param name="AssignedAtUtc">Since when the manager is the curator.</param>
+public sealed record ContractCurator(Guid Id, string FullName, string? BranchName, string? Phone, DateTime? AssignedAtUtc);

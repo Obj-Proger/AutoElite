@@ -29,6 +29,14 @@ public static class ApplicationErrors
     /// <summary>Errors of user accounts and invitations.</summary>
     public static class Account
     {
+        /// <summary>A manager who curates students is deactivated without naming who takes the students over.</summary>
+        public static readonly Error StudentsNotHandedOver = Error.Conflict(
+            "Account.StudentsNotHandedOver", "Choose the manager who takes over the students before deactivating this user.");
+
+        /// <summary>The user chosen to take over the students or the leads is the user being deactivated.</summary>
+        public static readonly Error HandOverToSelf = Error.Validation(
+            "Account.HandOverToSelf", "Students and leads cannot be handed over to the user being deactivated.");
+
         /// <summary>A new user is given no roles.</summary>
         public static readonly Error RolesEmpty = Error.Validation("Account.RolesEmpty", "At least one role is required.");
 
@@ -145,6 +153,21 @@ public static class ApplicationErrors
 
         /// <summary>The status filter of the contract list is not a contract status.</summary>
         public static readonly Error StatusNotDefined = Error.Validation("Contract.StatusNotDefined", "Contract status is not valid.");
+
+        /// <summary>The user chosen as the curator is not an active manager.</summary>
+        public static readonly Error CuratorNotAManager = Error.Validation(
+            "Contract.CuratorNotAManager", "The curator of a student must be an active manager.");
+
+        /// <summary>The manager chosen as the curator works for another branch than the contract.</summary>
+        public static readonly Error CuratorOfAnotherBranch = Error.Conflict(
+            "Contract.CuratorOfAnotherBranch", "The manager works for another branch than the contract.");
+
+        /// <summary>The student has no curator yet, so there is nobody to write to in the office.</summary>
+        public static readonly Error NoCurator = Error.NotFound("Contract.NoCurator", "The student has no curator yet.");
+
+        /// <summary>The caller is not the curator of the student whose office chat they open.</summary>
+        public static readonly Error NotTheCurator = Error.Forbidden(
+            "Contract.NotTheCurator", "Only the student and their curator take part in the office chat.");
     }
 
     /// <summary>Errors of courses that need more than the course to check.</summary>

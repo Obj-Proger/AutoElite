@@ -1,4 +1,5 @@
 using AutoElite.Application.Contracts;
+using AutoElite.Domain.Enums;
 
 namespace AutoElite.Infrastructure.Persistence.Repositories;
 
@@ -8,4 +9,10 @@ internal sealed class ContractRepository(AutoEliteDbContext dbContext) : Reposit
     /// <inheritdoc />
     public Task<bool> NumberExistsAsync(string number, CancellationToken cancellationToken = default) =>
         Aggregates.AnyAsync(contract => contract.Number == number, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Contract>> GetActiveCuratedByAsync(Guid curatorId, CancellationToken cancellationToken = default) =>
+        await Aggregates
+            .Where(contract => contract.CuratorId == curatorId && contract.Status == ContractStatus.Active)
+            .ToListAsync(cancellationToken);
 }

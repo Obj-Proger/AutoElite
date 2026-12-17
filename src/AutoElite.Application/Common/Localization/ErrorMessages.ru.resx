@@ -46,6 +46,9 @@
   <data name="Account.EmailTaken" xml:space="preserve">
     <value>Пользователь с таким адресом электронной почты уже существует.</value>
   </data>
+  <data name="Account.HandOverToSelf" xml:space="preserve">
+    <value>Учеников и заявки нельзя передать отключаемому пользователю.</value>
+  </data>
   <data name="Account.InvalidCredentials" xml:space="preserve">
     <value>Неверный адрес электронной почты или пароль.</value>
   </data>
@@ -75,6 +78,9 @@
   </data>
   <data name="Account.SignInChallengeInvalid" xml:space="preserve">
     <value>Время на ввод кода истекло. Войдите снова.</value>
+  </data>
+  <data name="Account.StudentsNotHandedOver" xml:space="preserve">
+    <value>Перед отключением выберите менеджера, который примет учеников.</value>
   </data>
   <data name="Account.TwoFactorAlreadyEnabled" xml:space="preserve">
     <value>Вход по коду уже включён.</value>
@@ -234,6 +240,18 @@
   </data>
   <data name="Contract.CuratorIdEmpty" xml:space="preserve">
     <value>Не указан куратор.</value>
+  </data>
+  <data name="Contract.CuratorNotAManager" xml:space="preserve">
+    <value>Куратором ученика может быть только активный менеджер.</value>
+  </data>
+  <data name="Contract.CuratorOfAnotherBranch" xml:space="preserve">
+    <value>Менеджер работает в другом филиале, чем договор.</value>
+  </data>
+  <data name="Contract.NoCurator" xml:space="preserve">
+    <value>У ученика пока нет куратора.</value>
+  </data>
+  <data name="Contract.NotTheCurator" xml:space="preserve">
+    <value>В переписке с офисом участвуют только ученик и его куратор.</value>
   </data>
   <data name="Lead.LostCommentTooLong" xml:space="preserve">
     <value>Комментарий слишком длинный.</value>

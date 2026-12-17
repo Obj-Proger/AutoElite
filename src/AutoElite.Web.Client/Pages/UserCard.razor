@@ -332,7 +332,10 @@
     private Task ResendInvitationAsync() =>
         ChangeAsync(() => CreateApi().Api.V1.Users[UserId].Invitation.PostAsync(), L["UserCard.Resent"]);
 
-    private Task DeactivateAsync() => ChangeAsync(() => CreateApi().Api.V1.Users[UserId].Deactivate.PostAsync(), L["UserCard.Deactivated"]);
+    private Task DeactivateAsync() =>
+        ChangeAsync(
+            () => CreateApi().Api.V1.Users[UserId].Deactivate.PostAsync(new DeactivateUserCommand { UserId = UserId }),
+            L["UserCard.Deactivated"]);
 
     private Task ReactivateAsync() => ChangeAsync(() => CreateApi().Api.V1.Users[UserId].Reactivate.PostAsync(), L["UserCard.Reactivated"]);
 

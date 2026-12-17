@@ -13,6 +13,12 @@ internal sealed class FakeContractQueries : IContractQueries
 
     public (ContractListFilter Filter, DataScope Scope, PageRequest Page)? LastListCall { get; private set; }
 
+    /// <summary>Gets the current curators of students, by student, which a test sets.</summary>
+    public Dictionary<Guid, ContractCurator> Curators { get; } = [];
+
+    public Task<ContractCurator?> GetStudentCuratorAsync(Guid studentId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Curators.GetValueOrDefault(studentId));
+
     public void Seed(ContractDetails details) => _details.Add(details.Id, details);
 
     public Task<PagedList<ContractListItem>> GetListAsync(

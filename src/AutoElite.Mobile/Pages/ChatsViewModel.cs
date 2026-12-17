@@ -200,7 +200,7 @@ public sealed class ChatsViewModel : ViewModel
 
         var title = chat.Title ?? string.Empty;
         var request = new ChatRequest(
-            chatId, title, chat.Kind == ChatKind.Direct, chat.Kind == ChatKind.Group, chat.CounterpartPhotoDocumentId);
+            chatId, title, chat.Kind != ChatKind.Group, chat.Kind == ChatKind.Group, chat.CounterpartPhotoDocumentId);
 
         return new ChatEntry
         {

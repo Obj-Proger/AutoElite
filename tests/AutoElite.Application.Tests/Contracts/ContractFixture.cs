@@ -36,8 +36,20 @@ internal sealed class ContractFixture
 
     public ContractStudents CreateContractStudents(FakeCurrentUser caller) => new(Users, Roles, caller);
 
-    public ContractFactory CreateContractFactory() =>
-        new(Contracts, new FakeContractNumberGenerator(), Courses, TestData.Clock());
+    public ContractFactory CreateContractFactory(FakeCurrentUser? caller = null) =>
+        new(Contracts, new FakeContractNumberGenerator(), Courses, caller ?? TestData.Administrator(), TestData.Clock());
+
+    public ContractCurators CreateContractCurators(FakeCurrentUser caller) => new(new StaffMembers(Users, Roles), caller);
+
+    /// <summary>Seeds an active manager and returns the manager as a caller.</summary>
+    public FakeCurrentUser SeedManager(Guid? branchId, string email = "manager@example.com")
+    {
+        var user = TestData.NewUser(email, branchId);
+        Users.Seed(user);
+        Roles.Seed(user.Id, UserRole.Manager);
+
+        return new FakeCurrentUser { UserId = user.Id, BranchId = branchId, Roles = new HashSet<UserRole> { UserRole.Manager } };
+    }
 
     public UserRegistration CreateUserRegistration() => new(Users, Roles, Identity, TestData.Clock());
 

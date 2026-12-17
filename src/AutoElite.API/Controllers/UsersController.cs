@@ -5,6 +5,7 @@ using AutoElite.Application.Users.Access;
 using AutoElite.Application.Users.ChangeUserBranch;
 using AutoElite.Application.Users.DeactivateUser;
 using AutoElite.Application.Users.GetUser;
+using AutoElite.Application.Users.GetUserHandover;
 using AutoElite.Application.Users.GetUsers;
 using AutoElite.Application.Users.GrantRole;
 using AutoElite.Application.Users.InviteUser;
@@ -15,6 +16,7 @@ using AutoElite.Application.Users.SetUserWorkZone;
 using AutoElite.Application.Users.SetLeadLimit;
 using AutoElite.Application.Users.UpdateUserDetails;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace AutoElite.API.Controllers;
 
@@ -135,15 +137,34 @@ public sealed class UsersController(IDispatcher dispatcher) : ApiControllerBase
     public async Task<IActionResult> RevokeRole(Guid userId, UserRole role, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new RevokeRoleCommand(userId, role), cancellationToken));
 
-    /// <summary>Deactivates a user: they can no longer sign in, and their sessions end.</summary>
+    /// <summary>
+    /// Tells what a user leaves behind when deactivated: the students they curate and their open leads.
+    /// </summary>
     /// <param name="userId">The user.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The students and the leads to hand over.</returns>
+    [HttpGet("{userId:guid}/handover")]
+    [ProducesResponseType<UserHandover>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetHandover(Guid userId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetUserHandoverQuery(userId), cancellationToken));
+
+    /// <summary>
+    /// Deactivates a user: they can no longer sign in, and their sessions end. The students the user curates go to the
+    /// manager named, who must be named when there are any; the open leads go to the manager named, or back to the pool.
+    /// </summary>
+    /// <param name="userId">The user; it takes the place of the one in the body.</param>
+    /// <param name="command">Who takes over the students and the leads; no body when there is nothing to hand over.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPost("{userId:guid}/deactivate")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
-    public async Task<IActionResult> Deactivate(Guid userId, CancellationToken cancellationToken) =>
-        Respond(await dispatcher.Send(new DeactivateUserCommand(userId), cancellationToken));
+    public async Task<IActionResult> Deactivate(
+        Guid userId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DeactivateUserCommand? command,
+        CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send((command ?? new DeactivateUserCommand(userId)) with { UserId = userId }, cancellationToken));
 
     /// <summary>Reactivates a user.</summary>
     /// <param name="userId">The user.</param>

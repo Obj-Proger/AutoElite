@@ -13,7 +13,8 @@ public class DrawUpContractCommandHandlerTests
         var user = caller ?? TestData.Administrator();
 
         return new DrawUpContractCommandHandler(
-                _fixture.CreateContractStudents(user), _fixture.CreateContractFactory(), _fixture.Branches, user)
+                _fixture.CreateContractStudents(user), _fixture.CreateContractFactory(user),
+                _fixture.CreateContractCurators(user), _fixture.Branches, user)
             .Handle(command, TestContext.Current.CancellationToken);
     }
 

@@ -44,7 +44,7 @@ internal sealed class NotifyWhenChatMessageSentHandler(
         if (recipientIds.Count == 0)
             return;
 
-        if (chat.Kind == ChatKind.Direct)
+        if (chat.Kind != ChatKind.Group)
         {
             var sender = await userRepository.GetByIdAsync(domainEvent.SenderId, cancellationToken);
             if (sender is null)

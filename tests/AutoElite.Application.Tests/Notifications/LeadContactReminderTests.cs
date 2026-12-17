@@ -31,8 +31,9 @@ public class LeadContactReminderTests
     {
         var lead = Lead.Create(
                 "Anna", PhoneNumber.Create("+79991234567").Value, null, _lists.Of(BuiltInListItems.PhoneCall), null, null,
-                _fixture.Branch.Id, managerId, TestData.Now.AddDays(-1))
+                _fixture.Branch.Id, null, TestData.Now.AddDays(-1))
             .Value;
+        lead.AssignManager(managerId, null, TestData.Now.AddDays(-1)).IsSuccess.Should().BeTrue();
         lead.ScheduleNextContact(contactAtUtc, note, managerId, TestData.Now.AddDays(-1)).IsSuccess.Should().BeTrue();
         _leads.Seed(lead);
 

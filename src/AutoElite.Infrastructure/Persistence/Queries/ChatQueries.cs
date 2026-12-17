@@ -31,10 +31,11 @@ internal sealed class ChatQueries(AutoEliteDbContext dbContext) : IChatQueries
                     chat.StudyGroupId,
                     member.IsMuted,
                     member.Role,
-                    CounterpartId = chat.Kind == ChatKind.Direct
+                    // An office chat, like a personal one, is titled by the other person; its former curators have left.
+                    CounterpartId = chat.Kind != ChatKind.Group
                         ? members
                             .Where(other => EF.Property<Guid>(other, ChatConfiguration.ChatKey) == chat.Id
-                                && other.UserId != userId)
+                                && other.UserId != userId && other.LeftAtUtc == null)
                             .Select(other => (Guid?)other.UserId)
                             .FirstOrDefault()
                         : null,

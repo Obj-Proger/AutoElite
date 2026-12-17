@@ -25,4 +25,13 @@ public interface IContractQueries
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The card, or <see langword="null"/> if the contract does not exist.</returns>
     Task<ContractDetails?> GetDetailsAsync(Guid contractId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the current curator of a student: the curator of the student's active contract that started last, or
+    /// else of the contract that started last, among the contracts that have one.
+    /// </summary>
+    /// <param name="studentId">The identifier of the student.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The curator, or <see langword="null"/> if no contract of the student has one.</returns>
+    Task<ContractCurator?> GetStudentCuratorAsync(Guid studentId, CancellationToken cancellationToken = default);
 }

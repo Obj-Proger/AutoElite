@@ -17,7 +17,8 @@ public class ConvertLeadToContractCommandHandlerTests
                 _fixture.CreateLeadAccess(user),
                 _fixture.CreateContractStudents(user),
                 _fixture.CreateUserRegistration(),
-                _fixture.CreateContractFactory(),
+                _fixture.CreateContractFactory(user),
+                _fixture.CreateContractCurators(user),
                 _fixture.Branches,
                 user,
                 TestData.Clock())

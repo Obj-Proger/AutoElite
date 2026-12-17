@@ -5,6 +5,7 @@ internal sealed class ContractFactory(
     IContractRepository contractRepository,
     IContractNumberGenerator numberGenerator,
     IRepository<Course> courseRepository,
+    ICurrentUser currentUser,
     TimeProvider timeProvider)
 {
     /// <summary>
@@ -14,9 +15,10 @@ internal sealed class ContractFactory(
     /// <param name="student">The student, already checked by the caller.</param>
     /// <param name="terms">The terms of the contract.</param>
     /// <param name="branchId">The branch, already checked by the caller.</param>
+    /// <param name="curatorId">The manager who looks after the student, already checked by the caller, if any.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     public async Task<Result<Contract>> CreateAsync(
-        User student, ContractTerms terms, Guid? branchId, CancellationToken cancellationToken)
+        User student, ContractTerms terms, Guid? branchId, Guid? curatorId, CancellationToken cancellationToken)
     {
         var course = await courseRepository.GetByIdAsync(terms.CourseId, cancellationToken);
         if (course is null)
@@ -32,6 +34,7 @@ internal sealed class ContractFactory(
         if (numberResult.IsFailure)
             return Result.Failure<Contract>(numberResult.Error);
 
+        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
         var contractResult = Contract.Create(
             numberResult.Value,
             student,
@@ -41,9 +44,16 @@ internal sealed class ContractFactory(
             branchId,
             terms.StartDate,
             terms.EndDate,
-            timeProvider.GetUtcNow().UtcDateTime);
+            utcNow);
         if (contractResult.IsFailure)
             return contractResult;
+
+        if (curatorId is { } curator)
+        {
+            var curatorResult = contractResult.Value.AssignCurator(curator, currentUser.UserId, utcNow);
+            if (curatorResult.IsFailure)
+                return Result.Failure<Contract>(curatorResult.Error);
+        }
 
         contractRepository.Add(contractResult.Value);
 

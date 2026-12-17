@@ -4,14 +4,15 @@ using AutoElite.Application.Users;
 namespace AutoElite.Application.Contracts.ConvertLeadToContract;
 
 /// <summary>
-/// Settles the student, draws up the contract in the lead's branch and marks the lead converted. A failure at any
-/// step leaves nothing behind, because the unit of work saves only after success.
+/// Settles the student, draws up the contract in the lead's branch, looked after by the lead's manager, and marks the
+/// lead converted. A failure at any step leaves nothing behind, because the unit of work saves only after success.
 /// </summary>
 internal sealed class ConvertLeadToContractCommandHandler(
     LeadAccess leadAccess,
     ContractStudents contractStudents,
     UserRegistration userRegistration,
     ContractFactory contractFactory,
+    ContractCurators contractCurators,
     IRepository<Branch> branchRepository,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<ConvertLeadToContractCommand, LeadConversion>
@@ -40,7 +41,11 @@ internal sealed class ConvertLeadToContractCommandHandler(
         var student = studentResult.Value;
         var terms = new ContractTerms(
             command.CourseId, command.Transmission, command.StartDate, command.EndDate, command.PriceAmount, command.Number);
-        var contractResult = await contractFactory.CreateAsync(student, terms, branchId, cancellationToken);
+        var curatorResult = await contractCurators.SettleAsync(null, lead.ManagerId, branchId, cancellationToken);
+        if (curatorResult.IsFailure)
+            return Result.Failure<LeadConversion>(curatorResult.Error);
+
+        var contractResult = await contractFactory.CreateAsync(student, terms, branchId, curatorResult.Value, cancellationToken);
         if (contractResult.IsFailure)
             return Result.Failure<LeadConversion>(contractResult.Error);
 

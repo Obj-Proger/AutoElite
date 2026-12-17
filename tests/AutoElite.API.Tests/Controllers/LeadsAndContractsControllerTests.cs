@@ -133,6 +133,62 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task ConvertedStudent_WritesToTheCuratorWhoHandsTheStudentOverWhenLeaving()
+    {
+        using var admin = await api.SignedInClientAsync(UserRole.Administrator);
+        var (managerSession, manager) = await api.SignInAsync(UserRole.Manager);
+        using var managerClient = managerSession;
+        var (successorSession, successor) = await api.SignInAsync(UserRole.Manager);
+        using var successorClient = successorSession;
+        var courseId = await CreateCourseAsync(admin);
+        var leadId = await admin.CreateAsync("/api/v1/leads", new
+        {
+            ContactName = "Олег Лебедев",
+            Phone = $"+7999{Random.Shared.Next(1000000, 9999999)}",
+            SourceId = BuiltInListItems.PhoneCall.Id,
+            ManagerId = manager.UserId
+        });
+        var studentEmail = $"{Guid.NewGuid():N}@example.com";
+        using var converted = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{leadId}/conversion", new
+        {
+            LastName = "Лебедев",
+            FirstName = "Олег",
+            Email = studentEmail,
+            PreferredLanguage = Language.Russian,
+            CourseId = courseId,
+            Transmission = Transmission.Manual,
+            StartDate = _start,
+            EndDate = _start.AddMonths(3)
+        });
+        var conversion = await converted.ReadJsonAsync();
+        var contractId = conversion.GetProperty("contractId").GetGuid();
+        using var student = await api.SignInRegisteredAsync(conversion.GetProperty("studentId").GetGuid(), studentEmail);
+
+        var myCurator = await student.GetJsonAsync("/api/v1/me/curator");
+        using var opened = await student.SendJsonAsync(HttpMethod.Post, "/api/v1/chats/office", new { });
+        var chatId = (await opened.ReadJsonAsync()).GetProperty("chatId").GetGuid();
+        var mine = await managerClient.GetJsonAsync($"/api/v1/contracts?curatorId={manager.UserId}");
+        using var refused = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/users/{manager.UserId}/deactivate");
+        var handover = await admin.GetJsonAsync($"/api/v1/users/{manager.UserId}/handover");
+        using var deactivated = await admin.SendJsonAsync(
+            HttpMethod.Post, $"/api/v1/users/{manager.UserId}/deactivate", new { StudentsCuratorId = successor.UserId });
+        var contract = await admin.GetJsonAsync($"/api/v1/contracts/{contractId}");
+        using var reopened = await successorClient.SendJsonAsync(
+            HttpMethod.Post, "/api/v1/chats/office", new { StudentId = conversion.GetProperty("studentId").GetGuid() });
+
+        converted.StatusCode.Should().Be(HttpStatusCode.Created);
+        myCurator.GetProperty("curator").GetProperty("id").GetGuid().Should().Be(manager.UserId);
+        opened.StatusCode.Should().Be(HttpStatusCode.OK);
+        mine.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).Should().Contain(contractId);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        handover.GetProperty("students").GetInt32().Should().Be(1);
+        deactivated.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        contract.GetProperty("curator").GetProperty("id").GetGuid().Should().Be(successor.UserId);
+        reopened.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await reopened.ReadJsonAsync()).GetProperty("chatId").GetGuid().Should().Be(chatId);
+    }
+
+    [Fact]
     public async Task LostLead_IsReopened()
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);
