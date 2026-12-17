@@ -81,6 +81,58 @@ public sealed class Chat : AuditableEntity
         return chat;
     }
 
+    /// <summary>Builds the key that identifies the office chat of a student.</summary>
+    public static string BuildOfficeKey(Guid studentId) =>
+        string.Create(CultureInfo.InvariantCulture, $"office:{studentId:N}");
+
+    /// <summary>Creates the office chat of a student with their curator.</summary>
+    /// <param name="studentId">The student.</param>
+    /// <param name="curatorId">The curator who answers for the school.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>The chat, or a failure if an identifier is empty or both are the same user.</returns>
+    public static Result<Chat> CreateOffice(Guid studentId, Guid curatorId, DateTime utcNow)
+    {
+        if (studentId == Guid.Empty || curatorId == Guid.Empty)
+            return Result.Failure<Chat>(DomainErrors.Chat.UserIdEmpty);
+
+        if (studentId == curatorId)
+            return Result.Failure<Chat>(DomainErrors.Chat.DirectChatWithSelf);
+
+        var chat = new Chat(Guid.CreateVersion7(), ChatKind.Office, null, BuildOfficeKey(studentId), null);
+        chat._members.Add(ChatMember.Join(studentId, ChatMemberRole.Member, utcNow));
+        chat._members.Add(ChatMember.Join(curatorId, ChatMemberRole.Member, utcNow));
+
+        return chat;
+    }
+
+    /// <summary>
+    /// Passes the office chat of a student to a new curator: the members other than the student leave, and the curator
+    /// joins, seeing the whole history.
+    /// </summary>
+    /// <param name="studentId">The student the chat belongs to.</param>
+    /// <param name="curatorId">The new curator.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the chat is not an office chat or an identifier is empty.</returns>
+    public Result HandOver(Guid studentId, Guid curatorId, DateTime utcNow)
+    {
+        if (Kind != ChatKind.Office)
+            return Result.Failure(DomainErrors.Chat.NotOfficeChat);
+
+        if (studentId == Guid.Empty || curatorId == Guid.Empty)
+            return Result.Failure(DomainErrors.Chat.UserIdEmpty);
+
+        foreach (var member in CurrentMembers.Where(member => member.UserId != studentId && member.UserId != curatorId).ToList())
+            EndMembership(member, utcNow);
+
+        if (!IsCurrentMember(curatorId))
+        {
+            _members.Add(ChatMember.Join(curatorId, ChatMemberRole.Member, utcNow));
+            RaiseDomainEvent(new ChatMemberAddedDomainEvent(Id, curatorId, utcNow));
+        }
+
+        return Result.Success();
+    }
+
     /// <summary>Creates a group chat; the creator becomes its administrator.</summary>
     /// <param name="title">The title. Required.</param>
     /// <param name="creatorId">The user creating the chat.</param>

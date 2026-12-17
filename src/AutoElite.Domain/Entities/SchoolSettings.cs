@@ -59,6 +59,12 @@ public sealed class SchoolSettings : AuditableEntity
     /// <summary>The most years the log of access to personal data can keep an entry.</summary>
     public const int MaxAccessLogRetentionYears = 10;
 
+    /// <summary>The default limit of leads in progress shared by every manager.</summary>
+    public const int DefaultSharedLeadLimit = User.DefaultLeadLimit;
+
+    /// <summary>The most managers that can have a limit of their own besides the shared one.</summary>
+    public const int MaxLeadLimitExceptions = 500;
+
     private const int MinQualityWindowSize = 1;
     private const int MinLowRatingThreshold = 1;
     private const int MaxLowRatingThreshold = 4;
@@ -99,6 +105,9 @@ public sealed class SchoolSettings : AuditableEntity
     /// <summary>The longest time a session can live without being used.</summary>
     public static readonly TimeSpan MaxSessionIdleLifetime = TimeSpan.FromDays(90);
 
+    /// <summary>The longest time before a next contact with a lead its reminder can be sent.</summary>
+    public static readonly TimeSpan MaxNextContactReminderLeadTime = TimeSpan.FromHours(24);
+
     private static readonly TimeSpan[] _defaultLessonReminderLeadTimes = [TimeSpan.FromHours(24), TimeSpan.FromHours(2)];
 
     // A manager sees the contracts, payments and contacts of whole branches, so the code is asked of managers too.
@@ -108,6 +117,7 @@ public sealed class SchoolSettings : AuditableEntity
     private List<TimeSpan> _lessonReminderLeadTimes = [];
     private List<PaymentMethod> _acceptedPaymentMethods = [];
     private List<UserRole> _twoFactorRoles = [];
+    private readonly List<LeadLimitException> _leadLimitExceptions = [];
 
     /// <summary>Gets the name of the school, which the public website and the letters show.</summary>
     public string Name { get; private set; } = DefaultName;
@@ -222,6 +232,27 @@ public sealed class SchoolSettings : AuditableEntity
             DefaultSessionIdleLifetime,
             DefaultAccessLogRetentionYears);
     }
+
+    /// <summary>Gets how a new lead without a manager finds one.</summary>
+    public LeadDistribution LeadDistribution { get; private set; } = LeadDistribution.FirstToTake;
+
+    /// <summary>Gets how the number of leads in progress a manager may work on at a time is set.</summary>
+    public LeadLimitMode LeadLimitMode { get; private set; } = LeadLimitMode.PerManager;
+
+    /// <summary>
+    /// Gets the limit of leads in progress shared by every manager, for <see cref="LeadLimitMode.Shared"/> and
+    /// <see cref="LeadLimitMode.SharedWithExceptions"/>.
+    /// </summary>
+    public int SharedLeadLimit { get; private set; } = DefaultSharedLeadLimit;
+
+    /// <summary>Gets the managers with a limit of their own, for <see cref="LeadLimitMode.SharedWithExceptions"/>.</summary>
+    public IReadOnlyList<LeadLimitException> LeadLimitExceptions => _leadLimitExceptions.AsReadOnly();
+
+    /// <summary>
+    /// Gets how long before a planned contact with a lead its manager is reminded, from zero, which reminds at the time
+    /// itself, to <see cref="MaxNextContactReminderLeadTime"/>.
+    /// </summary>
+    public TimeSpan NextContactReminderLeadTime { get; private set; }
 
     /// <summary>Required by EF Core for entity materialization.</summary>
     private SchoolSettings()
@@ -411,6 +442,74 @@ public sealed class SchoolSettings : AuditableEntity
 
         return Result.Success();
     }
+
+    /// <summary>Replaces the rules of leads. Nothing changes if any value is invalid.</summary>
+    /// <param name="distribution">How a new lead without a manager finds one.</param>
+    /// <param name="limitMode">How the limit of leads in progress is set.</param>
+    /// <param name="sharedLimit">The limit shared by every manager, from 1 to <see cref="User.MaxLeadLimit"/>.</param>
+    /// <param name="exceptions">
+    /// The managers with a limit of their own, each once, each limit from 1 to <see cref="User.MaxLeadLimit"/>; kept
+    /// whatever the mode, so that switching modes back and forth loses nothing.
+    /// </param>
+    /// <param name="nextContactReminderLeadTime">
+    /// How long before a planned contact its manager is reminded, from zero to <see cref="MaxNextContactReminderLeadTime"/>.
+    /// </param>
+    /// <returns>The first validation failure encountered, or success.</returns>
+    public Result UpdateLeads(
+        LeadDistribution distribution,
+        LeadLimitMode limitMode,
+        int sharedLimit,
+        IReadOnlyCollection<LeadLimitException> exceptions,
+        TimeSpan nextContactReminderLeadTime)
+    {
+        ArgumentNullException.ThrowIfNull(exceptions);
+
+        if (!Enum.IsDefined(distribution))
+            return Result.Failure(DomainErrors.SchoolSettings.LeadDistributionNotDefined);
+
+        if (!Enum.IsDefined(limitMode))
+            return Result.Failure(DomainErrors.SchoolSettings.LeadLimitModeNotDefined);
+
+        if (sharedLimit is < 1 or > User.MaxLeadLimit)
+            return Result.Failure(DomainErrors.User.LeadLimitOutOfRange);
+
+        if (exceptions.Count > MaxLeadLimitExceptions)
+            return Result.Failure(DomainErrors.SchoolSettings.TooManyLeadLimitExceptions);
+
+        if (exceptions.Any(exception => exception.ManagerId == Guid.Empty))
+            return Result.Failure(DomainErrors.Lead.ManagerIdEmpty);
+
+        if (exceptions.Any(exception => exception.Limit is < 1 or > User.MaxLeadLimit))
+            return Result.Failure(DomainErrors.User.LeadLimitOutOfRange);
+
+        if (exceptions.DistinctBy(exception => exception.ManagerId).Count() != exceptions.Count)
+            return Result.Failure(DomainErrors.SchoolSettings.DuplicateLeadLimitException);
+
+        if (nextContactReminderLeadTime < TimeSpan.Zero || nextContactReminderLeadTime > MaxNextContactReminderLeadTime)
+            return Result.Failure(DomainErrors.SchoolSettings.NextContactReminderOutOfRange);
+
+        LeadDistribution = distribution;
+        LeadLimitMode = limitMode;
+        SharedLeadLimit = sharedLimit;
+        _leadLimitExceptions.Clear();
+        _leadLimitExceptions.AddRange(exceptions.Select(exception => new LeadLimitException(exception.ManagerId, exception.Limit)));
+        NextContactReminderLeadTime = nextContactReminderLeadTime;
+
+        return Result.Success();
+    }
+
+    /// <summary>Works out the leads in progress a manager may work on at a time, by the limit mode.</summary>
+    /// <param name="managerId">The identifier of the manager.</param>
+    /// <param name="personalLimit">The limit on the card of the manager, used by <see cref="LeadLimitMode.PerManager"/>.</param>
+    /// <returns>The limit, or <see langword="null"/> if the manager has none.</returns>
+    public int? LeadLimitFor(Guid managerId, int personalLimit) => LeadLimitMode switch
+    {
+        LeadLimitMode.None => null,
+        LeadLimitMode.Shared => SharedLeadLimit,
+        LeadLimitMode.SharedWithExceptions =>
+            _leadLimitExceptions.FirstOrDefault(exception => exception.ManagerId == managerId)?.Limit ?? SharedLeadLimit,
+        _ => personalLimit
+    };
 
     private void ApplySignIn(
         IEnumerable<UserRole> twoFactorRoles,

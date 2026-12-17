@@ -359,4 +359,34 @@ public class ChatTests
 
         result.Error.Should().Be(DomainErrors.Chat.NotMember);
     }
+
+    [Fact]
+    public void CreateOffice_StudentAndCurator_AreTheMembers()
+    {
+        var chat = Chat.CreateOffice(_anna, _boris, _now).Value;
+
+        chat.Kind.Should().Be(ChatKind.Office);
+        chat.DirectKey.Should().Be(Chat.BuildOfficeKey(_anna));
+        chat.CurrentMembers.Select(member => member.UserId).Should().BeEquivalentTo([_anna, _boris]);
+    }
+
+    [Fact]
+    public void HandOver_NewCurator_ReplacesTheFormerOne()
+    {
+        var chat = Chat.CreateOffice(_anna, _boris, _now).Value;
+
+        var result = chat.HandOver(_anna, _clara, _later);
+
+        result.IsSuccess.Should().BeTrue();
+        chat.CurrentMembers.Select(member => member.UserId).Should().BeEquivalentTo([_anna, _clara]);
+        chat.Members.Should().Contain(member => member.UserId == _boris && member.LeftAtUtc == _later);
+    }
+
+    [Fact]
+    public void HandOver_GroupChat_Fails()
+    {
+        var chat = Chat.CreateGroup("Group", _anna, [_boris], null, _now).Value;
+
+        chat.HandOver(_anna, _clara, _later).Error.Should().Be(DomainErrors.Chat.NotOfficeChat);
+    }
 }

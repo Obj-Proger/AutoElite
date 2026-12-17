@@ -725,4 +725,36 @@ public class ContractTests
         result.Error.Should().Be(DomainErrors.Contract.NotActive);
         contract.Transmission.Should().Be(Transmission.Manual);
     }
+
+    [Fact]
+    public void AssignCurator_NewManager_KeepsTheCuratorAndRaisesTheEvent()
+    {
+        var contract = CreateContract();
+        var curatorId = Guid.CreateVersion7();
+        contract.ClearDomainEvents();
+
+        var result = contract.AssignCurator(curatorId, curatorId, _now);
+
+        result.IsSuccess.Should().BeTrue();
+        contract.CuratorId.Should().Be(curatorId);
+        contract.CuratorAssignedAtUtc.Should().Be(_now);
+        contract.DomainEvents.OfType<ContractCuratorAssignedDomainEvent>().Should().ContainSingle(domainEvent =>
+            domainEvent.CuratorId == curatorId && domainEvent.PreviousCuratorId == null);
+    }
+
+    [Fact]
+    public void AssignCurator_SameManager_Fails()
+    {
+        var contract = CreateContract();
+        var curatorId = Guid.CreateVersion7();
+        contract.AssignCurator(curatorId, null, _now);
+
+        contract.AssignCurator(curatorId, null, _now).Error.Should().Be(DomainErrors.Contract.CuratorAlreadyAssigned);
+    }
+
+    [Fact]
+    public void AssignCurator_EmptyId_Fails()
+    {
+        CreateContract().AssignCurator(Guid.Empty, null, _now).Error.Should().Be(DomainErrors.Contract.CuratorIdEmpty);
+    }
 }

@@ -107,6 +107,15 @@ public sealed class Contract : AuditableEntity
     /// <summary>Gets the reason the contract was terminated, or <see langword="null"/> if it was not terminated.</summary>
     public string? TerminationReason { get; private set; }
 
+    /// <summary>
+    /// Gets the identifier of the curator: the manager who looks after the student, answers them in the office chat and
+    /// whom the student sees as their manager; <see langword="null"/> until one is chosen.
+    /// </summary>
+    public Guid? CuratorId { get; private set; }
+
+    /// <summary>Gets when the current curator was assigned, in UTC, or <see langword="null"/> if there is none.</summary>
+    public DateTime? CuratorAssignedAtUtc { get; private set; }
+
     private Contract(
         Guid id,
         string number,
@@ -336,6 +345,34 @@ public sealed class Contract : AuditableEntity
             return Result.Failure(DomainErrors.Contract.NoTheoryAttendance);
 
         AttendedTheoryLessons--;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Makes a manager the curator of the student and raises <see cref="ContractCuratorAssignedDomainEvent"/>. Allowed at
+    /// any status, so that a former student keeps a contact in the school.
+    /// </summary>
+    /// <param name="curatorId">The manager. Checking that the user is an active manager is up to the caller.</param>
+    /// <param name="assignedByUserId">The user making the change, or <see langword="null"/> for the system.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if an identifier is empty or this manager is already the curator.</returns>
+    public Result AssignCurator(Guid curatorId, Guid? assignedByUserId, DateTime utcNow)
+    {
+        var curatorResult = Guard.NotEmpty(curatorId, DomainErrors.Contract.CuratorIdEmpty);
+        if (curatorResult.IsFailure)
+            return Result.Failure(curatorResult.Error);
+
+        if (assignedByUserId is { } actorId && actorId == Guid.Empty)
+            return Result.Failure(DomainErrors.Contract.CuratorIdEmpty);
+
+        if (CuratorId == curatorId)
+            return Result.Failure(DomainErrors.Contract.CuratorAlreadyAssigned);
+
+        var previous = CuratorId;
+        CuratorId = curatorId;
+        CuratorAssignedAtUtc = utcNow;
+        RaiseDomainEvent(new ContractCuratorAssignedDomainEvent(Id, StudentId, curatorId, previous, assignedByUserId, utcNow));
 
         return Result.Success();
     }

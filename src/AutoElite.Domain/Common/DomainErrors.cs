@@ -71,6 +71,9 @@ public static class DomainErrors
         /// <summary>The operation is available only in group chats.</summary>
         public static readonly Error NotGroupChat = new("Chat.NotGroupChat", "This operation is available only in group chats.", ErrorType.Conflict);
 
+        /// <summary>The operation is available only in the office chat of a student.</summary>
+        public static readonly Error NotOfficeChat = new("Chat.NotOfficeChat", "This operation is available only in the office chat of a student.", ErrorType.Conflict);
+
         /// <summary>The acting user is not an administrator of the chat.</summary>
         public static readonly Error NotAdministrator = new("Chat.NotAdministrator", "Only a chat administrator can do this.", ErrorType.Forbidden);
 
@@ -125,6 +128,12 @@ public static class DomainErrors
     public static class Contract
     {
         /// <summary>The contract number is null, empty, or whitespace.</summary>
+        /// <summary>The curator identifier is an empty GUID.</summary>
+        public static readonly Error CuratorIdEmpty = new("Contract.CuratorIdEmpty", "Curator ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The manager is already the curator of the student.</summary>
+        public static readonly Error CuratorAlreadyAssigned = new("Contract.CuratorAlreadyAssigned", "This manager is already the curator of the student.", ErrorType.Conflict);
+
         public static readonly Error NumberEmpty = new("Contract.NumberEmpty", "Contract number cannot be empty.", ErrorType.Validation);
 
         /// <summary>The contract number exceeds the maximum allowed length.</summary>
@@ -578,6 +587,15 @@ public static class DomainErrors
 
         /// <summary>Only a lost lead can be reopened.</summary>
         public static readonly Error NotLost = new("Lead.NotLost", "Only a lost lead can be reopened.", ErrorType.Conflict);
+
+        /// <summary>The next contact is too far in the past or in the future.</summary>
+        public static readonly Error NextContactOutOfRange = new("Lead.NextContactOutOfRange", "The next contact must be within a year from now.", ErrorType.Validation);
+
+        /// <summary>The note on the next contact exceeds the maximum allowed length.</summary>
+        public static readonly Error NextContactNoteTooLong = new("Lead.NextContactNoteTooLong", "The note on the next contact exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>No next contact is planned.</summary>
+        public static readonly Error NoNextContact = new("Lead.NoNextContact", "No next contact is planned for this lead.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to <see cref="Entities.LeadNote"/>.</summary>
@@ -903,6 +921,21 @@ public static class DomainErrors
 
         /// <summary>The access log keeps its entries less than a year or longer than 10 years.</summary>
         public static readonly Error AccessLogRetentionOutOfRange = new("SchoolSettings.AccessLogRetentionOutOfRange", "Access log entries must be kept from 1 to 10 years.", ErrorType.Validation);
+
+        /// <summary>The way of giving leads to managers is not a defined <see cref="Enums.LeadDistribution"/> value.</summary>
+        public static readonly Error LeadDistributionNotDefined = new("SchoolSettings.LeadDistributionNotDefined", "The way of giving leads to managers is not valid.", ErrorType.Validation);
+
+        /// <summary>The limit mode is not a defined <see cref="Enums.LeadLimitMode"/> value.</summary>
+        public static readonly Error LeadLimitModeNotDefined = new("SchoolSettings.LeadLimitModeNotDefined", "The limit mode is not valid.", ErrorType.Validation);
+
+        /// <summary>More managers have a limit of their own than allowed.</summary>
+        public static readonly Error TooManyLeadLimitExceptions = new("SchoolSettings.TooManyLeadLimitExceptions", "Too many managers have a limit of their own.", ErrorType.Validation);
+
+        /// <summary>A manager is given a limit of their own twice.</summary>
+        public static readonly Error DuplicateLeadLimitException = new("SchoolSettings.DuplicateLeadLimitException", "A manager can have only one limit of their own.", ErrorType.Validation);
+
+        /// <summary>The reminder of a next contact is negative or more than a day before it.</summary>
+        public static readonly Error NextContactReminderOutOfRange = new("SchoolSettings.NextContactReminderOutOfRange", "The reminder can come from 0 minutes to 24 hours before the contact.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>

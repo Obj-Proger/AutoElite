@@ -46,6 +46,9 @@
   <data name="LostReasons.OtherSchool" xml:space="preserve">
     <value>Chose another school</value>
   </data>
+  <data name="LostReasons.ScheduleMismatch" xml:space="preserve">
+    <value>The schedule did not suit</value>
+  </data>
   <data name="LostReasons.TooExpensive" xml:space="preserve">
     <value>Too expensive</value>
   </data>

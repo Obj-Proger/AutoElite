@@ -30,8 +30,18 @@ public sealed class Lead : AuditableEntity
     /// <summary>The longest comment on why a lead was lost.</summary>
     public const int MaxLostCommentLength = 500;
 
+    /// <summary>The longest note on what the next contact is about.</summary>
+    public const int MaxNextContactNoteLength = 300;
+
+    /// <summary>How far back a next contact may be set, so that one set offline and sent later is still accepted.</summary>
+    public static readonly TimeSpan NextContactPastTolerance = TimeSpan.FromDays(1);
+
+    /// <summary>How far ahead a next contact may be set.</summary>
+    public static readonly TimeSpan NextContactMaxAhead = TimeSpan.FromDays(366);
+
     private readonly List<LeadNote> _notes = [];
     private readonly List<LeadStatusChange> _statusHistory = [];
+    private readonly List<LeadActivity> _activities = [];
 
     /// <summary>Gets the name the person gave.</summary>
     public string ContactName { get; private set; } = null!;
@@ -78,11 +88,32 @@ public sealed class Lead : AuditableEntity
     /// <summary>Gets the identifier of the contract the lead was converted into, or <see langword="null"/> if not converted.</summary>
     public Guid? ContractId { get; private set; }
 
+    /// <summary>
+    /// Gets the advertisement the person came by when they left the lead on the website, or <see langword="null"/> if
+    /// there was none or the school recorded the lead itself.
+    /// </summary>
+    public LeadAttribution? Attribution { get; private set; }
+
+    /// <summary>Gets when the person should be contacted next, in UTC, or <see langword="null"/> if nothing is planned.</summary>
+    public DateTime? NextContactAtUtc { get; private set; }
+
+    /// <summary>Gets what the next contact is about, if the one who set it said.</summary>
+    public string? NextContactNote { get; private set; }
+
+    /// <summary>Gets the user who set the next contact; reminded when the lead has no manager.</summary>
+    public Guid? NextContactSetByUserId { get; private set; }
+
+    /// <summary>Gets when the reminder of the next contact was sent, in UTC, or <see langword="null"/> if not yet.</summary>
+    public DateTime? NextContactRemindedAtUtc { get; private set; }
+
     /// <summary>Gets the notes in the order they were written.</summary>
     public IReadOnlyList<LeadNote> Notes => _notes.AsReadOnly();
 
     /// <summary>Gets every status change in chronological order, starting with the creation of the lead.</summary>
     public IReadOnlyList<LeadStatusChange> StatusHistory => _statusHistory.AsReadOnly();
+
+    /// <summary>Gets the assignments and next contacts in chronological order.</summary>
+    public IReadOnlyList<LeadActivity> Activities => _activities.AsReadOnly();
 
     /// <summary>Gets a value indicating whether the lead is still being worked on (new or in progress).</summary>
     public bool IsOpen => Status is LeadStatus.New or LeadStatus.InProgress;
@@ -154,6 +185,10 @@ public sealed class Lead : AuditableEntity
         Consent = consent;
     }
 
+    /// <summary>Records the advertisement the person came by, as the website saw it.</summary>
+    /// <param name="attribution">The UTM tags and the first page, or <see langword="null"/> if there were none.</param>
+    public void RecordAttribution(LeadAttribution? attribution) => Attribution = attribution;
+
     /// <summary>
     /// Replaces the contact details. Passing <see langword="null"/> for an optional value clears it,
     /// but at least one of <paramref name="phone"/> and <paramref name="email"/> must remain.
@@ -211,9 +246,94 @@ public sealed class Lead : AuditableEntity
             return Result.Failure(DomainErrors.Lead.ManagerAlreadyAssigned);
 
         ManagerId = managerId;
+        _activities.Add(LeadActivity.Record(LeadActivityKind.ManagerAssigned, utcNow, assignedByUserId, managerId));
         RaiseDomainEvent(new LeadAssignedDomainEvent(Id, managerId, assignedByUserId, utcNow));
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Returns an open lead to the new leads without a manager, so that another manager can take it, such as when its
+    /// manager leaves the school. A lead in progress becomes new again.
+    /// </summary>
+    /// <param name="changedByUserId">The user making the change, or <see langword="null"/> for the system.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the lead is not open, or <paramref name="changedByUserId"/> is an empty GUID.</returns>
+    public Result ReturnToPool(Guid? changedByUserId, DateTime utcNow)
+    {
+        if (!IsOpen)
+            return Result.Failure(DomainErrors.Lead.NotOpen);
+
+        if (Status == LeadStatus.InProgress)
+        {
+            var result = ChangeStatus(LeadStatus.New, changedByUserId, null, utcNow);
+            if (result.IsFailure)
+                return result;
+        }
+
+        ManagerId = null;
+        _activities.Add(LeadActivity.Record(LeadActivityKind.ReturnedToPool, utcNow, changedByUserId));
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Plans the next contact with the person, replacing the one planned before; its reminder will be sent again.
+    /// </summary>
+    /// <param name="contactAtUtc">
+    /// When to contact, in UTC: at most <see cref="NextContactMaxAhead"/> ahead and at most
+    /// <see cref="NextContactPastTolerance"/> back, which a contact planned offline may be by the time it arrives.
+    /// </param>
+    /// <param name="note">What the contact is about, if anything.</param>
+    /// <param name="setByUserId">The staff member planning it.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the lead is not open, the time is out of range, the note is too long or the user ID is empty.</returns>
+    public Result ScheduleNextContact(DateTime contactAtUtc, string? note, Guid setByUserId, DateTime utcNow)
+    {
+        if (!IsOpen)
+            return Result.Failure(DomainErrors.Lead.NotOpen);
+
+        if (contactAtUtc < utcNow - NextContactPastTolerance || contactAtUtc > utcNow + NextContactMaxAhead)
+            return Result.Failure(DomainErrors.Lead.NextContactOutOfRange);
+
+        var noteResult = Guard.OptionalText(note, MaxNextContactNoteLength, DomainErrors.Lead.NextContactNoteTooLong);
+        if (noteResult.IsFailure)
+            return Result.Failure(noteResult.Error);
+
+        var actorResult = Guard.NotEmpty(setByUserId, DomainErrors.Lead.UserIdEmpty);
+        if (actorResult.IsFailure)
+            return Result.Failure(actorResult.Error);
+
+        NextContactAtUtc = contactAtUtc;
+        NextContactNote = noteResult.Value;
+        NextContactSetByUserId = setByUserId;
+        NextContactRemindedAtUtc = null;
+        _activities.Add(LeadActivity.Record(
+            LeadActivityKind.NextContactSet, utcNow, setByUserId, contactAtUtc: contactAtUtc, text: noteResult.Value));
+
+        return Result.Success();
+    }
+
+    /// <summary>Records that the person was reached, which closes the planned next contact.</summary>
+    /// <param name="byUserId">The staff member who reached them.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if no next contact is planned, or the user ID is empty.</returns>
+    public Result MarkContacted(Guid byUserId, DateTime utcNow) =>
+        CloseNextContact(LeadActivityKind.Contacted, byUserId, utcNow);
+
+    /// <summary>Removes the planned next contact without a contact.</summary>
+    /// <param name="byUserId">The staff member removing it.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if no next contact is planned, or the user ID is empty.</returns>
+    public Result RemoveNextContact(Guid byUserId, DateTime utcNow) =>
+        CloseNextContact(LeadActivityKind.NextContactRemoved, byUserId, utcNow);
+
+    /// <summary>Records that the reminder of the planned next contact was sent, so that it is not sent twice.</summary>
+    /// <param name="utcNow">The current UTC time.</param>
+    public void MarkNextContactReminded(DateTime utcNow)
+    {
+        if (NextContactAtUtc is not null)
+            NextContactRemindedAtUtc = utcNow;
     }
 
     /// <summary>Moves a new lead to <see cref="LeadStatus.InProgress"/>.</summary>
@@ -275,6 +395,7 @@ public sealed class Lead : AuditableEntity
         {
             LostReasonId = reason.Id;
             LostComment = commentResult.Value;
+            ClearNextContact();
         }
 
         return result;
@@ -299,6 +420,7 @@ public sealed class Lead : AuditableEntity
             return result;
 
         ContractId = contractId;
+        ClearNextContact();
         RaiseDomainEvent(new LeadConvertedDomainEvent(Id, contractId, utcNow));
 
         return Result.Success();
@@ -318,6 +440,30 @@ public sealed class Lead : AuditableEntity
         _notes.Add(noteResult.Value);
 
         return noteResult;
+    }
+
+    private Result CloseNextContact(LeadActivityKind kind, Guid byUserId, DateTime utcNow)
+    {
+        if (NextContactAtUtc is not { } contactAtUtc)
+            return Result.Failure(DomainErrors.Lead.NoNextContact);
+
+        var actorResult = Guard.NotEmpty(byUserId, DomainErrors.Lead.UserIdEmpty);
+        if (actorResult.IsFailure)
+            return Result.Failure(actorResult.Error);
+
+        _activities.Add(LeadActivity.Record(kind, utcNow, byUserId, contactAtUtc: contactAtUtc, text: NextContactNote));
+        ClearNextContact();
+
+        return Result.Success();
+    }
+
+    // A closed lead needs no contact; the journal keeps the plan that was set.
+    private void ClearNextContact()
+    {
+        NextContactAtUtc = null;
+        NextContactNote = null;
+        NextContactSetByUserId = null;
+        NextContactRemindedAtUtc = null;
     }
 
     private Result ChangeStatus(LeadStatus newStatus, Guid? changedByUserId, string? reason, DateTime utcNow)

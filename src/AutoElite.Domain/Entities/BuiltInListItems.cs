@@ -53,15 +53,19 @@ public static class BuiltInListItems
     public static readonly BuiltInListItem ChangedMind = new(
         new Guid("0193c0de-0002-7000-8000-000000000004"), SchoolList.LostReasons, "ChangedMind", 4);
 
+    /// <summary>The times of the lessons or groups did not suit the person.</summary>
+    public static readonly BuiltInListItem ScheduleMismatch = new(
+        new Guid("0193c0de-0002-7000-8000-000000000006"), SchoolList.LostReasons, "ScheduleMismatch", 5);
+
     /// <summary>Any other reason; the leads lost before the list existed have it, with their old reason as the comment.</summary>
     public static readonly BuiltInListItem OtherReason = new(
-        new Guid("0193c0de-0002-7000-8000-000000000005"), SchoolList.LostReasons, "Other", 5);
+        new Guid("0193c0de-0002-7000-8000-000000000005"), SchoolList.LostReasons, "Other", 6);
 
     /// <summary>Gets every built-in item, list by list in their initial order.</summary>
     public static IReadOnlyList<BuiltInListItem> All { get; } =
     [
         Website, PhoneCall, WalkIn, Referral, SocialMedia, Advertising, OtherSource,
-        TooExpensive, OtherSchool, NoAnswer, ChangedMind, OtherReason
+        TooExpensive, OtherSchool, NoAnswer, ChangedMind, ScheduleMismatch, OtherReason
     ];
 }
 

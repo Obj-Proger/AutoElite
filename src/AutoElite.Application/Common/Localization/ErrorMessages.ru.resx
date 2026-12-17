@@ -184,6 +184,9 @@
   <data name="Chat.NotMuted" xml:space="preserve">
     <value>Уведомления уже включены.</value>
   </data>
+  <data name="Chat.NotOfficeChat" xml:space="preserve">
+    <value>Это действие доступно только в переписке ученика с автошколой.</value>
+  </data>
   <data name="Chat.RoleNotDefined" xml:space="preserve">
     <value>Недопустимая роль в чате.</value>
   </data>
@@ -226,6 +229,12 @@
   <data name="ChatMessage.TooManyAttachments" xml:space="preserve">
     <value>В сообщении может быть не больше 10 вложений.</value>
   </data>
+  <data name="Contract.CuratorAlreadyAssigned" xml:space="preserve">
+    <value>Этот менеджер уже куратор ученика.</value>
+  </data>
+  <data name="Contract.CuratorIdEmpty" xml:space="preserve">
+    <value>Не указан куратор.</value>
+  </data>
   <data name="Lead.LostCommentTooLong" xml:space="preserve">
     <value>Комментарий слишком длинный.</value>
   </data>
@@ -234,6 +243,15 @@
   </data>
   <data name="Lead.LostReasonNotInList" xml:space="preserve">
     <value>Выбранный пункт не является причиной потери заявки.</value>
+  </data>
+  <data name="Lead.NextContactNoteTooLong" xml:space="preserve">
+    <value>Комментарий к следующему контакту слишком длинный.</value>
+  </data>
+  <data name="Lead.NextContactOutOfRange" xml:space="preserve">
+    <value>Следующий контакт можно назначить не дальше чем на год вперёд.</value>
+  </data>
+  <data name="Lead.NoNextContact" xml:space="preserve">
+    <value>У заявки нет назначенного контакта.</value>
   </data>
   <data name="Lead.SourceHidden" xml:space="preserve">
     <value>Этот источник скрыт и больше не предлагается для новых заявок.</value>
@@ -1081,11 +1099,20 @@
   <data name="SchoolSettings.CancellationNoticeOutOfRange" xml:space="preserve">
     <value>Срок отмены занятия студентом должен быть от 0 до 72 часов.</value>
   </data>
+  <data name="SchoolSettings.DuplicateLeadLimitException" xml:space="preserve">
+    <value>У менеджера может быть только одно исключение из лимита.</value>
+  </data>
   <data name="SchoolSettings.DuplicateReminder" xml:space="preserve">
     <value>Напоминания о занятии не должны повторяться.</value>
   </data>
   <data name="SchoolSettings.GraceSignInsOutOfRange" xml:space="preserve">
     <value>Входов без кода может быть от 0 до 10.</value>
+  </data>
+  <data name="SchoolSettings.LeadDistributionNotDefined" xml:space="preserve">
+    <value>Неизвестный способ распределения заявок.</value>
+  </data>
+  <data name="SchoolSettings.LeadLimitModeNotDefined" xml:space="preserve">
+    <value>Неизвестный режим лимита заявок.</value>
   </data>
   <data name="SchoolSettings.LockoutDurationOutOfRange" xml:space="preserve">
     <value>Вход можно закрыть на время от 1 минуты до 24 часов.</value>
@@ -1095,6 +1122,9 @@
   </data>
   <data name="SchoolSettings.MaxFailedSignInsOutOfRange" xml:space="preserve">
     <value>Неверных попыток до закрытия входа может быть от 3 до 20.</value>
+  </data>
+  <data name="SchoolSettings.NextContactReminderOutOfRange" xml:space="preserve">
+    <value>Напоминание о контакте может приходить не раньше чем за сутки.</value>
   </data>
   <data name="SchoolSettings.NoPaymentMethods" xml:space="preserve">
     <value>Выберите хотя бы один способ оплаты.</value>
@@ -1119,6 +1149,9 @@
   </data>
   <data name="SchoolSettings.TimeZoneUnknown" xml:space="preserve">
     <value>Часовой пояс должен быть известным идентификатором IANA, например Europe/Moscow.</value>
+  </data>
+  <data name="SchoolSettings.TooManyLeadLimitExceptions" xml:space="preserve">
+    <value>Слишком много исключений из общего лимита.</value>
   </data>
   <data name="SchoolSettings.TooManyReminders" xml:space="preserve">
     <value>Можно настроить не больше 3 напоминаний о занятии.</value>
