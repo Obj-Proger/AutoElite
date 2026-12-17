@@ -1,10 +1,8 @@
-using AutoElite.Application.Users;
-
 namespace AutoElite.Application.Leads.GetMyLeadWorkload;
 
 /// <summary>Counts the leads in progress of the user the request runs for and reads their limit.</summary>
 internal sealed class GetMyLeadWorkloadQueryHandler(
-    IUserRepository userRepository,
+    LeadLimits leadLimits,
     ILeadQueries leadQueries,
     ICurrentUser currentUser) : IQueryHandler<GetMyLeadWorkloadQuery, LeadWorkload>
 {
@@ -12,12 +10,8 @@ internal sealed class GetMyLeadWorkloadQueryHandler(
     public async Task<Result<LeadWorkload>> Handle(GetMyLeadWorkloadQuery query, CancellationToken cancellationToken)
     {
         var userId = currentUser.GetRequiredUserId();
-        var user = await userRepository.GetByIdAsync(userId, cancellationToken);
-        if (user is null)
-            return Result.Failure<LeadWorkload>(ApplicationErrors.NotFound<User>());
-
         var inProgress = await leadQueries.CountInProgressAsync(userId, cancellationToken);
 
-        return new LeadWorkload(inProgress, user.LeadLimit);
+        return new LeadWorkload(inProgress, await leadLimits.ForAsync(userId, cancellationToken));
     }
 }

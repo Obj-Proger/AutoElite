@@ -7,10 +7,15 @@ using AutoElite.Application.Leads.AddLeadNote;
 using AutoElite.Application.Leads.AssignLeadManager;
 using AutoElite.Application.Leads.ChangeLeadBranch;
 using AutoElite.Application.Leads.CreateLead;
+using AutoElite.Application.Leads.FindLeadMatches;
 using AutoElite.Application.Leads.GetLead;
+using AutoElite.Application.Leads.GetLeadRouting;
 using AutoElite.Application.Leads.GetLeads;
+using AutoElite.Application.Leads.MarkLeadContacted;
 using AutoElite.Application.Leads.MarkLeadLost;
+using AutoElite.Application.Leads.RemoveLeadContact;
 using AutoElite.Application.Leads.ReopenLead;
+using AutoElite.Application.Leads.ScheduleLeadContact;
 using AutoElite.Application.Leads.StartLeadWork;
 using AutoElite.Application.Leads.SubmitLeadRequest;
 using AutoElite.Application.Leads.UpdateLeadContact;
@@ -47,6 +52,9 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
     /// <param name="managerId">The responsible manager.</param>
     /// <param name="branchId">The branch.</param>
     /// <param name="category">The licence category the leads want.</param>
+    /// <param name="nextContactBeforeUtc">
+    /// Only open leads to contact before this moment, the soonest first: the list «Contact today».
+    /// </param>
     /// <param name="page">The page, from 1.</param>
     /// <param name="pageSize">The number of leads on a page.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
@@ -60,11 +68,40 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
         Guid? managerId,
         Guid? branchId,
         LicenseCategory? category,
+        DateTime? nextContactBeforeUtc,
         int page = 1,
         int pageSize = PageRequest.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
         Respond(await dispatcher.Send(
-            new GetLeadsQuery(search, status, sourceId, managerId, branchId, page, pageSize, category), cancellationToken));
+            new GetLeadsQuery(search, status, sourceId, managerId, branchId, page, pageSize, category, nextContactBeforeUtc),
+            cancellationToken));
+
+    /// <summary>
+    /// Tells, before a lead is recorded, where it will go: to the manager recording it, to the next manager in turn,
+    /// or to every manager of the branch to take.
+    /// </summary>
+    /// <param name="branchId">The branch of the lead; the caller's own when not given.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>Where the lead will go.</returns>
+    [HttpGet("routing")]
+    [ProducesResponseType<LeadRouting>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRouting(Guid? branchId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetLeadRoutingQuery(branchId), cancellationToken));
+
+    /// <summary>
+    /// Finds the leads and students with the same phone or email, among those the caller sees; a value that is no
+    /// phone or email is ignored. A match is a warning only: a lead is recorded all the same.
+    /// </summary>
+    /// <param name="phone">The phone as typed.</param>
+    /// <param name="email">The email address as typed.</param>
+    /// <param name="exceptLeadId">The lead being read, which is no match of itself.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The matching leads and students.</returns>
+    [HttpGet("matches")]
+    [ProducesResponseType<LeadMatches>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> FindMatches(
+        string? phone, string? email, Guid? exceptLeadId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new FindLeadMatchesQuery(phone, email, exceptLeadId), cancellationToken));
 
     /// <summary>Reads a lead with its notes and the history of its status.</summary>
     /// <param name="leadId">The lead.</param>
@@ -128,6 +165,38 @@ public sealed class LeadsController(IDispatcher dispatcher) : ApiControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> StartWork(Guid leadId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new StartLeadWorkCommand(leadId), cancellationToken));
+
+    /// <summary>Sets when to contact a lead next, with a note; a reminder comes to the manager before that time.</summary>
+    /// <param name="leadId">The lead; it takes the place of the one in the body.</param>
+    /// <param name="command">The time of the contact and the note.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{leadId:guid}/next-contact")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ScheduleContact(
+        Guid leadId, ScheduleLeadContactCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { LeadId = leadId }, cancellationToken));
+
+    /// <summary>Records that the planned contact with a lead took place, which closes it.</summary>
+    /// <param name="leadId">The lead.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{leadId:guid}/contacted")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> MarkContacted(Guid leadId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new MarkLeadContactedCommand(leadId), cancellationToken));
+
+    /// <summary>Removes the planned contact with a lead without recording it.</summary>
+    /// <param name="leadId">The lead.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{leadId:guid}/next-contact")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RemoveContact(Guid leadId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new RemoveLeadContactCommand(leadId), cancellationToken));
 
     /// <summary>Marks a lead lost, with the reason from the school's list and a comment.</summary>
     /// <param name="leadId">The lead; it takes the place of the one in the body.</param>

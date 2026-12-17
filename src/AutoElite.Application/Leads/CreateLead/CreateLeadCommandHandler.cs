@@ -2,12 +2,16 @@ using AutoElite.Application.Lists;
 
 namespace AutoElite.Application.Leads.CreateLead;
 
-/// <summary>Creates the lead in the caller's scope and assigns the responsible manager, if any.</summary>
+/// <summary>
+/// Creates the lead in the caller's scope, assigns the responsible manager, if any, or lets the queue give it out, and
+/// plans the next contact if one is given.
+/// </summary>
 internal sealed class CreateLeadCommandHandler(
     IRepository<Lead> leadRepository,
     IRepository<Branch> branchRepository,
     IListItemRepository listItemRepository,
     LeadManagers leadManagers,
+    LeadQueue leadQueue,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<CreateLeadCommand, Guid>
 {
@@ -56,6 +60,19 @@ internal sealed class CreateLeadCommandHandler(
             var assignResult = lead.AssignManager(assignedId, currentUser.GetRequiredUserId(), utcNow);
             if (assignResult.IsFailure)
                 return Result.Failure<Guid>(assignResult.Error);
+        }
+        else
+        {
+            await leadQueue.AssignAsync(lead, cancellationToken);
+        }
+
+        if (command.NextContactAtUtc is { } contactAt)
+        {
+            var scheduleResult = lead.ScheduleNextContact(
+                DateTime.SpecifyKind(contactAt.ToUniversalTime(), DateTimeKind.Utc), command.NextContactNote,
+                currentUser.GetRequiredUserId(), utcNow);
+            if (scheduleResult.IsFailure)
+                return Result.Failure<Guid>(scheduleResult.Error);
         }
 
         leadRepository.Add(lead);

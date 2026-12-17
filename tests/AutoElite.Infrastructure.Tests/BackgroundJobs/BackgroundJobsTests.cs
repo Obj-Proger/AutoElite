@@ -1,4 +1,6 @@
 using AutoElite.Application.Common.Messaging;
+using AutoElite.Application.Leads.AssignWaitingLeads;
+using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;
 using AutoElite.Domain.Common;
@@ -23,6 +25,8 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
     [
         RecurringJobsRegistrar.SendRemindersJobId,
         RecurringJobsRegistrar.RemindOverdueStaffTasksJobId,
+        RecurringJobsRegistrar.RemindLeadContactsJobId,
+        RecurringJobsRegistrar.AssignWaitingLeadsJobId,
         RecurringJobsRegistrar.CleanUpJobId,
         RecurringJobsRegistrar.RemoveOrphanFilesJobId
     ];
@@ -37,12 +41,16 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
 
         await jobs.SendRemindersAsync(CancellationToken);
         await jobs.RemindOverdueStaffTasksAsync(CancellationToken);
+        await jobs.RemindLeadContactsAsync(CancellationToken);
+        await jobs.AssignWaitingLeadsAsync(CancellationToken);
         dispatcher.Result = Result.Failure(Error.Failure("Test.Failed", "The command failed."));
         var failing = () => jobs.SendRemindersAsync(CancellationToken);
 
-        dispatcher.Sent.Should().HaveCount(2);
+        dispatcher.Sent.Should().HaveCount(4);
         dispatcher.Sent[0].Should().BeOfType<SendRemindersCommand>();
         dispatcher.Sent[1].Should().BeOfType<RemindOverdueStaffTasksCommand>();
+        dispatcher.Sent[2].Should().BeOfType<RemindLeadContactsCommand>();
+        dispatcher.Sent[3].Should().BeOfType<AssignWaitingLeadsCommand>();
         await failing.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Test.Failed*");
     }
 
@@ -96,6 +104,8 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         scheduled.Keys.Should().BeEquivalentTo(_jobIds);
         scheduled[RecurringJobsRegistrar.SendRemindersJobId].Cron.Should().Be(Cron.MinuteInterval(5));
         scheduled[RecurringJobsRegistrar.SendRemindersJobId].Job.Method.Name.Should().Be(nameof(SystemJobs.SendRemindersAsync));
+        scheduled[RecurringJobsRegistrar.RemindLeadContactsJobId].Cron.Should().Be(Cron.Minutely());
+        scheduled[RecurringJobsRegistrar.AssignWaitingLeadsJobId].Cron.Should().Be(Cron.Minutely());
         scheduled[RecurringJobsRegistrar.CleanUpJobId].Job.Type.Should().Be<MaintenanceJobs>();
     }
 

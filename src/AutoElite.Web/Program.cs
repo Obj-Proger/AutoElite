@@ -49,6 +49,9 @@ else
 // An unknown address shows the page of the site that says so.
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseRequestLocalization();
+
+// A visitor who came by an advertisement is remembered, so that a request sent later tells which one.
+app.Use(AdAttribution.RememberAsync);
 app.UseAntiforgery();
 
 app.MapStaticAssets();

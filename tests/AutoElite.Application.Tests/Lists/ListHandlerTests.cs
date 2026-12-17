@@ -68,7 +68,7 @@ public class ListHandlerTests
 
         result.Value.Should().Equal(
             new SchoolListSummary(SchoolList.LeadSources, 7, 1, 1),
-            new SchoolListSummary(SchoolList.LostReasons, 5, 0, 0));
+            new SchoolListSummary(SchoolList.LostReasons, 6, 0, 0));
     }
 
     [Fact]
@@ -109,6 +109,7 @@ public class ListHandlerTests
             new ListItemOption(BuiltInListItems.OtherSchool.Id, "Chose another school", false),
             new ListItemOption(BuiltInListItems.NoAnswer.Id, "Stopped answering", true),
             new ListItemOption(BuiltInListItems.ChangedMind.Id, "Changed their mind", false),
+            new ListItemOption(BuiltInListItems.ScheduleMismatch.Id, "The schedule did not suit", false),
             new ListItemOption(BuiltInListItems.OtherReason.Id, "Other", false));
     }
 
@@ -233,7 +234,7 @@ public class ListHandlerTests
         result.IsSuccess.Should().BeTrue();
         IdsInOrder(SchoolList.LostReasons).Should().Equal(order);
         _lists.Items.Where(item => item.List == SchoolList.LostReasons).Select(item => item.SortOrder).Should()
-            .BeEquivalentTo([1, 2, 3, 4, 5]);
+            .BeEquivalentTo([1, 2, 3, 4, 5, 6]);
     }
 
     [Fact]

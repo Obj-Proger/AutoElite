@@ -25,6 +25,24 @@ internal static class NotificationTexts
     public const string LeadAssigned = "LeadAssigned";
 
     /// <summary>
+    /// The time has come to contact the person of a lead: <c>{0}</c> is the contact name, <c>{1}</c> the local time of the
+    /// contact.
+    /// </summary>
+    public const string LeadContactDue = "LeadContactDue";
+
+    /// <summary>
+    /// The time has come to contact the person of a lead, as <see cref="LeadContactDue"/>, and <c>{2}</c> is what the
+    /// contact is about.
+    /// </summary>
+    public const string LeadContactDueWithNote = "LeadContactDueWithNote";
+
+    /// <summary>The recipient became the curator of a student: <c>{0}</c> is the student.</summary>
+    public const string StudentHandedOver = "StudentHandedOver";
+
+    /// <summary>The student has a new curator: <c>{0}</c> is the curator.</summary>
+    public const string CuratorChanged = "CuratorChanged";
+
+    /// <summary>
     /// A student booked a driving lesson of the instructor: <c>{0}</c> is the student, <c>{1}</c> the local start.
     /// </summary>
     public const string DrivingLessonBooked = "DrivingLessonBooked";

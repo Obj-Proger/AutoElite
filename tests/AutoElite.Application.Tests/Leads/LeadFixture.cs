@@ -1,4 +1,5 @@
 using AutoElite.Application.Leads;
+using AutoElite.Application.Settings;
 using AutoElite.Application.Users;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
@@ -13,13 +14,16 @@ internal sealed class LeadFixture
         Roles = new FakeUserRoleRepository(Users);
     }
 
-    public InMemoryRepository<Lead> Leads { get; } = new();
+    public FakeLeadRepository Leads { get; } = new();
 
     public InMemoryRepository<Branch> Branches { get; } = new();
 
     public FakeUserRepository Users { get; } = new();
 
     public FakeUserRoleRepository Roles { get; }
+
+    /// <summary>Gets the settings of the school, with the rules of leads; none until a test saves some.</summary>
+    public FakeSchoolSettingsRepository Settings { get; } = new();
 
     /// <summary>Gets the school lists, holding the built-in items.</summary>
     public FakeListItemRepository Lists { get; } = new();
@@ -28,7 +32,12 @@ internal sealed class LeadFixture
 
     public LeadAccess CreateLeadAccess(FakeCurrentUser caller) => new(Leads, caller);
 
-    public LeadCapacity CreateLeadCapacity(FakeCurrentUser caller) => new(Users, new FakeLeadQueries(Leads.Items), caller);
+    public LeadLimits CreateLeadLimits() => new(new SchoolSettingsProvider(Settings), Users);
+
+    public LeadCapacity CreateLeadCapacity(FakeCurrentUser caller) => new(CreateLeadLimits(), new FakeLeadQueries(Leads.Items), caller);
+
+    public LeadQueue CreateLeadQueue() =>
+        new(new SchoolSettingsProvider(Settings), Roles, new FakeLeadQueries(Leads.Items), TestData.Clock());
 
     /// <summary>Lets the manager work on no more leads at a time than the limit.</summary>
     public void SetLeadLimit(FakeCurrentUser manager, int limit) =>

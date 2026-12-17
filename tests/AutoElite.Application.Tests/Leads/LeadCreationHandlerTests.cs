@@ -14,12 +14,13 @@ public class LeadCreationHandlerTests
     public LeadCreationHandlerTests() => _policies.Publish();
 
     private Task<Result> Submit(SubmitLeadRequestCommand command) =>
-        new SubmitLeadRequestCommandHandler(_fixture.Leads, _fixture.Branches, _fixture.Lists, _policies, TestData.Clock())
+        new SubmitLeadRequestCommandHandler(_fixture.Leads, _fixture.Branches, _fixture.Lists, _policies, _fixture.CreateLeadQueue(), TestData.Clock())
             .Handle(command, TestContext.Current.CancellationToken);
 
     private Task<Result<Guid>> Create(CreateLeadCommand command, FakeCurrentUser caller) =>
         new CreateLeadCommandHandler(
-                _fixture.Leads, _fixture.Branches, _fixture.Lists, _fixture.CreateLeadManagers(), caller, TestData.Clock())
+                _fixture.Leads, _fixture.Branches, _fixture.Lists, _fixture.CreateLeadManagers(), _fixture.CreateLeadQueue(), caller,
+                TestData.Clock())
             .Handle(command, TestContext.Current.CancellationToken);
 
     private static CreateLeadCommand CreateCommand(Guid? branchId = null, Guid? managerId = null, Guid? sourceId = null) =>

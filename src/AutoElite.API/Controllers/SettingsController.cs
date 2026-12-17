@@ -4,9 +4,11 @@ using AutoElite.Application.Permissions.GetRolePermissions;
 using AutoElite.Application.Permissions.UpdateRolePermissions;
 using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Settings;
+using AutoElite.Application.Settings.GetLeadSettings;
 using AutoElite.Application.Settings.GetSchoolSettings;
 using AutoElite.Application.Settings.GetSignInSettings;
 using AutoElite.Application.Settings.GetWebsite;
+using AutoElite.Application.Settings.UpdateLeadSettings;
 using AutoElite.Application.Settings.UpdateMoneySettings;
 using AutoElite.Application.Settings.UpdatePracticeSettings;
 using AutoElite.Application.Settings.UpdateSchoolProfile;
@@ -50,6 +52,27 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [HttpPut("money")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateMoney(UpdateMoneySettingsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>
+    /// Reads the section «Leads»: how new leads reach managers, how many leads a manager may have in work and how early
+    /// a manager is reminded of a contact.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The rules of leads.</returns>
+    [HttpGet("leads")]
+    [ProducesResponseType<LeadSettingsDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLeads(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetLeadSettingsQuery(), cancellationToken));
+
+    /// <summary>Changes the section «Leads»; a manager named in an exception must hold the role.</summary>
+    /// <param name="command">The rules of leads.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("leads")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> UpdateLeads(UpdateLeadSettingsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 
     /// <summary>Reads the section «Sign-in security»: who signs in with a code, the lockout, sessions and the access log.</summary>

@@ -41,6 +41,55 @@ public sealed class LeadsAndContractsControllerTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task PublicRequestFromAnAdvertisement_IsFoundAsAMatchAndPlannedForToday()
+    {
+        using var anonymous = api.CreateClient();
+        using var admin = await api.SignedInClientAsync(UserRole.Administrator);
+        var phone = $"+7999{Random.Shared.Next(1000000, 9999999)}";
+
+        using var submitted = await anonymous.SendJsonAsync(
+            HttpMethod.Post,
+            "/api/v1/leads/requests",
+            new
+            {
+                ContactName = "Мария Белова",
+                Phone = phone,
+                ConsentedPolicyVersion = await api.PrivacyPolicyVersionAsync(),
+                UtmSource = "yandex",
+                UtmMedium = "cpc",
+                UtmCampaign = "winter",
+                LandingPage = "/"
+            });
+        var secondId = await admin.CreateAsync(
+            "/api/v1/leads", new { ContactName = "Мария Белова", Phone = phone, SourceId = BuiltInListItems.PhoneCall.Id });
+        var matches = await admin.GetJsonAsync(
+            $"/api/v1/leads/matches?phone={Uri.EscapeDataString(phone)}&exceptLeadId={secondId}");
+        var firstId = matches.GetProperty("leads").EnumerateArray().Single().GetProperty("id").GetGuid();
+        var contactAt = DateTime.UtcNow.AddHours(1);
+        using var planned = await admin.SendJsonAsync(
+            HttpMethod.Put, $"/api/v1/leads/{firstId}/next-contact", new { ContactAtUtc = contactAt, Note = "Рассказать о группах" });
+        var today = await admin.GetJsonAsync(
+            $"/api/v1/leads?search={Uri.EscapeDataString(phone)}&nextContactBeforeUtc={DateTime.UtcNow.AddDays(1):O}");
+        var first = await admin.GetJsonAsync($"/api/v1/leads/{firstId}");
+        using var contacted = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{firstId}/contacted");
+        using var again = await admin.SendJsonAsync(HttpMethod.Post, $"/api/v1/leads/{firstId}/contacted");
+
+        submitted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        matches.GetProperty("leads").EnumerateArray().Single().GetProperty("byPhone").GetBoolean().Should().BeTrue();
+        planned.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var row = today.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        row.GetProperty("id").GetGuid().Should().Be(firstId);
+        row.GetProperty("hasMatches").GetBoolean().Should().BeTrue();
+        row.GetProperty("nextContactNote").GetString().Should().Be("Рассказать о группах");
+        first.GetProperty("attribution").GetProperty("source").GetString().Should().Be("yandex");
+        first.GetProperty("attribution").GetProperty("campaign").GetString().Should().Be("winter");
+        first.GetProperty("activities").EnumerateArray().Select(activity => activity.GetProperty("kind").GetString())
+            .Should().Contain(nameof(LeadActivityKind.NextContactSet));
+        contacted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        again.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task Manager_WorksALeadAndConvertsItIntoTheContractOfANewStudent()
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);

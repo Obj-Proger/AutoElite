@@ -90,6 +90,10 @@ else
     [Parameter, EditorRequired]
     public PublicSchoolDetails School { get; set; } = null!;
 
+    /// <summary>Gets or sets the request of the visitor, which tells the advertisement the visitor came by.</summary>
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
     /// <summary>Gets or sets the request, which the posted form fills.</summary>
     [SupplyParameterFromForm(FormName = "request")]
     public RequestDraft? Request { get; set; }
@@ -115,6 +119,7 @@ else
         if (_isMissing)
             return;
 
+        var visit = AdAttribution.Read(HttpContext);
         _failure = await Site.SubmitRequestAsync(
             new SubmitLeadRequestCommand
             {
@@ -124,7 +129,11 @@ else
                 DesiredCategory = draft.Category,
                 Comment = string.IsNullOrWhiteSpace(draft.Comment) ? null : draft.Comment,
                 BranchId = draft.BranchId,
-                ConsentedPolicyVersion = draft.HasConsented ? draft.PolicyVersion : null
+                ConsentedPolicyVersion = draft.HasConsented ? draft.PolicyVersion : null,
+                UtmSource = visit?.Source,
+                UtmMedium = visit?.Medium,
+                UtmCampaign = visit?.Campaign,
+                LandingPage = visit?.LandingPage
             },
             CancellationToken.None);
 

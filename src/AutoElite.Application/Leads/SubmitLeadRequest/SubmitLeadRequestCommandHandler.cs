@@ -5,13 +5,15 @@ namespace AutoElite.Application.Leads.SubmitLeadRequest;
 
 /// <summary>
 /// Creates a website lead with the consent of the person after checking the consent and the chosen branch. Its source is
-/// the built-in website item, which cannot be hidden.
+/// the built-in website item, which cannot be hidden. The advertisement the person came by is kept, and the queue gives
+/// the lead out when the school distributes leads in turn.
 /// </summary>
 internal sealed class SubmitLeadRequestCommandHandler(
     IRepository<Lead> leadRepository,
     IRepository<Branch> branchRepository,
     IListItemRepository listItemRepository,
     IPrivacyPolicyRepository policyRepository,
+    LeadQueue leadQueue,
     TimeProvider timeProvider) : ICommandHandler<SubmitLeadRequestCommand>
 {
     /// <inheritdoc />
@@ -47,8 +49,11 @@ internal sealed class SubmitLeadRequestCommandHandler(
         if (leadResult.IsFailure)
             return Result.Failure(leadResult.Error);
 
-        leadResult.Value.RecordConsent(consentResult.Value);
-        leadRepository.Add(leadResult.Value);
+        var lead = leadResult.Value;
+        lead.RecordConsent(consentResult.Value);
+        lead.RecordAttribution(LeadAttribution.Create(command.UtmSource, command.UtmMedium, command.UtmCampaign, command.LandingPage));
+        await leadQueue.AssignAsync(lead, cancellationToken);
+        leadRepository.Add(lead);
 
         return Result.Success();
     }

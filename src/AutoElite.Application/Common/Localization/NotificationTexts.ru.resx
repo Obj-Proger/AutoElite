@@ -13,6 +13,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="CuratorChanged.Body" xml:space="preserve">
+    <value>Теперь ваш менеджер в автошколе — {0}. Пишите в переписке с автошколой.</value>
+  </data>
+  <data name="CuratorChanged.Title" xml:space="preserve">
+    <value>Ваш менеджер сменился</value>
+  </data>
   <data name="DrivingBookingCancelled.Body" xml:space="preserve">
     <value>Занятие по вождению {0:d MMMM 'в' HH:mm} отменено. Причина: {1}</value>
   </data>
@@ -91,6 +97,18 @@
   <data name="LeadAssigned.Title" xml:space="preserve">
     <value>Вам назначена заявка</value>
   </data>
+  <data name="LeadContactDue.Body" xml:space="preserve">
+    <value>{0}, {1:d MMMM 'в' HH:mm}.</value>
+  </data>
+  <data name="LeadContactDue.Title" xml:space="preserve">
+    <value>Пора связаться</value>
+  </data>
+  <data name="LeadContactDueWithNote.Body" xml:space="preserve">
+    <value>{0}, {1:d MMMM 'в' HH:mm}. {2}</value>
+  </data>
+  <data name="LeadContactDueWithNote.Title" xml:space="preserve">
+    <value>Пора связаться</value>
+  </data>
   <data name="LowDrivingLessonRating.Body" xml:space="preserve">
     <value>Занятие по вождению {2:d MMMM 'в' HH:mm} оценено на {3} из 5. Студент: {0}. Инструктор: {1}.</value>
   </data>
@@ -132,6 +150,12 @@
   </data>
   <data name="RateDrivingLesson.Title" xml:space="preserve">
     <value>Оцените занятие</value>
+  </data>
+  <data name="StudentHandedOver.Body" xml:space="preserve">
+    <value>Теперь вы куратор ученика: {0}.</value>
+  </data>
+  <data name="StudentHandedOver.Title" xml:space="preserve">
+    <value>Новый ученик</value>
   </data>
   <data name="TaskAssigned.Body" xml:space="preserve">
     <value>«{0}». Срок — {1:d MMMM 'в' HH:mm}.</value>

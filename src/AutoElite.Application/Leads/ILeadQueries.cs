@@ -24,4 +24,22 @@ public interface ILeadQueries
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The number of the leads.</returns>
     Task<int> CountInProgressAsync(Guid managerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads how loaded each of the managers is, for the queue: their open leads and when the queue last gave them one.
+    /// </summary>
+    /// <param name="managerIds">The managers.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A standing for each manager that exists.</returns>
+    Task<IReadOnlyList<LeadQueueStanding>> GetQueueStandingsAsync(
+        IReadOnlyCollection<Guid> managerIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds the leads and students inside the scope with the given phone or email.</summary>
+    /// <param name="phone">The phone, if any.</param>
+    /// <param name="email">The email, if any.</param>
+    /// <param name="exceptLeadId">The lead itself, which is not its own match, if it exists.</param>
+    /// <param name="scope">The branches the caller may see.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<LeadMatches> FindMatchesAsync(
+        PhoneNumber? phone, Email? email, Guid? exceptLeadId, DataScope scope, CancellationToken cancellationToken = default);
 }

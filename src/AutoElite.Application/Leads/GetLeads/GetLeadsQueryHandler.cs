@@ -16,7 +16,11 @@ internal sealed class GetLeadsQueryHandler(ILeadQueries leadQueries, ICurrentUse
             return PagedList<LeadListItem>.Empty(page);
 
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        var filter = new LeadListFilter(search, query.Status, query.SourceId, query.ManagerId, query.BranchId, query.Category);
+        var nextContactBefore = query.NextContactBeforeUtc is { } before
+            ? DateTime.SpecifyKind(before.ToUniversalTime(), DateTimeKind.Utc)
+            : (DateTime?)null;
+        var filter = new LeadListFilter(
+            search, query.Status, query.SourceId, query.ManagerId, query.BranchId, query.Category, nextContactBefore);
 
         return await leadQueries.GetListAsync(filter, scope, page, cancellationToken);
     }

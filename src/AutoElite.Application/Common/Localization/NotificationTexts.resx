@@ -13,6 +13,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="CuratorChanged.Body" xml:space="preserve">
+    <value>{0} is now your manager at the driving school. Write in the chat with the school.</value>
+  </data>
+  <data name="CuratorChanged.Title" xml:space="preserve">
+    <value>Your manager has changed</value>
+  </data>
   <data name="DrivingBookingCancelled.Body" xml:space="preserve">
     <value>The driving lesson on {0:MMMM d 'at' h:mm tt} is cancelled. Reason: {1}</value>
   </data>
@@ -91,6 +97,18 @@
   <data name="LeadAssigned.Title" xml:space="preserve">
     <value>Lead assigned to you</value>
   </data>
+  <data name="LeadContactDue.Body" xml:space="preserve">
+    <value>{0}, {1:MMMM d 'at' h:mm tt}.</value>
+  </data>
+  <data name="LeadContactDue.Title" xml:space="preserve">
+    <value>Time to contact</value>
+  </data>
+  <data name="LeadContactDueWithNote.Body" xml:space="preserve">
+    <value>{0}, {1:MMMM d 'at' h:mm tt}. {2}</value>
+  </data>
+  <data name="LeadContactDueWithNote.Title" xml:space="preserve">
+    <value>Time to contact</value>
+  </data>
   <data name="LowDrivingLessonRating.Body" xml:space="preserve">
     <value>The driving lesson on {2:MMMM d 'at' h:mm tt} is rated {3} out of 5. Student: {0}. Instructor: {1}.</value>
   </data>
@@ -132,6 +150,12 @@
   </data>
   <data name="RateDrivingLesson.Title" xml:space="preserve">
     <value>Rate your lesson</value>
+  </data>
+  <data name="StudentHandedOver.Body" xml:space="preserve">
+    <value>You are now the curator of {0}.</value>
+  </data>
+  <data name="StudentHandedOver.Title" xml:space="preserve">
+    <value>A new student</value>
   </data>
   <data name="TaskAssigned.Body" xml:space="preserve">
     <value>{0}. Due {1:MMMM d 'at' h:mm tt}.</value>

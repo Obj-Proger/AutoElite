@@ -61,6 +61,9 @@
   <data name="Lead.NotFound" xml:space="preserve">
     <value>Lead was not found.</value>
   </data>
+  <data name="LeadActivity.NotFound" xml:space="preserve">
+    <value>Lead journal entry was not found.</value>
+  </data>
   <data name="LeadNote.NotFound" xml:space="preserve">
     <value>Lead note was not found.</value>
   </data>

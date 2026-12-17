@@ -14,6 +14,10 @@ namespace AutoElite.Application.Leads.GetLeads;
 /// <param name="Page">The page number, starting from 1.</param>
 /// <param name="PageSize">The number of leads per page.</param>
 /// <param name="Category">Only leads that want this licence category.</param>
+/// <param name="NextContactBeforeUtc">
+/// Only open leads whose next contact comes before this time, earliest first: with the end of the reader's day, the
+/// contacts to make today and the overdue ones.
+/// </param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 public sealed record GetLeadsQuery(
     string? Search = null,
@@ -23,4 +27,5 @@ public sealed record GetLeadsQuery(
     Guid? BranchId = null,
     int Page = 1,
     int PageSize = PageRequest.DefaultPageSize,
-    LicenseCategory? Category = null) : IQuery<PagedList<LeadListItem>>, IPagedQuery;
+    LicenseCategory? Category = null,
+    DateTime? NextContactBeforeUtc = null) : IQuery<PagedList<LeadListItem>>, IPagedQuery;

@@ -119,7 +119,8 @@ public static class DependencyInjection
         services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
         services.AddScoped<IRepository<RolePermission>>(provider => provider.GetRequiredService<IRolePermissionRepository>());
         services.AddScoped<IUserQueries, UserQueries>();
-        services.AddScoped<IRepository<Lead>, LeadRepository>();
+        services.AddScoped<ILeadRepository, LeadRepository>();
+        services.AddScoped<IRepository<Lead>>(provider => provider.GetRequiredService<ILeadRepository>());
         services.AddScoped<ILeadQueries, LeadQueries>();
         services.AddScoped<IListItemQueries, ListItemQueries>();
         services.AddScoped<ICourseRepository, CourseRepository>();

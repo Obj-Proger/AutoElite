@@ -15,6 +15,12 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
     /// <summary>The identifier of the overdue tasks job.</summary>
     public const string RemindOverdueStaffTasksJobId = "remind-overdue-staff-tasks";
 
+    /// <summary>The identifier of the job that reminds managers of the leads to contact.</summary>
+    public const string RemindLeadContactsJobId = "remind-lead-contacts";
+
+    /// <summary>The identifier of the job that gives waiting leads to the managers in the queue.</summary>
+    public const string AssignWaitingLeadsJobId = "assign-waiting-leads";
+
     /// <summary>The identifier of the clean-up job.</summary>
     public const string CleanUpJobId = "clean-up";
 
@@ -33,6 +39,10 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
             jobs => jobs.RemindOverdueStaffTasksAsync(CancellationToken.None),
             Cron.MinuteInterval(5),
             _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            RemindLeadContactsJobId, jobs => jobs.RemindLeadContactsAsync(CancellationToken.None), Cron.Minutely(), _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            AssignWaitingLeadsJobId, jobs => jobs.AssignWaitingLeadsAsync(CancellationToken.None), Cron.Minutely(), _utc);
         recurringJobs.AddOrUpdate<MaintenanceJobs>(
             CleanUpJobId, jobs => jobs.CleanUpAsync(CancellationToken.None), Cron.Daily(3), _utc);
         recurringJobs.AddOrUpdate<FileCleanupJob>(

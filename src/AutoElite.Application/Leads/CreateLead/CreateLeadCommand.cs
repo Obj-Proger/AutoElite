@@ -11,7 +11,12 @@ namespace AutoElite.Application.Leads.CreateLead;
 /// <param name="DesiredCategory">The licence category of interest, if known.</param>
 /// <param name="Comment">A free-text comment, if any.</param>
 /// <param name="BranchId">The branch handling the lead; for a manager, the manager's branch if not given.</param>
-/// <param name="ManagerId">The responsible manager; for a manager, the manager if not given.</param>
+/// <param name="ManagerId">
+/// The responsible manager; for a manager, the manager if not given. Without one, a lead recorded by an administrator
+/// goes to the next manager in turn when the school gives leads out in turn.
+/// </param>
+/// <param name="NextContactAtUtc">When to contact the person next, in UTC, if planned.</param>
+/// <param name="NextContactNote">What that contact is about, if anything.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 public sealed record CreateLeadCommand(
     string? ContactName,
@@ -21,4 +26,6 @@ public sealed record CreateLeadCommand(
     LicenseCategory? DesiredCategory,
     string? Comment,
     Guid? BranchId,
-    Guid? ManagerId) : ICommand<Guid>;
+    Guid? ManagerId,
+    DateTime? NextContactAtUtc = null,
+    string? NextContactNote = null) : ICommand<Guid>;

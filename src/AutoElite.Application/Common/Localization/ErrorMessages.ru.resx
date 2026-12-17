@@ -259,6 +259,9 @@
   <data name="Lead.SourceNotLeadSource" xml:space="preserve">
     <value>Выбранный пункт не является источником заявок.</value>
   </data>
+  <data name="LeadActivity.NotFound" xml:space="preserve">
+    <value>Запись журнала лида не найдена.</value>
+  </data>
   <data name="ListItem.ListNotDefined" xml:space="preserve">
     <value>Указан неизвестный список.</value>
   </data>

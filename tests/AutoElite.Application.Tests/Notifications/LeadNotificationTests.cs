@@ -1,4 +1,5 @@
 using AutoElite.Application.Notifications.Leads;
+using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
@@ -22,7 +23,8 @@ public class LeadNotificationTests
     }
 
     private Task Created(Lead lead) =>
-        new NotifyManagersWhenLeadCreatedHandler(_leads, _fixture.Roles, _lists, _fixture.CreateNotifier()).Handle(
+        new NotifyManagersWhenLeadCreatedHandler(
+                _leads, _fixture.Roles, _lists, new SchoolSettingsProvider(_fixture.Settings), _fixture.CreateNotifier()).Handle(
             lead.DomainEvents.OfType<LeadCreatedDomainEvent>().Single(), TestContext.Current.CancellationToken);
 
     private Task Assigned(Lead lead) =>

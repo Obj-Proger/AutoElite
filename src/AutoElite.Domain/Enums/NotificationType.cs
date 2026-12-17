@@ -54,6 +54,15 @@ public enum NotificationType
     /// <summary>A reminder of an upcoming exam.</summary>
     ExamReminder = 17,
 
+    /// <summary>The time has come to contact the person of a lead.</summary>
+    LeadContactDue = 18,
+
+    /// <summary>The recipient became the curator of a student.</summary>
+    StudentHandedOver = 19,
+
+    /// <summary>The student has a new curator.</summary>
+    CuratorChanged = 20,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }
