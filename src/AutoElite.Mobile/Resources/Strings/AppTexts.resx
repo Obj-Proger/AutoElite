@@ -2021,16 +2021,16 @@
     <value>Signing in failed. Try again later.</value>
   </data>
   <data name="SignIn.LockedForAWhile" xml:space="preserve">
-    <value>The password or the code was wrong too many times in a row. Try again later.</value>
+    <value>Too many failed sign-in attempts. Try again later.</value>
   </data>
   <data name="SignIn.LockedHint" xml:space="preserve">
-    <value>If it was not you, change the password after signing in and check the sessions. The administrator of the school can open sign-in sooner.</value>
+    <value>If this wasn't you, change your password after signing in and end the sessions you don't recognise. A school administrator can lift the lock sooner.</value>
   </data>
   <data name="SignIn.LockedTitle" xml:space="preserve">
-    <value>Sign-in is closed for a while</value>
+    <value>Sign-in temporarily locked</value>
   </data>
   <data name="SignIn.LockedUntil" xml:space="preserve">
-    <value>The password or the code was wrong too many times in a row. The account opens at {0}, in {1}.</value>
+    <value>Too many failed sign-in attempts. Try again after {0}, in {1}.</value>
   </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Enter your email and password.</value>

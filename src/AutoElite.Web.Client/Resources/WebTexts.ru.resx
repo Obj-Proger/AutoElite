@@ -2771,7 +2771,7 @@
     <value>занятий</value>
   </data>
   <data name="Settings.Lockout" xml:space="preserve">
-    <value>Вход закрыт на</value>
+    <value>Блокировка на</value>
   </data>
   <data name="Settings.LogRetention" xml:space="preserve">
     <value>Хранить записи журнала</value>
@@ -2789,10 +2789,10 @@
     <value>{0} и ниже</value>
   </data>
   <data name="Settings.MaxFailed" xml:space="preserve">
-    <value>Неверных попыток подряд</value>
+    <value>Неудачных попыток до блокировки</value>
   </data>
   <data name="Settings.MaxFailedHint" xml:space="preserve">
-    <value>После них вход в учётную запись закрывается на время. Пароль и код считаются вместе</value>
+    <value>После них вход в учётную запись временно блокируется. Пароль и код считаются вместе</value>
   </data>
   <data name="Settings.MaxFailedRange" xml:space="preserve">
     <value>От {0} до {1} попыток.</value>
@@ -3089,16 +3089,16 @@
     <value>Войдите, чтобы открыть расписание и занятия.</value>
   </data>
   <data name="SignIn.LockedFoot" xml:space="preserve">
-    <value>Если это были не вы, после входа смените пароль и проверьте сеансы. Администратор школы может открыть вход раньше.</value>
+    <value>Если это были не вы, после входа смените пароль и завершите незнакомые сеансы. Администратор школы может снять блокировку раньше.</value>
   </data>
   <data name="SignIn.LockedHeading" xml:space="preserve">
-    <value>Вход на время закрыт</value>
+    <value>Вход временно заблокирован</value>
   </data>
   <data name="SignIn.LockedLead" xml:space="preserve">
-    <value>Пароль или код слишком много раз подряд введены неверно, поэтому вход в учётную запись закрыт до {0}. Так школа защищает её от подбора пароля.</value>
+    <value>Слишком много неудачных попыток входа. Повторите попытку после {0}.</value>
   </data>
   <data name="SignIn.LockedLeft" xml:space="preserve">
-    <value>Можно будет войти через {0}.</value>
+    <value>Повторить вход можно через {0}.</value>
   </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Введите адрес почты и пароль.</value>
@@ -3704,25 +3704,25 @@
     <value>Завершить все</value>
   </data>
   <data name="UserAccess.Failures" xml:space="preserve">
-    <value>Неверных попыток подряд: {0}, последняя {1} с адреса {2}.</value>
+    <value>Неудачных попыток подряд: {0}, последняя {1} с адреса {2}.</value>
   </data>
   <data name="UserAccess.LockedAfter" xml:space="preserve">
-    <value>Закрыт после неверных паролей или кодов; последняя попытка {0} с адреса {1}.</value>
+    <value>Слишком много неудачных попыток входа; последняя {0} с адреса {1}.</value>
   </data>
   <data name="UserAccess.LockedHint" xml:space="preserve">
-    <value>Если попытки были от владельца учётной записи, откройте вход сейчас; если нет — попросите сменить пароль.</value>
+    <value>Если попытки были от владельца учётной записи, снимите блокировку; если нет — попросите сменить пароль.</value>
   </data>
   <data name="UserAccess.LockedUntil" xml:space="preserve">
-    <value>Закрыт до {0}</value>
+    <value>Заблокирован до {0}</value>
   </data>
   <data name="UserAccess.NoFailures" xml:space="preserve">
-    <value>Неверных паролей и кодов подряд нет.</value>
+    <value>Неудачных попыток входа подряд нет.</value>
   </data>
   <data name="UserAccess.NoSessions" xml:space="preserve">
     <value>Нигде не выполнен вход</value>
   </data>
   <data name="UserAccess.Open" xml:space="preserve">
-    <value>Открыт</value>
+    <value>Доступен</value>
   </data>
   <data name="UserAccess.Reset" xml:space="preserve">
     <value>Сбросить</value>
@@ -3776,10 +3776,10 @@
     <value>Включён {0}</value>
   </data>
   <data name="UserAccess.Unlock" xml:space="preserve">
-    <value>Открыть вход сейчас</value>
+    <value>Снять блокировку</value>
   </data>
   <data name="UserAccess.Unlocked" xml:space="preserve">
-    <value>Вход открыт.</value>
+    <value>Блокировка снята.</value>
   </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Доступ</value>

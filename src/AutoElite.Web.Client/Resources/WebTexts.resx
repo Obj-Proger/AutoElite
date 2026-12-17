@@ -2771,7 +2771,7 @@
     <value>lessons</value>
   </data>
   <data name="Settings.Lockout" xml:space="preserve">
-    <value>Sign-in closed for</value>
+    <value>Lock for</value>
   </data>
   <data name="Settings.LogRetention" xml:space="preserve">
     <value>Keep the entries of the log</value>
@@ -2789,10 +2789,10 @@
     <value>{0} or lower</value>
   </data>
   <data name="Settings.MaxFailed" xml:space="preserve">
-    <value>Wrong attempts in a row</value>
+    <value>Failed attempts before the lock</value>
   </data>
   <data name="Settings.MaxFailedHint" xml:space="preserve">
-    <value>After them, sign-in to the account closes for a while. Passwords and codes count together</value>
+    <value>After them, sign-in to the account is temporarily locked. Passwords and codes count together</value>
   </data>
   <data name="Settings.MaxFailedRange" xml:space="preserve">
     <value>From {0} to {1} attempts.</value>
@@ -3089,16 +3089,16 @@
     <value>Sign in to open your schedule and lessons.</value>
   </data>
   <data name="SignIn.LockedFoot" xml:space="preserve">
-    <value>If this wasn't you, change the password and check the sessions after signing in. A school administrator can open sign-in earlier.</value>
+    <value>If this wasn't you, change your password after signing in and end the sessions you don't recognise. A school administrator can lift the lock sooner.</value>
   </data>
   <data name="SignIn.LockedHeading" xml:space="preserve">
-    <value>Sign-in is closed for now</value>
+    <value>Sign-in temporarily locked</value>
   </data>
   <data name="SignIn.LockedLead" xml:space="preserve">
-    <value>The password or the code was entered wrong too many times in a row, so sign-in to the account is closed until {0}. This is how the school protects it from password guessing.</value>
+    <value>Too many failed sign-in attempts. Try again after {0}.</value>
   </data>
   <data name="SignIn.LockedLeft" xml:space="preserve">
-    <value>You can sign in again in {0}.</value>
+    <value>You can try again in {0}.</value>
   </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Enter the email address and the password.</value>
@@ -3704,25 +3704,25 @@
     <value>End all</value>
   </data>
   <data name="UserAccess.Failures" xml:space="preserve">
-    <value>Wrong attempts in a row: {0}, the last {1} from {2}.</value>
+    <value>Failed attempts in a row: {0}, the last {1} from {2}.</value>
   </data>
   <data name="UserAccess.LockedAfter" xml:space="preserve">
-    <value>Closed after wrong passwords or codes; the last attempt {0} from {1}.</value>
+    <value>Too many failed sign-in attempts; the last one {0} from {1}.</value>
   </data>
   <data name="UserAccess.LockedHint" xml:space="preserve">
-    <value>If they were the user's own, open sign-in now; if not, ask them to change the password.</value>
+    <value>If the attempts were the user's own, lift the lock; if not, ask them to change the password.</value>
   </data>
   <data name="UserAccess.LockedUntil" xml:space="preserve">
-    <value>Closed until {0}</value>
+    <value>Locked until {0}</value>
   </data>
   <data name="UserAccess.NoFailures" xml:space="preserve">
-    <value>No wrong passwords or codes in a row.</value>
+    <value>No failed sign-in attempts in a row.</value>
   </data>
   <data name="UserAccess.NoSessions" xml:space="preserve">
     <value>Not signed in anywhere</value>
   </data>
   <data name="UserAccess.Open" xml:space="preserve">
-    <value>Open</value>
+    <value>Available</value>
   </data>
   <data name="UserAccess.Reset" xml:space="preserve">
     <value>Reset</value>
@@ -3776,10 +3776,10 @@
     <value>On since {0}</value>
   </data>
   <data name="UserAccess.Unlock" xml:space="preserve">
-    <value>Open sign-in now</value>
+    <value>Lift the lock</value>
   </data>
   <data name="UserAccess.Unlocked" xml:space="preserve">
-    <value>Sign-in is open.</value>
+    <value>The lock is lifted.</value>
   </data>
   <data name="UserCard.Access" xml:space="preserve">
     <value>Access</value>

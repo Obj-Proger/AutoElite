@@ -2021,16 +2021,16 @@
     <value>Не удалось войти. Попробуйте позже.</value>
   </data>
   <data name="SignIn.LockedForAWhile" xml:space="preserve">
-    <value>Пароль или код слишком много раз подряд введены неверно. Попробуйте позже.</value>
+    <value>Слишком много неудачных попыток входа. Повторите попытку позже.</value>
   </data>
   <data name="SignIn.LockedHint" xml:space="preserve">
-    <value>Если это были не вы, после входа смените пароль и проверьте сеансы. Администратор школы может открыть вход раньше.</value>
+    <value>Если это были не вы, после входа смените пароль и завершите незнакомые сеансы. Администратор школы может снять блокировку раньше.</value>
   </data>
   <data name="SignIn.LockedTitle" xml:space="preserve">
-    <value>Вход на время закрыт</value>
+    <value>Вход временно заблокирован</value>
   </data>
   <data name="SignIn.LockedUntil" xml:space="preserve">
-    <value>Пароль или код слишком много раз подряд введены неверно. Вход откроется в {0} — через {1}.</value>
+    <value>Слишком много неудачных попыток входа. Повторите попытку после {0} — через {1}.</value>
   </data>
   <data name="SignIn.Missing" xml:space="preserve">
     <value>Введите почту и пароль.</value>
