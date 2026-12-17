@@ -74,6 +74,9 @@ public sealed class OfflineDatabaseTests : IDisposable
             [new TheoryAttendanceMark(Guid.NewGuid(), IsPresent: true), new TheoryAttendanceMark(Guid.NewGuid(), false, "Болел")]);
         var message = new SendChatMessage(Guid.NewGuid(), "Буду через 5 минут");
         var rating = new RateDrivingLesson(Guid.NewGuid(), 5, "Спокойно и понятно");
+        var contact = new ScheduleLeadContact(Guid.NewGuid(), new DateTimeOffset(2026, 12, 18, 7, 0, 0, TimeSpan.Zero), "Перезвонить");
+        var contacted = new MarkLeadContacted(Guid.NewGuid());
+        var removal = new RemoveLeadContact(Guid.NewGuid());
         using (var database = new OfflineDatabase(_path, _secrets))
         {
             var queue = new OfflineQueue(database, TimeProvider.System);
@@ -84,12 +87,16 @@ public sealed class OfflineDatabaseTests : IDisposable
             await queue.EnqueueAsync(attendance, CancellationToken);
             await queue.EnqueueAsync(message, CancellationToken);
             await queue.EnqueueAsync(rating, CancellationToken);
+            await queue.EnqueueAsync(contact, CancellationToken);
+            await queue.EnqueueAsync(contacted, CancellationToken);
+            await queue.EnqueueAsync(removal, CancellationToken);
         }
 
         using var restarted = new OfflineDatabase(_path, _secrets);
         var pending = await new OfflineQueue(restarted, TimeProvider.System).ListAsync(CancellationToken);
 
-        pending.Select(action => action.Action).Should().Equal(booking, cancellation, noShow, completion, attendance, message, rating);
+        pending.Select(action => action.Action).Should()
+            .Equal(booking, cancellation, noShow, completion, attendance, message, rating, contact, contacted, removal);
     }
 
     [Fact]

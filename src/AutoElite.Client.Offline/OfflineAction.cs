@@ -17,6 +17,9 @@ namespace AutoElite.Client.Offline;
 [JsonDerivedType(typeof(MarkTheoryAttendance), "theory-lesson.attendance")]
 [JsonDerivedType(typeof(SendChatMessage), "chat.message")]
 [JsonDerivedType(typeof(RateDrivingLesson), "driving-slot.rating")]
+[JsonDerivedType(typeof(ScheduleLeadContact), "lead.next-contact")]
+[JsonDerivedType(typeof(MarkLeadContacted), "lead.contacted")]
+[JsonDerivedType(typeof(RemoveLeadContact), "lead.next-contact-remove")]
 public abstract record OfflineAction
 {
     /// <summary>Sends the action to the API.</summary>
