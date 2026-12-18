@@ -1,11 +1,17 @@
+@using System.Globalization
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
 @inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    The contract and the money: the currency that new courses, contracts and payments start in, and the ways the school
-    takes money, which the form of a new payment offers. At least one way stays on.
+    The contract and the money: the currency that new courses, contracts and payments start in, the ways the school
+    takes money, at least one of which stays on, and the catalogs a contract is priced from: the templates of payment
+    schedules, the discounts and the additional services, each kept with its prices and rules. A catalog entry is
+    edited in a dialog and hidden with its switch, since one a contract used is never deleted. The reminders of a part
+    that is due, the template a new contract starts with, the currency and the ways of paying are saved together from
+    the bar at the bottom; online payment and receipts are set up below, each on its own.
 *@
 <div class="settings-head">
     <div>
@@ -45,15 +51,149 @@
     }
 </section>
 
+@if (_catalogs is null)
+{
+    @if (_catalogFailure is not null)
+    {
+        <Problems Failure="_catalogFailure" />
+    }
+    else
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+}
+else
+{
+    <section class="card">
+        <div class="card-heading">
+            <h3>@L["Pricing.Templates"]</h3>
+            <button class="link-button" type="button" @onclick="() => _template = new ScheduleTemplateDetails()">@L["Pricing.AddTemplate"]</button>
+        </div>
+        @foreach (var template in Templates)
+        {
+            <div class="catalog-row @(template.IsHidden == true ? "hidden-item" : null)">
+                <button class="row-button catalog-main" type="button" @onclick="() => _template = template">
+                    <span class="rule-name">
+                        @template.Name
+                        @if (template.IsDefault == true)
+                        {
+                            <span class="badge accent">@L["Pricing.Default"]</span>
+                        }
+                    </span>
+                    <span class="rule-hint">@L.TemplateLine(template)</span>
+                </button>
+                <span class="catalog-value">@L.TemplateSize(template)</span>
+                <input class="switch" type="checkbox" role="switch" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.Offered"], template.Name)"
+                       checked="@(template.IsHidden != true)" disabled="@(template.Id == _draft.DefaultTemplateId)"
+                       @onchange="change => HideTemplateAsync(template, change)" />
+            </div>
+        }
+        <SettingRule Name="@L["Pricing.DefaultTemplate"]" Hint="@L["Pricing.DefaultTemplateHint"]" For="default-template"
+                     Was="@(_draft.DefaultTemplateId == _saved.DefaultTemplateId ? null : TemplateName(_saved.DefaultTemplateId))">
+            <select id="default-template" class="field" @bind="DefaultTemplate">
+                <option value="">@L["Pricing.NoDefault"]</option>
+                @foreach (var template in Templates.Where(item => item.IsHidden != true))
+                {
+                    <option value="@template.Id">@template.Name</option>
+                }
+            </select>
+        </SettingRule>
+    </section>
+
+    <section class="card">
+        <div class="card-heading">
+            <h3>@L["Pricing.Discounts"]</h3>
+            <button class="link-button" type="button" @onclick="() => _discount = new DiscountDetails()">@L["Pricing.AddDiscount"]</button>
+        </div>
+        @if (Discounts.Count == 0)
+        {
+            <p class="caption">@L["Pricing.NoDiscounts"]</p>
+        }
+        @foreach (var discount in Discounts)
+        {
+            <div class="catalog-row @(discount.IsHidden == true ? "hidden-item" : null)">
+                <button class="row-button catalog-main" type="button" @onclick="() => _discount = discount">
+                    <span class="rule-name">@discount.Name</span>
+                    <span class="rule-hint">@L.DiscountLine(discount, _today)</span>
+                </button>
+                <span class="catalog-value">@PricingTexts.DiscountSize(discount.Kind, discount.Percent, discount.Amount, discount.Currency)</span>
+                <input class="switch" type="checkbox" role="switch" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.Offered"], discount.Name)"
+                       checked="@(discount.IsHidden != true)" @onchange="change => HideDiscountAsync(discount, change)" />
+            </div>
+        }
+        <p class="caption">@L["Pricing.DiscountsNote"]</p>
+    </section>
+
+    <section class="card">
+        <div class="card-heading">
+            <h3>@L["Pricing.Services"]</h3>
+            <button class="link-button" type="button" @onclick="() => _service = new AdditionalServiceDetails()">@L["Pricing.AddService"]</button>
+        </div>
+        @if (Services.Count == 0)
+        {
+            <p class="caption">@L["Pricing.NoServices"]</p>
+        }
+        @foreach (var service in Services)
+        {
+            <div class="catalog-row @(service.IsHidden == true ? "hidden-item" : null)">
+                <button class="row-button catalog-main" type="button" @onclick="() => _service = service">
+                    <span class="rule-name">@service.Name</span>
+                    <span class="rule-hint">@L.ServiceLine(service)</span>
+                </button>
+                <span class="catalog-value">@ContractTexts.Sum(service.Price, service.Currency)</span>
+                <input class="switch" type="checkbox" role="switch" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.Offered"], service.Name)"
+                       checked="@(service.IsHidden != true)" @onchange="change => HideServiceAsync(service, change)" />
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["Pricing.Reminders"]</h3>
+        <SettingRule Name="@L["Pricing.RemindCustomer"]" Hint="@L["Pricing.RemindCustomerHint"]" For="remind-days"
+                     Was="@(RemindersChanged ? RemindText(_saved) : null)">
+            <select id="remind-days" class="field" @bind="_draft.DaysBefore">
+                @foreach (var days in DayChoices.Append(_saved.DaysBefore).Distinct().Order())
+                {
+                    <option value="@days">@(days == 0 ? L["Pricing.NotBefore"] : string.Format(CultureInfo.CurrentCulture, L["Pricing.DaysBefore"], L.Days(days)))</option>
+                }
+            </select>
+            <span class="unit">@L["Pricing.And"]</span>
+            <label class="chip @(_draft.OnDueDate ? "on" : null)">
+                <input type="checkbox" @bind="_draft.OnDueDate" />
+                @L["Pricing.OnDueDate"]
+            </label>
+        </SettingRule>
+        <SettingRule Name="@L["Pricing.NotifyCurator"]" Hint="@L["Pricing.NotifyCuratorHint"]"
+                     Was="@(_draft.NotifyCurator == _saved.NotifyCurator ? null : (_saved.NotifyCurator ? L["Settings.On"] : L["Settings.Off"]).Value)">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["Pricing.NotifyCurator"]" @bind="_draft.NotifyCurator" />
+        </SettingRule>
+    </section>
+
+    <OnlinePaymentSettings />
+}
+
 <Problems Failure="_failure" />
 <SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="@(_draft.Methods.Count > 0)" OnCancel="Cancel" OnSave="SaveAsync" />
 
+<ScheduleTemplateDialog Template="_template" OnClose="() => _template = null" OnSaved="ReadCatalogsAsync" />
+<DiscountDialog Discount="_discount" Currency="@_saved.Currency" OnClose="() => _discount = null" OnSaved="ReadCatalogsAsync" />
+<ServiceDialog Service="_service" Currency="@_saved.Currency" OnClose="() => _service = null" OnSaved="ReadCatalogsAsync" />
+
 @code {
+    // The days before a part is due that a reminder may go out: none, then up to two weeks.
+    private static readonly int[] DayChoices = [0, 1, 2, 3, 5, 7, 10, 14];
+
     private SchoolSettingsDetails? _source;
+    private PricingCatalogs? _catalogs;
     private Draft _saved = new();
     private Draft _draft = new();
+    private ScheduleTemplateDetails? _template;
+    private DiscountDetails? _discount;
+    private AdditionalServiceDetails? _service;
+    private DateOnly _today;
     private bool _isBusy;
     private Exception? _failure;
+    private Exception? _catalogFailure;
 
     /// <summary>Gets or sets the settings as they are saved.</summary>
     [Parameter, EditorRequired]
@@ -63,9 +203,37 @@
     [Parameter]
     public EventCallback OnSaved { get; set; }
 
+    private IReadOnlyList<ScheduleTemplateDetails> Templates => _catalogs?.ScheduleTemplates ?? [];
+
+    private IReadOnlyList<DiscountDetails> Discounts => _catalogs?.Discounts ?? [];
+
+    private IReadOnlyList<AdditionalServiceDetails> Services => _catalogs?.Services ?? [];
+
+    private bool RemindersChanged => _draft.DaysBefore != _saved.DaysBefore || _draft.OnDueDate != _saved.OnDueDate;
+
+    private bool ScheduleChanged =>
+        RemindersChanged || _draft.NotifyCurator != _saved.NotifyCurator || _draft.DefaultTemplateId != _saved.DefaultTemplateId;
+
     private int Changes =>
         (_draft.Currency != _saved.Currency ? 1 : 0)
-        + Enum.GetValues<PaymentMethod>().Count(method => _draft.Methods.Contains(method) != _saved.Methods.Contains(method));
+        + Enum.GetValues<PaymentMethod>().Count(method => _draft.Methods.Contains(method) != _saved.Methods.Contains(method))
+        + (RemindersChanged ? 1 : 0)
+        + (_draft.NotifyCurator != _saved.NotifyCurator ? 1 : 0)
+        + (_draft.DefaultTemplateId != _saved.DefaultTemplateId ? 1 : 0);
+
+    // The template a new contract starts with, as the list holds it: its identifier, or empty for none.
+    private string DefaultTemplate
+    {
+        get => _draft.DefaultTemplateId?.ToString() ?? string.Empty;
+        set => _draft.DefaultTemplateId = Guid.TryParse(value, out var id) ? id : null;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        await ReadCatalogsAsync();
+    }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -75,12 +243,45 @@
             return;
 
         _source = Settings;
-        _saved = new Draft
+        _saved.Currency = Settings.DefaultCurrency ?? Money.Codes[0];
+        _saved.Methods = [.. (Settings.AcceptedPaymentMethods ?? []).OfType<PaymentMethod>()];
+        _draft.Currency = _saved.Currency;
+        _draft.Methods = [.. _saved.Methods];
+    }
+
+    // Reads the catalogs with the hidden entries, and the rules of the schedules that come with them. The rules being
+    // edited stay as they are; only those saved are read anew.
+    private async Task ReadCatalogsAsync()
+    {
+        _catalogFailure = null;
+        try
         {
-            Currency = Settings.DefaultCurrency ?? Money.Codes[0],
-            Methods = [.. (Settings.AcceptedPaymentMethods ?? []).OfType<PaymentMethod>()]
-        };
-        _draft = _saved.Copy();
+            var wasRead = _catalogs is not null;
+            _catalogs = await CreateApi().Api.V1.Pricing.GetAsync(request => request.QueryParameters.IncludeHidden = true);
+            var saved = new Draft
+            {
+                DefaultTemplateId = _catalogs?.DefaultScheduleTemplateId,
+                DaysBefore = _catalogs?.PaymentReminderDaysBefore ?? 0,
+                OnDueDate = _catalogs?.RemindOnDueDate ?? false,
+                NotifyCurator = _catalogs?.NotifyCuratorOfOverdue ?? false
+            };
+            if (!wasRead || !ScheduleChanged)
+            {
+                _draft.DefaultTemplateId = saved.DefaultTemplateId;
+                _draft.DaysBefore = saved.DaysBefore;
+                _draft.OnDueDate = saved.OnDueDate;
+                _draft.NotifyCurator = saved.NotifyCurator;
+            }
+
+            _saved.DefaultTemplateId = saved.DefaultTemplateId;
+            _saved.DaysBefore = saved.DaysBefore;
+            _saved.OnDueDate = saved.OnDueDate;
+            _saved.NotifyCurator = saved.NotifyCurator;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _catalogFailure = exception;
+        }
     }
 
     private void Toggle(PaymentMethod method, ChangeEventArgs change)
@@ -89,6 +290,46 @@
             _draft.Methods.Add(method);
         else
             _draft.Methods.Remove(method);
+    }
+
+    private string TemplateName(Guid? id) =>
+        Templates.FirstOrDefault(template => template.Id == id)?.Name ?? L["Pricing.NoDefault"];
+
+    private string RemindText(Draft draft)
+    {
+        var before = draft.DaysBefore == 0
+            ? L["Pricing.NotBefore"].Value
+            : string.Format(CultureInfo.CurrentCulture, L["Pricing.DaysBefore"], L.Days(draft.DaysBefore));
+
+        return draft.OnDueDate ? $"{before} + {L["Pricing.OnDueDate"]}" : before;
+    }
+
+    private Task HideTemplateAsync(ScheduleTemplateDetails template, ChangeEventArgs change) =>
+        ChangeCatalogAsync(() => CreateApi().Api.V1.Pricing.ScheduleTemplates[template.Id!.Value].Hidden.PutAsync(
+            new SetScheduleTemplateHiddenCommand { TemplateId = template.Id, IsHidden = change.Value is not true }));
+
+    private Task HideDiscountAsync(DiscountDetails discount, ChangeEventArgs change) =>
+        ChangeCatalogAsync(() => CreateApi().Api.V1.Pricing.Discounts[discount.Id!.Value].Hidden.PutAsync(
+            new SetDiscountHiddenCommand { DiscountId = discount.Id, IsHidden = change.Value is not true }));
+
+    private Task HideServiceAsync(AdditionalServiceDetails service, ChangeEventArgs change) =>
+        ChangeCatalogAsync(() => CreateApi().Api.V1.Pricing.Services[service.Id!.Value].Hidden.PutAsync(
+            new SetAdditionalServiceHiddenCommand { ServiceId = service.Id, IsHidden = change.Value is not true }));
+
+    // Hides or offers again an entry of a catalog at once, then reads the catalogs; a failure shows under the section.
+    private async Task ChangeCatalogAsync(Func<Task> change)
+    {
+        _failure = null;
+        try
+        {
+            await change();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+
+        await ReadCatalogsAsync();
     }
 
     private void Cancel()
@@ -103,11 +344,24 @@
         _failure = null;
         try
         {
-            await CreateApi().Api.V1.Settings.Money.PutAsync(new UpdateMoneySettingsCommand
+            var api = CreateApi().Api.V1.Settings;
+            if (ScheduleChanged)
+            {
+                await api.PaymentSchedule.PutAsync(new UpdatePaymentScheduleSettingsCommand
+                {
+                    DefaultScheduleTemplateId = _draft.DefaultTemplateId,
+                    PaymentReminderDaysBefore = _draft.DaysBefore,
+                    RemindOnDueDate = _draft.OnDueDate,
+                    NotifyCuratorOfOverdue = _draft.NotifyCurator
+                });
+            }
+
+            await api.Money.PutAsync(new UpdateMoneySettingsCommand
             {
                 DefaultCurrency = _draft.Currency,
                 AcceptedPaymentMethods = [.. Enum.GetValues<PaymentMethod>().Where(_draft.Methods.Contains).Cast<PaymentMethod?>()]
             });
+            await ReadCatalogsAsync();
             await OnSaved.InvokeAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
@@ -120,13 +374,29 @@
         }
     }
 
-    // The money settings as the controls hold them.
+    // The rules saved from the bar, as the controls hold them.
     private sealed class Draft
     {
         public string Currency { get; set; } = string.Empty;
 
-        public HashSet<PaymentMethod> Methods { get; init; } = [];
+        public HashSet<PaymentMethod> Methods { get; set; } = [];
 
-        public Draft Copy() => new() { Currency = Currency, Methods = [.. Methods] };
+        public Guid? DefaultTemplateId { get; set; }
+
+        public int DaysBefore { get; set; }
+
+        public bool OnDueDate { get; set; }
+
+        public bool NotifyCurator { get; set; }
+
+        public Draft Copy() => new()
+        {
+            Currency = Currency,
+            Methods = [.. Methods],
+            DefaultTemplateId = DefaultTemplateId,
+            DaysBefore = DaysBefore,
+            OnDueDate = OnDueDate,
+            NotifyCurator = NotifyCurator
+        };
     }
 }

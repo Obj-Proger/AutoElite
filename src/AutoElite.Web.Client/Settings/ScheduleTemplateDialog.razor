@@ -1,0 +1,231 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A template of a payment schedule, added or changed: its name, and either the parts of the price, each a share due a
+    number of months and days after the start of training, or equal parts every month until the training ends. The
+    shares add up to 100%. A template that came with the system may be renamed, and given no name it takes back its own.
+    Contracts keep the schedule they got from a template; a change applies to new ones.
+*@
+<Dialog IsOpen="Template is not null" Title="@(IsNew ? L["Pricing.NewTemplate"] : L["Pricing.EditTemplate"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="template-name">@L["Pricing.Name"]</label>
+        <InputText id="template-name" class="field" autocomplete="off" @bind-Value="_draft.Name"
+                   placeholder="@(Template?.IsBuiltIn == true ? L["Pricing.BuiltInName"] : L["Pricing.TemplateNameHint"])" />
+
+        <div class="segments" role="group" aria-label="@L["Pricing.Kind"]">
+            <button type="button" aria-pressed="@(_draft.Kind == ScheduleTemplateKind.Parts ? "true" : "false")"
+                    @onclick="() => _draft.Kind = ScheduleTemplateKind.Parts">
+                @L["Pricing.KindParts"]
+            </button>
+            <button type="button" aria-pressed="@(_draft.Kind == ScheduleTemplateKind.Monthly ? "true" : "false")"
+                    @onclick="() => _draft.Kind = ScheduleTemplateKind.Monthly">
+                @L["Pricing.KindMonthly"]
+            </button>
+        </div>
+
+        @if (_draft.Kind == ScheduleTemplateKind.Monthly)
+        {
+            <p class="secondary">@L["Pricing.MonthlyLine"]</p>
+        }
+        else
+        {
+            <div class="parts-table">
+                <div class="parts-row head">
+                    <span>@L["Pricing.PartNumber"]</span>
+                    <span>@L["Pricing.Share"]</span>
+                    <span>@L["Pricing.Months"]</span>
+                    <span>@L["Pricing.Days"]</span>
+                    <span></span>
+                </div>
+                @for (var index = 0; index < _draft.Parts.Count; index++)
+                {
+                    var part = _draft.Parts[index];
+                    var number = index + 1;
+                    <div class="parts-row">
+                        <span class="secondary">@number</span>
+                        <InputNumber class="field number" min="0" max="100" step="any" @bind-Value="part.Share"
+                                     aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.ShareOf"], number)" />
+                        <InputNumber class="field number" min="0" max="120" @bind-Value="part.Months"
+                                     aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.MonthsOf"], number)" />
+                        <InputNumber class="field number" min="0" max="365" @bind-Value="part.Days"
+                                     aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.DaysOf"], number)" />
+                        @if (_draft.Parts.Count > 1)
+                        {
+                            <button class="icon-button" type="button" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Pricing.RemovePart"], number)"
+                                    @onclick="() => _draft.Parts.Remove(part)">
+                                <Icon Name="x" Class="small" />
+                            </button>
+                        }
+                        else
+                        {
+                            <span></span>
+                        }
+                    </div>
+                }
+                <div class="parts-foot">
+                    <button class="link-button" type="button" @onclick="AddPart">@L["Pricing.AddPart"]</button>
+                    <span class="@(TotalShare == 100 ? "success-text" : "error")">
+                        @string.Format(CultureInfo.CurrentCulture, L["Pricing.TotalShare"], TotalShare.ToString("0.##", CultureInfo.CurrentCulture))
+                    </span>
+                </div>
+            </div>
+            <p class="caption">@L["Pricing.PartsHint"]</p>
+        }
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(IsNew ? L["Pricing.Add"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private Draft _draft = new();
+    private ScheduleTemplateDetails? _opened;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the template to change, a template without an identifier to add one, or none to close.</summary>
+    [Parameter]
+    public ScheduleTemplateDetails? Template { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the template is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsNew => Template?.Id is null;
+
+    private decimal TotalShare => _draft.Parts.Sum(part => part.Share ?? 0);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the template as it stands; a new one from all of the price on signing.
+        if (ReferenceEquals(Template, _opened))
+            return;
+
+        _opened = Template;
+        _missing = null;
+        _failure = null;
+        if (Template is null)
+            return;
+
+        _draft = new Draft
+        {
+            // A built-in template cleared of its name takes back its own, which the hint of the field says.
+            Name = Template.Name ?? string.Empty,
+            Kind = Template.Kind ?? ScheduleTemplateKind.Parts,
+            Parts = [.. (Template.Parts ?? []).Select(part => new PartDraft
+            {
+                Share = (decimal?)part.SharePercent,
+                Months = part.OffsetMonths,
+                Days = part.OffsetDays
+            })]
+        };
+        if (_draft.Parts.Count == 0)
+            _draft.Parts.Add(new PartDraft { Share = 100, Months = 0, Days = 0 });
+    }
+
+    // A new part is due a month after the last one and takes what the shares still lack.
+    private void AddPart()
+    {
+        var last = _draft.Parts.LastOrDefault();
+        _draft.Parts.Add(new PartDraft
+        {
+            Share = Math.Max(0, 100 - TotalShare),
+            Months = (last?.Months ?? 0) + 1,
+            Days = last?.Days ?? 0
+        });
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = MissingText();
+        if (_missing is not null)
+            return;
+
+        var command = new SaveScheduleTemplateCommand
+        {
+            TemplateId = Template?.Id,
+            Name = string.IsNullOrWhiteSpace(_draft.Name) ? null : _draft.Name.Trim(),
+            Kind = _draft.Kind,
+            Parts = _draft.Kind == ScheduleTemplateKind.Monthly
+                ? []
+                : [.. _draft.Parts.Select(part => new SchedulePartInput
+                {
+                    SharePercent = (double?)part.Share,
+                    OffsetMonths = part.Months ?? 0,
+                    OffsetDays = part.Days ?? 0
+                })]
+        };
+
+        _isBusy = true;
+        try
+        {
+            var templates = CreateApi().Api.V1.Pricing.ScheduleTemplates;
+            if (Template?.Id is { } id)
+                await templates[id].PutAsync(command);
+            else
+                await templates.PostAsync(command);
+
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // What the form still needs before it is sent, or null when it is complete.
+    private string? MissingText()
+    {
+        if (Template?.IsBuiltIn != true && string.IsNullOrWhiteSpace(_draft.Name))
+            return L["Pricing.MissingName"];
+        if (_draft.Kind == ScheduleTemplateKind.Monthly)
+            return null;
+        if (_draft.Parts.Any(part => part.Share is not > 0 || part.Months is not >= 0 || part.Days is not >= 0))
+            return L["Pricing.MissingPart"];
+
+        return TotalShare == 100 ? null : L["Pricing.SharesNot100"].Value;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public ScheduleTemplateKind Kind { get; set; } = ScheduleTemplateKind.Parts;
+
+        public List<PartDraft> Parts { get; init; } = [];
+    }
+
+    private sealed class PartDraft
+    {
+        public decimal? Share { get; set; }
+
+        public int? Months { get; set; }
+
+        public int? Days { get; set; }
+    }
+}

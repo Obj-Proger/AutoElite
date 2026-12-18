@@ -109,6 +109,9 @@
                         <dt>@L["Courses.Price"]</dt>
                         <dd>@ContractTexts.Sum(_course.PriceAmount, _course.PriceCurrency)</dd>
 
+                        <dt>@L["Courses.TheoryPrice"]</dt>
+                        <dd>@(_course.TheoryPriceAmount is { } theory ? ContractTexts.Sum(theory, _course.PriceCurrency) : L["Courses.ByHours"])</dd>
+
                         <dt>@L["Courses.OnSite"]</dt>
                         <dd>@(_course.IsShownOnSite == true ? L["Courses.Shown"] : L["Courses.Hidden"])</dd>
                     </dl>

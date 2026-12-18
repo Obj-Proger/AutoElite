@@ -1,0 +1,83 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The fields of an organization that orders and pays for the training: its name and registration, its bank, who signs
+    for it and where its invoices and receipts go. The name, the taxpayer number, the signatory and the e-mail are
+    required; the rest goes into the contract when it is given.
+*@
+<div class="form-grid">
+    <div class="form-cell wide">
+        <label class="label" for="organization-name">@L["Offer.OrganizationName"]</label>
+        <InputText id="organization-name" class="field" autocomplete="off" @bind-Value="Organization.Name" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-tax">@L["Offer.TaxNumber"]</label>
+        <InputText id="organization-tax" class="field" autocomplete="off" inputmode="numeric" @bind-Value="Organization.TaxNumber"
+                   @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-reason">@L["Offer.ReasonCode"]</label>
+        <InputText id="organization-reason" class="field" autocomplete="off" inputmode="numeric" @bind-Value="Organization.RegistrationReasonCode" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-registration">@L["Offer.RegistrationNumber"]</label>
+        <InputText id="organization-registration" class="field" autocomplete="off" inputmode="numeric" @bind-Value="Organization.RegistrationNumber" />
+    </div>
+    <div class="form-cell wide">
+        <label class="label" for="organization-address">@L["Offer.LegalAddress"]</label>
+        <InputText id="organization-address" class="field" autocomplete="off" @bind-Value="Organization.LegalAddress" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-email">@L["Offer.InvoiceEmail"]</label>
+        <InputText id="organization-email" class="field" type="email" autocomplete="off" @bind-Value="Organization.Email" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-phone">@L["Person.Phone"]</label>
+        <InputText id="organization-phone" class="field" type="tel" autocomplete="off" @bind-Value="Organization.Phone" />
+    </div>
+</div>
+
+<h3 class="overline">@L["Offer.Bank"]</h3>
+<div class="form-grid">
+    <div class="form-cell">
+        <label class="label" for="organization-account">@L["Offer.BankAccount"]</label>
+        <InputText id="organization-account" class="field" autocomplete="off" inputmode="numeric" @bind-Value="Organization.BankAccount" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-bank-code">@L["Offer.BankCode"]</label>
+        <InputText id="organization-bank-code" class="field" autocomplete="off" inputmode="numeric" @bind-Value="Organization.BankCode" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-bank">@L["Offer.BankName"]</label>
+        <InputText id="organization-bank" class="field" autocomplete="off" @bind-Value="Organization.BankName" />
+    </div>
+</div>
+
+<h3 class="overline">@L["Offer.Signatory"]</h3>
+<div class="form-grid">
+    <div class="form-cell">
+        <label class="label" for="organization-signatory">@L["Offer.SignatoryName"]</label>
+        <InputText id="organization-signatory" class="field" autocomplete="off" @bind-Value="Organization.SignatoryName" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-position">@L["Offer.SignatoryPosition"]</label>
+        <InputText id="organization-position" class="field" autocomplete="off" @bind-Value="Organization.SignatoryPosition" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="organization-authority">@L["Offer.SignatoryAuthority"]</label>
+        <InputText id="organization-authority" class="field" autocomplete="off" placeholder="@L["Offer.AuthorityHint"]"
+                   @bind-Value="Organization.SignatoryAuthority" />
+    </div>
+</div>
+
+@code {
+    /// <summary>Gets or sets the organization the fields fill in.</summary>
+    [Parameter, EditorRequired]
+    public PartyOrganizationDraft Organization { get; set; } = new();
+
+    /// <summary>Gets or sets what is told when a field the summary shows or checks changes.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
+}

@@ -700,6 +700,15 @@
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} minute</value>
   </data>
+  <data name="Count.MonthFew" xml:space="preserve">
+    <value>{0} months</value>
+  </data>
+  <data name="Count.MonthMany" xml:space="preserve">
+    <value>{0} months</value>
+  </data>
+  <data name="Count.MonthOne" xml:space="preserve">
+    <value>{0} month</value>
+  </data>
   <data name="Count.OpenLeadFew" xml:space="preserve">
     <value>{0} open leads</value>
   </data>
@@ -708,6 +717,15 @@
   </data>
   <data name="Count.OpenLeadOne" xml:space="preserve">
     <value>{0} open lead</value>
+  </data>
+  <data name="Count.PartFew" xml:space="preserve">
+    <value>{0} parts</value>
+  </data>
+  <data name="Count.PartMany" xml:space="preserve">
+    <value>{0} parts</value>
+  </data>
+  <data name="Count.PartOne" xml:space="preserve">
+    <value>{0} part</value>
   </data>
   <data name="Count.SessionFew" xml:space="preserve">
     <value>{0} sessions</value>
@@ -759,6 +777,12 @@
   </data>
   <data name="Courses.AnyCategory" xml:space="preserve">
     <value>Any category</value>
+  </data>
+  <data name="Courses.ByHours" xml:space="preserve">
+    <value>By hours</value>
+  </data>
+  <data name="Courses.ByHoursSum" xml:space="preserve">
+    <value>By hours: {0}</value>
   </data>
   <data name="Courses.Category" xml:space="preserve">
     <value>Category</value>
@@ -907,6 +931,15 @@
   <data name="Courses.TheoryHours" xml:space="preserve">
     <value>Theory, h</value>
   </data>
+  <data name="Courses.TheoryPrice" xml:space="preserve">
+    <value>Price of theory</value>
+  </data>
+  <data name="Courses.TheoryPriceHint" xml:space="preserve">
+    <value>Part of the price; refunds are estimated from it. Empty: the price is shared by hours.</value>
+  </data>
+  <data name="Courses.TheoryPriceRange" xml:space="preserve">
+    <value>The price of theory must be above zero and below the price of the course.</value>
+  </data>
   <data name="Courses.Title" xml:space="preserve">
     <value>Courses</value>
   </data>
@@ -963,6 +996,27 @@
   </data>
   <data name="Dialog.Close" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="DiscountScope.Course" xml:space="preserve">
+    <value>on the course</value>
+  </data>
+  <data name="DiscountScope.Everything" xml:space="preserve">
+    <value>on everything</value>
+  </data>
+  <data name="Document.BirthCertificate" xml:space="preserve">
+    <value>Birth certificate</value>
+  </data>
+  <data name="Document.ForeignPassport" xml:space="preserve">
+    <value>Foreign passport</value>
+  </data>
+  <data name="Document.Other" xml:space="preserve">
+    <value>Other document</value>
+  </data>
+  <data name="Document.Passport" xml:space="preserve">
+    <value>Passport</value>
+  </data>
+  <data name="Document.ResidencePermit" xml:space="preserve">
+    <value>Residence permit</value>
   </data>
   <data name="DrivingBookingStatus.Active" xml:space="preserve">
     <value>Booked</value>
@@ -1275,6 +1329,9 @@
   </data>
   <data name="Groups.WithdrawnOn" xml:space="preserve">
     <value>left {0}</value>
+  </data>
+  <data name="Installment.Name" xml:space="preserve">
+    <value>Part {0}</value>
   </data>
   <data name="Invitation.ConsentMissing" xml:space="preserve">
     <value>Agree to the processing of your personal data to continue.</value>
@@ -2245,6 +2302,405 @@
   <data name="Notifications.Yesterday" xml:space="preserve">
     <value>Yesterday</value>
   </data>
+  <data name="Offer.AddPart" xml:space="preserve">
+    <value>+ Part</value>
+  </data>
+  <data name="Offer.AddService" xml:space="preserve">
+    <value>+ Additional service</value>
+  </data>
+  <data name="Offer.Address" xml:space="preserve">
+    <value>Address of registration</value>
+  </data>
+  <data name="Offer.AllParts" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Offer.AtSigning" xml:space="preserve">
+    <value>at signing</value>
+  </data>
+  <data name="Offer.AuthorityHint" xml:space="preserve">
+    <value>Charter, power of attorney…</value>
+  </data>
+  <data name="Offer.Bank" xml:space="preserve">
+    <value>Bank details</value>
+  </data>
+  <data name="Offer.BankAccount" xml:space="preserve">
+    <value>Settlement account</value>
+  </data>
+  <data name="Offer.BankCode" xml:space="preserve">
+    <value>Bank identifier (BIC)</value>
+  </data>
+  <data name="Offer.BankName" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="Offer.BirthDate" xml:space="preserve">
+    <value>Date of birth</value>
+  </data>
+  <data name="Offer.BirthDateFromProfile" xml:space="preserve">
+    <value>If left empty, the date from the student's profile is taken; without it the contract is not drawn up.</value>
+  </data>
+  <data name="Offer.BirthDateHint" xml:space="preserve">
+    <value>The date of birth is required: it tells whether a legal representative must sign.</value>
+  </data>
+  <data name="Offer.CatalogsFailed" xml:space="preserve">
+    <value>Could not load the discounts, services and schedules of the school.</value>
+  </data>
+  <data name="Offer.CheckBirthDate" xml:space="preserve">
+    <value>Enter the student's date of birth</value>
+  </data>
+  <data name="Offer.CheckBirthFromProfile" xml:space="preserve">
+    <value>Date of birth — from the student's profile</value>
+  </data>
+  <data name="Offer.CheckBirthInFuture" xml:space="preserve">
+    <value>The date of birth is in the future</value>
+  </data>
+  <data name="Offer.CheckConsent" xml:space="preserve">
+    <value>The representative signs the consent to process the student's personal data at signing</value>
+  </data>
+  <data name="Offer.CheckCustomer" xml:space="preserve">
+    <value>Enter the customer's names and a phone or an e-mail</value>
+  </data>
+  <data name="Offer.CheckCustomerRepresents" xml:space="preserve">
+    <value>The customer is the student's legal representative</value>
+  </data>
+  <data name="Offer.CheckNoParts" xml:space="preserve">
+    <value>Add at least one part to the schedule</value>
+  </data>
+  <data name="Offer.CheckNoReceiptEmail" xml:space="preserve">
+    <value>Without the customer's e-mail, receipts are not sent by mail</value>
+  </data>
+  <data name="Offer.CheckNoRepresentative" xml:space="preserve">
+    <value>Enter the legal representative: the student is under 18</value>
+  </data>
+  <data name="Offer.CheckOrganization" xml:space="preserve">
+    <value>Enter the organization's name, taxpayer number, signatory and e-mail</value>
+  </data>
+  <data name="Offer.CheckPartsAfterEnd" xml:space="preserve">
+    <value>A part of the schedule falls after the end of the training</value>
+  </data>
+  <data name="Offer.CheckPartsIncomplete" xml:space="preserve">
+    <value>Every part needs a date and a sum above zero</value>
+  </data>
+  <data name="Offer.CheckPartsOrder" xml:space="preserve">
+    <value>The dates of the parts must go one after another</value>
+  </data>
+  <data name="Offer.CheckPartsSum" xml:space="preserve">
+    <value>The schedule does not match the price: the parts are {0} {1}</value>
+  </data>
+  <data name="Offer.CheckReceipts" xml:space="preserve">
+    <value>Receipts go to the customer's e-mail</value>
+  </data>
+  <data name="Offer.CheckRepresentative" xml:space="preserve">
+    <value>The legal representative is given</value>
+  </data>
+  <data name="Offer.CheckSchedule" xml:space="preserve">
+    <value>The schedule matches the price</value>
+  </data>
+  <data name="Offer.Checks" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="Offer.ChooseCourse" xml:space="preserve">
+    <value>Choose a course in Training — its price comes here.</value>
+  </data>
+  <data name="Offer.ChooseService" xml:space="preserve">
+    <value>Choose a service</value>
+  </data>
+  <data name="Offer.ContractTotal" xml:space="preserve">
+    <value>Contract total</value>
+  </data>
+  <data name="Offer.CourseItem" xml:space="preserve">
+    <value>Course «{0}»</value>
+  </data>
+  <data name="Offer.CoursePrice" xml:space="preserve">
+    <value>Course price</value>
+  </data>
+  <data name="Offer.Customer" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="Offer.CustomerIsStudent" xml:space="preserve">
+    <value>The student</value>
+  </data>
+  <data name="Offer.CustomerLead" xml:space="preserve">
+    <value>Who signs the contract and pays. Invoices and receipts go to the customer.</value>
+  </data>
+  <data name="Offer.CustomerOrganization" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="Offer.CustomerOrganizationHint" xml:space="preserve">
+    <value>An employer or another organization — a three-party contract</value>
+  </data>
+  <data name="Offer.CustomerPerson" xml:space="preserve">
+    <value>Another person</value>
+  </data>
+  <data name="Offer.CustomerPersonHint" xml:space="preserve">
+    <value>A parent, guardian or relative — a three-party contract</value>
+  </data>
+  <data name="Offer.CustomerRepresents" xml:space="preserve">
+    <value>The customer is the student's legal representative and also gives the consent to process the student's personal data.</value>
+  </data>
+  <data name="Offer.CustomerStudent" xml:space="preserve">
+    <value>The student</value>
+  </data>
+  <data name="Offer.CustomerStudentHint" xml:space="preserve">
+    <value>Under 18 — with the written consent of a legal representative</value>
+  </data>
+  <data name="Offer.Discount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="Offer.DiscountMinus" xml:space="preserve">
+    <value>discount −{0}</value>
+  </data>
+  <data name="Offer.DivisionCode" xml:space="preserve">
+    <value>Division code</value>
+  </data>
+  <data name="Offer.Document" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="Offer.DocumentKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Offer.DocumentNumber" xml:space="preserve">
+    <value>Series and number</value>
+  </data>
+  <data name="Offer.DueDate" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Offer.Email" xml:space="preserve">
+    <value>E-mail for receipts</value>
+  </data>
+  <data name="Offer.Executor" xml:space="preserve">
+    <value>Executor</value>
+  </data>
+  <data name="Offer.FirstPayment" xml:space="preserve">
+    <value>First payment</value>
+  </data>
+  <data name="Offer.InvoiceEmail" xml:space="preserve">
+    <value>E-mail for invoices and receipts</value>
+  </data>
+  <data name="Offer.IssuedBy" xml:space="preserve">
+    <value>Issued by</value>
+  </data>
+  <data name="Offer.IssuedOn" xml:space="preserve">
+    <value>Date of issue</value>
+  </data>
+  <data name="Offer.Item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="Offer.Later" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="Offer.LaterParts" xml:space="preserve">
+    <value>{0} until {1}</value>
+  </data>
+  <data name="Offer.Learner" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Offer.LegalAddress" xml:space="preserve">
+    <value>Legal address</value>
+  </data>
+  <data name="Offer.Less" xml:space="preserve">
+    <value>short</value>
+  </data>
+  <data name="Offer.Minor" xml:space="preserve">
+    <value>{0} — under 18</value>
+  </data>
+  <data name="Offer.More" xml:space="preserve">
+    <value>over</value>
+  </data>
+  <data name="Offer.NoDiscount" xml:space="preserve">
+    <value>No discount</value>
+  </data>
+  <data name="Offer.OrganizationName" xml:space="preserve">
+    <value>Name of the organization</value>
+  </data>
+  <data name="Offer.OtherStudent" xml:space="preserve">
+    <value>Another student</value>
+  </data>
+  <data name="Offer.OwnSchedule" xml:space="preserve">
+    <value>Own</value>
+  </data>
+  <data name="Offer.Part" xml:space="preserve">
+    <value>Part</value>
+  </data>
+  <data name="Offer.Parties" xml:space="preserve">
+    <value>Parties</value>
+  </data>
+  <data name="Offer.Price" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Offer.PriceChanged" xml:space="preserve">
+    <value>price changed</value>
+  </data>
+  <data name="Offer.PriceHint" xml:space="preserve">
+    <value>Discounts and services come from the school's catalogs (Settings → Contract and money). The course price can be changed by hand; the contract then keeps the mark «price changed».</value>
+  </data>
+  <data name="Offer.Quantity" xml:space="preserve">
+    <value>Qty</value>
+  </data>
+  <data name="Offer.QuoteFailed" xml:space="preserve">
+    <value>Could not work out the price. Try again.</value>
+  </data>
+  <data name="Offer.ReasonCode" xml:space="preserve">
+    <value>Registration reason code</value>
+  </data>
+  <data name="Offer.RegistrationNumber" xml:space="preserve">
+    <value>State registration number</value>
+  </data>
+  <data name="Offer.Relation" xml:space="preserve">
+    <value>Who they are to the student</value>
+  </data>
+  <data name="Offer.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Offer.Representative" xml:space="preserve">
+    <value>Legal representative</value>
+  </data>
+  <data name="Offer.RepresentativeForOrganization" xml:space="preserve">
+    <value>The student is under 18: a parent, guardian or trustee signs the contract as well.</value>
+  </data>
+  <data name="Offer.RepresentativeForPerson" xml:space="preserve">
+    <value>The student is under 18 and the customer is not a legal representative: a parent, guardian or trustee signs as well.</value>
+  </data>
+  <data name="Offer.RepresentativeForStudent" xml:space="preserve">
+    <value>The student is under 18: a legal representative gives the written consent and signs the contract.</value>
+  </data>
+  <data name="Offer.Schedule" xml:space="preserve">
+    <value>Payment schedule</value>
+  </data>
+  <data name="Offer.ScheduleHint" xml:space="preserve">
+    <value>A template spreads the sum over shares and dates; the dates and sums can be changed. The last part is due no later than the end of the training. The customer is reminded {0} before the due date (a school setting).</value>
+  </data>
+  <data name="Offer.ScheduleHintShort" xml:space="preserve">
+    <value>A template spreads the sum over shares and dates; the dates and sums can be changed. The last part is due no later than the end of the training.</value>
+  </data>
+  <data name="Offer.ScheduleLater" xml:space="preserve">
+    <value>The schedule appears once the course and the dates are chosen.</value>
+  </data>
+  <data name="Offer.ScheduleMatches" xml:space="preserve">
+    <value>matches the price ✓</value>
+  </data>
+  <data name="Offer.Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Offer.Signatory" xml:space="preserve">
+    <value>Signatory</value>
+  </data>
+  <data name="Offer.SignatoryAuthority" xml:space="preserve">
+    <value>Acts on the basis of</value>
+  </data>
+  <data name="Offer.SignatoryName" xml:space="preserve">
+    <value>Full name of the signatory</value>
+  </data>
+  <data name="Offer.SignatoryPosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Offer.Summary" xml:space="preserve">
+    <value>Contract summary</value>
+  </data>
+  <data name="Offer.SummaryCourse" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Offer.SummaryDiscount" xml:space="preserve">
+    <value>Discount «{0}» {1}</value>
+  </data>
+  <data name="Offer.SummaryNote" xml:space="preserve">
+    <value>The summary always shows what the contract comes to. A red line keeps the contract from being drawn up until it is fixed.</value>
+  </data>
+  <data name="Offer.SummaryServices" xml:space="preserve">
+    <value>Additional services · {0}</value>
+  </data>
+  <data name="Offer.TaxNumber" xml:space="preserve">
+    <value>Taxpayer number</value>
+  </data>
+  <data name="Offer.ToPay" xml:space="preserve">
+    <value>To pay</value>
+  </data>
+  <data name="Offer.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Offer.Total" xml:space="preserve">
+    <value>Sum</value>
+  </data>
+  <data name="Offer.UnitPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Online.Check" xml:space="preserve">
+    <value>Check connection</value>
+  </data>
+  <data name="Online.CheckFirst" xml:space="preserve">
+    <value>Connect the payment service and check the connection first.</value>
+  </data>
+  <data name="Online.CheckPassed" xml:space="preserve">
+    <value>The service accepted the account.</value>
+  </data>
+  <data name="Online.ChooseProvider" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Online.Connected" xml:space="preserve">
+    <value>Connected · checked {0}</value>
+  </data>
+  <data name="Online.ConnectedOff" xml:space="preserve">
+    <value>Checked {0} · off</value>
+  </data>
+  <data name="Online.Enabled" xml:space="preserve">
+    <value>Take payments online</value>
+  </data>
+  <data name="Online.EnabledHint" xml:space="preserve">
+    <value>Students and customers pay on the website or in the app.</value>
+  </data>
+  <data name="Online.NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="Online.NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="Online.NotificationUrl" xml:space="preserve">
+    <value>Address of notifications</value>
+  </data>
+  <data name="Online.NotificationUrlHint" xml:space="preserve">
+    <value>Give it in the account of the service: confirmations of payments come to it.</value>
+  </data>
+  <data name="Online.Provider" xml:space="preserve">
+    <value>Payment service</value>
+  </data>
+  <data name="Online.ProviderHint" xml:space="preserve">
+    <value>YooKassa for payments from Russia in roubles; Stripe for schools abroad.</value>
+  </data>
+  <data name="Online.Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="Online.Save" xml:space="preserve">
+    <value>Save connection</value>
+  </data>
+  <data name="Online.Saved" xml:space="preserve">
+    <value>Saved. Check the connection before students pay.</value>
+  </data>
+  <data name="Online.SecretKey" xml:space="preserve">
+    <value>Secret key</value>
+  </data>
+  <data name="Online.SecretKeyHint" xml:space="preserve">
+    <value>Kept encrypted; it cannot be shown again, only replaced.</value>
+  </data>
+  <data name="Online.ShopId" xml:space="preserve">
+    <value>Shop ID</value>
+  </data>
+  <data name="Online.ShopIdHint" xml:space="preserve">
+    <value>shopId from the YooKassa account.</value>
+  </data>
+  <data name="Online.TestMode" xml:space="preserve">
+    <value>Test mode</value>
+  </data>
+  <data name="Online.TestModeHint" xml:space="preserve">
+    <value>Payments with test cards; no money is charged.</value>
+  </data>
+  <data name="Online.Title" xml:space="preserve">
+    <value>Online payment</value>
+  </data>
+  <data name="Online.WebhookSecret" xml:space="preserve">
+    <value>Signing secret of notifications</value>
+  </data>
+  <data name="Online.WebhookSecretHint" xml:space="preserve">
+    <value>From the endpoint of notifications in the Stripe dashboard; kept encrypted.</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>The passwords do not match.</value>
   </data>
@@ -2620,11 +3076,314 @@
   <data name="Practice.Wrong" xml:space="preserve">
     <value>Wrong. The correct answer is marked green.</value>
   </data>
+  <data name="Pricing.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Pricing.AddDiscount" xml:space="preserve">
+    <value>+ Discount</value>
+  </data>
+  <data name="Pricing.AddPart" xml:space="preserve">
+    <value>+ Part</value>
+  </data>
+  <data name="Pricing.AddService" xml:space="preserve">
+    <value>+ Service</value>
+  </data>
+  <data name="Pricing.AddTemplate" xml:space="preserve">
+    <value>+ Template</value>
+  </data>
+  <data name="Pricing.AllAtOnce" xml:space="preserve">
+    <value>All of the price on signing</value>
+  </data>
+  <data name="Pricing.AmountValue" xml:space="preserve">
+    <value>Sum</value>
+  </data>
+  <data name="Pricing.And" xml:space="preserve">
+    <value>and</value>
+  </data>
+  <data name="Pricing.BuiltInName" xml:space="preserve">
+    <value>Leave empty for the standard name</value>
+  </data>
+  <data name="Pricing.ByTerm" xml:space="preserve">
+    <value>by term</value>
+  </data>
+  <data name="Pricing.Days" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="Pricing.DaysBefore" xml:space="preserve">
+    <value>{0} before</value>
+  </data>
+  <data name="Pricing.DaysOf" xml:space="preserve">
+    <value>Days after them until part {0}</value>
+  </data>
+  <data name="Pricing.Default" xml:space="preserve">
+    <value>default</value>
+  </data>
+  <data name="Pricing.DefaultTemplate" xml:space="preserve">
+    <value>Default template</value>
+  </data>
+  <data name="Pricing.DefaultTemplateHint" xml:space="preserve">
+    <value>Put into a new contract; the manager may choose another or «Custom».</value>
+  </data>
+  <data name="Pricing.DiscountFor" xml:space="preserve">
+    <value>Who it is for</value>
+  </data>
+  <data name="Pricing.DiscountForHint" xml:space="preserve">
+    <value>For example, second member of a family</value>
+  </data>
+  <data name="Pricing.DiscountHint" xml:space="preserve">
+    <value>Contracts that got the discount keep it as it was. Empty date: no limit.</value>
+  </data>
+  <data name="Pricing.DiscountKind" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Pricing.DiscountNameHint" xml:space="preserve">
+    <value>For example, Family</value>
+  </data>
+  <data name="Pricing.Discounts" xml:space="preserve">
+    <value>Discounts</value>
+  </data>
+  <data name="Pricing.DiscountsNote" xml:space="preserve">
+    <value>Discounts are seen in analytics: how many contracts and for what sum. A used discount cannot be deleted, only hidden.</value>
+  </data>
+  <data name="Pricing.EditDiscount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="Pricing.EditService" xml:space="preserve">
+    <value>Additional service</value>
+  </data>
+  <data name="Pricing.EditTemplate" xml:space="preserve">
+    <value>Schedule template</value>
+  </data>
+  <data name="Pricing.In" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Pricing.InBoth" xml:space="preserve">
+    <value>in {0} {1}</value>
+  </data>
+  <data name="Pricing.Kind" xml:space="preserve">
+    <value>How the price is spread</value>
+  </data>
+  <data name="Pricing.KindMonthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="Pricing.KindParts" xml:space="preserve">
+    <value>Parts</value>
+  </data>
+  <data name="Pricing.MissingName" xml:space="preserve">
+    <value>Give the name.</value>
+  </data>
+  <data name="Pricing.MissingPart" xml:space="preserve">
+    <value>Give the share and the time of each part.</value>
+  </data>
+  <data name="Pricing.MissingPrice" xml:space="preserve">
+    <value>Give the price.</value>
+  </data>
+  <data name="Pricing.MissingValue" xml:space="preserve">
+    <value>Give the size of the discount.</value>
+  </data>
+  <data name="Pricing.MonthlyLine" xml:space="preserve">
+    <value>Equal parts every month until the training ends</value>
+  </data>
+  <data name="Pricing.Months" xml:space="preserve">
+    <value>Months</value>
+  </data>
+  <data name="Pricing.MonthsOf" xml:space="preserve">
+    <value>Months after the start until part {0}</value>
+  </data>
+  <data name="Pricing.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Pricing.NewDiscount" xml:space="preserve">
+    <value>New discount</value>
+  </data>
+  <data name="Pricing.NewService" xml:space="preserve">
+    <value>New service</value>
+  </data>
+  <data name="Pricing.NewTemplate" xml:space="preserve">
+    <value>New schedule template</value>
+  </data>
+  <data name="Pricing.NoDefault" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Pricing.NoDiscounts" xml:space="preserve">
+    <value>No discounts yet.</value>
+  </data>
+  <data name="Pricing.NoServices" xml:space="preserve">
+    <value>No services yet.</value>
+  </data>
+  <data name="Pricing.NotBefore" xml:space="preserve">
+    <value>not in advance</value>
+  </data>
+  <data name="Pricing.NotifyCurator" xml:space="preserve">
+    <value>Tell the curator of overdue parts</value>
+  </data>
+  <data name="Pricing.NotifyCuratorHint" xml:space="preserve">
+    <value>A part is overdue the day after it is due; the curator gets a notification.</value>
+  </data>
+  <data name="Pricing.Offered" xml:space="preserve">
+    <value>Offer «{0}»</value>
+  </data>
+  <data name="Pricing.OnDueDate" xml:space="preserve">
+    <value>on the due date</value>
+  </data>
+  <data name="Pricing.OnSigning" xml:space="preserve">
+    <value>on signing</value>
+  </data>
+  <data name="Pricing.PartNumber" xml:space="preserve">
+    <value>No.</value>
+  </data>
+  <data name="Pricing.PartsHint" xml:space="preserve">
+    <value>Each part is due the given months and days after the start of training; the shares add up to 100%.</value>
+  </data>
+  <data name="Pricing.Percent" xml:space="preserve">
+    <value>%</value>
+  </data>
+  <data name="Pricing.PercentRange" xml:space="preserve">
+    <value>A percent discount is below 100%.</value>
+  </data>
+  <data name="Pricing.PercentValue" xml:space="preserve">
+    <value>Percent</value>
+  </data>
+  <data name="Pricing.RemindCustomer" xml:space="preserve">
+    <value>Remind the customer</value>
+  </data>
+  <data name="Pricing.RemindCustomerHint" xml:space="preserve">
+    <value>Push and e-mail; to the student when the student is the customer or is over 18.</value>
+  </data>
+  <data name="Pricing.Reminders" xml:space="preserve">
+    <value>Payment reminders</value>
+  </data>
+  <data name="Pricing.RemovePart" xml:space="preserve">
+    <value>Remove part {0}</value>
+  </data>
+  <data name="Pricing.Scope" xml:space="preserve">
+    <value>What it reduces</value>
+  </data>
+  <data name="Pricing.ScopeCourse" xml:space="preserve">
+    <value>The course</value>
+  </data>
+  <data name="Pricing.ScopeEverything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="Pricing.ServiceNameHint" xml:space="preserve">
+    <value>For example, Extra driving hour</value>
+  </data>
+  <data name="Pricing.ServiceWhat" xml:space="preserve">
+    <value>What it is</value>
+  </data>
+  <data name="Pricing.ServiceWhatHint" xml:space="preserve">
+    <value>For example, beyond the hours of the course</value>
+  </data>
+  <data name="Pricing.Services" xml:space="preserve">
+    <value>Additional services</value>
+  </data>
+  <data name="Pricing.Share" xml:space="preserve">
+    <value>Share, %</value>
+  </data>
+  <data name="Pricing.ShareOf" xml:space="preserve">
+    <value>Share of part {0}, percent</value>
+  </data>
+  <data name="Pricing.SharesNot100" xml:space="preserve">
+    <value>The shares must add up to 100%.</value>
+  </data>
+  <data name="Pricing.TemplateNameHint" xml:space="preserve">
+    <value>For example, 4 parts</value>
+  </data>
+  <data name="Pricing.Templates" xml:space="preserve">
+    <value>Payment schedules</value>
+  </data>
+  <data name="Pricing.TotalShare" xml:space="preserve">
+    <value>Total {0}%</value>
+  </data>
+  <data name="Pricing.Unit" xml:space="preserve">
+    <value>Price for</value>
+  </data>
+  <data name="Pricing.ValidUntil" xml:space="preserve">
+    <value>contracts until {0}</value>
+  </data>
+  <data name="Pricing.ValidUntilLabel" xml:space="preserve">
+    <value>For contracts until</value>
+  </data>
   <data name="Problems.Failed" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>
   <data name="Problems.Unreachable" xml:space="preserve">
     <value>The server cannot be reached. Check the connection and try again.</value>
+  </data>
+  <data name="Provider.Stripe" xml:space="preserve">
+    <value>Stripe</value>
+  </data>
+  <data name="Provider.YooKassa" xml:space="preserve">
+    <value>YooKassa</value>
+  </data>
+  <data name="Receipts.ByService" xml:space="preserve">
+    <value>Through the payment service</value>
+  </data>
+  <data name="Receipts.Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Receipts.Make" xml:space="preserve">
+    <value>Make receipts</value>
+  </data>
+  <data name="Receipts.MakeHint" xml:space="preserve">
+    <value>Through «Receipts from YooKassa», without a cash register of your own; a receipt goes to the e-mail or phone of the customer.</value>
+  </data>
+  <data name="Receipts.None" xml:space="preserve">
+    <value>Do not make</value>
+  </data>
+  <data name="Receipts.OfficeNote" xml:space="preserve">
+    <value>Payments in the office (cash, card) go through the school's cash register, as now; the system keeps the receipt number.</value>
+  </data>
+  <data name="Receipts.OnlyYooKassa" xml:space="preserve">
+    <value>Receipts under Federal Law 54-FZ are sent through YooKassa; Stripe does not send them.</value>
+  </data>
+  <data name="Receipts.Save" xml:space="preserve">
+    <value>Save receipts</value>
+  </data>
+  <data name="Receipts.Settlement" xml:space="preserve">
+    <value>Receipt of the contract</value>
+  </data>
+  <data name="Receipts.SettlementHint" xml:space="preserve">
+    <value>Each part a «prepayment» receipt; once the contract is completed a «full settlement» receipt that counts them.</value>
+  </data>
+  <data name="Receipts.TaxSystem" xml:space="preserve">
+    <value>Tax system</value>
+  </data>
+  <data name="Receipts.TaxSystemHint" xml:space="preserve">
+    <value>As registered for the cash register.</value>
+  </data>
+  <data name="Receipts.Title" xml:space="preserve">
+    <value>Receipts (54-FZ)</value>
+  </data>
+  <data name="Receipts.Vat" xml:space="preserve">
+    <value>VAT</value>
+  </data>
+  <data name="Receipts.VatHint" xml:space="preserve">
+    <value>Education of non-profit organizations is usually without VAT.</value>
+  </data>
+  <data name="Relation.AdoptiveParent" xml:space="preserve">
+    <value>adoptive parent</value>
+  </data>
+  <data name="Relation.Father" xml:space="preserve">
+    <value>father</value>
+  </data>
+  <data name="Relation.Guardian" xml:space="preserve">
+    <value>guardian</value>
+  </data>
+  <data name="Relation.Mother" xml:space="preserve">
+    <value>mother</value>
+  </data>
+  <data name="Relation.Other" xml:space="preserve">
+    <value>other</value>
+  </data>
+  <data name="Relation.Relative" xml:space="preserve">
+    <value>relative</value>
+  </data>
+  <data name="Relation.Spouse" xml:space="preserve">
+    <value>spouse</value>
+  </data>
+  <data name="Relation.Trustee" xml:space="preserve">
+    <value>trustee</value>
   </data>
   <data name="Reset.Done" xml:space="preserve">
     <value>The password is changed. Sign in with the new one.</value>
@@ -3046,6 +3805,18 @@
   <data name="Schedule.Withdrawn" xml:space="preserve">
     <value>Withdrawn</value>
   </data>
+  <data name="ServiceUnit.Attempt" xml:space="preserve">
+    <value>per attempt</value>
+  </data>
+  <data name="ServiceUnit.Exam" xml:space="preserve">
+    <value>per exam</value>
+  </data>
+  <data name="ServiceUnit.Hour" xml:space="preserve">
+    <value>per hour</value>
+  </data>
+  <data name="ServiceUnit.Once" xml:space="preserve">
+    <value>once</value>
+  </data>
   <data name="Settings.AccessLogTitle" xml:space="preserve">
     <value>Log of access to data</value>
   </data>
@@ -3152,7 +3923,7 @@
     <value>Enter the text of the policy.</value>
   </data>
   <data name="Settings.MoneyLead" xml:space="preserve">
-    <value>The currency of new contracts and the ways the school takes money.</value>
+    <value>The currency, the ways of paying, payment schedules, discounts, additional services and online payment.</value>
   </data>
   <data name="Settings.Name" xml:space="preserve">
     <value>Name</value>
@@ -3817,6 +4588,21 @@
   <data name="Students.WithDebt" xml:space="preserve">
     <value>With a debt</value>
   </data>
+  <data name="TaxSystem.General" xml:space="preserve">
+    <value>General (OSN)</value>
+  </data>
+  <data name="TaxSystem.Patent" xml:space="preserve">
+    <value>Patent</value>
+  </data>
+  <data name="TaxSystem.SimplifiedIncome" xml:space="preserve">
+    <value>Simplified, income</value>
+  </data>
+  <data name="TaxSystem.SimplifiedIncomeMinusExpenses" xml:space="preserve">
+    <value>Simplified, income less expenses</value>
+  </data>
+  <data name="TaxSystem.UnifiedAgricultural" xml:space="preserve">
+    <value>Unified agricultural tax</value>
+  </data>
   <data name="Test.AddOn" xml:space="preserve">
     <value>Extra question</value>
   </data>
@@ -4293,6 +5079,24 @@
   </data>
   <data name="Users.Title" xml:space="preserve">
     <value>Users</value>
+  </data>
+  <data name="Vat.Five" xml:space="preserve">
+    <value>VAT 5%</value>
+  </data>
+  <data name="Vat.None" xml:space="preserve">
+    <value>Without VAT</value>
+  </data>
+  <data name="Vat.Seven" xml:space="preserve">
+    <value>VAT 7%</value>
+  </data>
+  <data name="Vat.Ten" xml:space="preserve">
+    <value>VAT 10%</value>
+  </data>
+  <data name="Vat.TwentyTwo" xml:space="preserve">
+    <value>VAT 22%</value>
+  </data>
+  <data name="Vat.Zero" xml:space="preserve">
+    <value>VAT 0%</value>
   </data>
   <data name="Vehicles.Create" xml:space="preserve">
     <value>New car</value>

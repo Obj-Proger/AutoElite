@@ -1,0 +1,146 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    An additional service of the catalog, added or changed: its name, what it is, what its price is for, an hour, an
+    attempt, an exam or once, and the price in the currency of the school. Contracts that have the service keep the
+    name and the price they got.
+*@
+<Dialog IsOpen="Service is not null" Title="@(IsNew ? L["Pricing.NewService"] : L["Pricing.EditService"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="service-name">@L["Pricing.Name"]</label>
+        <InputText id="service-name" class="field" autocomplete="off" placeholder="@L["Pricing.ServiceNameHint"]" @bind-Value="_draft.Name" />
+
+        <label class="label" for="service-description">@L["Pricing.ServiceWhat"]</label>
+        <InputText id="service-description" class="field" autocomplete="off" placeholder="@L["Pricing.ServiceWhatHint"]"
+                   @bind-Value="_draft.Description" />
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="service-unit">@L["Pricing.Unit"]</label>
+                <InputSelect id="service-unit" class="field" @bind-Value="_draft.Unit">
+                    @foreach (var unit in Enum.GetValues<ServiceUnit>())
+                    {
+                        <option value="@unit">@L.UnitName(unit)</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="service-price">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Conversion.PriceIn"], Money.Symbol(Currency))</label>
+                <InputNumber id="service-price" class="field" min="0" step="any" @bind-Value="_draft.Price" />
+            </div>
+        </div>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(IsNew ? L["Pricing.Add"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private Draft _draft = new();
+    private AdditionalServiceDetails? _opened;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the service to change, one without an identifier to add one, or none to close.</summary>
+    [Parameter]
+    public AdditionalServiceDetails? Service { get; set; }
+
+    /// <summary>Gets or sets the currency of the school, which the price is in.</summary>
+    [Parameter]
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the service is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsNew => Service?.Id is null;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Service, _opened))
+            return;
+
+        _opened = Service;
+        _missing = null;
+        _failure = null;
+        if (Service is null)
+            return;
+
+        _draft = new Draft
+        {
+            Name = Service.Name ?? string.Empty,
+            Description = Service.Description ?? string.Empty,
+            Unit = Service.Unit ?? ServiceUnit.Once,
+            Price = (decimal?)Service.Price
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Pricing.MissingName"].Value
+            : _draft.Price is not > 0 ? L["Pricing.MissingPrice"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        var command = new SaveAdditionalServiceCommand
+        {
+            ServiceId = Service?.Id,
+            Name = _draft.Name.Trim(),
+            Description = string.IsNullOrWhiteSpace(_draft.Description) ? null : _draft.Description.Trim(),
+            Unit = _draft.Unit,
+            Price = (double?)_draft.Price
+        };
+
+        _isBusy = true;
+        try
+        {
+            var services = CreateApi().Api.V1.Pricing.Services;
+            if (Service?.Id is { } id)
+                await services[id].PutAsync(command);
+            else
+                await services.PostAsync(command);
+
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+
+        public ServiceUnit Unit { get; set; } = ServiceUnit.Once;
+
+        public decimal? Price { get; set; }
+    }
+}

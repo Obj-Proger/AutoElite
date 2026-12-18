@@ -1,0 +1,770 @@
+@using System.Globalization
+@using AutoElite.Client
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Payments
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The form of a contract on one page, section by section: the student with the date of birth, the customer and the legal
+    representative of a minor, the training, the price with the services and the discount, and the payment schedule. The
+    summary beside it shows what the contract comes to as the fields are filled in: the sum and what it is made of, what
+    is paid today and later, the parties and the checks; a red check keeps the contract from being drawn up. The price
+    and the schedule are worked out by the API the same way the contract will be.
+*@
+<div class="record offer">
+    <EditForm class="record-main" Model="Offer" OnSubmit="SubmitAsync">
+        <section class="card">
+            <h2 class="title">@L["Conversion.Student"]</h2>
+            @StudentSection
+            <div class="form-grid">
+                <div class="form-cell">
+                    <label class="label" for="birth-date">@L["Offer.BirthDate"]</label>
+                    <InputDate id="birth-date" class="field" @bind-Value="Offer.BirthDate" @bind-Value:after="ChangedAsync" />
+                </div>
+                @if (Age is { } age)
+                {
+                    <div class="form-cell offer-age">
+                        <span class="badge @(IsMinor ? "warning" : "muted")">
+                            @(IsMinor ? string.Format(CultureInfo.CurrentCulture, L["Offer.Minor"], L.Years(age)) : L.Years(age))
+                        </span>
+                    </div>
+                }
+            </div>
+            <p class="caption">@(IsBirthDateRequired ? L["Offer.BirthDateHint"] : L["Offer.BirthDateFromProfile"])</p>
+        </section>
+
+        <section class="card">
+            <h2 class="title">@L["Offer.Customer"]</h2>
+            <p class="caption">@L["Offer.CustomerLead"]</p>
+            <div class="radios offer-customers" role="radiogroup" aria-label="@L["Offer.Customer"]">
+                @foreach (var kind in CustomerKinds)
+                {
+                    var current = kind;
+                    <div class="radio-card @(Offer.Customer == current ? "on" : null)">
+                        <input id="customer-@current" type="radio" name="customer" checked="@(Offer.Customer == current)"
+                               @onchange="() => ChooseCustomer(current)" />
+                        <div class="radio-text">
+                            <label for="customer-@current">
+                                <strong>@CustomerName(current)</strong>
+                                <span>@CustomerHint(current)</span>
+                            </label>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (Offer.Customer == CustomerKind.Person)
+            {
+                <PartyPersonFields Person="Offer.Person" Prefix="customer" OnChanged="ChangedAsync" />
+                @if (IsMinor && Offer.CustomerRepresents)
+                {
+                    <p class="note ok">@L["Offer.CustomerRepresents"]</p>
+                }
+            }
+            else if (Offer.Customer == CustomerKind.Organization)
+            {
+                <PartyOrganizationFields Organization="Offer.Organization" OnChanged="ChangedAsync" />
+            }
+
+            @if (Offer.NeedsRepresentative(_today))
+            {
+                <h3 class="overline">@L["Offer.Representative"]</h3>
+                <p class="note warning">@RepresentativeReason</p>
+                <PartyPersonFields Person="Offer.Representative" Prefix="representative" OnlyRepresentatives="true" OnChanged="ChangedAsync" />
+            }
+        </section>
+
+        <section class="card">
+            <h2 class="title">@L["Conversion.Training"]</h2>
+            <ContractTermsFields Terms="Terms" Courses="Courses" ShowsPrice="false" OnChanged="ChangedAsync" />
+        </section>
+
+        <section class="card">
+            <h2 class="title">@L["Offer.Price"]</h2>
+            @if (Course is null)
+            {
+                <p class="secondary">@L["Offer.ChooseCourse"]</p>
+            }
+            <div class="price-table" role="table" aria-label="@L["Offer.Price"]" hidden="@(Course is null)">
+                <div class="price-row head" role="row">
+                    <span role="columnheader">@L["Offer.Item"]</span>
+                    <span role="columnheader" class="number">@L["Offer.Quantity"]</span>
+                    <span role="columnheader" class="number">@L["Offer.UnitPrice"]</span>
+                    <span role="columnheader" class="number">@L["Offer.Total"]</span>
+                    <span role="columnheader"><span class="visually-hidden">@L["Offer.Remove"]</span></span>
+                </div>
+                @if (Course is { } course)
+                {
+                    <div class="price-row" role="row">
+                        <span role="cell" class="price-name">
+                            @string.Format(CultureInfo.CurrentCulture, L["Offer.CourseItem"], course.Name)
+                            @if (IsPriceChanged)
+                            {
+                                <span class="badge accent">@L["Offer.PriceChanged"]</span>
+                            }
+                        </span>
+                        <span role="cell" class="number">1</span>
+                        <span role="cell" class="number">
+                            <InputNumber class="field number" aria-label="@L["Offer.CoursePrice"]" @bind-Value="Terms.Price" @bind-Value:after="ChangedAsync" />
+                        </span>
+                        <span role="cell" class="number">@Sum(CoursePrice)</span>
+                        <span role="cell"></span>
+                    </div>
+                }
+                @foreach (var line in Offer.Services)
+                {
+                    var current = line;
+                    var service = ServiceOf(current.ServiceId);
+                    <div class="price-row" role="row">
+                        <span role="cell" class="price-name">
+                            @service?.Name
+                            <span class="caption">@L.UnitName(service?.Unit)</span>
+                        </span>
+                        <span role="cell" class="number">
+                            <InputNumber class="field number" min="1" max="1000" aria-label="@L["Offer.Quantity"]"
+                                         @bind-Value="current.Quantity" @bind-Value:after="ChangedAsync" />
+                        </span>
+                        <span role="cell" class="number">@Sum(service?.Price)</span>
+                        <span role="cell" class="number">@Sum(LineTotal(current))</span>
+                        <span role="cell">
+                            <button class="icon-button" type="button" aria-label="@L["Offer.Remove"]" title="@L["Offer.Remove"]"
+                                    @onclick="() => RemoveService(current)">
+                                <Icon Name="x" />
+                            </button>
+                        </span>
+                    </div>
+                }
+            </div>
+            @if (Course is not null && FreeServices.Count > 0)
+            {
+                @if (_isPickingService)
+                {
+                    <div class="inline">
+                        <select class="field grow" aria-label="@L["Offer.AddService"]" @onchange="AddService">
+                            <option value="">@L["Offer.ChooseService"]</option>
+                            @foreach (var service in FreeServices)
+                            {
+                                <option value="@service.Id">@service.Name · @Sum(service.Price) @L.UnitName(service.Unit)</option>
+                            }
+                        </select>
+                        <button class="button secondary" type="button" @onclick="() => _isPickingService = false">@L["LeadCard.Cancel"]</button>
+                    </div>
+                }
+                else
+                {
+                    <button class="link-button" type="button" @onclick="() => _isPickingService = true">@L["Offer.AddService"]</button>
+                }
+            }
+
+            <div class="form-grid offer-total">
+                <div class="form-cell">
+                    <label class="label" for="discount">@L["Offer.Discount"]</label>
+                    <InputSelect id="discount" class="field" @bind-Value="Offer.DiscountId" @bind-Value:after="ChangedAsync">
+                        <option value="">@L["Offer.NoDiscount"]</option>
+                        @foreach (var discount in Discounts)
+                        {
+                            <option value="@discount.Id">@DiscountText(discount)</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-cell">
+                    <span class="label">@L["Offer.ContractTotal"]</span>
+                    <span class="offer-sum">
+                        <strong>@Sum(Price)</strong>
+                        @if (_quote?.DiscountAmount is > 0)
+                        {
+                            <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Offer.DiscountMinus"], Sum(_quote.DiscountAmount))</span>
+                        }
+                    </span>
+                </div>
+            </div>
+            <p class="caption">@L["Offer.PriceHint"]</p>
+        </section>
+
+        <section class="card">
+            <div class="card-heading">
+                <h2 class="title">@L["Offer.Schedule"]</h2>
+                @if (ScheduleMatches)
+                {
+                    <span class="caption ok">@L["Offer.ScheduleMatches"]</span>
+                }
+            </div>
+            <div class="chips" role="group" aria-label="@L["Offer.Schedule"]">
+                @foreach (var template in Templates)
+                {
+                    var current = template;
+                    <button class="chip" type="button" aria-pressed="@(!Offer.IsCustom && Offer.TemplateId == current.Id ? "true" : "false")"
+                            @onclick="() => ChooseTemplate(current.Id)">
+                        @current.Name
+                    </button>
+                }
+                <button class="chip" type="button" aria-pressed="@(Offer.IsCustom ? "true" : "false")" @onclick="MakeCustom">
+                    @L["Offer.OwnSchedule"]
+                </button>
+            </div>
+            @if (Offer.Parts.Count > 0)
+            {
+                <div class="schedule-table" role="table" aria-label="@L["Offer.Schedule"]">
+                    <div class="schedule-row head" role="row">
+                        <span role="columnheader">@L["Offer.Part"]</span>
+                        <span role="columnheader">@L["Offer.DueDate"]</span>
+                        <span role="columnheader" class="number">@L["Offer.Share"]</span>
+                        <span role="columnheader" class="number">@L["Offer.Total"]</span>
+                        <span role="columnheader"><span class="visually-hidden">@L["Offer.Remove"]</span></span>
+                    </div>
+                    @foreach (var (part, index) in Offer.Parts.Select((part, index) => (part, index)))
+                    {
+                        var current = part;
+                        var number = index + 1;
+                        <div class="schedule-row" role="row">
+                            <span role="cell">
+                                <span>@number</span>
+                                @if (current.DueDate is { } due && due <= _today)
+                                {
+                                    <span class="caption part-note">· @L["Offer.AtSigning"]</span>
+                                }
+                            </span>
+                            <span role="cell">
+                                <InputDate class="field" aria-label="@L.PartName(number)" @bind-Value="current.DueDate" @bind-Value:after="MakeCustom" />
+                            </span>
+                            <span role="cell" class="number">@ShareOf(current)</span>
+                            <span role="cell" class="number">
+                                <InputNumber class="field number" aria-label="@L.PartName(number)" @bind-Value="current.Amount" @bind-Value:after="MakeCustom" />
+                            </span>
+                            <span role="cell">
+                                @if (Offer.Parts.Count > 1)
+                                {
+                                    <button class="icon-button" type="button" aria-label="@L["Offer.Remove"]" title="@L["Offer.Remove"]"
+                                            @onclick="() => RemovePart(current)">
+                                        <Icon Name="x" />
+                                    </button>
+                                }
+                            </span>
+                        </div>
+                    }
+                    <div class="schedule-row foot" role="row">
+                        <span role="cell">@L["Offer.AllParts"]</span>
+                        <span role="cell"></span>
+                        <span role="cell"></span>
+                        <span role="cell" class="number">@Sum(Offer.PartsTotal)</span>
+                        <span role="cell"></span>
+                    </div>
+                </div>
+                <button class="link-button" type="button" @onclick="AddPart">@L["Offer.AddPart"]</button>
+            }
+            else
+            {
+                <p class="secondary">@L["Offer.ScheduleLater"]</p>
+            }
+            <p class="caption">@ScheduleHint</p>
+        </section>
+
+        @if (_shownProblem is not null)
+        {
+            <p class="error" role="alert">@_shownProblem</p>
+        }
+        <Problems Failure="Failure" />
+        <div class="form-actions">
+            <button class="button" type="submit" disabled="@IsBusy">@SubmitText</button>
+            <a class="button secondary" href="@CancelHref">@L["LeadCard.Cancel"]</a>
+            @if (Hint is not null)
+            {
+                <span class="caption">@Hint</span>
+            }
+        </div>
+    </EditForm>
+
+    <aside class="record-side">
+        <section class="card offer-summary" aria-labelledby="summary-title">
+            <h2 class="title" id="summary-title">@L["Offer.Summary"]</h2>
+            <dl class="summary-lines">
+                <dt>@L["Offer.SummaryCourse"]</dt>
+                <dd>@Sum(CoursePrice)</dd>
+                @if (_quote?.DiscountAmount is > 0)
+                {
+                    <dt>@string.Format(CultureInfo.CurrentCulture, L["Offer.SummaryDiscount"], _quote.DiscountName, DiscountSize)</dt>
+                    <dd class="minus">−@Sum(_quote.DiscountAmount)</dd>
+                }
+                @if (Offer.Services.Count > 0)
+                {
+                    <dt>@string.Format(CultureInfo.CurrentCulture, L["Offer.SummaryServices"], Offer.Services.Count)</dt>
+                    <dd class="plus">+@Sum(ServicesTotal)</dd>
+                }
+            </dl>
+            <dl class="summary-lines total">
+                <dt>@L["Offer.ToPay"]</dt>
+                <dd>@Sum(Price)</dd>
+            </dl>
+            @if (Offer.Parts.Count > 0)
+            {
+                <dl class="summary-lines">
+                    @if (TodayTotal > 0)
+                    {
+                        <dt>@L["Offer.Today"]</dt>
+                        <dd>@Sum(TodayTotal)</dd>
+                    }
+                    else if (Offer.Parts[0] is { DueDate: { } firstDue } first)
+                    {
+                        <dt>@L["Offer.FirstPayment"]</dt>
+                        <dd>@Sum(first.Amount) · @ContractTexts.Day(ContractOfferDraft.DateOf(firstDue), _today)</dd>
+                    }
+                    @if (LaterParts is { Count: > 0 } later)
+                    {
+                        <dt>@L["Offer.Later"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["Offer.LaterParts"], L.Parts(later.Count), ContractTexts.Day(ContractOfferDraft.DateOf(later[^1].DueDate), _today))</dd>
+                    }
+                </dl>
+            }
+
+            <h3 class="overline">@L["Offer.Parties"]</h3>
+            <dl class="summary-parties">
+                <dt>@L["Offer.Executor"]</dt>
+                <dd>@(_schoolName ?? "—")</dd>
+                <dt>@L["Offer.Customer"]</dt>
+                <dd>@CustomerLine</dd>
+                <dt>@L["Offer.Learner"]</dt>
+                <dd>@StudentLine</dd>
+                @if (Offer.NeedsRepresentative(_today))
+                {
+                    <dt>@L["Offer.Representative"]</dt>
+                    <dd>@RepresentativeLine</dd>
+                }
+            </dl>
+
+            <h3 class="overline">@L["Offer.Checks"]</h3>
+            <ul class="offer-checks">
+                @foreach (var check in Checks)
+                {
+                    <li class="offer-check @ToneClass(check.Tone)">
+                        <Icon Name="@IconOf(check.Tone)" />
+                        <span>@check.Text</span>
+                    </li>
+                }
+            </ul>
+        </section>
+        <p class="caption offer-summary-note">@L["Offer.SummaryNote"]</p>
+        @Side
+    </aside>
+</div>
+
+@code {
+    private static readonly CustomerKind[] CustomerKinds = [CustomerKind.Student, CustomerKind.Person, CustomerKind.Organization];
+
+    private PricingCatalogs? _catalogs;
+    private ContractQuote? _quote;
+    private string? _quoteKey;
+    private string? _quoteProblem;
+    private int _quoteVersion;
+    private string? _schoolName;
+    private string? _shownProblem;
+    private bool _isPickingService;
+    private DateOnly _today;
+
+    /// <summary>Gets or sets the course, the gearbox, the dates, the price and the number.</summary>
+    [Parameter, EditorRequired]
+    public ContractTerms Terms { get; set; } = new();
+
+    /// <summary>Gets or sets the date of birth, the parties, the discount, the services and the schedule.</summary>
+    [Parameter, EditorRequired]
+    public ContractOfferDraft Offer { get; set; } = new();
+
+    /// <summary>Gets or sets the courses to choose from.</summary>
+    [Parameter]
+    public IReadOnlyList<CourseListItem> Courses { get; set; } = [];
+
+    /// <summary>Gets or sets what the page shows of the student above the date of birth: a picker or the fields of a new one.</summary>
+    [Parameter]
+    public RenderFragment? StudentSection { get; set; }
+
+    /// <summary>Gets or sets the full name of the student, for the summary.</summary>
+    [Parameter]
+    public string? StudentName { get; set; }
+
+    /// <summary>Gets or sets what is still wrong with the student, or <see langword="null"/>; it keeps the contract back.</summary>
+    [Parameter]
+    public string? StudentProblem { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the date of birth must be given: it must for a new student, while the
+    /// profile of an existing one may already have it.
+    /// </summary>
+    [Parameter]
+    public bool IsBirthDateRequired { get; set; } = true;
+
+    /// <summary>Gets or sets what the side column shows under the summary.</summary>
+    [Parameter]
+    public RenderFragment? Side { get; set; }
+
+    /// <summary>Gets or sets the words of the button that draws the contract up.</summary>
+    [Parameter]
+    public string SubmitText { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets where the cancel button leads.</summary>
+    [Parameter]
+    public string CancelHref { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a hint beside the buttons, if any.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the contract is being drawn up.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets the failure of drawing the contract up, if any.</summary>
+    [Parameter]
+    public Exception? Failure { get; set; }
+
+    /// <summary>Gets or sets what is told when the form is sent with every check passed.</summary>
+    [Parameter]
+    public EventCallback OnSubmit { get; set; }
+
+    private enum CheckTone
+    {
+        Ok,
+        Info,
+        Error
+    }
+
+    private sealed record Check(CheckTone Tone, string Text);
+
+    private CourseListItem? Course => Courses.FirstOrDefault(course => course.Id == Terms.Course);
+
+    private string Currency => _quote?.Currency ?? Course?.PriceCurrency ?? string.Empty;
+
+    private double? CoursePrice => _quote?.CoursePrice ?? (double?)Terms.Price;
+
+    private double? ServicesTotal => _quote?.ServicesTotal ?? Offer.Services.Sum(line => LineTotal(line) ?? 0);
+
+    private double? Price => _quote?.Price ?? (CoursePrice ?? 0) + (ServicesTotal ?? 0);
+
+    private bool IsPriceChanged => Course?.PriceAmount is { } coursePrice && Terms.Price is { } price && (double)price != coursePrice;
+
+    private int? Age => Offer.AgeOn(_today);
+
+    private bool IsMinor => Offer.IsMinorOn(_today);
+
+    private IReadOnlyList<DiscountDetails> Discounts =>
+        _catalogs?.Discounts?
+            .Where(discount => discount.IsHidden != true)
+            .Where(discount => ContractOfferDraft.DayOf(discount.ValidUntil) is not { } until || until >= _today)
+            .Where(discount => discount.Kind != DiscountKind.Amount || discount.Currency == Currency || string.IsNullOrEmpty(Currency))
+            .ToList() ?? [];
+
+    private IReadOnlyList<AdditionalServiceDetails> FreeServices =>
+        _catalogs?.Services?
+            .Where(service => service.IsHidden != true)
+            .Where(service => string.IsNullOrEmpty(Currency) || service.Currency == Currency)
+            .Where(service => Offer.Services.All(line => line.ServiceId != service.Id))
+            .ToList() ?? [];
+
+    private IReadOnlyList<ScheduleTemplateDetails> Templates =>
+        _catalogs?.ScheduleTemplates?.Where(template => template.IsHidden != true).OrderBy(template => template.SortOrder).ToList() ?? [];
+
+    private string DiscountSize => _catalogs?.Discounts?.FirstOrDefault(discount => discount.Id == Offer.Discount) is { } discount
+        ? PricingTexts.DiscountSize(discount.Kind, discount.Percent, discount.Amount, discount.Currency)
+        : string.Empty;
+
+    private double TodayTotal => (double)Offer.Parts.Where(part => part.DueDate <= _today).Sum(part => part.Amount ?? 0);
+
+    private List<PartDraft> LaterParts => Offer.Parts.Where(part => part.DueDate is null || part.DueDate > _today).Skip(TodayTotal > 0 ? 0 : 1).ToList();
+
+    private bool ScheduleMatches => _quote?.Price is { } price && Offer.Parts.Count > 0 && Offer.PartsTotal == (decimal)price;
+
+    private string ScheduleHint => _catalogs is { } catalogs && catalogs.PaymentReminderDaysBefore is { } days and > 0
+        ? string.Format(CultureInfo.CurrentCulture, L["Offer.ScheduleHint"], L.Days(days))
+        : L["Offer.ScheduleHintShort"];
+
+    private string RepresentativeReason => Offer.Customer switch
+    {
+        CustomerKind.Person => L["Offer.RepresentativeForPerson"],
+        CustomerKind.Organization => L["Offer.RepresentativeForOrganization"],
+        _ => L["Offer.RepresentativeForStudent"]
+    };
+
+    private string StudentLine
+    {
+        get
+        {
+            var name = string.IsNullOrWhiteSpace(StudentName) ? "—" : StudentName;
+
+            return Age is { } age ? $"{name} · {L.Years(age)}" : name;
+        }
+    }
+
+    private string CustomerLine => Offer.Customer switch
+    {
+        CustomerKind.Person when Offer.Person.FullName.Length > 0 =>
+            $"{Offer.Person.FullName} · {L.RelationName(Offer.Person.Relation).ToLower(CultureInfo.CurrentCulture)}",
+        CustomerKind.Organization when !string.IsNullOrWhiteSpace(Offer.Organization.Name) => Offer.Organization.Name.Trim(),
+        CustomerKind.Student => L["Offer.CustomerIsStudent"],
+        _ => "—"
+    };
+
+    private string RepresentativeLine => Offer.Representative.FullName.Length > 0
+        ? $"{Offer.Representative.FullName} · {L.RelationName(Offer.Representative.Relation).ToLower(CultureInfo.CurrentCulture)}"
+        : "—";
+
+    private List<Check> Checks
+    {
+        get
+        {
+            var checks = new List<Check>();
+            if (StudentProblem is not null)
+                checks.Add(new Check(CheckTone.Error, StudentProblem));
+
+            if (Offer.BirthDate is { } birth && birth > _today)
+                checks.Add(new Check(CheckTone.Error, L["Offer.CheckBirthInFuture"]));
+            else if (Offer.BirthDate is null && IsBirthDateRequired)
+                checks.Add(new Check(CheckTone.Error, L["Offer.CheckBirthDate"]));
+            else if (Offer.BirthDate is null)
+                checks.Add(new Check(CheckTone.Info, L["Offer.CheckBirthFromProfile"]));
+
+            if (Offer.Customer == CustomerKind.Person && !Offer.Person.IsComplete)
+                checks.Add(new Check(CheckTone.Error, L["Offer.CheckCustomer"]));
+            if (Offer.Customer == CustomerKind.Organization && !Offer.Organization.IsComplete)
+                checks.Add(new Check(CheckTone.Error, L["Offer.CheckOrganization"]));
+
+            if (Offer.NeedsRepresentative(_today))
+            {
+                checks.Add(Offer.Representative.IsComplete
+                    ? new Check(CheckTone.Ok, L["Offer.CheckRepresentative"])
+                    : new Check(CheckTone.Error, L["Offer.CheckNoRepresentative"]));
+            }
+            else if (IsMinor)
+            {
+                checks.Add(new Check(CheckTone.Ok, L["Offer.CheckCustomerRepresents"]));
+            }
+
+            if (Terms.Missing(L) is { } missing)
+                checks.Add(new Check(CheckTone.Error, missing));
+            else if (_quoteProblem is not null)
+                checks.Add(new Check(CheckTone.Error, _quoteProblem));
+            else if (ScheduleProblem() is { } scheduleProblem)
+                checks.Add(new Check(CheckTone.Error, scheduleProblem));
+            else if (_quote is not null)
+                checks.Add(new Check(CheckTone.Ok, L["Offer.CheckSchedule"]));
+
+            if (Offer.Customer == CustomerKind.Organization || Offer.Customer == CustomerKind.Person && !string.IsNullOrWhiteSpace(Offer.Person.Email))
+                checks.Add(new Check(CheckTone.Ok, L["Offer.CheckReceipts"]));
+            else if (Offer.Customer == CustomerKind.Person)
+                checks.Add(new Check(CheckTone.Info, L["Offer.CheckNoReceiptEmail"]));
+
+            if (IsMinor)
+                checks.Add(new Check(CheckTone.Info, L["Offer.CheckConsent"]));
+
+            return checks;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        var api = CreateApi();
+        try
+        {
+            _catalogs = await api.Api.V1.Pricing.GetAsync();
+            if (!Offer.IsCustom && Offer.TemplateId is null)
+                Offer.TemplateId = _catalogs?.DefaultScheduleTemplateId;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _quoteProblem = L["Offer.CatalogsFailed"];
+        }
+
+        try
+        {
+            _schoolName = (await api.Api.V1.Public.School.GetAsync())?.Name;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _schoolName = null;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var query = Offer.ToQuote(Terms);
+        var key = query is null
+            ? string.Empty
+            : string.Join('|', Terms.CourseId, Terms.Start, Terms.End, Terms.Price, Offer.DiscountId,
+                string.Join(',', Offer.Services.Select(line => $"{line.ServiceId}:{line.Quantity}")),
+                Offer.IsCustom ? "own" : Offer.TemplateId?.ToString());
+        if (key == _quoteKey)
+            return;
+
+        _quoteKey = key;
+        var version = ++_quoteVersion;
+        if (query is null)
+        {
+            _quote = null;
+            StateHasChanged();
+            return;
+        }
+
+        try
+        {
+            var quote = await CreateApi().Api.V1.Contracts.Quote.PostAsync(query);
+            if (version != _quoteVersion)
+                return;
+
+            _quote = quote;
+            _quoteProblem = null;
+            if (!Offer.IsCustom)
+            {
+                Offer.Parts.Clear();
+                Offer.Parts.AddRange((quote?.Schedule ?? []).Select(part => new PartDraft
+                {
+                    DueDate = ContractOfferDraft.DayOf(part.DueDate),
+                    Amount = (decimal?)part.Amount
+                }));
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            if (version != _quoteVersion)
+                return;
+
+            _quote = null;
+            _quoteProblem = exception is ApiException apiException && ApiProblems.MessagesOf(apiException) is { Count: > 0 } messages
+                ? string.Join(' ', messages)
+                : L["Offer.QuoteFailed"];
+        }
+
+        StateHasChanged();
+    }
+
+    private static string ToneClass(CheckTone tone) => tone switch
+    {
+        CheckTone.Ok => "ok",
+        CheckTone.Error => "error",
+        _ => "info"
+    };
+
+    private static string IconOf(CheckTone tone) => tone switch
+    {
+        CheckTone.Ok => "check",
+        CheckTone.Error => "triangle-alert",
+        _ => "info"
+    };
+
+    private Task ChangedAsync()
+    {
+        _shownProblem = null;
+        return Task.CompletedTask;
+    }
+
+    private void ChooseCustomer(CustomerKind kind)
+    {
+        Offer.Customer = kind;
+        _shownProblem = null;
+    }
+
+    private string CustomerName(CustomerKind kind) => kind switch
+    {
+        CustomerKind.Person => L["Offer.CustomerPerson"],
+        CustomerKind.Organization => L["Offer.CustomerOrganization"],
+        _ => L["Offer.CustomerStudent"]
+    };
+
+    private string CustomerHint(CustomerKind kind) => kind switch
+    {
+        CustomerKind.Person => L["Offer.CustomerPersonHint"],
+        CustomerKind.Organization => L["Offer.CustomerOrganizationHint"],
+        _ => L["Offer.CustomerStudentHint"]
+    };
+
+    private AdditionalServiceDetails? ServiceOf(Guid id) => _catalogs?.Services?.FirstOrDefault(service => service.Id == id);
+
+    private double? LineTotal(ServiceLineDraft line) =>
+        _quote?.Services?.FirstOrDefault(service => service.ServiceId == line.ServiceId)?.Total
+        ?? ServiceOf(line.ServiceId)?.Price * (line.Quantity ?? 1);
+
+    private string DiscountText(DiscountDetails discount) =>
+        $"{discount.Name} · {PricingTexts.DiscountSize(discount.Kind, discount.Percent, discount.Amount, discount.Currency)} {L.ScopeName(discount.Scope)}";
+
+    private string Sum(double? amount) => Course is null && amount is null or 0 ? "—" : ContractTexts.Sum(amount, Currency);
+
+    private string Sum(decimal? amount) => ContractTexts.Sum((double?)amount, Currency);
+
+    private string ShareOf(PartDraft part) => _quote?.Price is > 0 && part.Amount is { } amount
+        ? string.Create(CultureInfo.CurrentCulture, $"{(double)amount * 100 / _quote.Price.Value:0.#}%")
+        : "—";
+
+    private void AddService(ChangeEventArgs change)
+    {
+        if (Guid.TryParse(change.Value?.ToString(), out var id))
+            Offer.Services.Add(new ServiceLineDraft { ServiceId = id, Quantity = 1 });
+
+        _isPickingService = false;
+    }
+
+    private void RemoveService(ServiceLineDraft line) => Offer.Services.Remove(line);
+
+    private void ChooseTemplate(Guid? id)
+    {
+        Offer.IsCustom = false;
+        Offer.TemplateId = id;
+        _quoteKey = null;
+    }
+
+    private void MakeCustom()
+    {
+        Offer.IsCustom = true;
+        _shownProblem = null;
+    }
+
+    private void AddPart()
+    {
+        var last = Offer.Parts.LastOrDefault()?.DueDate ?? Terms.Start ?? _today;
+        var due = last.AddMonths(1);
+        if (Terms.End is { } end && due > end)
+            due = end;
+
+        var rest = (decimal)(Price ?? 0) - Offer.PartsTotal;
+        Offer.Parts.Add(new PartDraft { DueDate = due, Amount = rest > 0 ? rest : null });
+        Offer.IsCustom = true;
+    }
+
+    private void RemovePart(PartDraft part)
+    {
+        Offer.Parts.Remove(part);
+        Offer.IsCustom = true;
+    }
+
+    // What is wrong with the parts of the schedule as the contract would take them, or null when they are right.
+    private string? ScheduleProblem()
+    {
+        if (_quote?.Price is not { } price)
+            return null;
+        if (Offer.Parts.Count == 0)
+            return L["Offer.CheckNoParts"];
+        if (Offer.Parts.Any(part => part.DueDate is null || part.Amount is not > 0))
+            return L["Offer.CheckPartsIncomplete"];
+        if (Offer.Parts.Zip(Offer.Parts.Skip(1)).Any(pair => pair.Second.DueDate <= pair.First.DueDate))
+            return L["Offer.CheckPartsOrder"];
+        if (Terms.End is { } end && Offer.Parts.Any(part => part.DueDate > end))
+            return L["Offer.CheckPartsAfterEnd"];
+
+        var difference = Offer.PartsTotal - (decimal)price;
+
+        return difference == 0
+            ? null
+            : string.Format(CultureInfo.CurrentCulture, L["Offer.CheckPartsSum"], Sum(Math.Abs(difference)),
+                difference > 0 ? L["Offer.More"] : L["Offer.Less"]);
+    }
+
+    private async Task SubmitAsync()
+    {
+        _shownProblem = Checks.FirstOrDefault(check => check.Tone == CheckTone.Error)?.Text;
+        if (_shownProblem is not null || IsBusy)
+            return;
+
+        await OnSubmit.InvokeAsync();
+    }
+}

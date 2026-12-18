@@ -7,7 +7,8 @@
 @*
     Making a course, or changing one: its name, its licence category, the hours of theory and of driving, its price and
     a description for the clients. A new course is priced in the default currency of the school. A new price applies to
-    the contracts made after it; those made before keep theirs.
+    the contracts made after it; those made before keep theirs. The part of the price that pays for theory, if given,
+    estimates what is returned when a contract ends early; otherwise theory and driving share the price by their hours.
 *@
 <Dialog IsOpen="IsOpen" Title="@(Course is null ? L["Courses.NewTitle"] : L["Courses.EditTitle"])" OnClose="CloseAsync">
     <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
@@ -49,6 +50,12 @@
                     }
                 </select>
             </div>
+        </div>
+
+        <div class="form-cell">
+            <label class="label" for="course-theory-price">@L["Courses.TheoryPrice"]</label>
+            <InputNumber id="course-theory-price" class="field" min="0" step="any" placeholder="@ByHours" @bind-Value="_draft.TheoryPrice" />
+            <span class="caption">@L["Courses.TheoryPriceHint"]</span>
         </div>
 
         <label class="label" for="course-description">@L["Courses.Description"]</label>
@@ -105,6 +112,7 @@
             _draft.Price = Course?.PriceAmount is { } price ? (decimal)price : null;
             _draft.Currency = Course?.PriceCurrency ?? Money.Codes[0];
             _draft.Description = Course?.Description ?? string.Empty;
+            _draft.TheoryPrice = Course?.TheoryPriceAmount is { } theory ? (decimal)theory : null;
             if (Course is null)
                 await ReadCurrencyAsync();
         }
@@ -134,6 +142,7 @@
             : _draft.TheoryHours is not (>= 0 and <= 1000) || _draft.PracticeHours is not (>= 0 and <= 1000) ? L["Courses.HoursRange"].Value
             : _draft.TheoryHours + _draft.PracticeHours == 0 ? L["Courses.NoHours"].Value
             : _draft.Price is not > 0 ? L["Courses.MissingPrice"].Value
+            : _draft.TheoryPrice is { } theory && (theory <= 0 || theory >= _draft.Price) ? L["Courses.TheoryPriceRange"].Value
             : null;
         if (_missing is not null)
             return;
@@ -155,7 +164,8 @@
                     PracticeHours = _draft.PracticeHours,
                     PriceAmount = (double?)_draft.Price,
                     PriceCurrency = _draft.Currency,
-                    Description = description
+                    Description = description,
+                    TheoryPriceAmount = (double?)_draft.TheoryPrice
                 });
                 id = courseId;
             }
@@ -169,7 +179,8 @@
                     PracticeHours = _draft.PracticeHours,
                     PriceAmount = (double?)_draft.Price,
                     PriceCurrency = _draft.Currency,
-                    Description = description
+                    Description = description,
+                    TheoryPriceAmount = (double?)_draft.TheoryPrice
                 });
                 id = created?.Id ?? Guid.Empty;
             }
@@ -183,6 +194,21 @@
         finally
         {
             _isBusy = false;
+        }
+    }
+
+    // The theory part of the price as it is when none is given: the price shared by the hours, such as "by hours: 19 000".
+    private string ByHours
+    {
+        get
+        {
+            var hours = (_draft.TheoryHours ?? 0) + (_draft.PracticeHours ?? 0);
+            if (_draft.Price is not > 0 || hours == 0)
+                return L["Courses.ByHours"];
+
+            var share = Math.Round(_draft.Price.Value * (_draft.TheoryHours ?? 0) / hours);
+
+            return string.Format(CultureInfo.CurrentCulture, L["Courses.ByHoursSum"], ContractTexts.Sum((double)share, _draft.Currency));
         }
     }
 
@@ -206,5 +232,7 @@
         public string Currency { get; set; } = string.Empty;
 
         public string Description { get; set; } = string.Empty;
+
+        public decimal? TheoryPrice { get; set; }
     }
 }

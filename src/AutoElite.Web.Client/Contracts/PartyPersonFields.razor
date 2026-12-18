@@ -1,0 +1,103 @@
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Payments
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The fields of a person on a contract besides the student: the names, who they are to the student, how to reach them,
+    the identity document and the address. The document is optional; it is sent once its number is written.
+*@
+<div class="form-grid">
+    <div class="form-cell">
+        <label class="label" for="@Id("last-name")">@L["Person.LastName"]</label>
+        <InputText id="@Id("last-name")" class="field" autocomplete="off" @bind-Value="Person.LastName" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("first-name")">@L["Person.FirstName"]</label>
+        <InputText id="@Id("first-name")" class="field" autocomplete="off" @bind-Value="Person.FirstName" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("middle-name")">@L["Person.MiddleName"]</label>
+        <InputText id="@Id("middle-name")" class="field" autocomplete="off" @bind-Value="Person.MiddleName" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("relation")">@L["Offer.Relation"]</label>
+        <InputSelect id="@Id("relation")" class="field" @bind-Value="Person.Relation" @bind-Value:after="ChangedAsync">
+            @foreach (var relation in RelationChoices)
+            {
+                <option value="@relation">@PricingTexts.Capitalized(L.RelationName(relation))</option>
+            }
+        </InputSelect>
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("phone")">@L["Person.Phone"]</label>
+        <InputText id="@Id("phone")" class="field" type="tel" autocomplete="off" @bind-Value="Person.Phone" @bind-Value:after="ChangedAsync" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("email")">@L["Offer.Email"]</label>
+        <InputText id="@Id("email")" class="field" type="email" autocomplete="off" @bind-Value="Person.Email" @bind-Value:after="ChangedAsync" />
+    </div>
+</div>
+
+<h3 class="overline">@L["Offer.Document"]</h3>
+<div class="form-grid party-document">
+    <div class="form-cell">
+        <label class="label" for="@Id("document")">@L["Offer.DocumentKind"]</label>
+        <InputSelect id="@Id("document")" class="field" @bind-Value="Person.DocumentKind">
+            @foreach (var kind in Documents)
+            {
+                <option value="@kind">@L.DocumentName(kind)</option>
+            }
+        </InputSelect>
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("document-number")">@L["Offer.DocumentNumber"]</label>
+        <InputText id="@Id("document-number")" class="field" autocomplete="off" @bind-Value="Person.DocumentNumber" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("issued-on")">@L["Offer.IssuedOn"]</label>
+        <InputDate id="@Id("issued-on")" class="field" @bind-Value="Person.DocumentIssuedOn" />
+    </div>
+    <div class="form-cell two">
+        <label class="label" for="@Id("issued-by")">@L["Offer.IssuedBy"]</label>
+        <InputText id="@Id("issued-by")" class="field" autocomplete="off" @bind-Value="Person.DocumentIssuedBy" />
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@Id("division")">@L["Offer.DivisionCode"]</label>
+        <InputText id="@Id("division")" class="field" autocomplete="off" @bind-Value="Person.DocumentDivisionCode" />
+    </div>
+    <div class="form-cell wide">
+        <label class="label" for="@Id("address")">@L["Offer.Address"]</label>
+        <InputText id="@Id("address")" class="field" autocomplete="off" @bind-Value="Person.Address" />
+    </div>
+</div>
+
+@code {
+    private static readonly IdentityDocumentKind[] Documents =
+    [
+        IdentityDocumentKind.Passport, IdentityDocumentKind.ForeignPassport, IdentityDocumentKind.ResidencePermit,
+        IdentityDocumentKind.Other
+    ];
+
+    /// <summary>Gets or sets the person the fields fill in.</summary>
+    [Parameter, EditorRequired]
+    public PartyPersonDraft Person { get; set; } = new();
+
+    /// <summary>Gets or sets what tells the fields apart from those of another person on the same page.</summary>
+    [Parameter, EditorRequired]
+    public string Prefix { get; set; } = "person";
+
+    /// <summary>Gets or sets a value indicating whether only legal representatives may be chosen as the relation.</summary>
+    [Parameter]
+    public bool OnlyRepresentatives { get; set; }
+
+    /// <summary>Gets or sets what is told when the names, the relation or a way to reach the person change.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private IEnumerable<PersonRelation> RelationChoices =>
+        OnlyRepresentatives ? PricingTexts.Relations.Where(relation => PricingTexts.IsLegalRepresentative(relation)) : PricingTexts.Relations;
+
+    private string Id(string field) => $"{Prefix}-{field}";
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
+}

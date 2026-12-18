@@ -9,9 +9,10 @@
 
 @*
     The contract drawn up from a lead in progress: for a new student, whose names come from the name in the lead and
-    who is invited by e-mail, or for one who already studies at the school; the course with its price, which may be
-    changed, the gearbox and the dates. The number is given by the school unless one is written. The lead closes with the
-    status of a contract, and its page opens again; the lead itself stays beside the form to look at while filling it.
+    who is invited by e-mail, or for one who already studies at the school; the date of birth, the customer, the course,
+    the price with the services and the discount, and the payment schedule. The number is given by the school unless one
+    is written. The lead closes with the status of a contract, and its page opens again; the lead itself stays under the
+    summary of the contract to look at while filling the form.
 *@
 <PageHeader Title="@L["Conversion.Title"]" ParentTitle="@(_lead?.ContactName ?? L["LeadCard.Title"])" ParentHref="@LeadHref" />
 
@@ -38,77 +39,57 @@
     }
     else
     {
-        <div class="record">
-            <EditForm class="record-main" Model="_form" OnSubmit="DrawUpAsync">
-                <section class="card">
-                    <h2 class="title">@L["Conversion.Student"]</h2>
-                    <div class="segments" role="group" aria-label="@L["Conversion.Student"]">
-                        <button type="button" aria-pressed="@(_form.IsExisting ? "false" : "true")"
-                                @onclick="() => _form.IsExisting = false">
-                            @L["Conversion.NewStudent"]
-                        </button>
-                        <button type="button" aria-pressed="@(_form.IsExisting ? "true" : "false")"
-                                @onclick="() => _form.IsExisting = true">
-                            @L["Conversion.ExistingStudent"]
-                        </button>
-                    </div>
-
-                    @if (_form.IsExisting)
-                    {
-                        <StudentPicker @bind-SelectedId="_form.StudentId" />
-                    }
-                    else
-                    {
-                        <div class="form-grid">
-                            <div class="form-cell">
-                                <label class="label" for="last-name">@L["Person.LastName"]</label>
-                                <InputText id="last-name" class="field" autocomplete="off" @bind-Value="_form.LastName" />
-                            </div>
-                            <div class="form-cell">
-                                <label class="label" for="first-name">@L["Person.FirstName"]</label>
-                                <InputText id="first-name" class="field" autocomplete="off" @bind-Value="_form.FirstName" />
-                            </div>
-                            <div class="form-cell">
-                                <label class="label" for="middle-name">@L["Person.MiddleName"]</label>
-                                <InputText id="middle-name" class="field" autocomplete="off" @bind-Value="_form.MiddleName" />
-                            </div>
-                            <div class="form-cell">
-                                <label class="label" for="phone">@L["Person.Phone"]</label>
-                                <InputText id="phone" class="field" type="tel" autocomplete="off" @bind-Value="_form.Phone" />
-                            </div>
-                            <div class="form-cell">
-                                <label class="label" for="email">@L["Conversion.Email"]</label>
-                                <InputText id="email" class="field" type="email" autocomplete="off" @bind-Value="_form.Email" />
-                            </div>
-                            <div class="form-cell">
-                                <label class="label" for="language">@L["Conversion.Language"]</label>
-                                <InputSelect id="language" class="field" @bind-Value="_form.Language">
-                                    <option value="@Language.Russian">@L["Language.Russian"]</option>
-                                    <option value="@Language.English">@L["Language.English"]</option>
-                                </InputSelect>
-                            </div>
-                        </div>
-                    }
-                </section>
-
-                <section class="card">
-                    <h2 class="title">@L["Conversion.Training"]</h2>
-                    <ContractTermsFields Terms="_form.Terms" Courses="_courses" />
-                </section>
-
-                @if (_missing is not null)
-                {
-                    <p class="error" role="alert">@_missing</p>
-                }
-                <Problems Failure="_failure" />
-                <div class="form-actions">
-                    <button class="button" type="submit" disabled="@_isBusy">@L["Conversion.Submit"]</button>
-                    <a class="button secondary" href="@LeadHref">@L["LeadCard.Cancel"]</a>
-                    <span class="caption">@L["Conversion.Hint"]</span>
+        <ContractOfferForm Terms="_form.Terms" Offer="_form.Offer" Courses="_courses" StudentName="@StudentName"
+                           StudentProblem="@StudentProblem" IsBirthDateRequired="!_form.IsExisting" SubmitText="@L["Conversion.Submit"]"
+                           CancelHref="@LeadHref" Hint="@L["Conversion.Hint"]" IsBusy="_isBusy" Failure="_failure" OnSubmit="DrawUpAsync">
+            <StudentSection>
+                <div class="segments" role="group" aria-label="@L["Conversion.Student"]">
+                    <button type="button" aria-pressed="@(_form.IsExisting ? "false" : "true")" @onclick="() => _form.IsExisting = false">
+                        @L["Conversion.NewStudent"]
+                    </button>
+                    <button type="button" aria-pressed="@(_form.IsExisting ? "true" : "false")" @onclick="() => _form.IsExisting = true">
+                        @L["Conversion.ExistingStudent"]
+                    </button>
                 </div>
-            </EditForm>
 
-            <aside class="record-side">
+                @if (_form.IsExisting)
+                {
+                    <StudentPicker @bind-SelectedId="_form.StudentId" OnChosen="Choose" />
+                }
+                else
+                {
+                    <div class="form-grid">
+                        <div class="form-cell">
+                            <label class="label" for="last-name">@L["Person.LastName"]</label>
+                            <InputText id="last-name" class="field" autocomplete="off" @bind-Value="_form.LastName" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="first-name">@L["Person.FirstName"]</label>
+                            <InputText id="first-name" class="field" autocomplete="off" @bind-Value="_form.FirstName" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="middle-name">@L["Person.MiddleName"]</label>
+                            <InputText id="middle-name" class="field" autocomplete="off" @bind-Value="_form.MiddleName" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="phone">@L["Person.Phone"]</label>
+                            <InputText id="phone" class="field" type="tel" autocomplete="off" @bind-Value="_form.Phone" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="email">@L["Conversion.Email"]</label>
+                            <InputText id="email" class="field" type="email" autocomplete="off" @bind-Value="_form.Email" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="language">@L["Conversion.Language"]</label>
+                            <InputSelect id="language" class="field" @bind-Value="_form.Language">
+                                <option value="@Language.Russian">@L["Language.Russian"]</option>
+                                <option value="@Language.English">@L["Language.English"]</option>
+                            </InputSelect>
+                        </div>
+                    </div>
+                }
+            </StudentSection>
+            <Side>
                 <section class="card">
                     <div class="cell-person">
                         <Avatar Name="@(_lead.ContactName ?? string.Empty)" />
@@ -133,8 +114,8 @@
                     }
                     <a href="@LeadHref">@L["Conversion.History"]</a>
                 </section>
-            </aside>
-        </div>
+            </Side>
+        </ContractOfferForm>
     }
 </section>
 
@@ -142,7 +123,7 @@
     private readonly Draft _form = new();
     private LeadDetails? _lead;
     private List<CourseListItem> _courses = [];
-    private string? _missing;
+    private string? _chosenName;
     private bool _isMissing;
     private bool _hasFailed;
     private bool _isBusy;
@@ -203,13 +184,15 @@
             _form.Terms.Choose(wanted[0]);
     }
 
+    private string StudentName => _form.IsExisting
+        ? _chosenName ?? string.Empty
+        : string.Join(' ', new[] { _form.LastName, _form.FirstName, _form.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private void Choose(UserListItem? student) => _chosenName = student is null ? null : StudentPicker.FullName(student);
+
     private async Task DrawUpAsync()
     {
         _failure = null;
-        _missing = MissingText();
-        if (_missing is not null)
-            return;
-
         _isBusy = true;
         try
         {
@@ -229,7 +212,8 @@
                 StartDate = _form.Terms.StartDate,
                 EndDate = _form.Terms.EndDate,
                 PriceAmount = (double?)_form.Terms.Price,
-                Number = _form.Terms.NumberOrNext
+                Number = _form.Terms.NumberOrNext,
+                Offer = _form.Offer.ToOffer(DateOnly.FromDateTime(Time.GetLocalNow().DateTime))
             });
             Navigation.NavigateTo(LeadHref);
         }
@@ -243,17 +227,20 @@
         }
     }
 
-    // What is still to be filled in before the contract is sent, or null when the form is complete.
-    private string? MissingText()
+    // What is still wrong with the student before the contract is sent, or null when nothing is.
+    private string? StudentProblem
     {
-        if (_form.IsExisting && _form.StudentId is null)
-            return L["Conversion.MissingStudent"];
-        if (!_form.IsExisting && (string.IsNullOrWhiteSpace(_form.LastName) || string.IsNullOrWhiteSpace(_form.FirstName)))
-            return L["Conversion.MissingNames"];
-        if (!_form.IsExisting && string.IsNullOrWhiteSpace(_form.Email))
-            return L["Conversion.MissingEmail"];
+        get
+        {
+            if (_form.IsExisting && _form.StudentId is null)
+                return L["Conversion.MissingStudent"].Value;
+            if (!_form.IsExisting && (string.IsNullOrWhiteSpace(_form.LastName) || string.IsNullOrWhiteSpace(_form.FirstName)))
+                return L["Conversion.MissingNames"].Value;
+            if (!_form.IsExisting && string.IsNullOrWhiteSpace(_form.Email))
+                return L["Conversion.MissingEmail"].Value;
 
-        return _form.Terms.Missing(L);
+            return null;
+        }
     }
 
     private sealed class Draft
@@ -275,5 +262,7 @@
         public Language Language { get; set; } = Language.Russian;
 
         public ContractTerms Terms { get; } = new();
+
+        public ContractOfferDraft Offer { get; } = new();
     }
 }

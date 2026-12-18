@@ -26,6 +26,7 @@ builder.Services.AddSingleton<ISessionRenewalLock, BrowserTabsLock>();
 builder.Services.AddAutoEliteWebsiteClient(
     apiAddress, authentication => authentication.AddHttpMessageHandler(() => new BrowserCookiesHandler()));
 builder.Services.AddSingleton<Func<AutoEliteApiClient>>(provider => () => provider.GetRequiredService<AutoEliteApiClient>());
+builder.Services.AddSingleton(new ApiAddress(apiAddress));
 
 // Who is signed in, for the pages that need signing in and for the frame of the site.
 builder.Services.AddAuthorizationCore();

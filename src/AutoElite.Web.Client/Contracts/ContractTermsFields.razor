@@ -4,7 +4,8 @@
 
 @*
     The fields of the terms of a contract: the course, whose price fills in the price, which may be changed; the gearbox,
-    the dates and the number, which the school gives when it is left empty.
+    the dates and the number, which the school gives when it is left empty. The price may be left to a form that shows
+    it with the rest of what the contract costs.
 *@
 <div class="form-grid">
     <div class="form-cell wide">
@@ -13,7 +14,7 @@
             <option value="">@L["Conversion.NoCourse"]</option>
             @foreach (var course in Courses)
             {
-                <option value="@course.Id">@CourseName(course)</option>
+                <option value="@course.Id">@OptionText(course)</option>
             }
         </select>
     </div>
@@ -21,31 +22,34 @@
         <span class="label" id="transmission">@L["Conversion.Transmission"]</span>
         <div class="segments" role="group" aria-labelledby="transmission">
             <button type="button" aria-pressed="@(Terms.Transmission == Transmission.Manual ? "true" : "false")"
-                    @onclick="() => Terms.Transmission = Transmission.Manual">
+                    @onclick="() => ChooseTransmissionAsync(Transmission.Manual)">
                 @L["Conversion.Manual"]
             </button>
             <button type="button" aria-pressed="@(Terms.Transmission == Transmission.Automatic ? "true" : "false")"
-                    @onclick="() => Terms.Transmission = Transmission.Automatic">
+                    @onclick="() => ChooseTransmissionAsync(Transmission.Automatic)">
                 @L["Conversion.Automatic"]
             </button>
         </div>
     </div>
     <div class="form-cell">
         <label class="label" for="start">@L["Conversion.Start"]</label>
-        <InputDate id="start" class="field" @bind-Value="Terms.Start" />
+        <InputDate id="start" class="field" @bind-Value="Terms.Start" @bind-Value:after="ChangedAsync" />
     </div>
     <div class="form-cell">
         <label class="label" for="end">@L["Conversion.End"]</label>
-        <InputDate id="end" class="field" @bind-Value="Terms.End" />
+        <InputDate id="end" class="field" @bind-Value="Terms.End" @bind-Value:after="ChangedAsync" />
     </div>
-    <div class="form-cell">
-        <label class="label" for="price">@PriceLabel</label>
-        <InputNumber id="price" class="field" @bind-Value="Terms.Price" />
-        @if (Course is not null)
-        {
-            <span class="caption">@L["Conversion.PriceHint"]</span>
-        }
-    </div>
+    @if (ShowsPrice)
+    {
+        <div class="form-cell">
+            <label class="label" for="price">@PriceLabel</label>
+            <InputNumber id="price" class="field" @bind-Value="Terms.Price" @bind-Value:after="ChangedAsync" />
+            @if (Course is not null)
+            {
+                <span class="caption">@L["Conversion.PriceHint"]</span>
+            }
+        </div>
+    }
     <div class="form-cell">
         <label class="label" for="number">@L["Conversion.Number"]</label>
         <InputText id="number" class="field" autocomplete="off" placeholder="@L["Conversion.NumberHint"]"
@@ -61,6 +65,14 @@
     /// <summary>Gets or sets the courses to choose from.</summary>
     [Parameter]
     public IReadOnlyList<CourseListItem> Courses { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the price is among the fields.</summary>
+    [Parameter]
+    public bool ShowsPrice { get; set; } = true;
+
+    /// <summary>Gets or sets what is told when the course, the gearbox, the dates or the price change.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
 
     private CourseListItem? Course => Courses.FirstOrDefault(course => course.Id == Terms.Course);
 
@@ -81,6 +93,20 @@
         return saysCategory ? name : $"{name} · {category}";
     }
 
-    private void ChooseCourse(ChangeEventArgs change) =>
+    private string OptionText(CourseListItem course) =>
+        ShowsPrice ? CourseName(course) : $"{CourseName(course)} · {ContractTexts.Sum(course.PriceAmount, course.PriceCurrency)}";
+
+    private Task ChooseCourse(ChangeEventArgs change)
+    {
         Terms.Choose(Courses.FirstOrDefault(course => course.Id?.ToString() == change.Value?.ToString()));
+        return ChangedAsync();
+    }
+
+    private Task ChooseTransmissionAsync(Transmission transmission)
+    {
+        Terms.Transmission = transmission;
+        return ChangedAsync();
+    }
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
 }

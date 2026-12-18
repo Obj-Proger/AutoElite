@@ -5,8 +5,23 @@
 
 @*
     Finding a student who already studies at the school, by the name, the e-mail or the phone, and choosing one of them.
-    Enter in the search field finds without sending the form around it.
+    Enter in the search field finds without sending the form around it. Once chosen, the student is shown alone, with a
+    way back to the search for another one.
 *@
+@if (Chosen is { } chosen && !_isSearching)
+{
+    <div class="chosen-student">
+        <div class="cell-person">
+            <Avatar Name="@FullName(chosen)" />
+            <span class="cell-text">
+                <span class="cell-title">@FullName(chosen)</span>
+                <span class="caption">@Details(chosen)</span>
+            </span>
+        </div>
+        <button class="link-button" type="button" @onclick="() => _isSearching = true">@L["Offer.OtherStudent"]</button>
+    </div>
+    return;
+}
 <div class="form-grid">
     <div class="form-cell wide">
         <label class="label" for="search">@L["Conversion.Search"]</label>
@@ -44,6 +59,7 @@ else if (_students is not null)
     private string _search = string.Empty;
     private bool _isBusy;
     private bool _isEnter;
+    private bool _isSearching;
     private Exception? _failure;
 
     /// <summary>Gets or sets the identifier of the chosen student.</summary>
@@ -88,13 +104,24 @@ else if (_students is not null)
         }
     }
 
-    private Task ChooseAsync(Guid? id)
+    /// <summary>Gets or sets what is told of the chosen student, or of none, with the names and the contacts.</summary>
+    [Parameter]
+    public EventCallback<UserListItem?> OnChosen { get; set; }
+
+    private UserListItem? Chosen => SelectedId is null ? null : _students?.FirstOrDefault(student => student.Id == SelectedId);
+
+    private async Task ChooseAsync(Guid? id)
     {
         SelectedId = id;
-        return SelectedIdChanged.InvokeAsync(id);
+        _isSearching = id is null;
+        await SelectedIdChanged.InvokeAsync(id);
+        await OnChosen.InvokeAsync(_students?.FirstOrDefault(student => student.Id == id && id is not null));
     }
 
-    private static string FullName(UserListItem user) =>
+    /// <summary>Gives the full name of a user, surname first.</summary>
+    /// <param name="user">The user.</param>
+    /// <returns>The name.</returns>
+    public static string FullName(UserListItem user) =>
         string.Join(' ', new[] { user.LastName, user.FirstName, user.MiddleName }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
     private static string Details(UserListItem user) =>

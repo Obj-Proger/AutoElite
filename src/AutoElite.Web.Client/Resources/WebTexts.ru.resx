@@ -700,6 +700,15 @@
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} минуту</value>
   </data>
+  <data name="Count.MonthFew" xml:space="preserve">
+    <value>{0} мес.</value>
+  </data>
+  <data name="Count.MonthMany" xml:space="preserve">
+    <value>{0} мес.</value>
+  </data>
+  <data name="Count.MonthOne" xml:space="preserve">
+    <value>{0} мес.</value>
+  </data>
   <data name="Count.OpenLeadFew" xml:space="preserve">
     <value>{0} открытые заявки</value>
   </data>
@@ -708,6 +717,15 @@
   </data>
   <data name="Count.OpenLeadOne" xml:space="preserve">
     <value>{0} открытая заявка</value>
+  </data>
+  <data name="Count.PartFew" xml:space="preserve">
+    <value>{0} части</value>
+  </data>
+  <data name="Count.PartMany" xml:space="preserve">
+    <value>{0} частей</value>
+  </data>
+  <data name="Count.PartOne" xml:space="preserve">
+    <value>{0} часть</value>
   </data>
   <data name="Count.SessionFew" xml:space="preserve">
     <value>{0} сеанса</value>
@@ -759,6 +777,12 @@
   </data>
   <data name="Courses.AnyCategory" xml:space="preserve">
     <value>Любая категория</value>
+  </data>
+  <data name="Courses.ByHours" xml:space="preserve">
+    <value>По часам</value>
+  </data>
+  <data name="Courses.ByHoursSum" xml:space="preserve">
+    <value>По часам: {0}</value>
   </data>
   <data name="Courses.Category" xml:space="preserve">
     <value>Категория</value>
@@ -907,6 +931,15 @@
   <data name="Courses.TheoryHours" xml:space="preserve">
     <value>Теория, ч</value>
   </data>
+  <data name="Courses.TheoryPrice" xml:space="preserve">
+    <value>Цена теории</value>
+  </data>
+  <data name="Courses.TheoryPriceHint" xml:space="preserve">
+    <value>Часть цены; по ней считается возврат. Пусто — цена делится по часам.</value>
+  </data>
+  <data name="Courses.TheoryPriceRange" xml:space="preserve">
+    <value>Цена теории должна быть больше нуля и меньше цены курса.</value>
+  </data>
   <data name="Courses.Title" xml:space="preserve">
     <value>Курсы</value>
   </data>
@@ -963,6 +996,27 @@
   </data>
   <data name="Dialog.Close" xml:space="preserve">
     <value>Закрыть</value>
+  </data>
+  <data name="DiscountScope.Course" xml:space="preserve">
+    <value>на курс</value>
+  </data>
+  <data name="DiscountScope.Everything" xml:space="preserve">
+    <value>на всё</value>
+  </data>
+  <data name="Document.BirthCertificate" xml:space="preserve">
+    <value>Свидетельство о рождении</value>
+  </data>
+  <data name="Document.ForeignPassport" xml:space="preserve">
+    <value>Заграничный паспорт</value>
+  </data>
+  <data name="Document.Other" xml:space="preserve">
+    <value>Другой документ</value>
+  </data>
+  <data name="Document.Passport" xml:space="preserve">
+    <value>Паспорт</value>
+  </data>
+  <data name="Document.ResidencePermit" xml:space="preserve">
+    <value>Вид на жительство</value>
   </data>
   <data name="DrivingBookingStatus.Active" xml:space="preserve">
     <value>Запланировано</value>
@@ -1275,6 +1329,9 @@
   </data>
   <data name="Groups.WithdrawnOn" xml:space="preserve">
     <value>выбытие: {0}</value>
+  </data>
+  <data name="Installment.Name" xml:space="preserve">
+    <value>{0} часть</value>
   </data>
   <data name="Invitation.ConsentMissing" xml:space="preserve">
     <value>Чтобы продолжить, дайте согласие на обработку персональных данных.</value>
@@ -2245,6 +2302,405 @@
   <data name="Notifications.Yesterday" xml:space="preserve">
     <value>Вчера</value>
   </data>
+  <data name="Offer.AddPart" xml:space="preserve">
+    <value>+ Часть</value>
+  </data>
+  <data name="Offer.AddService" xml:space="preserve">
+    <value>+ Доп. услуга</value>
+  </data>
+  <data name="Offer.Address" xml:space="preserve">
+    <value>Адрес регистрации</value>
+  </data>
+  <data name="Offer.AllParts" xml:space="preserve">
+    <value>Всего</value>
+  </data>
+  <data name="Offer.AtSigning" xml:space="preserve">
+    <value>при оформлении</value>
+  </data>
+  <data name="Offer.AuthorityHint" xml:space="preserve">
+    <value>Устав, доверенность…</value>
+  </data>
+  <data name="Offer.Bank" xml:space="preserve">
+    <value>Банковские реквизиты</value>
+  </data>
+  <data name="Offer.BankAccount" xml:space="preserve">
+    <value>Расчётный счёт</value>
+  </data>
+  <data name="Offer.BankCode" xml:space="preserve">
+    <value>БИК</value>
+  </data>
+  <data name="Offer.BankName" xml:space="preserve">
+    <value>Банк</value>
+  </data>
+  <data name="Offer.BirthDate" xml:space="preserve">
+    <value>Дата рождения</value>
+  </data>
+  <data name="Offer.BirthDateFromProfile" xml:space="preserve">
+    <value>Если оставить пустой, возьмём дату из профиля ученика; без даты договор не оформить.</value>
+  </data>
+  <data name="Offer.BirthDateHint" xml:space="preserve">
+    <value>Дата рождения обязательна: по ней система понимает, нужен ли законный представитель.</value>
+  </data>
+  <data name="Offer.CatalogsFailed" xml:space="preserve">
+    <value>Не удалось загрузить скидки, услуги и графики школы.</value>
+  </data>
+  <data name="Offer.CheckBirthDate" xml:space="preserve">
+    <value>Укажите дату рождения ученика</value>
+  </data>
+  <data name="Offer.CheckBirthFromProfile" xml:space="preserve">
+    <value>Дата рождения — из профиля ученика</value>
+  </data>
+  <data name="Offer.CheckBirthInFuture" xml:space="preserve">
+    <value>Дата рождения ещё не наступила</value>
+  </data>
+  <data name="Offer.CheckConsent" xml:space="preserve">
+    <value>Согласие на обработку ПДн ученика подпишет представитель при оформлении</value>
+  </data>
+  <data name="Offer.CheckCustomer" xml:space="preserve">
+    <value>Укажите ФИО заказчика и телефон или e-mail</value>
+  </data>
+  <data name="Offer.CheckCustomerRepresents" xml:space="preserve">
+    <value>Заказчик — законный представитель ученика</value>
+  </data>
+  <data name="Offer.CheckNoParts" xml:space="preserve">
+    <value>Добавьте в график хотя бы одну часть</value>
+  </data>
+  <data name="Offer.CheckNoReceiptEmail" xml:space="preserve">
+    <value>Без e-mail заказчика чеки не уйдут на почту</value>
+  </data>
+  <data name="Offer.CheckNoRepresentative" xml:space="preserve">
+    <value>Укажите законного представителя: ученику нет 18 лет</value>
+  </data>
+  <data name="Offer.CheckOrganization" xml:space="preserve">
+    <value>Укажите название, ИНН, подписанта и e-mail организации</value>
+  </data>
+  <data name="Offer.CheckPartsAfterEnd" xml:space="preserve">
+    <value>Часть графика позже окончания обучения</value>
+  </data>
+  <data name="Offer.CheckPartsIncomplete" xml:space="preserve">
+    <value>У каждой части нужны срок и сумма больше нуля</value>
+  </data>
+  <data name="Offer.CheckPartsOrder" xml:space="preserve">
+    <value>Сроки частей должны идти по порядку</value>
+  </data>
+  <data name="Offer.CheckPartsSum" xml:space="preserve">
+    <value>График не сходится с суммой: части на {0} {1}</value>
+  </data>
+  <data name="Offer.CheckReceipts" xml:space="preserve">
+    <value>Чеки — на e-mail заказчика</value>
+  </data>
+  <data name="Offer.CheckRepresentative" xml:space="preserve">
+    <value>Законный представитель указан</value>
+  </data>
+  <data name="Offer.CheckSchedule" xml:space="preserve">
+    <value>График сходится с суммой</value>
+  </data>
+  <data name="Offer.Checks" xml:space="preserve">
+    <value>Проверки</value>
+  </data>
+  <data name="Offer.ChooseCourse" xml:space="preserve">
+    <value>Выберите курс в разделе «Обучение» — его цена появится здесь.</value>
+  </data>
+  <data name="Offer.ChooseService" xml:space="preserve">
+    <value>Выберите услугу</value>
+  </data>
+  <data name="Offer.ContractTotal" xml:space="preserve">
+    <value>Итого по договору</value>
+  </data>
+  <data name="Offer.CourseItem" xml:space="preserve">
+    <value>Курс «{0}»</value>
+  </data>
+  <data name="Offer.CoursePrice" xml:space="preserve">
+    <value>Цена курса</value>
+  </data>
+  <data name="Offer.Customer" xml:space="preserve">
+    <value>Заказчик</value>
+  </data>
+  <data name="Offer.CustomerIsStudent" xml:space="preserve">
+    <value>Сам ученик</value>
+  </data>
+  <data name="Offer.CustomerLead" xml:space="preserve">
+    <value>Кто заключает договор и платит. Квитанции и чеки — на заказчика.</value>
+  </data>
+  <data name="Offer.CustomerOrganization" xml:space="preserve">
+    <value>Организация</value>
+  </data>
+  <data name="Offer.CustomerOrganizationHint" xml:space="preserve">
+    <value>Работодатель или другая организация — договор трёхсторонний</value>
+  </data>
+  <data name="Offer.CustomerPerson" xml:space="preserve">
+    <value>Другой человек</value>
+  </data>
+  <data name="Offer.CustomerPersonHint" xml:space="preserve">
+    <value>Родитель, опекун, родственник — договор трёхсторонний</value>
+  </data>
+  <data name="Offer.CustomerRepresents" xml:space="preserve">
+    <value>Заказчик — законный представитель ученика и даёт согласие на обработку персональных данных ученика.</value>
+  </data>
+  <data name="Offer.CustomerStudent" xml:space="preserve">
+    <value>Сам ученик</value>
+  </data>
+  <data name="Offer.CustomerStudentHint" xml:space="preserve">
+    <value>Если нет 18 — с письменного согласия законного представителя</value>
+  </data>
+  <data name="Offer.Discount" xml:space="preserve">
+    <value>Скидка</value>
+  </data>
+  <data name="Offer.DiscountMinus" xml:space="preserve">
+    <value>скидка −{0}</value>
+  </data>
+  <data name="Offer.DivisionCode" xml:space="preserve">
+    <value>Код подразделения</value>
+  </data>
+  <data name="Offer.Document" xml:space="preserve">
+    <value>Документ</value>
+  </data>
+  <data name="Offer.DocumentKind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="Offer.DocumentNumber" xml:space="preserve">
+    <value>Серия и номер</value>
+  </data>
+  <data name="Offer.DueDate" xml:space="preserve">
+    <value>Срок</value>
+  </data>
+  <data name="Offer.Email" xml:space="preserve">
+    <value>E-mail для чеков</value>
+  </data>
+  <data name="Offer.Executor" xml:space="preserve">
+    <value>Исполнитель</value>
+  </data>
+  <data name="Offer.FirstPayment" xml:space="preserve">
+    <value>Первый платёж</value>
+  </data>
+  <data name="Offer.InvoiceEmail" xml:space="preserve">
+    <value>E-mail для счетов и чеков</value>
+  </data>
+  <data name="Offer.IssuedBy" xml:space="preserve">
+    <value>Кем выдан</value>
+  </data>
+  <data name="Offer.IssuedOn" xml:space="preserve">
+    <value>Дата выдачи</value>
+  </data>
+  <data name="Offer.Item" xml:space="preserve">
+    <value>Позиция</value>
+  </data>
+  <data name="Offer.Later" xml:space="preserve">
+    <value>Дальше</value>
+  </data>
+  <data name="Offer.LaterParts" xml:space="preserve">
+    <value>{0} до {1}</value>
+  </data>
+  <data name="Offer.Learner" xml:space="preserve">
+    <value>Обучающийся</value>
+  </data>
+  <data name="Offer.LegalAddress" xml:space="preserve">
+    <value>Юридический адрес</value>
+  </data>
+  <data name="Offer.Less" xml:space="preserve">
+    <value>меньше</value>
+  </data>
+  <data name="Offer.Minor" xml:space="preserve">
+    <value>{0} — младше 18</value>
+  </data>
+  <data name="Offer.More" xml:space="preserve">
+    <value>больше</value>
+  </data>
+  <data name="Offer.NoDiscount" xml:space="preserve">
+    <value>Без скидки</value>
+  </data>
+  <data name="Offer.OrganizationName" xml:space="preserve">
+    <value>Название организации</value>
+  </data>
+  <data name="Offer.OtherStudent" xml:space="preserve">
+    <value>Другой ученик</value>
+  </data>
+  <data name="Offer.OwnSchedule" xml:space="preserve">
+    <value>Своё</value>
+  </data>
+  <data name="Offer.Part" xml:space="preserve">
+    <value>Часть</value>
+  </data>
+  <data name="Offer.Parties" xml:space="preserve">
+    <value>Стороны</value>
+  </data>
+  <data name="Offer.Price" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="Offer.PriceChanged" xml:space="preserve">
+    <value>цена изменена</value>
+  </data>
+  <data name="Offer.PriceHint" xml:space="preserve">
+    <value>Скидки и услуги — из справочников школы (Настройки → Договор и деньги). Цену курса можно поправить вручную, тогда в договоре останется пометка «цена изменена».</value>
+  </data>
+  <data name="Offer.Quantity" xml:space="preserve">
+    <value>Кол-во</value>
+  </data>
+  <data name="Offer.QuoteFailed" xml:space="preserve">
+    <value>Не удалось рассчитать цену. Попробуйте ещё раз.</value>
+  </data>
+  <data name="Offer.ReasonCode" xml:space="preserve">
+    <value>КПП</value>
+  </data>
+  <data name="Offer.RegistrationNumber" xml:space="preserve">
+    <value>ОГРН</value>
+  </data>
+  <data name="Offer.Relation" xml:space="preserve">
+    <value>Кем приходится ученику</value>
+  </data>
+  <data name="Offer.Remove" xml:space="preserve">
+    <value>Убрать</value>
+  </data>
+  <data name="Offer.Representative" xml:space="preserve">
+    <value>Законный представитель</value>
+  </data>
+  <data name="Offer.RepresentativeForOrganization" xml:space="preserve">
+    <value>Ученику нет 18 лет: договор подписывает ещё и родитель, опекун или попечитель.</value>
+  </data>
+  <data name="Offer.RepresentativeForPerson" xml:space="preserve">
+    <value>Ученику нет 18 лет, а заказчик — не законный представитель: подписывает ещё и родитель, опекун или попечитель.</value>
+  </data>
+  <data name="Offer.RepresentativeForStudent" xml:space="preserve">
+    <value>Ученику нет 18 лет: законный представитель даёт письменное согласие и подписывает договор.</value>
+  </data>
+  <data name="Offer.Schedule" xml:space="preserve">
+    <value>График платежей</value>
+  </data>
+  <data name="Offer.ScheduleHint" xml:space="preserve">
+    <value>Шаблон раскладывает сумму по долям и срокам; даты и суммы можно поправить. Последняя часть — не позже окончания обучения. Напоминание заказчику — за {0} до срока (настройка школы).</value>
+  </data>
+  <data name="Offer.ScheduleHintShort" xml:space="preserve">
+    <value>Шаблон раскладывает сумму по долям и срокам; даты и суммы можно поправить. Последняя часть — не позже окончания обучения.</value>
+  </data>
+  <data name="Offer.ScheduleLater" xml:space="preserve">
+    <value>График появится, когда выбраны курс и даты.</value>
+  </data>
+  <data name="Offer.ScheduleMatches" xml:space="preserve">
+    <value>сходится с суммой ✓</value>
+  </data>
+  <data name="Offer.Share" xml:space="preserve">
+    <value>Доля</value>
+  </data>
+  <data name="Offer.Signatory" xml:space="preserve">
+    <value>Подписант</value>
+  </data>
+  <data name="Offer.SignatoryAuthority" xml:space="preserve">
+    <value>Действует на основании</value>
+  </data>
+  <data name="Offer.SignatoryName" xml:space="preserve">
+    <value>ФИО подписанта</value>
+  </data>
+  <data name="Offer.SignatoryPosition" xml:space="preserve">
+    <value>Должность</value>
+  </data>
+  <data name="Offer.Summary" xml:space="preserve">
+    <value>Итог договора</value>
+  </data>
+  <data name="Offer.SummaryCourse" xml:space="preserve">
+    <value>Курс</value>
+  </data>
+  <data name="Offer.SummaryDiscount" xml:space="preserve">
+    <value>Скидка «{0}» {1}</value>
+  </data>
+  <data name="Offer.SummaryNote" xml:space="preserve">
+    <value>Справа всегда видно, что получится: сумма с расшифровкой, стороны договора и проверки. Красная строка не даёт оформить договор, пока её не исправят.</value>
+  </data>
+  <data name="Offer.SummaryServices" xml:space="preserve">
+    <value>Доп. услуги · {0}</value>
+  </data>
+  <data name="Offer.TaxNumber" xml:space="preserve">
+    <value>ИНН</value>
+  </data>
+  <data name="Offer.ToPay" xml:space="preserve">
+    <value>К оплате</value>
+  </data>
+  <data name="Offer.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="Offer.Total" xml:space="preserve">
+    <value>Сумма</value>
+  </data>
+  <data name="Offer.UnitPrice" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="Online.Check" xml:space="preserve">
+    <value>Проверить подключение</value>
+  </data>
+  <data name="Online.CheckFirst" xml:space="preserve">
+    <value>Сначала подключите платёжный сервис и проверьте подключение.</value>
+  </data>
+  <data name="Online.CheckPassed" xml:space="preserve">
+    <value>Сервис принял подключение.</value>
+  </data>
+  <data name="Online.ChooseProvider" xml:space="preserve">
+    <value>Выберите…</value>
+  </data>
+  <data name="Online.Connected" xml:space="preserve">
+    <value>Подключено · проверено {0}</value>
+  </data>
+  <data name="Online.ConnectedOff" xml:space="preserve">
+    <value>Проверено {0} · выключено</value>
+  </data>
+  <data name="Online.Enabled" xml:space="preserve">
+    <value>Принимать онлайн-оплату</value>
+  </data>
+  <data name="Online.EnabledHint" xml:space="preserve">
+    <value>Ученики и заказчики оплачивают на сайте или в приложении.</value>
+  </data>
+  <data name="Online.NotChecked" xml:space="preserve">
+    <value>Не проверено</value>
+  </data>
+  <data name="Online.NotConnected" xml:space="preserve">
+    <value>Не подключено</value>
+  </data>
+  <data name="Online.NotificationUrl" xml:space="preserve">
+    <value>Адрес для уведомлений</value>
+  </data>
+  <data name="Online.NotificationUrlHint" xml:space="preserve">
+    <value>Укажите его в личном кабинете сервиса — по нему приходят подтверждения оплат.</value>
+  </data>
+  <data name="Online.Provider" xml:space="preserve">
+    <value>Платёжный сервис</value>
+  </data>
+  <data name="Online.ProviderHint" xml:space="preserve">
+    <value>ЮKassa — для оплаты из России в рублях; Stripe — для школ за рубежом.</value>
+  </data>
+  <data name="Online.Replace" xml:space="preserve">
+    <value>Заменить</value>
+  </data>
+  <data name="Online.Save" xml:space="preserve">
+    <value>Сохранить подключение</value>
+  </data>
+  <data name="Online.Saved" xml:space="preserve">
+    <value>Сохранено. Проверьте подключение, прежде чем ученики начнут платить.</value>
+  </data>
+  <data name="Online.SecretKey" xml:space="preserve">
+    <value>Секретный ключ</value>
+  </data>
+  <data name="Online.SecretKeyHint" xml:space="preserve">
+    <value>Хранится зашифрованным; показать его снова нельзя — только заменить.</value>
+  </data>
+  <data name="Online.ShopId" xml:space="preserve">
+    <value>Идентификатор магазина</value>
+  </data>
+  <data name="Online.ShopIdHint" xml:space="preserve">
+    <value>shopId из личного кабинета ЮKassa.</value>
+  </data>
+  <data name="Online.TestMode" xml:space="preserve">
+    <value>Тестовый режим</value>
+  </data>
+  <data name="Online.TestModeHint" xml:space="preserve">
+    <value>Оплаты тестовыми картами, деньги не списываются.</value>
+  </data>
+  <data name="Online.Title" xml:space="preserve">
+    <value>Онлайн-оплата</value>
+  </data>
+  <data name="Online.WebhookSecret" xml:space="preserve">
+    <value>Секрет подписи уведомлений</value>
+  </data>
+  <data name="Online.WebhookSecretHint" xml:space="preserve">
+    <value>Из настроек адреса уведомлений в кабинете Stripe; хранится зашифрованным.</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>Пароли не совпадают.</value>
   </data>
@@ -2620,11 +3076,314 @@
   <data name="Practice.Wrong" xml:space="preserve">
     <value>Неверно. Правильный ответ отмечен зелёным.</value>
   </data>
+  <data name="Pricing.Add" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Pricing.AddDiscount" xml:space="preserve">
+    <value>+ Скидка</value>
+  </data>
+  <data name="Pricing.AddPart" xml:space="preserve">
+    <value>+ Часть</value>
+  </data>
+  <data name="Pricing.AddService" xml:space="preserve">
+    <value>+ Услуга</value>
+  </data>
+  <data name="Pricing.AddTemplate" xml:space="preserve">
+    <value>+ Шаблон</value>
+  </data>
+  <data name="Pricing.AllAtOnce" xml:space="preserve">
+    <value>Вся сумма при оформлении</value>
+  </data>
+  <data name="Pricing.AmountValue" xml:space="preserve">
+    <value>Сумма</value>
+  </data>
+  <data name="Pricing.And" xml:space="preserve">
+    <value>и</value>
+  </data>
+  <data name="Pricing.BuiltInName" xml:space="preserve">
+    <value>Оставьте пустым для стандартного названия</value>
+  </data>
+  <data name="Pricing.ByTerm" xml:space="preserve">
+    <value>по сроку</value>
+  </data>
+  <data name="Pricing.Days" xml:space="preserve">
+    <value>Дней</value>
+  </data>
+  <data name="Pricing.DaysBefore" xml:space="preserve">
+    <value>за {0}</value>
+  </data>
+  <data name="Pricing.DaysOf" xml:space="preserve">
+    <value>Дней сверх месяцев до части {0}</value>
+  </data>
+  <data name="Pricing.Default" xml:space="preserve">
+    <value>по умолчанию</value>
+  </data>
+  <data name="Pricing.DefaultTemplate" xml:space="preserve">
+    <value>Шаблон по умолчанию</value>
+  </data>
+  <data name="Pricing.DefaultTemplateHint" xml:space="preserve">
+    <value>Подставляется в новый договор; менеджер может выбрать другой или «Своё».</value>
+  </data>
+  <data name="Pricing.DiscountFor" xml:space="preserve">
+    <value>Для кого</value>
+  </data>
+  <data name="Pricing.DiscountForHint" xml:space="preserve">
+    <value>Например, второй член семьи</value>
+  </data>
+  <data name="Pricing.DiscountHint" xml:space="preserve">
+    <value>Договоры со скидкой сохраняют её как была. Пустая дата — без срока.</value>
+  </data>
+  <data name="Pricing.DiscountKind" xml:space="preserve">
+    <value>Размер</value>
+  </data>
+  <data name="Pricing.DiscountNameHint" xml:space="preserve">
+    <value>Например, Семейная</value>
+  </data>
+  <data name="Pricing.Discounts" xml:space="preserve">
+    <value>Скидки</value>
+  </data>
+  <data name="Pricing.DiscountsNote" xml:space="preserve">
+    <value>Скидки видны в аналитике: сколько договоров и на какую сумму. Использованную скидку нельзя удалить — только скрыть.</value>
+  </data>
+  <data name="Pricing.EditDiscount" xml:space="preserve">
+    <value>Скидка</value>
+  </data>
+  <data name="Pricing.EditService" xml:space="preserve">
+    <value>Доп. услуга</value>
+  </data>
+  <data name="Pricing.EditTemplate" xml:space="preserve">
+    <value>Шаблон графика</value>
+  </data>
+  <data name="Pricing.In" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="Pricing.InBoth" xml:space="preserve">
+    <value>через {0} {1}</value>
+  </data>
+  <data name="Pricing.Kind" xml:space="preserve">
+    <value>Как делится сумма</value>
+  </data>
+  <data name="Pricing.KindMonthly" xml:space="preserve">
+    <value>Помесячно</value>
+  </data>
+  <data name="Pricing.KindParts" xml:space="preserve">
+    <value>Частями</value>
+  </data>
+  <data name="Pricing.MissingName" xml:space="preserve">
+    <value>Укажите название.</value>
+  </data>
+  <data name="Pricing.MissingPart" xml:space="preserve">
+    <value>Укажите долю и срок каждой части.</value>
+  </data>
+  <data name="Pricing.MissingPrice" xml:space="preserve">
+    <value>Укажите цену.</value>
+  </data>
+  <data name="Pricing.MissingValue" xml:space="preserve">
+    <value>Укажите размер скидки.</value>
+  </data>
+  <data name="Pricing.MonthlyLine" xml:space="preserve">
+    <value>Равными частями каждый месяц до окончания обучения</value>
+  </data>
+  <data name="Pricing.Months" xml:space="preserve">
+    <value>Мес.</value>
+  </data>
+  <data name="Pricing.MonthsOf" xml:space="preserve">
+    <value>Месяцев от начала до части {0}</value>
+  </data>
+  <data name="Pricing.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Pricing.NewDiscount" xml:space="preserve">
+    <value>Новая скидка</value>
+  </data>
+  <data name="Pricing.NewService" xml:space="preserve">
+    <value>Новая услуга</value>
+  </data>
+  <data name="Pricing.NewTemplate" xml:space="preserve">
+    <value>Новый шаблон графика</value>
+  </data>
+  <data name="Pricing.NoDefault" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Pricing.NoDiscounts" xml:space="preserve">
+    <value>Скидок пока нет.</value>
+  </data>
+  <data name="Pricing.NoServices" xml:space="preserve">
+    <value>Услуг пока нет.</value>
+  </data>
+  <data name="Pricing.NotBefore" xml:space="preserve">
+    <value>не заранее</value>
+  </data>
+  <data name="Pricing.NotifyCurator" xml:space="preserve">
+    <value>Сообщать куратору о просрочке</value>
+  </data>
+  <data name="Pricing.NotifyCuratorHint" xml:space="preserve">
+    <value>Часть становится «просрочено» на следующий день после срока; куратор получает уведомление.</value>
+  </data>
+  <data name="Pricing.Offered" xml:space="preserve">
+    <value>Предлагать «{0}»</value>
+  </data>
+  <data name="Pricing.OnDueDate" xml:space="preserve">
+    <value>в день срока</value>
+  </data>
+  <data name="Pricing.OnSigning" xml:space="preserve">
+    <value>при оформлении</value>
+  </data>
+  <data name="Pricing.PartNumber" xml:space="preserve">
+    <value>№</value>
+  </data>
+  <data name="Pricing.PartsHint" xml:space="preserve">
+    <value>Каждая часть — через указанные месяцы и дни от начала обучения; доли в сумме дают 100%.</value>
+  </data>
+  <data name="Pricing.Percent" xml:space="preserve">
+    <value>%</value>
+  </data>
+  <data name="Pricing.PercentRange" xml:space="preserve">
+    <value>Скидка в процентах — меньше 100%.</value>
+  </data>
+  <data name="Pricing.PercentValue" xml:space="preserve">
+    <value>Процент</value>
+  </data>
+  <data name="Pricing.RemindCustomer" xml:space="preserve">
+    <value>Напомнить заказчику</value>
+  </data>
+  <data name="Pricing.RemindCustomerHint" xml:space="preserve">
+    <value>Push и e-mail; ученику — если он и есть заказчик или ему больше 18.</value>
+  </data>
+  <data name="Pricing.Reminders" xml:space="preserve">
+    <value>Напоминания об оплате</value>
+  </data>
+  <data name="Pricing.RemovePart" xml:space="preserve">
+    <value>Убрать часть {0}</value>
+  </data>
+  <data name="Pricing.Scope" xml:space="preserve">
+    <value>На что</value>
+  </data>
+  <data name="Pricing.ScopeCourse" xml:space="preserve">
+    <value>На курс</value>
+  </data>
+  <data name="Pricing.ScopeEverything" xml:space="preserve">
+    <value>На всё</value>
+  </data>
+  <data name="Pricing.ServiceNameHint" xml:space="preserve">
+    <value>Например, Доп. час вождения</value>
+  </data>
+  <data name="Pricing.ServiceWhat" xml:space="preserve">
+    <value>Что это</value>
+  </data>
+  <data name="Pricing.ServiceWhatHint" xml:space="preserve">
+    <value>Например, сверх часов курса</value>
+  </data>
+  <data name="Pricing.Services" xml:space="preserve">
+    <value>Доп. услуги</value>
+  </data>
+  <data name="Pricing.Share" xml:space="preserve">
+    <value>Доля, %</value>
+  </data>
+  <data name="Pricing.ShareOf" xml:space="preserve">
+    <value>Доля части {0}, процентов</value>
+  </data>
+  <data name="Pricing.SharesNot100" xml:space="preserve">
+    <value>Доли должны давать в сумме 100%.</value>
+  </data>
+  <data name="Pricing.TemplateNameHint" xml:space="preserve">
+    <value>Например, 4 части</value>
+  </data>
+  <data name="Pricing.Templates" xml:space="preserve">
+    <value>Графики платежей</value>
+  </data>
+  <data name="Pricing.TotalShare" xml:space="preserve">
+    <value>Итого {0}%</value>
+  </data>
+  <data name="Pricing.Unit" xml:space="preserve">
+    <value>Цена за</value>
+  </data>
+  <data name="Pricing.ValidUntil" xml:space="preserve">
+    <value>договоры до {0}</value>
+  </data>
+  <data name="Pricing.ValidUntilLabel" xml:space="preserve">
+    <value>Для договоров до</value>
+  </data>
   <data name="Problems.Failed" xml:space="preserve">
     <value>Что-то пошло не так. Попробуйте ещё раз.</value>
   </data>
   <data name="Problems.Unreachable" xml:space="preserve">
     <value>Сервер недоступен. Проверьте подключение и попробуйте ещё раз.</value>
+  </data>
+  <data name="Provider.Stripe" xml:space="preserve">
+    <value>Stripe</value>
+  </data>
+  <data name="Provider.YooKassa" xml:space="preserve">
+    <value>ЮKassa</value>
+  </data>
+  <data name="Receipts.ByService" xml:space="preserve">
+    <value>Через платёжный сервис</value>
+  </data>
+  <data name="Receipts.Choose" xml:space="preserve">
+    <value>Выберите…</value>
+  </data>
+  <data name="Receipts.Make" xml:space="preserve">
+    <value>Формировать чеки</value>
+  </data>
+  <data name="Receipts.MakeHint" xml:space="preserve">
+    <value>Через «Чеки от ЮKassa» — без своей кассы; чек уходит на e-mail или телефон заказчика.</value>
+  </data>
+  <data name="Receipts.None" xml:space="preserve">
+    <value>Не формировать</value>
+  </data>
+  <data name="Receipts.OfficeNote" xml:space="preserve">
+    <value>Оплаты в офисе (наличные, карта) пробиваются на кассе школы, как сейчас; система хранит номер чека.</value>
+  </data>
+  <data name="Receipts.OnlyYooKassa" xml:space="preserve">
+    <value>Чеки по 54-ФЗ формируются через ЮKassa; Stripe их не формирует.</value>
+  </data>
+  <data name="Receipts.Save" xml:space="preserve">
+    <value>Сохранить чеки</value>
+  </data>
+  <data name="Receipts.Settlement" xml:space="preserve">
+    <value>Чек по договору</value>
+  </data>
+  <data name="Receipts.SettlementHint" xml:space="preserve">
+    <value>Каждая часть — «предоплата»; при завершении договора — чек «полный расчёт» с зачётом предоплат.</value>
+  </data>
+  <data name="Receipts.TaxSystem" xml:space="preserve">
+    <value>Система налогообложения</value>
+  </data>
+  <data name="Receipts.TaxSystemHint" xml:space="preserve">
+    <value>Как в регистрации кассы.</value>
+  </data>
+  <data name="Receipts.Title" xml:space="preserve">
+    <value>Чеки (54-ФЗ)</value>
+  </data>
+  <data name="Receipts.Vat" xml:space="preserve">
+    <value>НДС</value>
+  </data>
+  <data name="Receipts.VatHint" xml:space="preserve">
+    <value>Образовательные услуги некоммерческих организаций обычно без НДС.</value>
+  </data>
+  <data name="Relation.AdoptiveParent" xml:space="preserve">
+    <value>усыновитель</value>
+  </data>
+  <data name="Relation.Father" xml:space="preserve">
+    <value>отец</value>
+  </data>
+  <data name="Relation.Guardian" xml:space="preserve">
+    <value>опекун</value>
+  </data>
+  <data name="Relation.Mother" xml:space="preserve">
+    <value>мать</value>
+  </data>
+  <data name="Relation.Other" xml:space="preserve">
+    <value>другое</value>
+  </data>
+  <data name="Relation.Relative" xml:space="preserve">
+    <value>родственник</value>
+  </data>
+  <data name="Relation.Spouse" xml:space="preserve">
+    <value>супруг(а)</value>
+  </data>
+  <data name="Relation.Trustee" xml:space="preserve">
+    <value>попечитель</value>
   </data>
   <data name="Reset.Done" xml:space="preserve">
     <value>Пароль изменён. Войдите с новым паролем.</value>
@@ -3046,6 +3805,18 @@
   <data name="Schedule.Withdrawn" xml:space="preserve">
     <value>Снят</value>
   </data>
+  <data name="ServiceUnit.Attempt" xml:space="preserve">
+    <value>за попытку</value>
+  </data>
+  <data name="ServiceUnit.Exam" xml:space="preserve">
+    <value>за экзамен</value>
+  </data>
+  <data name="ServiceUnit.Hour" xml:space="preserve">
+    <value>за час</value>
+  </data>
+  <data name="ServiceUnit.Once" xml:space="preserve">
+    <value>разово</value>
+  </data>
   <data name="Settings.AccessLogTitle" xml:space="preserve">
     <value>Журнал доступа к данным</value>
   </data>
@@ -3152,7 +3923,7 @@
     <value>Введите текст политики.</value>
   </data>
   <data name="Settings.MoneyLead" xml:space="preserve">
-    <value>Валюта новых договоров и способы, которыми школа принимает оплату.</value>
+    <value>Валюта, способы оплаты, графики платежей, скидки, доп. услуги и онлайн-оплата.</value>
   </data>
   <data name="Settings.Name" xml:space="preserve">
     <value>Название</value>
@@ -3817,6 +4588,21 @@
   <data name="Students.WithDebt" xml:space="preserve">
     <value>С долгом</value>
   </data>
+  <data name="TaxSystem.General" xml:space="preserve">
+    <value>ОСН</value>
+  </data>
+  <data name="TaxSystem.Patent" xml:space="preserve">
+    <value>Патент</value>
+  </data>
+  <data name="TaxSystem.SimplifiedIncome" xml:space="preserve">
+    <value>УСН «доходы»</value>
+  </data>
+  <data name="TaxSystem.SimplifiedIncomeMinusExpenses" xml:space="preserve">
+    <value>УСН «доходы минус расходы»</value>
+  </data>
+  <data name="TaxSystem.UnifiedAgricultural" xml:space="preserve">
+    <value>ЕСХН</value>
+  </data>
   <data name="Test.AddOn" xml:space="preserve">
     <value>Дополнительный вопрос</value>
   </data>
@@ -4293,6 +5079,24 @@
   </data>
   <data name="Users.Title" xml:space="preserve">
     <value>Пользователи</value>
+  </data>
+  <data name="Vat.Five" xml:space="preserve">
+    <value>НДС 5%</value>
+  </data>
+  <data name="Vat.None" xml:space="preserve">
+    <value>Без НДС</value>
+  </data>
+  <data name="Vat.Seven" xml:space="preserve">
+    <value>НДС 7%</value>
+  </data>
+  <data name="Vat.Ten" xml:space="preserve">
+    <value>НДС 10%</value>
+  </data>
+  <data name="Vat.TwentyTwo" xml:space="preserve">
+    <value>НДС 22%</value>
+  </data>
+  <data name="Vat.Zero" xml:space="preserve">
+    <value>НДС 0%</value>
   </data>
   <data name="Vehicles.Create" xml:space="preserve">
     <value>Добавить машину</value>

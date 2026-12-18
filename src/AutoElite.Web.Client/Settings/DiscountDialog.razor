@@ -1,0 +1,181 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A discount of the catalog, added or changed: its name and who it is for, a percentage or a sum in the currency of
+    the school, whether it reduces the course alone or everything on the contract, and the last day it is offered, if
+    it is limited. Contracts that got the discount keep the copy they got.
+*@
+<Dialog IsOpen="Discount is not null" Title="@(IsNew ? L["Pricing.NewDiscount"] : L["Pricing.EditDiscount"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <label class="label" for="discount-name">@L["Pricing.Name"]</label>
+        <InputText id="discount-name" class="field" autocomplete="off" placeholder="@L["Pricing.DiscountNameHint"]" @bind-Value="_draft.Name" />
+
+        <label class="label" for="discount-description">@L["Pricing.DiscountFor"]</label>
+        <InputText id="discount-description" class="field" autocomplete="off" placeholder="@L["Pricing.DiscountForHint"]"
+                   @bind-Value="_draft.Description" />
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <span class="label" id="discount-kind">@L["Pricing.DiscountKind"]</span>
+                <div class="segments" role="group" aria-labelledby="discount-kind">
+                    <button type="button" aria-pressed="@(_draft.Kind == DiscountKind.Percent ? "true" : "false")"
+                            @onclick="() => _draft.Kind = DiscountKind.Percent">
+                        @L["Pricing.Percent"]
+                    </button>
+                    <button type="button" aria-pressed="@(_draft.Kind == DiscountKind.Amount ? "true" : "false")"
+                            @onclick="() => _draft.Kind = DiscountKind.Amount">
+                        @Money.Symbol(Currency)
+                    </button>
+                </div>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="discount-value">@(_draft.Kind == DiscountKind.Percent ? L["Pricing.PercentValue"] : L["Pricing.AmountValue"])</label>
+                <InputNumber id="discount-value" class="field" min="0" step="any" @bind-Value="_draft.Value" />
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <span class="label" id="discount-scope">@L["Pricing.Scope"]</span>
+                <div class="segments" role="group" aria-labelledby="discount-scope">
+                    <button type="button" aria-pressed="@(_draft.Scope == DiscountScope.Course ? "true" : "false")"
+                            @onclick="() => _draft.Scope = DiscountScope.Course">
+                        @L["Pricing.ScopeCourse"]
+                    </button>
+                    <button type="button" aria-pressed="@(_draft.Scope == DiscountScope.Everything ? "true" : "false")"
+                            @onclick="() => _draft.Scope = DiscountScope.Everything">
+                        @L["Pricing.ScopeEverything"]
+                    </button>
+                </div>
+            </div>
+            <div class="form-cell">
+                <label class="label" for="discount-until">@L["Pricing.ValidUntilLabel"]</label>
+                <InputDate id="discount-until" class="field" @bind-Value="_draft.ValidUntil" />
+            </div>
+        </div>
+        <p class="caption">@L["Pricing.DiscountHint"]</p>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(IsNew ? L["Pricing.Add"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private Draft _draft = new();
+    private DiscountDetails? _opened;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the discount to change, one without an identifier to add one, or none to close.</summary>
+    [Parameter]
+    public DiscountDetails? Discount { get; set; }
+
+    /// <summary>Gets or sets the currency of the school, which a sum is in.</summary>
+    [Parameter]
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the discount is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsNew => Discount?.Id is null;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Discount, _opened))
+            return;
+
+        _opened = Discount;
+        _missing = null;
+        _failure = null;
+        if (Discount is null)
+            return;
+
+        _draft = new Draft
+        {
+            Name = Discount.Name ?? string.Empty,
+            Description = Discount.Description ?? string.Empty,
+            Kind = Discount.Kind ?? DiscountKind.Percent,
+            Value = (decimal?)(Discount.Kind == DiscountKind.Amount ? Discount.Amount : Discount.Percent),
+            Scope = Discount.Scope ?? DiscountScope.Course,
+            ValidUntil = Discount.ValidUntil is { } until ? new DateOnly(until.Year, until.Month, until.Day) : null
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Pricing.MissingName"].Value
+            : _draft.Value is not > 0 ? L["Pricing.MissingValue"].Value
+            : _draft.Kind == DiscountKind.Percent && _draft.Value >= 100 ? L["Pricing.PercentRange"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        var command = new SaveDiscountCommand
+        {
+            DiscountId = Discount?.Id,
+            Name = _draft.Name.Trim(),
+            Description = string.IsNullOrWhiteSpace(_draft.Description) ? null : _draft.Description.Trim(),
+            Kind = _draft.Kind,
+            Percent = _draft.Kind == DiscountKind.Percent ? (double?)_draft.Value : null,
+            Amount = _draft.Kind == DiscountKind.Amount ? (double?)_draft.Value : null,
+            Scope = _draft.Scope,
+            ValidUntil = _draft.ValidUntil is { } day ? new Date(day.Year, day.Month, day.Day) : null
+        };
+
+        _isBusy = true;
+        try
+        {
+            var discounts = CreateApi().Api.V1.Pricing.Discounts;
+            if (Discount?.Id is { } id)
+                await discounts[id].PutAsync(command);
+            else
+                await discounts.PostAsync(command);
+
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+
+        public DiscountKind Kind { get; set; } = DiscountKind.Percent;
+
+        public decimal? Value { get; set; }
+
+        public DiscountScope Scope { get; set; } = DiscountScope.Course;
+
+        public DateOnly? ValidUntil { get; set; }
+    }
+}

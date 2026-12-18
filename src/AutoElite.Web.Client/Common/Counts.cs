@@ -113,6 +113,38 @@ public static class Counts
         }, count);
     }
 
+    /// <summary>Gives a number of parts of a payment schedule, such as "3 parts".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Parts(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.PartOne"],
+            Form.Few => L["Count.PartFew"],
+            _ => L["Count.PartMany"]
+        }, count);
+    }
+
+    /// <summary>Gives a number of months, such as "2 months".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Months(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.MonthOne"],
+            Form.Few => L["Count.MonthFew"],
+            _ => L["Count.MonthMany"]
+        }, count);
+    }
+
     /// <summary>Gives the word for leads after a number a field holds, such as "leads" after 10.</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="count">The number in the field.</param>

@@ -1,0 +1,369 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject ApiAddress Api
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Online payment and receipts. The payment service is YooKassa for a school in Russia, paid in roubles, or Stripe for
+    a school abroad; the account in it is given here, the secret key once, since it is kept encrypted and never shown
+    again, only a hint of it. A changed account is checked anew with a trial request before students can pay; the
+    address of notifications is given to the service in its own account. Receipts under Federal Law 54-FZ are sent by
+    YooKassa in the same request ("Receipts from YooKassa"): each part a receipt of prepayment, and once the contract
+    is completed one of full settlement that counts them.
+*@
+@if (_details is null)
+{
+    <Problems Failure="_failure" />
+}
+else
+{
+    <section class="card">
+        <div class="card-heading">
+            <h3>@L["Online.Title"]</h3>
+            <span class="badge @StateTone">@StateText</span>
+        </div>
+
+        <SettingRule Name="@L["Online.Enabled"]" Hint="@(IsChecked ? L["Online.EnabledHint"] : L["Online.CheckFirst"])">
+            <input @key="_switchVersion" class="switch" type="checkbox" role="switch" aria-label="@L["Online.Enabled"]" checked="@(_details.IsEnabled == true)"
+                   disabled="@(_isBusy || (!IsChecked && _details.IsEnabled != true))" @onchange="SetEnabledAsync" />
+        </SettingRule>
+
+        <SettingRule Name="@L["Online.Provider"]" Hint="@L["Online.ProviderHint"]" For="online-provider"
+                     Was="@(_draft.Provider == _saved.Provider || _saved.Provider is null ? null : L.ProviderName(_saved.Provider))">
+            <select id="online-provider" class="field" value="@_draft.Provider" @onchange="ChooseProvider">
+                @if (_draft.Provider is null)
+                {
+                    <option value="">@L["Online.ChooseProvider"]</option>
+                }
+                <option value="@PaymentProvider.YooKassa">@L.ProviderName(PaymentProvider.YooKassa)</option>
+                <option value="@PaymentProvider.Stripe">@L.ProviderName(PaymentProvider.Stripe)</option>
+            </select>
+        </SettingRule>
+
+        @if (_draft.Provider == PaymentProvider.YooKassa)
+        {
+            <SettingRule Name="@L["Online.ShopId"]" Hint="@L["Online.ShopIdHint"]" For="online-shop"
+                         Was="@(_draft.AccountId == _saved.AccountId || string.IsNullOrEmpty(_saved.AccountId) ? null : _saved.AccountId)">
+                <input id="online-shop" class="field" autocomplete="off" inputmode="numeric" @bind="_draft.AccountId" @bind:event="oninput" />
+            </SettingRule>
+        }
+
+        @if (_draft.Provider is not null)
+        {
+            <SettingRule Name="@L["Online.SecretKey"]" Hint="@L["Online.SecretKeyHint"]" For="@(ShowsKeyHint ? null : "online-key")">
+                @if (ShowsKeyHint)
+                {
+                    <span class="key-hint">@_details.SecretKeyHint</span>
+                    <button class="link-button" type="button" @onclick="() => _isReplacingKey = true">@L["Online.Replace"]</button>
+                }
+                else
+                {
+                    <input id="online-key" class="field wide" type="password" autocomplete="new-password" @bind="_draft.SecretKey" @bind:event="oninput"
+                           placeholder="@(_draft.Provider == PaymentProvider.Stripe ? "sk_live_…" : "live_…")" />
+                }
+            </SettingRule>
+
+            @if (_draft.Provider == PaymentProvider.Stripe)
+            {
+                <SettingRule Name="@L["Online.WebhookSecret"]" Hint="@L["Online.WebhookSecretHint"]" For="@(ShowsWebhookHint ? null : "online-webhook")">
+                    @if (ShowsWebhookHint)
+                    {
+                        <span class="key-hint">whsec_…</span>
+                        <button class="link-button" type="button" @onclick="() => _isReplacingWebhook = true">@L["Online.Replace"]</button>
+                    }
+                    else
+                    {
+                        <input id="online-webhook" class="field wide" type="password" autocomplete="new-password" placeholder="whsec_…"
+                               @bind="_draft.WebhookSecret" @bind:event="oninput" />
+                    }
+                </SettingRule>
+            }
+
+            <SettingRule Name="@L["Online.NotificationUrl"]" Hint="@L["Online.NotificationUrlHint"]">
+                <code class="address">@NotificationUrl</code>
+            </SettingRule>
+
+            <SettingRule Name="@L["Online.TestMode"]" Hint="@L["Online.TestModeHint"]"
+                         Was="@(_draft.IsTestMode == _saved.IsTestMode ? null : (_saved.IsTestMode ? L["Settings.On"] : L["Settings.Off"]).Value)">
+                <input class="switch" type="checkbox" role="switch" aria-label="@L["Online.TestMode"]" @bind="_draft.IsTestMode" />
+            </SettingRule>
+        }
+
+        @if (_message is not null)
+        {
+            <p class="success-text" role="status">@_message</p>
+        }
+        <Problems Failure="_onlineFailure" />
+        <div class="fact-actions">
+            @if (IsChanged)
+            {
+                <button class="button small" type="button" disabled="@_isBusy" @onclick="ConfigureAsync">@L["Online.Save"]</button>
+                <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="Reset">@L["LeadCard.Cancel"]</button>
+            }
+            else if (_saved.Provider is not null)
+            {
+                <button class="link-button" type="button" disabled="@_isBusy" @onclick="CheckAsync">@L["Online.Check"]</button>
+            }
+        </div>
+    </section>
+
+    <section class="card">
+        <h3>@L["Receipts.Title"]</h3>
+        @if (_saved.Provider != PaymentProvider.YooKassa)
+        {
+            <p class="caption">@L["Receipts.OnlyYooKassa"]</p>
+        }
+        else
+        {
+            <SettingRule Name="@L["Receipts.Make"]" Hint="@L["Receipts.MakeHint"]" For="receipts-make"
+                         Was="@(_receipts.Enabled == _savedReceipts.Enabled ? null : MakeName(_savedReceipts.Enabled))">
+                <select id="receipts-make" class="field" @bind="MakeChoice">
+                    <option value="on">@MakeName(true)</option>
+                    <option value="off">@MakeName(false)</option>
+                </select>
+            </SettingRule>
+            @if (_receipts.Enabled)
+            {
+                <SettingRule Name="@L["Receipts.TaxSystem"]" Hint="@L["Receipts.TaxSystemHint"]" For="receipts-tax"
+                             Was="@(_receipts.TaxSystem == _savedReceipts.TaxSystem || _savedReceipts.TaxSystem is null ? null : L.TaxSystemName(_savedReceipts.TaxSystem))">
+                    <select id="receipts-tax" class="field" value="@_receipts.TaxSystem" @onchange="change => _receipts.TaxSystem = Enum.TryParse<TaxSystem>(change.Value?.ToString(), out var tax) ? tax : null">
+                        @if (_receipts.TaxSystem is null)
+                        {
+                            <option value="">@L["Receipts.Choose"]</option>
+                        }
+                        @foreach (var system in Enum.GetValues<TaxSystem>())
+                        {
+                            <option value="@system">@L.TaxSystemName(system)</option>
+                        }
+                    </select>
+                </SettingRule>
+                <SettingRule Name="@L["Receipts.Vat"]" Hint="@L["Receipts.VatHint"]" For="receipts-vat"
+                             Was="@(_receipts.Vat == _savedReceipts.Vat || _savedReceipts.Vat is null ? null : L.VatName(_savedReceipts.Vat))">
+                    <select id="receipts-vat" class="field" value="@_receipts.Vat" @onchange="change => _receipts.Vat = Enum.TryParse<VatRate>(change.Value?.ToString(), out var vat) ? vat : null">
+                        @if (_receipts.Vat is null)
+                        {
+                            <option value="">@L["Receipts.Choose"]</option>
+                        }
+                        @foreach (var rate in Enum.GetValues<VatRate>())
+                        {
+                            <option value="@rate">@L.VatName(rate)</option>
+                        }
+                    </select>
+                </SettingRule>
+                <SettingRule Name="@L["Receipts.Settlement"]" Hint="@L["Receipts.SettlementHint"]"
+                             Was="@(_receipts.Settlement == _savedReceipts.Settlement ? null : (_savedReceipts.Settlement ? L["Settings.On"] : L["Settings.Off"]).Value)">
+                    <input class="switch" type="checkbox" role="switch" aria-label="@L["Receipts.Settlement"]" @bind="_receipts.Settlement" />
+                </SettingRule>
+            }
+            <Problems Failure="_receiptsFailure" />
+            @if (_receipts != _savedReceipts)
+            {
+                <div class="fact-actions">
+                    <button class="button small" type="button" disabled="@_isBusy" @onclick="SaveReceiptsAsync">@L["Receipts.Save"]</button>
+                    <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="() => _receipts = _savedReceipts with { }">@L["LeadCard.Cancel"]</button>
+                </div>
+            }
+        }
+        <p class="caption">@L["Receipts.OfficeNote"]</p>
+    </section>
+}
+
+@code {
+    private PaymentGatewayDetails? _details;
+    private Account _saved = new();
+    private Account _draft = new();
+    private Receipts _savedReceipts = new(false, null, null, true);
+    private Receipts _receipts = new(false, null, null, true);
+    private int _switchVersion;
+    private bool _isReplacingKey;
+    private bool _isReplacingWebhook;
+    private bool _isBusy;
+    private string? _message;
+    private Exception? _failure;
+    private Exception? _onlineFailure;
+    private Exception? _receiptsFailure;
+
+    private bool IsChecked => _details?.CheckedAtUtc is not null;
+
+    // The hint of the key stands while the key is kept and the service is the same; a new service needs a new key.
+    private bool ShowsKeyHint =>
+        !_isReplacingKey && !string.IsNullOrEmpty(_details?.SecretKeyHint) && _draft.Provider == _saved.Provider;
+
+    private bool ShowsWebhookHint => !_isReplacingWebhook && _details?.HasWebhookSecret == true && _draft.Provider == _saved.Provider;
+
+    private bool IsChanged =>
+        _draft.Provider != _saved.Provider
+        || (_draft.AccountId ?? string.Empty) != (_saved.AccountId ?? string.Empty)
+        || _draft.IsTestMode != _saved.IsTestMode
+        || !string.IsNullOrWhiteSpace(_draft.SecretKey)
+        || !string.IsNullOrWhiteSpace(_draft.WebhookSecret);
+
+    private string NotificationUrl =>
+        Api.Of($"api/v1/payments/notifications/{(_draft.Provider ?? PaymentProvider.YooKassa).ToString().ToLowerInvariant()}").AbsoluteUri;
+
+    private string StateTone => _details switch
+    {
+        { IsReady: true } => "success",
+        { Provider: null } => "muted",
+        { CheckedAtUtc: null } => "warning",
+        _ => "accent"
+    };
+
+    private string StateText => _details switch
+    {
+        { Provider: null } => L["Online.NotConnected"],
+        { CheckedAtUtc: null } => L["Online.NotChecked"],
+        { CheckedAtUtc: { } checkedAt } => string.Format(
+            CultureInfo.CurrentCulture,
+            _details.IsEnabled == true ? L["Online.Connected"] : L["Online.ConnectedOff"],
+            TimeZoneInfo.ConvertTime(checkedAt, Time.LocalTimeZone).ToString("d MMM", CultureInfo.CurrentCulture).Replace(".", string.Empty, StringComparison.Ordinal)),
+        _ => string.Empty
+    };
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Apply(await CreateApi().Api.V1.Settings.PaymentGateway.GetAsync());
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    // Takes the settings as the API gives them back, after a read or a change.
+    private void Apply(PaymentGatewayDetails? details)
+    {
+        _details = details;
+        _saved = new Account
+        {
+            Provider = details?.Provider,
+            AccountId = details?.AccountId,
+            IsTestMode = details?.IsTestMode ?? false
+        };
+        _draft = _saved with { };
+        _savedReceipts = new Receipts(details?.ReceiptsEnabled ?? false, details?.TaxSystem, details?.VatRate, details?.SendSettlementReceipts ?? true);
+        _receipts = _savedReceipts with { };
+        _isReplacingKey = false;
+        _isReplacingWebhook = false;
+    }
+
+    private void ChooseProvider(ChangeEventArgs change) =>
+        _draft.Provider = Enum.TryParse<PaymentProvider>(change.Value?.ToString(), out var provider) ? provider : null;
+
+    private void Reset()
+    {
+        _draft = _saved with { };
+        _isReplacingKey = false;
+        _isReplacingWebhook = false;
+        _onlineFailure = null;
+    }
+
+    // Whether receipts are made, as the list holds it.
+    private string MakeChoice
+    {
+        get => _receipts.Enabled ? "on" : "off";
+        set => _receipts.Enabled = value == "on";
+    }
+
+    private string MakeName(bool enabled) => enabled ? L["Receipts.ByService"] : L["Receipts.None"];
+
+    private Task ConfigureAsync() => RunAsync(
+        async () => Apply(await CreateApi().Api.V1.Settings.PaymentGateway.PutAsync(new ConfigurePaymentGatewayCommand
+        {
+            Provider = _draft.Provider,
+            AccountId = _draft.Provider == PaymentProvider.YooKassa ? _draft.AccountId?.Trim() : null,
+            SecretKey = _draft.SecretKey?.Trim(),
+            WebhookSecret = _draft.Provider == PaymentProvider.Stripe ? _draft.WebhookSecret?.Trim() : null,
+            IsTestMode = _draft.IsTestMode
+        })),
+        L["Online.Saved"]);
+
+    private Task CheckAsync() => RunAsync(
+        async () => Apply(await CreateApi().Api.V1.Settings.PaymentGateway.Check.PostAsync()),
+        L["Online.CheckPassed"]);
+
+    private Task SetEnabledAsync(ChangeEventArgs change) => RunAsync(
+        async () => Apply(await CreateApi().Api.V1.Settings.PaymentGateway.Enabled.PutAsync(
+            new SetOnlinePaymentEnabledCommand { Enabled = change.Value is true })),
+        null);
+
+    // Runs a change of the account and says how it went; a failure shows in the card and the switch reads back.
+    private async Task RunAsync(Func<Task> change, string? done)
+    {
+        _isBusy = true;
+        _message = null;
+        _onlineFailure = null;
+        try
+        {
+            await change();
+            _message = done;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _onlineFailure = exception;
+
+            // The switch the user turned is drawn anew, so that it shows the state that stands.
+            _switchVersion++;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SaveReceiptsAsync()
+    {
+        _isBusy = true;
+        _receiptsFailure = null;
+        try
+        {
+            Apply(await CreateApi().Api.V1.Settings.PaymentGateway.Receipts.PutAsync(new UpdatePaymentReceiptsCommand
+            {
+                Enabled = _receipts.Enabled,
+                TaxSystem = _receipts.TaxSystem,
+                VatRate = _receipts.Vat,
+                SendSettlementReceipts = _receipts.Settlement
+            }));
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _receiptsFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The account in the payment service as the controls hold it; the keys only while new ones are typed.
+    private sealed record Account
+    {
+        public PaymentProvider? Provider { get; set; }
+
+        public string? AccountId { get; set; }
+
+        public string? SecretKey { get; set; }
+
+        public string? WebhookSecret { get; set; }
+
+        public bool IsTestMode { get; set; }
+    }
+
+    // The settings of receipts as the controls hold them.
+    private sealed record Receipts(bool Enabled, TaxSystem? TaxSystem, VatRate? Vat, bool Settlement)
+    {
+        public bool Enabled { get; set; } = Enabled;
+
+        public TaxSystem? TaxSystem { get; set; } = TaxSystem;
+
+        public VatRate? Vat { get; set; } = Vat;
+
+        public bool Settlement { get; set; } = Settlement;
+    }
+}
