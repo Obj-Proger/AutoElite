@@ -1,0 +1,84 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The parts of a payment schedule: paid in green, overdue in red with the days, and those ahead; a part paid in
+    part says how much is paid of it.
+*@
+@if (Parts.Count > 0)
+{
+    <ul class="schedule-parts" aria-label="@L["Offer.Schedule"]">
+        @foreach (var part in Parts)
+        {
+            <li class="schedule-part @ToneOf(part)">
+                <span class="part-dot" aria-hidden="true"></span>
+                <span class="part-text">
+                    <span>@string.Format(CultureInfo.CurrentCulture, L["Money.PartTitle"], part.Number)</span>
+                    <span class="caption">@PartLine(part)</span>
+                </span>
+                <strong class="nowrap">@Sum(part.Amount)</strong>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>Gets or sets the parts, in the order they are due.</summary>
+    [Parameter]
+    public IReadOnlyList<InstallmentDetails> Parts { get; set; } = [];
+
+    /// <summary>Gets or sets the ISO 4217 code of the currency.</summary>
+    [Parameter]
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets whether a part says when the customer was last reminded of it.</summary>
+    [Parameter]
+    public bool ShowsReminders { get; set; } = true;
+
+    /// <summary>Gives what to pay next: what is overdue, or else the rest of the nearest unpaid part.</summary>
+    /// <param name="money">The money of the contract.</param>
+    /// <returns>The sum, or <see langword="null"/> when nothing is due by the schedule.</returns>
+    public static decimal? NextPayment(ContractMoneyDetails? money)
+    {
+        var unpaid = (money?.Schedule ?? []).Where(part => part.IsPaid != true).ToList();
+        var overdue = unpaid.Where(part => part.DaysOverdue is > 0).Sum(part => (part.Amount ?? 0) - (part.PaidAmount ?? 0));
+        if (overdue > 0)
+            return (decimal)overdue;
+
+        return unpaid.FirstOrDefault() is { } next ? (decimal)((next.Amount ?? 0) - (next.PaidAmount ?? 0)) : null;
+    }
+
+    /// <summary>Gives the sum of the parts that are overdue and not yet paid.</summary>
+    /// <param name="parts">The parts.</param>
+    /// <returns>The sum; 0 when nothing is overdue.</returns>
+    public static double OverdueOf(IEnumerable<InstallmentDetails> parts) =>
+        parts.Where(part => part.DaysOverdue is > 0).Sum(part => (part.Amount ?? 0) - (part.PaidAmount ?? 0));
+
+    private static string ToneOf(InstallmentDetails part) => part.IsPaid == true
+        ? "is-paid"
+        : part.DaysOverdue is > 0 ? "is-overdue" : "is-ahead";
+
+    private string PartLine(InstallmentDetails part)
+    {
+        var due = ContractTexts.Day(part.DueDate, Today);
+        var line = part switch
+        {
+            { IsPaid: true } => string.Format(CultureInfo.CurrentCulture, L["Money.PaidBy"], due),
+            { DaysOverdue: > 0 and var days } => string.Format(CultureInfo.CurrentCulture, L["Money.OverdueBy"], due, L.Days(days)),
+            _ => string.Format(CultureInfo.CurrentCulture, L["Money.DueOn"], due)
+        };
+        if (part.IsPaid != true && part.PaidAmount is > 0)
+            line += " · " + string.Format(CultureInfo.CurrentCulture, L["Money.PaidPart"], Sum(part.PaidAmount));
+        if (ShowsReminders && part.IsPaid != true && part.RemindedOn is { } reminded)
+            line += " · " + string.Format(CultureInfo.CurrentCulture, L["Money.RemindedOn"], ContractTexts.Day(reminded, Today));
+
+        return line;
+    }
+
+    private string Sum(double? amount) => ContractTexts.Sum(amount, Currency);
+}

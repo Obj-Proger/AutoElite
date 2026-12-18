@@ -1,0 +1,201 @@
+@page "/payment-return"
+@attribute [Authorize]
+@implements IDisposable
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The page the payment service sends the payer back to. It asks the service how the payment went: paid, still
+    waiting, which it checks again for a while, or not paid, with the reason and a way to try again.
+*@
+<PageHeader Title="@L["PaymentReturn.Title"]" />
+
+<section class="page">
+    <section class="card payment-return" aria-live="polite">
+        @if (PaymentId is null)
+        {
+            <span class="icon-tile danger"><Icon Name="triangle-alert" /></span>
+            <h2 class="title">@L["PaymentReturn.Unknown"]</h2>
+            <p class="secondary">@L["PaymentReturn.NoPayment"]</p>
+            <div class="payment-return-actions">
+                <a class="button secondary" href="@BackHref">@BackText</a>
+            </div>
+        }
+        else if (_failure is not null)
+        {
+            <span class="icon-tile danger"><Icon Name="triangle-alert" /></span>
+            <h2 class="title">@L["PaymentReturn.Unknown"]</h2>
+            <Problems Failure="_failure" />
+            <p class="secondary">@L["PaymentReturn.UnknownHint"]</p>
+            <div class="payment-return-actions">
+                <button class="button" type="button" disabled="@_isChecking" @onclick="CheckAgainAsync">@L["PaymentReturn.CheckAgain"]</button>
+                <a class="button secondary" href="@BackHref">@BackText</a>
+            </div>
+        }
+        else if (_state is null)
+        {
+            <span class="icon-tile accent"><Icon Name="clock" /></span>
+            <h2 class="title">@L["PaymentReturn.Checking"]</h2>
+        }
+        else
+        {
+            switch (_state.Status)
+            {
+                case PaymentStatus.Confirmed:
+                    <span class="icon-tile success"><Icon Name="check" /></span>
+                    <h2 class="title">@L["PaymentReturn.Paid"]</h2>
+                    <p class="secondary">@What</p>
+                    <div class="payment-return-actions">
+                        <a class="button" href="@BackHref">@BackText</a>
+                    </div>
+                    break;
+                case PaymentStatus.Cancelled:
+                    <span class="icon-tile danger"><Icon Name="circle-x" /></span>
+                    <h2 class="title">@L["PaymentReturn.NotPaid"]</h2>
+                    <p class="secondary">@What</p>
+                    @if (_state.Reason is { Length: > 0 } reason)
+                    {
+                        <p class="note warning">@reason</p>
+                    }
+                    <p class="caption">@L["PaymentReturn.NotCharged"]</p>
+                    <div class="payment-return-actions">
+                        @if (_isStudent)
+                        {
+                            <a class="button" href="@AgainHref">@L["PaymentReturn.TryAgain"]</a>
+                        }
+                        <a class="button secondary" href="@BackHref">@BackText</a>
+                    </div>
+                    break;
+                case PaymentStatus.Refunded:
+                    <span class="icon-tile accent"><Icon Name="wallet" /></span>
+                    <h2 class="title">@L["PaymentReturn.Refunded"]</h2>
+                    <p class="secondary">@What</p>
+                    <div class="payment-return-actions">
+                        <a class="button" href="@BackHref">@BackText</a>
+                    </div>
+                    break;
+                default:
+                    <span class="icon-tile warning"><Icon Name="clock" /></span>
+                    <h2 class="title">@L["PaymentReturn.Waiting"]</h2>
+                    <p class="secondary">@What</p>
+                    <p class="caption">@(_isPolling ? L["PaymentReturn.WaitingHint"] : L["PaymentReturn.StillWaiting"])</p>
+                    <div class="payment-return-actions">
+                        @if (!_isPolling)
+                        {
+                            <button class="button" type="button" disabled="@_isChecking" @onclick="CheckAgainAsync">@L["PaymentReturn.CheckAgain"]</button>
+                        }
+                        <a class="button secondary" href="@BackHref">@BackText</a>
+                    </div>
+                    break;
+            }
+        }
+    </section>
+</section>
+
+@code {
+    // A payment the service has not settled is asked about again a few times before the payer is left to ask.
+    private const int Checks = 10;
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(3);
+
+    private readonly CancellationTokenSource _leaving = new();
+    private OnlinePaymentState? _state;
+    private Exception? _failure;
+    private bool _isStudent;
+    private bool _isChecking;
+    private bool _isPolling;
+
+    /// <summary>Gets or sets the payment the payer comes back from.</summary>
+    [SupplyParameterFromQuery(Name = "paymentId")]
+    public Guid? PaymentId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string What => _state is null
+        ? string.Empty
+        : string.Format(CultureInfo.CurrentCulture, L["PaymentReturn.What"], ContractTexts.Sum(_state.Amount, _state.Currency), _state.ContractNumber);
+
+    // A student goes back to the training of the contract; the staff to the list of payments.
+    private string BackHref => _isStudent
+        ? _state?.ContractId is { } contractId ? $"learning?contract={contractId}" : "learning"
+        : "payments";
+
+    private string BackText => _isStudent ? L["PaymentReturn.ToLearning"] : L["PaymentReturn.ToPayments"];
+
+    private string AgainHref => _state?.ContractId is { } contractId ? $"learning?contract={contractId}&pay=true" : "learning?pay=true";
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        _isStudent = user?.IsInRole(WebRoles.Student) == true;
+        await PollAsync();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+    }
+
+    // Asks until the service settles the payment, the checks run out or the payer leaves the page.
+    private async Task PollAsync()
+    {
+        _isPolling = true;
+        try
+        {
+            for (var check = 1; check <= Checks; check++)
+            {
+                var isAnswered = await CheckAsync();
+                if (!isAnswered || _state?.Status != PaymentStatus.Registered || check == Checks)
+                    break;
+
+                StateHasChanged();
+                await Task.Delay(Pause, _leaving.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The payer left the page.
+        }
+        finally
+        {
+            _isPolling = false;
+        }
+    }
+
+    private async Task CheckAgainAsync()
+    {
+        _failure = null;
+        await PollAsync();
+    }
+
+    // Asks the service once; false when it could not be asked.
+    private async Task<bool> CheckAsync()
+    {
+        if (PaymentId is not { } id)
+            return false;
+
+        _isChecking = true;
+        try
+        {
+            _state = await CreateApi().Api.V1.Payments[id].Check.PostAsync(cancellationToken: _leaving.Token);
+            _failure = null;
+            return true;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+            return false;
+        }
+        finally
+        {
+            _isChecking = false;
+        }
+    }
+}

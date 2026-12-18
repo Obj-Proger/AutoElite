@@ -1,0 +1,165 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The student pays for the contract online: what is due by the schedule, the whole rest or another sum up to it. The
+    payment opens on the page of the payment service the school works with, and the student comes back to the return
+    page, which tells how it went.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["OnlinePay.Title"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="PayAsync">
+        <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["OnlinePay.Contract"], Money?.Number)</p>
+        <div class="radios" role="radiogroup" aria-label="@L["OnlinePay.Amount"]">
+            @if (Next is { } next && next < Debt)
+            {
+                <div class="radio-card @(_choice == PayChoice.Next ? "on" : null)">
+                    <input id="pay-next" type="radio" name="pay-amount" checked="@(_choice == PayChoice.Next)"
+                           @onchange="() => _choice = PayChoice.Next" />
+                    <div class="radio-text">
+                        <label for="pay-next">
+                            <strong>@Sum(next)</strong>
+                            <span>@(IsOverdue ? L["OnlinePay.Overdue"] : L["OnlinePay.NextPart"])</span>
+                        </label>
+                    </div>
+                </div>
+            }
+            <div class="radio-card @(_choice == PayChoice.Whole ? "on" : null)">
+                <input id="pay-whole" type="radio" name="pay-amount" checked="@(_choice == PayChoice.Whole)"
+                       @onchange="() => _choice = PayChoice.Whole" />
+                <div class="radio-text">
+                    <label for="pay-whole">
+                        <strong>@Sum(Debt)</strong>
+                        <span>@L["OnlinePay.Whole"]</span>
+                    </label>
+                </div>
+            </div>
+            <div class="radio-card @(_choice == PayChoice.Other ? "on" : null)">
+                <input id="pay-other" type="radio" name="pay-amount" checked="@(_choice == PayChoice.Other)"
+                       @onchange="() => _choice = PayChoice.Other" />
+                <div class="radio-text">
+                    <label for="pay-other">
+                        <strong>@L["OnlinePay.Other"]</strong>
+                        <span>@string.Format(CultureInfo.CurrentCulture, L["OnlinePay.OtherHint"], Sum(Debt))</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        @if (_choice == PayChoice.Other)
+        {
+            <label class="label" for="pay-amount">@string.Format(CultureInfo.CurrentCulture, L["Payments.AmountIn"], AutoElite.Web.Common.Money.Symbol(Money?.Currency ?? string.Empty))</label>
+            <InputNumber id="pay-amount" class="field" min="1" step="0.01" @bind-Value="_other" />
+        }
+        <p class="caption">@L["OnlinePay.Redirect"]</p>
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@string.Format(CultureInfo.CurrentCulture, L["OnlinePay.Pay"], Sum(Amount))</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private PayChoice _choice;
+    private decimal? _other;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    // Which sum the student pays.
+    private enum PayChoice
+    {
+        Next,
+        Whole,
+        Other
+    }
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the money of the contract to pay for.</summary>
+    [Parameter, EditorRequired]
+    public ContractMoneyDetails? Money { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private decimal Debt => (decimal)(Money?.DebtAmount ?? 0);
+
+    // What the schedule asks for now, at most the rest of the debt.
+    private decimal? Next => ScheduleParts.NextPayment(Money) is { } next ? Math.Min(next, Debt) : null;
+
+    private bool IsOverdue => ScheduleParts.OverdueOf(Money?.Schedule ?? []) > 0;
+
+    private decimal? Amount => _choice switch
+    {
+        PayChoice.Next => Next,
+        PayChoice.Whole => Debt,
+        _ => _other
+    };
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _failure = null;
+            _missing = null;
+            _other = null;
+            _choice = Next is { } next && next < Debt ? PayChoice.Next : PayChoice.Whole;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task PayAsync()
+    {
+        if (Money?.ContractId is not { } id)
+            return;
+
+        _missing = Amount is not { } amount || amount <= 0 || amount > Debt
+            ? string.Format(CultureInfo.CurrentCulture, L["OnlinePay.WrongAmount"], Sum(Debt))
+            : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var started = await CreateApi().Api.V1.Contracts[id].OnlinePayments.PostAsync(new StartOnlinePaymentCommand
+            {
+                ContractId = id,
+                Amount = (double)Amount!.Value
+            });
+            if (started?.ConfirmationUrl is { Length: > 0 } url)
+            {
+                // The payment service is another site: the app is left, and the return page loads it again.
+                Navigation.NavigateTo(url, forceLoad: true);
+                return;
+            }
+
+            _missing = L["OnlinePay.NoPage"];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+
+        _isBusy = false;
+    }
+
+    private string Sum(decimal? amount) => ContractTexts.Sum((double?)amount, Money?.Currency);
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

@@ -4331,3 +4331,39 @@ button.chip {
 .caption-link:hover {
     text-decoration: underline;
 }
+
+/* The online payment on the training of the student: a full-width button under the schedule. */
+.pay-online {
+    width: 100%;
+    margin-top: var(--space-md);
+}
+
+/* The page the payer comes back to from the payment service: one centred card with the outcome. */
+.payment-return {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    align-items: center;
+    align-self: center;
+    width: min(520px, 100%);
+    margin: var(--space-xl) auto 0;
+    padding: var(--space-xl);
+    text-align: center;
+}
+
+.payment-return .title,
+.payment-return p {
+    margin: 0;
+}
+
+.payment-return .note {
+    align-self: stretch;
+}
+
+.payment-return-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    justify-content: center;
+    margin-top: var(--space-sm);
+}

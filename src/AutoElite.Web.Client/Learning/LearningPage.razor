@@ -17,7 +17,7 @@
     <ChildContent>
         @if (_contract?.Status == ContractStatus.Active && _contract.CoursePracticeHours is > 0)
         {
-            <a class="button" href="my-schedule?book=1">
+            <a class="button" href="my-schedule?book=true">
                 <Icon Name="plus" Class="small" />
                 @L["Learning.BookDriving"]
             </a>
@@ -92,9 +92,13 @@
                                 <strong class="sum">@ContractTexts.Sum(_contract.PaidAmount, null)</strong>
                                 <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfPrice"], ContractTexts.Sum(_contract.PriceAmount, _contract.Currency))</span>
                             </span>
-                            @if (_contract.DebtAmount is > 0)
+                            @if (Overdue > 0 && IsActive)
                             {
-                                <span class="badge @(_contract.Status == ContractStatus.Active ? "danger" : "muted")">@string.Format(CultureInfo.CurrentCulture, L["Learning.ToPay"], ContractTexts.Sum(_contract.DebtAmount, _contract.Currency))</span>
+                                <span class="badge danger">@string.Format(CultureInfo.CurrentCulture, L["Money.Overdue"], ContractTexts.Sum(Overdue, _contract.Currency))</span>
+                            }
+                            else if (_contract.DebtAmount is > 0)
+                            {
+                                <span class="badge muted">@string.Format(CultureInfo.CurrentCulture, L["Learning.ToPay"], ContractTexts.Sum(_contract.DebtAmount, _contract.Currency))</span>
                             }
                             else if (_contract.PaidAmount - _contract.PriceAmount is > 0 and var overpaid)
                             {
@@ -105,12 +109,31 @@
                             <span style="width: @(ContractTexts.PaidShare(_contract.PaidAmount, _contract.PriceAmount))%"></span>
                         </span>
                     </div>
+                    <ScheduleParts Parts="Parts" Currency="@(_contract.Currency ?? string.Empty)" Today="_today" ShowsReminders="false" />
+                    @if (IsActive && _contract.DebtAmount is > 0)
+                    {
+                        @if (_money?.CanPayOnline == true)
+                        {
+                            <button class="button pay-online" type="button" @onclick="() => _isPaying = true">
+                                <Icon Name="wallet" Class="small" />
+                                @L["OnlinePay.Open"]
+                            </button>
+                        }
+                        else
+                        {
+                            <p class="caption">@L["OnlinePay.AtSchool"]</p>
+                        }
+                    }
                     @if (_payments.Count == 0)
                     {
-                        <p class="caption">@L["StudentCard.NoPayments"]</p>
+                        @if (Parts.Count == 0)
+                        {
+                            <p class="caption">@L["StudentCard.NoPayments"]</p>
+                        }
                     }
                     else
                     {
+                        <h3 class="overline">@L["Money.Payments"]</h3>
                         <ul class="plain-list">
                             @foreach (var payment in _allPayments ? _payments : _payments.Take(ShortPayments))
                             {
@@ -162,6 +185,8 @@
     }
 </section>
 
+<OnlinePayDialog IsOpen="_isPaying" Money="_money" OnClose="() => _isPaying = false" />
+
 @code {
     // The latest payments come first; the rest open on request.
     private const int ShortPayments = 5;
@@ -171,6 +196,8 @@
     private ContractDetails? _contract;
     private List<PaymentItem> _payments = [];
     private MyCurator? _curator;
+    private ContractMoneyDetails? _money;
+    private bool _isPaying;
     private DateOnly _today;
     private bool _allPayments;
     private bool _hasFailed;
@@ -179,11 +206,21 @@
     [SupplyParameterFromQuery(Name = "contract")]
     public Guid? ContractId { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the online payment opens at once, as when trying again.</summary>
+    [SupplyParameterFromQuery(Name = "pay")]
+    public string? Pay { get; set; }
+
     /// <summary>Gets or sets the signed-in user.</summary>
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
     private IReadOnlyList<StudentCardContract> Contracts => _card?.Contracts ?? [];
+
+    private bool IsActive => _contract?.Status == ContractStatus.Active;
+
+    private IReadOnlyList<InstallmentDetails> Parts => _money?.Schedule ?? [];
+
+    private double Overdue => ScheduleParts.OverdueOf(Parts);
 
     // The work phone of the curator, or the phone of the school when the curator has none.
     private string? CallPhone => _curator?.Curator?.Phone is { Length: > 0 } phone ? phone : _curator?.SchoolPhone is { Length: > 0 } school ? school : null;
@@ -215,11 +252,29 @@
                     .OrderByDescending(payment => payment.RegisteredAtUtc)
                     .ToList()
                 : [];
+            _money = await MoneyAsync();
+            _isPaying = Pay is "1" or "true" && _money?.CanPayOnline == true && _contract?.DebtAmount is > 0;
             _curator = await CuratorAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             _hasFailed = true;
+        }
+    }
+
+    // The schedule of the contract and whether it can be paid online; a failure only leaves them out.
+    private async Task<ContractMoneyDetails?> MoneyAsync()
+    {
+        if (_contract?.Id is not { } contractId)
+            return null;
+
+        try
+        {
+            return await CreateApi().Api.V1.Contracts[contractId].Money.GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return null;
         }
     }
 

@@ -37,22 +37,7 @@
         </span>
     </div>
 
-    @if (Parts.Count > 0)
-    {
-        <ul class="schedule-parts" aria-label="@L["Offer.Schedule"]">
-            @foreach (var part in Parts)
-            {
-                <li class="schedule-part @ToneOf(part)">
-                    <span class="part-dot" aria-hidden="true"></span>
-                    <span class="part-text">
-                        <span>@string.Format(CultureInfo.CurrentCulture, L["Money.PartTitle"], part.Number)</span>
-                        <span class="caption">@PartLine(part)</span>
-                    </span>
-                    <strong class="nowrap">@Sum(part.Amount)</strong>
-                </li>
-            }
-        </ul>
-    }
+    <ScheduleParts Parts="Parts" Currency="@Currency" Today="Today" />
 
     @if (_reminded is not null)
     {
@@ -162,43 +147,9 @@
 
     private string Currency => Money?.Currency ?? Contract.Currency ?? string.Empty;
 
-    private double OverdueTotal => Parts.Where(part => part.DaysOverdue is > 0).Sum(part => (part.Amount ?? 0) - (part.PaidAmount ?? 0));
+    private double OverdueTotal => ScheduleParts.OverdueOf(Parts);
 
     private double? Overpaid => Contract.PaidAmount - Contract.PriceAmount is double over and > 0 ? over : null;
-
-    /// <summary>Gives what to take as the next payment: what is overdue, or else the rest of the nearest unpaid part.</summary>
-    /// <param name="money">The money of the contract.</param>
-    /// <returns>The sum, or <see langword="null"/> when nothing is due by the schedule.</returns>
-    public static decimal? NextPayment(ContractMoneyDetails? money)
-    {
-        var unpaid = (money?.Schedule ?? []).Where(part => part.IsPaid != true).ToList();
-        var overdue = unpaid.Where(part => part.DaysOverdue is > 0).Sum(part => (part.Amount ?? 0) - (part.PaidAmount ?? 0));
-        if (overdue > 0)
-            return (decimal)overdue;
-
-        return unpaid.FirstOrDefault() is { } next ? (decimal)((next.Amount ?? 0) - (next.PaidAmount ?? 0)) : null;
-    }
-
-    private static string ToneOf(InstallmentDetails part) => part.IsPaid == true
-        ? "is-paid"
-        : part.DaysOverdue is > 0 ? "is-overdue" : "is-ahead";
-
-    private string PartLine(InstallmentDetails part)
-    {
-        var due = ContractTexts.Day(part.DueDate, Today);
-        var line = part switch
-        {
-            { IsPaid: true } => string.Format(CultureInfo.CurrentCulture, L["Money.PaidBy"], due),
-            { DaysOverdue: > 0 and var days } => string.Format(CultureInfo.CurrentCulture, L["Money.OverdueBy"], due, L.Days(days)),
-            _ => string.Format(CultureInfo.CurrentCulture, L["Money.DueOn"], due)
-        };
-        if (part.IsPaid != true && part.PaidAmount is > 0)
-            line += " · " + string.Format(CultureInfo.CurrentCulture, L["Money.PaidPart"], Sum(part.PaidAmount));
-        if (part.IsPaid != true && part.RemindedOn is { } reminded)
-            line += " · " + string.Format(CultureInfo.CurrentCulture, L["Money.RemindedOn"], ContractTexts.Day(reminded, Today));
-
-        return line;
-    }
 
     private async Task RemindAsync()
     {

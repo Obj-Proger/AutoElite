@@ -2794,6 +2794,48 @@
   <data name="Online.WebhookSecretHint" xml:space="preserve">
     <value>From the endpoint of notifications in the Stripe dashboard; kept encrypted.</value>
   </data>
+  <data name="OnlinePay.Amount" xml:space="preserve">
+    <value>How much to pay</value>
+  </data>
+  <data name="OnlinePay.AtSchool" xml:space="preserve">
+    <value>Payment is taken at the driving school.</value>
+  </data>
+  <data name="OnlinePay.Contract" xml:space="preserve">
+    <value>Contract No. {0}</value>
+  </data>
+  <data name="OnlinePay.NextPart" xml:space="preserve">
+    <value>The next part of the schedule</value>
+  </data>
+  <data name="OnlinePay.NoPage" xml:space="preserve">
+    <value>The payment service did not give a page to pay on. Try again later.</value>
+  </data>
+  <data name="OnlinePay.Open" xml:space="preserve">
+    <value>Pay online</value>
+  </data>
+  <data name="OnlinePay.Other" xml:space="preserve">
+    <value>Another sum</value>
+  </data>
+  <data name="OnlinePay.OtherHint" xml:space="preserve">
+    <value>Up to {0}</value>
+  </data>
+  <data name="OnlinePay.Overdue" xml:space="preserve">
+    <value>What is overdue by the schedule</value>
+  </data>
+  <data name="OnlinePay.Pay" xml:space="preserve">
+    <value>Pay {0}</value>
+  </data>
+  <data name="OnlinePay.Redirect" xml:space="preserve">
+    <value>The payment opens on the page of the payment service; after paying you come back here.</value>
+  </data>
+  <data name="OnlinePay.Title" xml:space="preserve">
+    <value>Pay online</value>
+  </data>
+  <data name="OnlinePay.Whole" xml:space="preserve">
+    <value>The whole rest of the contract</value>
+  </data>
+  <data name="OnlinePay.WrongAmount" xml:space="preserve">
+    <value>Enter a sum greater than zero and at most {0}.</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>The passwords do not match.</value>
   </data>
@@ -2832,6 +2874,57 @@
   </data>
   <data name="PaymentMethod.Online" xml:space="preserve">
     <value>Online</value>
+  </data>
+  <data name="PaymentReturn.CheckAgain" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="PaymentReturn.Checking" xml:space="preserve">
+    <value>Checking the payment…</value>
+  </data>
+  <data name="PaymentReturn.NoPayment" xml:space="preserve">
+    <value>The link does not name a payment.</value>
+  </data>
+  <data name="PaymentReturn.NotCharged" xml:space="preserve">
+    <value>No money was taken for this attempt.</value>
+  </data>
+  <data name="PaymentReturn.NotPaid" xml:space="preserve">
+    <value>Payment did not go through</value>
+  </data>
+  <data name="PaymentReturn.Paid" xml:space="preserve">
+    <value>Payment received</value>
+  </data>
+  <data name="PaymentReturn.Refunded" xml:space="preserve">
+    <value>Payment returned</value>
+  </data>
+  <data name="PaymentReturn.StillWaiting" xml:space="preserve">
+    <value>The service has not confirmed the payment yet. It counts as soon as the service confirms it; you can check again or come back later.</value>
+  </data>
+  <data name="PaymentReturn.Title" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="PaymentReturn.ToLearning" xml:space="preserve">
+    <value>To my training</value>
+  </data>
+  <data name="PaymentReturn.ToPayments" xml:space="preserve">
+    <value>To payments</value>
+  </data>
+  <data name="PaymentReturn.TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="PaymentReturn.Unknown" xml:space="preserve">
+    <value>Could not check the payment</value>
+  </data>
+  <data name="PaymentReturn.UnknownHint" xml:space="preserve">
+    <value>If the money was taken, the payment counts once the service confirms it.</value>
+  </data>
+  <data name="PaymentReturn.Waiting" xml:space="preserve">
+    <value>Waiting for the payment service</value>
+  </data>
+  <data name="PaymentReturn.WaitingHint" xml:space="preserve">
+    <value>This usually takes a few seconds; the page updates by itself.</value>
+  </data>
+  <data name="PaymentReturn.What" xml:space="preserve">
+    <value>{0} under contract No. {1}</value>
   </data>
   <data name="PaymentStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>

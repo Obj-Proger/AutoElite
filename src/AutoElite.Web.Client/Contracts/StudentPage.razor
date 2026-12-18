@@ -296,7 +296,7 @@
 </section>
 
 <PaymentDialog Payment="_openPayment" OnClose="() => _openPayment = null" OnChanged="LoadAsync" />
-<RegisterPaymentDialog IsOpen="_isTaking" Contract="ContractItem" Amount="MoneyCard.NextPayment(_money)" OnClose="() => _isTaking = false"
+<RegisterPaymentDialog IsOpen="_isTaking" Contract="ContractItem" Amount="ScheduleParts.NextPayment(_money)" OnClose="() => _isTaking = false"
                        OnRegistered="LoadAsync" />
 @if (_contract is not null)
 {

@@ -2794,6 +2794,48 @@
   <data name="Online.WebhookSecretHint" xml:space="preserve">
     <value>Из настроек адреса уведомлений в кабинете Stripe; хранится зашифрованным.</value>
   </data>
+  <data name="OnlinePay.Amount" xml:space="preserve">
+    <value>Сколько оплатить</value>
+  </data>
+  <data name="OnlinePay.AtSchool" xml:space="preserve">
+    <value>Оплата принимается в автошколе.</value>
+  </data>
+  <data name="OnlinePay.Contract" xml:space="preserve">
+    <value>Договор № {0}</value>
+  </data>
+  <data name="OnlinePay.NextPart" xml:space="preserve">
+    <value>Ближайшая часть графика</value>
+  </data>
+  <data name="OnlinePay.NoPage" xml:space="preserve">
+    <value>Платёжный сервис не вернул страницу оплаты. Попробуйте позже.</value>
+  </data>
+  <data name="OnlinePay.Open" xml:space="preserve">
+    <value>Оплатить онлайн</value>
+  </data>
+  <data name="OnlinePay.Other" xml:space="preserve">
+    <value>Другая сумма</value>
+  </data>
+  <data name="OnlinePay.OtherHint" xml:space="preserve">
+    <value>До {0}</value>
+  </data>
+  <data name="OnlinePay.Overdue" xml:space="preserve">
+    <value>Просроченное по графику</value>
+  </data>
+  <data name="OnlinePay.Pay" xml:space="preserve">
+    <value>Оплатить {0}</value>
+  </data>
+  <data name="OnlinePay.Redirect" xml:space="preserve">
+    <value>Оплата откроется на странице платёжного сервиса, после оплаты вы вернётесь сюда.</value>
+  </data>
+  <data name="OnlinePay.Title" xml:space="preserve">
+    <value>Оплата онлайн</value>
+  </data>
+  <data name="OnlinePay.Whole" xml:space="preserve">
+    <value>Весь остаток по договору</value>
+  </data>
+  <data name="OnlinePay.WrongAmount" xml:space="preserve">
+    <value>Укажите сумму больше нуля и не больше {0}.</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>Пароли не совпадают.</value>
   </data>
@@ -2832,6 +2874,57 @@
   </data>
   <data name="PaymentMethod.Online" xml:space="preserve">
     <value>Онлайн</value>
+  </data>
+  <data name="PaymentReturn.CheckAgain" xml:space="preserve">
+    <value>Проверить ещё раз</value>
+  </data>
+  <data name="PaymentReturn.Checking" xml:space="preserve">
+    <value>Проверяем оплату…</value>
+  </data>
+  <data name="PaymentReturn.NoPayment" xml:space="preserve">
+    <value>В ссылке не указан платёж.</value>
+  </data>
+  <data name="PaymentReturn.NotCharged" xml:space="preserve">
+    <value>Деньги за эту попытку не списаны.</value>
+  </data>
+  <data name="PaymentReturn.NotPaid" xml:space="preserve">
+    <value>Оплата не прошла</value>
+  </data>
+  <data name="PaymentReturn.Paid" xml:space="preserve">
+    <value>Оплата прошла</value>
+  </data>
+  <data name="PaymentReturn.Refunded" xml:space="preserve">
+    <value>Оплата возвращена</value>
+  </data>
+  <data name="PaymentReturn.StillWaiting" xml:space="preserve">
+    <value>Сервис ещё не подтвердил оплату. Она зачтётся, как только сервис её подтвердит — можно проверить ещё раз или вернуться позже.</value>
+  </data>
+  <data name="PaymentReturn.Title" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="PaymentReturn.ToLearning" xml:space="preserve">
+    <value>К обучению</value>
+  </data>
+  <data name="PaymentReturn.ToPayments" xml:space="preserve">
+    <value>К платежам</value>
+  </data>
+  <data name="PaymentReturn.TryAgain" xml:space="preserve">
+    <value>Попробовать снова</value>
+  </data>
+  <data name="PaymentReturn.Unknown" xml:space="preserve">
+    <value>Не удалось проверить оплату</value>
+  </data>
+  <data name="PaymentReturn.UnknownHint" xml:space="preserve">
+    <value>Если деньги списаны, оплата зачтётся, как только сервис её подтвердит.</value>
+  </data>
+  <data name="PaymentReturn.Waiting" xml:space="preserve">
+    <value>Ждём ответа платёжного сервиса</value>
+  </data>
+  <data name="PaymentReturn.WaitingHint" xml:space="preserve">
+    <value>Обычно это занимает несколько секунд, страница обновится сама.</value>
+  </data>
+  <data name="PaymentReturn.What" xml:space="preserve">
+    <value>{0} по договору № {1}</value>
   </data>
   <data name="PaymentStatus.Cancelled" xml:space="preserve">
     <value>Отменён</value>
