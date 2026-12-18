@@ -133,6 +133,10 @@ public sealed class Payment : AuditableEntity
     /// <param name="registeredByUserId">The staff member recording the payment, or <see langword="null"/> for an online payment.</param>
     /// <param name="utcNow">The current UTC time.</param>
     /// <param name="receiptNumber">The number of the receipt the office gave, if it was written down.</param>
+    /// <param name="id">
+    /// The identifier the client chose, so that a payment it sends again is recognised; a new one when
+    /// <see langword="null"/>.
+    /// </param>
     /// <returns>The payment, or the first validation failure encountered.</returns>
     public static Result<Payment> Register(
         Contract contract,
@@ -142,8 +146,12 @@ public sealed class Payment : AuditableEntity
         string? externalReference,
         Guid? registeredByUserId,
         DateTime utcNow,
-        string? receiptNumber = null)
+        string? receiptNumber = null,
+        Guid? id = null)
     {
+        if (id == Guid.Empty)
+            return Result.Failure<Payment>(DomainErrors.Payment.IdEmpty);
+
         if (!amount.HasSameCurrencyAs(contract.Price))
             return Result.Failure<Payment>(DomainErrors.Payment.CurrencyMismatch);
 
@@ -170,7 +178,7 @@ public sealed class Payment : AuditableEntity
             return Result.Failure<Payment>(receiptResult.Error);
 
         return new Payment(
-            Guid.CreateVersion7(), contract, amount, method, purposeResult.Value, referenceResult.Value, registeredByUserId, utcNow)
+            id ?? Guid.CreateVersion7(), contract, amount, method, purposeResult.Value, referenceResult.Value, registeredByUserId, utcNow)
         {
             ReceiptNumber = receiptResult.Value
         };

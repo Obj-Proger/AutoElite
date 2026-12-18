@@ -11,6 +11,10 @@ namespace AutoElite.Application.Payments.RegisterPayment;
 /// <param name="ExternalReference">The identifier in the bank or gateway, if any.</param>
 /// <param name="ConfirmNow">Whether to confirm the payment in the same action, for money already received.</param>
 /// <param name="ReceiptNumber">The number of the receipt the office gave, if any.</param>
+/// <param name="PaymentId">
+/// The identifier the client chose for the payment, so that a payment sent again, as from a queue of a device that was
+/// offline, is recorded once: the payment already recorded under it is answered instead.
+/// </param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
 public sealed record RegisterPaymentCommand(
     Guid ContractId,
@@ -19,4 +23,5 @@ public sealed record RegisterPaymentCommand(
     string? Purpose,
     string? ExternalReference = null,
     bool ConfirmNow = false,
-    string? ReceiptNumber = null) : ICommand<Guid>;
+    string? ReceiptNumber = null,
+    Guid? PaymentId = null) : ICommand<Guid>;

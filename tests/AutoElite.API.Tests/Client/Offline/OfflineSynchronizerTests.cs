@@ -5,7 +5,7 @@ using AutoElite.Domain.Enums;
 
 namespace AutoElite.API.Tests.Client.Offline;
 
-/// <summary>The actions a student takes without a network, sent to the API once it can be reached.</summary>
+/// <summary>The actions a user takes without a network, sent to the API once it can be reached.</summary>
 [Collection(nameof(ApiCollection))]
 public sealed class OfflineSynchronizerTests(ApiFactory api)
 {
@@ -106,5 +106,36 @@ public sealed class OfflineSynchronizerTests(ApiFactory api)
 
         (await queue.DismissAsync(rejected.Id, CancellationToken)).Should().BeTrue();
         (await queue.ListAsync(CancellationToken)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PaymentTakenWithoutANetworkAndSentAgain_IsRecordedOnce()
+    {
+        var (student, _, contractId, _) = await PrepareAsync();
+        student.Dispose();
+        using var admin = await api.SignedInClientAsync(UserRole.Administrator);
+        var (manager, managerUser) = await api.SignInAsync(UserRole.Manager);
+        manager.Dispose();
+        await using var device = new TestDevice(api);
+        await device.SignInAsync(managerUser);
+        var synchronizer = device.Get<OfflineSynchronizer>();
+        var payment = new RegisterContractPayment(
+            Guid.CreateVersion7(), contractId, 15000m, AutoElite.Client.Api.Models.PaymentMethod.Cash, "Обучение, 1 часть", IsReceived: true, "1042");
+
+        device.IsOnline = false;
+        var offline = await synchronizer.SubmitAsync(payment, CancellationToken);
+        device.IsOnline = true;
+        await synchronizer.SynchronizeAsync(CancellationToken);
+        // The device did not hear the answer and sends the payment once more.
+        var again = await synchronizer.SubmitAsync(payment, CancellationToken);
+        var payments = await admin.GetJsonAsync($"/api/v1/contracts/{contractId}/payments");
+        var contract = await admin.GetJsonAsync($"/api/v1/contracts/{contractId}");
+
+        offline.IsComplete.Should().BeFalse();
+        again.Should().Be(new SynchronizationResult(Sent: 1, Rejected: 0, IsComplete: true));
+        var recorded = payments.EnumerateArray().Should().ContainSingle().Which;
+        recorded.GetProperty("id").GetGuid().Should().Be(payment.PaymentId);
+        recorded.GetProperty("receiptNumber").GetString().Should().Be("1042");
+        contract.GetProperty("paidAmount").GetDecimal().Should().Be(15000m);
     }
 }

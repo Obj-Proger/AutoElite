@@ -72,6 +72,62 @@ public class PaymentCommandHandlerTests
         contract.PaidAmount.IsZero.Should().BeTrue();
     }
 
+    private Task<Result<Guid>> RegisterAs(Guid contractId, Guid paymentId) =>
+        new RegisterPaymentCommandHandler(_payments, CreateContractAccess(), new SchoolSettingsProvider(_settings), _manager, TestData.Clock()).Handle(
+            new RegisterPaymentCommand(contractId, 5000m, PaymentMethod.Cash, "Tuition", ConfirmNow: true, PaymentId: paymentId),
+            TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task Register_WithTheClientId_RecordsThePaymentUnderIt()
+    {
+        var contract = SeedContract();
+        var paymentId = Guid.CreateVersion7();
+
+        var result = await RegisterAs(contract.Id, paymentId);
+
+        result.Value.Should().Be(paymentId);
+        _payments.Items.Should().ContainSingle().Which.Id.Should().Be(paymentId);
+    }
+
+    [Fact]
+    public async Task Register_SentAgainWithTheSameClientId_RecordsItOnce()
+    {
+        var contract = SeedContract();
+        var paymentId = Guid.CreateVersion7();
+        await RegisterAs(contract.Id, paymentId);
+
+        var again = await RegisterAs(contract.Id, paymentId);
+
+        again.Value.Should().Be(paymentId);
+        _payments.Items.Should().ContainSingle();
+        contract.PaidAmount.Amount.Should().Be(5000m);
+    }
+
+    [Fact]
+    public async Task Register_ClientIdOfAPaymentOfAnotherContract_ReturnsIdTaken()
+    {
+        var first = SeedContract();
+        var second = SeedContract();
+        var paymentId = Guid.CreateVersion7();
+        await RegisterAs(first.Id, paymentId);
+
+        var result = await RegisterAs(second.Id, paymentId);
+
+        result.Error.Should().Be(ApplicationErrors.Payment.IdTaken);
+        second.PaidAmount.IsZero.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Register_EmptyClientId_ReturnsIdEmpty()
+    {
+        var contract = SeedContract();
+
+        var result = await RegisterAs(contract.Id, Guid.Empty);
+
+        result.Error.Should().Be(DomainErrors.Payment.IdEmpty);
+        _payments.Items.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Register_MethodTheSchoolDoesNotAccept_ReturnsMethodNotAcceptedAndRecordsNothing()
     {

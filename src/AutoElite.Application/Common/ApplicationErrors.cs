@@ -398,6 +398,10 @@ public static class ApplicationErrors
         /// <summary>The amount of an online payment is not positive or exceeds the debt.</summary>
         public static readonly Error AmountOverDebt = Error.Validation(
             "Payment.AmountOverDebt", "The amount must be greater than zero and at most the debt.");
+
+        /// <summary>A payment with the identifier the client chose is already recorded for another contract.</summary>
+        public static readonly Error IdTaken = Error.Conflict(
+            "Payment.IdTaken", "Another payment already has this identifier.");
     }
 
     /// <summary>Errors of theory lessons that need more than the lesson to check.</summary>

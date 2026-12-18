@@ -890,6 +890,9 @@ public static class DomainErrors
     /// <summary>Errors related to the <see cref="Entities.Payment"/> aggregate.</summary>
     public static class Payment
     {
+        /// <summary>The identifier the client chose for the payment is empty.</summary>
+        public static readonly Error IdEmpty = new("Payment.IdEmpty", "Payment identifier cannot be empty.", ErrorType.Validation);
+
         /// <summary>The amount is not in the currency of the contract.</summary>
         public static readonly Error CurrencyMismatch = new("Payment.CurrencyMismatch", "Payment must be in the currency of the contract.", ErrorType.Validation);
 
