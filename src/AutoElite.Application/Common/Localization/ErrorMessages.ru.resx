@@ -256,8 +256,29 @@
   <data name="ChatMessage.TooManyAttachments" xml:space="preserve">
     <value>В сообщении может быть не больше 10 вложений.</value>
   </data>
+  <data name="Contract.AdmissionReasonEmpty" xml:space="preserve">
+    <value>Укажите причину ручного допуска.</value>
+  </data>
+  <data name="Contract.AdmissionReasonTooLong" xml:space="preserve">
+    <value>Причина ручного допуска слишком длинная.</value>
+  </data>
+  <data name="Contract.AlreadyAdmittedManually" xml:space="preserve">
+    <value>Ученик уже допущен вручную.</value>
+  </data>
   <data name="Contract.BirthDateRequired" xml:space="preserve">
     <value>Для договора нужна дата рождения ученика.</value>
+  </data>
+  <data name="Contract.CertificateAlreadyIssued" xml:space="preserve">
+    <value>Свидетельство уже выдано.</value>
+  </data>
+  <data name="Contract.CertificateDateOutOfRange" xml:space="preserve">
+    <value>Дата выдачи свидетельства — не раньше начала обучения и не позже сегодняшнего дня.</value>
+  </data>
+  <data name="Contract.CertificateNumberEmpty" xml:space="preserve">
+    <value>Укажите номер свидетельства.</value>
+  </data>
+  <data name="Contract.CertificateNumberTooLong" xml:space="preserve">
+    <value>Номер свидетельства слишком длинный.</value>
   </data>
   <data name="Contract.CuratorAlreadyAssigned" xml:space="preserve">
     <value>Этот менеджер уже куратор ученика.</value>
@@ -277,8 +298,17 @@
   <data name="Contract.InstallmentNotFound" xml:space="preserve">
     <value>В графике платежей договора нет такой части.</value>
   </data>
+  <data name="Contract.InternalExamNotPassed" xml:space="preserve">
+    <value>Свидетельство выдаётся после сдачи обеих частей внутреннего экзамена.</value>
+  </data>
+  <data name="Contract.NoCertificate" xml:space="preserve">
+    <value>Свидетельство ещё не выдано.</value>
+  </data>
   <data name="Contract.NoCurator" xml:space="preserve">
     <value>У ученика пока нет куратора.</value>
+  </data>
+  <data name="Contract.NotAdmittedManually" xml:space="preserve">
+    <value>Ученик не допускался вручную.</value>
   </data>
   <data name="Contract.NotTheCurator" xml:space="preserve">
     <value>В переписке с офисом участвуют только ученик и его куратор.</value>
@@ -306,6 +336,12 @@
   </data>
   <data name="Contract.StudentMismatch" xml:space="preserve">
     <value>Ученик не относится к этому договору.</value>
+  </data>
+  <data name="Contract.Terminated" xml:space="preserve">
+    <value>Договор расторгнут.</value>
+  </data>
+  <data name="Contract.UserIdEmpty" xml:space="preserve">
+    <value>Не указан пользователь.</value>
   </data>
   <data name="ContractInstallment.NotFound" xml:space="preserve">
     <value>Часть графика платежей не найдена.</value>
@@ -465,6 +501,24 @@
   </data>
   <data name="Lists.OrderMismatch" xml:space="preserve">
     <value>Новый порядок должен содержать каждый пункт списка ровно один раз.</value>
+  </data>
+  <data name="MedicalCertificate.CategoriesTooLong" xml:space="preserve">
+    <value>Список категорий слишком длинный.</value>
+  </data>
+  <data name="MedicalCertificate.DocumentIdEmpty" xml:space="preserve">
+    <value>Не указан файл справки.</value>
+  </data>
+  <data name="MedicalCertificate.IssuedInFuture" xml:space="preserve">
+    <value>Дата выдачи справки не может быть в будущем.</value>
+  </data>
+  <data name="MedicalCertificate.NumberEmpty" xml:space="preserve">
+    <value>Укажите номер медицинской справки.</value>
+  </data>
+  <data name="MedicalCertificate.NumberTooLong" xml:space="preserve">
+    <value>Номер медицинской справки слишком длинный.</value>
+  </data>
+  <data name="MedicalCertificate.ValidityOutOfRange" xml:space="preserve">
+    <value>Справка должна действовать после даты выдачи и не дольше 10 лет.</value>
   </data>
   <data name="Payment.AmountOverDebt" xml:space="preserve">
     <value>Сумма должна быть больше нуля и не больше долга.</value>
@@ -1435,14 +1489,26 @@
   <data name="SchoolSettings.AccessLogRetentionOutOfRange" xml:space="preserve">
     <value>Записи журнала доступа хранятся от 1 до 10 лет.</value>
   </data>
+  <data name="SchoolSettings.AdmissionOutOfRange" xml:space="preserve">
+    <value>Доля теории — от 1 до 100 %, число тестов — от 1 до 10.</value>
+  </data>
   <data name="SchoolSettings.CancellationNoticeOutOfRange" xml:space="preserve">
     <value>Срок отмены занятия студентом должен быть от 0 до 72 часов.</value>
+  </data>
+  <data name="SchoolSettings.ContractCompletionNotDefined" xml:space="preserve">
+    <value>Когда завершается договор — указано неверно.</value>
   </data>
   <data name="SchoolSettings.DuplicateLeadLimitException" xml:space="preserve">
     <value>У менеджера может быть только одно исключение из лимита.</value>
   </data>
   <data name="SchoolSettings.DuplicateReminder" xml:space="preserve">
     <value>Напоминания о занятии не должны повторяться.</value>
+  </data>
+  <data name="SchoolSettings.ExamRetakeServiceIdEmpty" xml:space="preserve">
+    <value>Услуга пересдачи не указана.</value>
+  </data>
+  <data name="SchoolSettings.FreeExamRetakesOutOfRange" xml:space="preserve">
+    <value>Бесплатных пересдач — от 0 до 10.</value>
   </data>
   <data name="SchoolSettings.GraceSignInsOutOfRange" xml:space="preserve">
     <value>Входов без кода может быть от 0 до 10.</value>
@@ -1462,11 +1528,17 @@
   <data name="SchoolSettings.MaxFailedSignInsOutOfRange" xml:space="preserve">
     <value>Неверных попыток до закрытия входа может быть от 3 до 20.</value>
   </data>
+  <data name="SchoolSettings.MedicalCertificateReminderOutOfRange" xml:space="preserve">
+    <value>Напоминание о медсправке — от 0 до 90 дней до окончания.</value>
+  </data>
   <data name="SchoolSettings.NextContactReminderOutOfRange" xml:space="preserve">
     <value>Напоминание о контакте может приходить не раньше чем за сутки.</value>
   </data>
   <data name="SchoolSettings.NoPaymentMethods" xml:space="preserve">
     <value>Выберите хотя бы один способ оплаты.</value>
+  </data>
+  <data name="SchoolSettings.NotAdmittedPolicyNotDefined" xml:space="preserve">
+    <value>Что делать с недопущенным учеником — указано неверно.</value>
   </data>
   <data name="SchoolSettings.NotFound" xml:space="preserve">
     <value>Настройки автошколы не найдены.</value>
@@ -1488,6 +1560,9 @@
   </data>
   <data name="SchoolSettings.SessionIdleLifetimeOutOfRange" xml:space="preserve">
     <value>Сеанс без действий может жить от 1 до 90 дней.</value>
+  </data>
+  <data name="SchoolSettings.StateExamRulesOutOfRange" xml:space="preserve">
+    <value>Правило экзамена в ГИБДД вне допустимых пределов.</value>
   </data>
   <data name="SchoolSettings.TimeZoneEmpty" xml:space="preserve">
     <value>Часовой пояс не может быть пустым.</value>
@@ -1587,6 +1662,30 @@
   </data>
   <data name="StaffTask.UserIdEmpty" xml:space="preserve">
     <value>Идентификатор пользователя не может быть пустым GUID.</value>
+  </data>
+  <data name="StateExamAttempt.AlreadyConfirmed" xml:space="preserve">
+    <value>Попытка уже подтверждена.</value>
+  </data>
+  <data name="StateExamAttempt.ContractTerminated" xml:space="preserve">
+    <value>По расторгнутому договору попытку записать нельзя.</value>
+  </data>
+  <data name="StateExamAttempt.OfficeTooLong" xml:space="preserve">
+    <value>Название подразделения слишком длинное.</value>
+  </data>
+  <data name="StateExamAttempt.OutcomeNotDefined" xml:space="preserve">
+    <value>Результат указан неверно.</value>
+  </data>
+  <data name="StateExamAttempt.PartNotDefined" xml:space="preserve">
+    <value>Часть экзамена указана неверно.</value>
+  </data>
+  <data name="StateExamAttempt.ScoreOutOfRange" xml:space="preserve">
+    <value>Баллы — только для состоявшейся попытки: до 99 штрафных за вождение, до 30 ошибок за теорию.</value>
+  </data>
+  <data name="StateExamAttempt.TakenInFuture" xml:space="preserve">
+    <value>Результат можно записать только за наступивший день.</value>
+  </data>
+  <data name="StateExamAttempt.UserIdEmpty" xml:space="preserve">
+    <value>Не указан пользователь.</value>
   </data>
   <data name="StudyGroup.AlreadyActive" xml:space="preserve">
     <value>Группа уже активна.</value>
@@ -1890,6 +1989,9 @@
   </data>
   <data name="User.LeadLimitOutOfRange" xml:space="preserve">
     <value>Лимит заявок в работе должен быть от 1 до 1000.</value>
+  </data>
+  <data name="User.NoMedicalCertificate" xml:space="preserve">
+    <value>Медицинская справка не внесена.</value>
   </data>
   <data name="User.NotFound" xml:space="preserve">
     <value>Пользователь не найден.</value>

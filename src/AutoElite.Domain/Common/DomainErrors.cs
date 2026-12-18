@@ -268,6 +268,52 @@ public static class DomainErrors
         /// <summary>The student passed in is not the student of the contract.</summary>
         public static readonly Error StudentMismatch = new(
             "Contract.StudentMismatch", "The student is not the student of the contract.", ErrorType.Validation);
+
+        /// <summary>The reason of admission by hand is null, empty, or whitespace.</summary>
+        public static readonly Error AdmissionReasonEmpty = new(
+            "Contract.AdmissionReasonEmpty", "The reason of admission by hand is required.", ErrorType.Validation);
+
+        /// <summary>The reason of admission by hand exceeds the maximum allowed length.</summary>
+        public static readonly Error AdmissionReasonTooLong = new(
+            "Contract.AdmissionReasonTooLong", "The reason of admission by hand exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The student was already admitted by hand.</summary>
+        public static readonly Error AlreadyAdmittedManually = new(
+            "Contract.AlreadyAdmittedManually", "The student is already admitted by hand.", ErrorType.Conflict);
+
+        /// <summary>The student was not admitted by hand.</summary>
+        public static readonly Error NotAdmittedManually = new(
+            "Contract.NotAdmittedManually", "The student was not admitted by hand.", ErrorType.Conflict);
+
+        /// <summary>The identifier of the user is an empty GUID.</summary>
+        public static readonly Error UserIdEmpty = new("Contract.UserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The contract was terminated.</summary>
+        public static readonly Error Terminated = new("Contract.Terminated", "The contract is terminated.", ErrorType.Conflict);
+
+        /// <summary>The certificate of completed training was already issued.</summary>
+        public static readonly Error CertificateAlreadyIssued = new(
+            "Contract.CertificateAlreadyIssued", "The certificate is already issued.", ErrorType.Conflict);
+
+        /// <summary>The student has not passed both parts of the internal exam.</summary>
+        public static readonly Error InternalExamNotPassed = new(
+            "Contract.InternalExamNotPassed", "The certificate is issued after both parts of the internal exam are passed.", ErrorType.Conflict);
+
+        /// <summary>No certificate of completed training was issued.</summary>
+        public static readonly Error NoCertificate = new(
+            "Contract.NoCertificate", "The certificate is not issued yet.", ErrorType.Conflict);
+
+        /// <summary>The certificate number is null, empty, or whitespace.</summary>
+        public static readonly Error CertificateNumberEmpty = new(
+            "Contract.CertificateNumberEmpty", "The certificate number is required.", ErrorType.Validation);
+
+        /// <summary>The certificate number exceeds the maximum allowed length.</summary>
+        public static readonly Error CertificateNumberTooLong = new(
+            "Contract.CertificateNumberTooLong", "The certificate number exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The day of issue is before the start or after the current day.</summary>
+        public static readonly Error CertificateDateOutOfRange = new(
+            "Contract.CertificateDateOutOfRange", "The certificate is issued no earlier than the start of training and no later than today.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="ValueObjects.ContractOrganization"/> value object.</summary>
@@ -858,6 +904,34 @@ public static class DomainErrors
         public static readonly Error InvalidFormat = new("LicensePlate.InvalidFormat", "Licence plate must consist of 2 to 15 letters and digits.", ErrorType.Validation);
     }
 
+    /// <summary>Errors related to <see cref="ValueObjects.MedicalCertificate"/> validation.</summary>
+    public static class MedicalCertificate
+    {
+        /// <summary>The number is null, empty, or whitespace.</summary>
+        public static readonly Error NumberEmpty = new(
+            "MedicalCertificate.NumberEmpty", "The certificate number is required.", ErrorType.Validation);
+
+        /// <summary>The number exceeds the maximum allowed length.</summary>
+        public static readonly Error NumberTooLong = new(
+            "MedicalCertificate.NumberTooLong", "The certificate number exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The categories exceed the maximum allowed length.</summary>
+        public static readonly Error CategoriesTooLong = new(
+            "MedicalCertificate.CategoriesTooLong", "The categories exceed the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The day of issue is after the current day.</summary>
+        public static readonly Error IssuedInFuture = new(
+            "MedicalCertificate.IssuedInFuture", "The date of issue cannot be in the future.", ErrorType.Validation);
+
+        /// <summary>The last valid day is not after the day of issue or too far after it.</summary>
+        public static readonly Error ValidityOutOfRange = new(
+            "MedicalCertificate.ValidityOutOfRange", "The certificate must end after the day of issue and within 10 years.", ErrorType.Validation);
+
+        /// <summary>The identifier of the scan is an empty GUID.</summary>
+        public static readonly Error DocumentIdEmpty = new(
+            "MedicalCertificate.DocumentIdEmpty", "Document ID cannot be an empty GUID.", ErrorType.Validation);
+    }
+
     /// <summary>Errors related to <see cref="ValueObjects.Money"/> validation.</summary>
     public static class Money
     {
@@ -1288,6 +1362,34 @@ public static class DomainErrors
         /// <summary>The number of days before a due part to remind is out of range.</summary>
         public static readonly Error PaymentReminderOutOfRange = new(
             "SchoolSettings.PaymentReminderOutOfRange", "A payment reminder can come from 0 to 30 days before the due date.", ErrorType.Validation);
+
+        /// <summary>A condition of admission is out of range.</summary>
+        public static readonly Error AdmissionOutOfRange = new(
+            "SchoolSettings.AdmissionOutOfRange", "The share of theory must be from 1 to 100% and the number of tests from 1 to 10.", ErrorType.Validation);
+
+        /// <summary>The value is not a defined <see cref="Enums.NotAdmittedPolicy"/> value.</summary>
+        public static readonly Error NotAdmittedPolicyNotDefined = new(
+            "SchoolSettings.NotAdmittedPolicyNotDefined", "What happens to a student who is not admitted is not valid.", ErrorType.Validation);
+
+        /// <summary>The number of free retakes is out of range.</summary>
+        public static readonly Error FreeExamRetakesOutOfRange = new(
+            "SchoolSettings.FreeExamRetakesOutOfRange", "Free retakes must be from 0 to 10.", ErrorType.Validation);
+
+        /// <summary>The identifier of the retake service is an empty GUID.</summary>
+        public static readonly Error ExamRetakeServiceIdEmpty = new(
+            "SchoolSettings.ExamRetakeServiceIdEmpty", "Retake service ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The days before the end of the certificate are out of range.</summary>
+        public static readonly Error MedicalCertificateReminderOutOfRange = new(
+            "SchoolSettings.MedicalCertificateReminderOutOfRange", "The reminder about the medical certificate must be from 0 to 90 days before it ends.", ErrorType.Validation);
+
+        /// <summary>The value is not a defined <see cref="Enums.ContractCompletionMode"/> value.</summary>
+        public static readonly Error ContractCompletionNotDefined = new(
+            "SchoolSettings.ContractCompletionNotDefined", "When a contract is completed is not valid.", ErrorType.Validation);
+
+        /// <summary>A rule of the exam in the traffic police is out of range.</summary>
+        public static readonly Error StateExamRulesOutOfRange = new(
+            "SchoolSettings.StateExamRulesOutOfRange", "A rule of the traffic police exam is out of range.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>
@@ -1341,6 +1443,42 @@ public static class DomainErrors
 
         /// <summary>The identifier of the acting user is an empty GUID.</summary>
         public static readonly Error UserIdEmpty = new("StaffTask.UserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.StateExamAttempt"/> aggregate.</summary>
+    public static class StateExamAttempt
+    {
+        /// <summary>The contract was terminated.</summary>
+        public static readonly Error ContractTerminated = new(
+            "StateExamAttempt.ContractTerminated", "An attempt cannot be recorded on a terminated contract.", ErrorType.Conflict);
+
+        /// <summary>The identifier of the user is an empty GUID.</summary>
+        public static readonly Error UserIdEmpty = new(
+            "StateExamAttempt.UserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The attempt was already confirmed.</summary>
+        public static readonly Error AlreadyConfirmed = new(
+            "StateExamAttempt.AlreadyConfirmed", "The attempt is already confirmed.", ErrorType.Conflict);
+
+        /// <summary>The part is not a defined <see cref="Enums.ExamKind"/> value.</summary>
+        public static readonly Error PartNotDefined = new(
+            "StateExamAttempt.PartNotDefined", "The part of the exam is not valid.", ErrorType.Validation);
+
+        /// <summary>The outcome is not a defined <see cref="Enums.StateExamOutcome"/> value.</summary>
+        public static readonly Error OutcomeNotDefined = new(
+            "StateExamAttempt.OutcomeNotDefined", "The result is not valid.", ErrorType.Validation);
+
+        /// <summary>A taken attempt is dated in the future.</summary>
+        public static readonly Error TakenInFuture = new(
+            "StateExamAttempt.TakenInFuture", "A result can be recorded only for a day that has come.", ErrorType.Validation);
+
+        /// <summary>The points are out of range or given for an attempt not taken.</summary>
+        public static readonly Error ScoreOutOfRange = new(
+            "StateExamAttempt.ScoreOutOfRange", "Points are given only for a taken attempt: up to 99 penalty points for driving, up to 30 mistakes for theory.", ErrorType.Validation);
+
+        /// <summary>The office exceeds the maximum allowed length.</summary>
+        public static readonly Error OfficeTooLong = new(
+            "StateExamAttempt.OfficeTooLong", "The office name exceeds the maximum allowed length.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.StudyGroup"/> aggregate.</summary>
@@ -1650,6 +1788,10 @@ public static class DomainErrors
         /// <summary>The date of birth is in the future or more than 120 years ago.</summary>
         public static readonly Error BirthDateOutOfRange = new(
             "User.BirthDateOutOfRange", "The date of birth must not be in the future or more than 120 years ago.", ErrorType.Validation);
+
+        /// <summary>No medical certificate is recorded.</summary>
+        public static readonly Error NoMedicalCertificate = new(
+            "User.NoMedicalCertificate", "No medical certificate is recorded.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to the <see cref="Entities.UserRoleAssignment"/> entity.</summary>

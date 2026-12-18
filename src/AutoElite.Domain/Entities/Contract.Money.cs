@@ -173,6 +173,28 @@ public sealed partial class Contract
         return states;
     }
 
+    /// <summary>
+    /// Works out what is overdue on a day: the parts of the schedule not paid by their day, or, without a schedule, the
+    /// whole debt, since the whole price is due at the start.
+    /// </summary>
+    /// <param name="today">The current day of the school.</param>
+    /// <returns>The overdue amount, zero when nothing is overdue, and how many days the oldest overdue part is late.</returns>
+    public OverdueDebt OverdueOn(DateOnly today)
+    {
+        if (_installments.Count == 0)
+        {
+            return Debt.IsPositive
+                ? new OverdueDebt(Debt, Math.Max(0, today.DayNumber - StartDate.DayNumber))
+                : new OverdueDebt(Money.Zero(Price.Currency), 0);
+        }
+
+        var overdue = ScheduleOn(today).Where(state => state.IsOverdue).ToList();
+
+        return new OverdueDebt(
+            SumOf(overdue.Select(state => state.Remaining), Price.Currency),
+            overdue.Count == 0 ? 0 : overdue.Max(state => state.DaysOverdue));
+    }
+
     /// <summary>Records that the customer was reminded of a part of the schedule on a day.</summary>
     /// <param name="installmentId">The part.</param>
     /// <param name="day">The day of the reminder.</param>
@@ -280,6 +302,9 @@ public sealed partial class Contract
         }
     }
 
+    private static Money SumOf(IEnumerable<Money> amounts, Currency currency) =>
+        amounts.Aggregate(Money.Zero(currency), (sum, amount) => sum + amount);
+
     private static Money SumOf(IEnumerable<ContractServiceLine> services, Currency currency) =>
         services.Aggregate(Money.Zero(currency), (sum, line) => sum + line.Total);
 
@@ -301,6 +326,15 @@ public sealed partial class Contract
 /// <param name="DiscountAmount">What the discount takes off.</param>
 /// <param name="Price">The price to pay.</param>
 public sealed record PriceComposition(Money DiscountAmount, Money Price);
+
+/// <summary>What a contract has overdue on a day.</summary>
+/// <param name="Amount">The amount overdue; zero when nothing is.</param>
+/// <param name="Days">How many days the oldest overdue part is late; zero when nothing is overdue.</param>
+public sealed record OverdueDebt(Money Amount, int Days)
+{
+    /// <summary>Gets a value indicating whether anything is overdue.</summary>
+    public bool IsOverdue => Amount.IsPositive;
+}
 
 /// <summary>The state of a part of a contract's payment schedule on a day.</summary>
 /// <param name="Installment">The part.</param>

@@ -482,6 +482,10 @@ public sealed partial class Contract : AuditableEntity
         ClosedOn = closedOn;
         TerminationReason = terminationReason;
         RaiseDomainEvent(new ContractClosedDomainEvent(Id, StudentId, status, utcNow));
+
+        // The closing event tells of the termination; no separate change of stage is raised.
+        if (status == ContractStatus.Terminated)
+            Stage = StudentStage.Terminated;
     }
 
     private Result ValidateAmount(Money amount)

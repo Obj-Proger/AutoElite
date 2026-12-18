@@ -69,6 +69,15 @@ public enum NotificationType
     /// <summary>A part of the payment schedule of a contract the manager curates is overdue.</summary>
     PaymentOverdue = 22,
 
+    /// <summary>The student met the school's conditions and may take the internal exam.</summary>
+    AdmittedToExam = 23,
+
+    /// <summary>The student's medical certificate ends soon or has ended.</summary>
+    MedicalCertificateExpiring = 24,
+
+    /// <summary>A student the manager curates reported an attempt at the exam in the traffic police.</summary>
+    StateExamReported = 25,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }

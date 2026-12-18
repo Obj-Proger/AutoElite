@@ -90,6 +90,18 @@ public sealed class User : AuditableEntity
     /// </summary>
     public DateOnly? BirthDate { get; private set; }
 
+    /// <summary>
+    /// Gets the student's medical certificate, or <see langword="null"/> if none has been recorded. The school may
+    /// require a valid one for admission to the internal exam.
+    /// </summary>
+    public MedicalCertificate? MedicalCertificate { get; private set; }
+
+    /// <summary>
+    /// Gets the day the student and the curator were last reminded that the medical certificate ends, or
+    /// <see langword="null"/> if not since the certificate was recorded; a new certificate clears it.
+    /// </summary>
+    public DateOnly? MedicalCertificateRemindedOn { get; private set; }
+
     private User(Guid id, FullName fullName, Email email, PhoneNumber? phone, Guid? branchId, Language preferredLanguage) : base(id)
     {
         FullName = fullName;
@@ -152,6 +164,35 @@ public sealed class User : AuditableEntity
             return Result.Failure(DomainErrors.User.BirthDateOutOfRange);
 
         BirthDate = birthDate;
+
+        return Result.Success();
+    }
+
+    /// <summary>Records, replaces or clears the student's medical certificate.</summary>
+    /// <param name="certificate">The certificate, or <see langword="null"/> to clear it.</param>
+    /// <returns>A failure if the user is inactive.</returns>
+    public Result SetMedicalCertificate(MedicalCertificate? certificate)
+    {
+        if (!IsActive)
+            return Result.Failure(DomainErrors.User.CannotModifyInactive);
+
+        if (!Equals(MedicalCertificate, certificate))
+            MedicalCertificateRemindedOn = null;
+
+        MedicalCertificate = certificate;
+
+        return Result.Success();
+    }
+
+    /// <summary>Records that the student and the curator were reminded that the medical certificate ends.</summary>
+    /// <param name="day">The day of the reminder.</param>
+    /// <returns>A failure if no certificate is recorded.</returns>
+    public Result RecordMedicalCertificateReminder(DateOnly day)
+    {
+        if (MedicalCertificate is null)
+            return Result.Failure(DomainErrors.User.NoMedicalCertificate);
+
+        MedicalCertificateRemindedOn = day;
 
         return Result.Success();
     }
