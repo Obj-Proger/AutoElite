@@ -17,6 +17,15 @@ public sealed class ManagedContractEntry
     /// <summary>Gets a value indicating whether the student still owes money on the contract.</summary>
     public bool HasDebt { get; init; }
 
+    /// <summary>Gets what is overdue by the payment schedule, such as «Просрочено 21 120 ₽», or <see langword="null"/>.</summary>
+    public string? Overdue { get; init; }
+
+    /// <summary>Gets a value indicating whether a part of the schedule is overdue.</summary>
+    public bool HasOverdue => Overdue is not null;
+
+    /// <summary>Gets the parts of the payment schedule; none for a contract without one.</summary>
+    public IReadOnlyList<SchedulePartEntry> Parts { get; init; } = [];
+
     /// <summary>Gets the driving hours completed out of those of the course.</summary>
     public required string Practice { get; init; }
 
@@ -37,4 +46,13 @@ public sealed class ManagedContractEntry
 
     /// <summary>Gets a value indicating whether a payment can be recorded towards the contract.</summary>
     public bool CanAddPayment => AddPaymentCommand is not null;
+
+    /// <summary>
+    /// Gets the command that reminds the customer of the part of the schedule that is due, or <see langword="null"/>
+    /// when nothing is due.
+    /// </summary>
+    public ICommand? RemindCommand { get; init; }
+
+    /// <summary>Gets a value indicating whether the customer can be reminded of a payment.</summary>
+    public bool CanRemind => RemindCommand is not null;
 }

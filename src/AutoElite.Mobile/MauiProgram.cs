@@ -180,6 +180,8 @@ public static class MauiProgram
         builder.Services.AddTransient<ManagedStudentViewModel>();
         builder.Services.AddTransient<PaymentPage>();
         builder.Services.AddTransient<PaymentViewModel>();
+        builder.Services.AddTransient<PaymentResultPage>();
+        builder.Services.AddTransient<PaymentResultViewModel>();
         builder.Services.AddTransient<LeadsPage>();
         builder.Services.AddTransient<LeadsViewModel>();
         builder.Services.AddTransient<LeadPage>();

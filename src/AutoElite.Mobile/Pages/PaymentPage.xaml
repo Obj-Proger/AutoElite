@@ -9,10 +9,44 @@
     x:DataType="pages:PaymentViewModel"
     Title="{l:Text Payment.Title}">
 
-    <!-- The contract, then the amount with its currency, the way of paying, the purpose and whether the money is received. -->
+    <!--
+        The contract, then the amounts the payment schedule suggests as chips, the first one chosen, with another sum to
+        type; the amount, the way of paying as segments, the number of the receipt of the office and the purpose; whether
+        the money is received; and the button with the amount, over a line that the payment waits on the device without a
+        network.
+    -->
     <ScrollView>
         <controls:PageColumn Padding="20,8,20,32" MaximumWidthRequest="560" Spacing="14">
             <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{Binding Contract}" />
+
+            <FlexLayout Wrap="Wrap" Margin="0,0,-8,-8" IsVisible="{Binding HasAmounts}" BindableLayout.ItemsSource="{Binding Amounts}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="pages:ChoiceEntry">
+                        <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Name}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ChooseCommand}" />
+                            </Border.GestureRecognizers>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                                    <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label
+                                FontFamily="TextSemiBold"
+                                FontSize="14"
+                                Text="{Binding Name}"
+                                TextColor="{DynamicResource Text}"
+                                VerticalOptions="Center">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsChosen}" Value="True">
+                                        <Setter Property="TextColor" Value="{DynamicResource AccentText}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
@@ -24,8 +58,25 @@
                         <Label Grid.Column="1" Style="{StaticResource BodyLarge}" Text="{Binding Currency}" VerticalOptions="Center" />
                     </Grid>
                     <Label Style="{StaticResource Caption}" Text="{l:Text Payment.Method}" />
+                    <Border Style="{StaticResource SegmentBar}">
+                        <controls:SegmentRow BindableLayout.ItemsSource="{Binding Methods}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="pages:ChoiceEntry">
+                                    <Button Style="{StaticResource Segment}" Text="{Binding Name}" Command="{Binding ChooseCommand}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsChosen}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                                <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </controls:SegmentRow>
+                    </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Payment.Receipt}" />
                     <Border Style="{StaticResource Field}">
-                        <Picker Title="{l:Text Payment.Method}" ItemsSource="{Binding Methods}" SelectedIndex="{Binding MethodIndex}" />
+                        <Entry Text="{Binding ReceiptNumber}" Placeholder="{l:Text Payment.ReceiptHint}" MaxLength="100" />
                     </Border>
                     <Label Style="{StaticResource Caption}" Text="{l:Text Payment.Purpose}" />
                     <Border Style="{StaticResource Field}">
@@ -45,7 +96,8 @@
             </Border>
 
             <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
-            <Button Text="{l:Text Payment.Save}" Command="{Binding SaveCommand}" />
+            <Button Text="{Binding SaveText}" Command="{Binding SaveCommand}" />
+            <Label Style="{StaticResource Caption}" Text="{l:Text Payment.OfflineHint}" HorizontalTextAlignment="Center" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
         </controls:PageColumn>
     </ScrollView>

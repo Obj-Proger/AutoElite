@@ -43,6 +43,9 @@
   <data name="Action.Other" xml:space="preserve">
     <value>An action</value>
   </data>
+  <data name="Action.Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
   <data name="Action.Rating" xml:space="preserve">
     <value>Rating a lesson</value>
   </data>
@@ -1219,6 +1222,36 @@
   <data name="OfferSlot.Where" xml:space="preserve">
     <value>Vehicle and place</value>
   </data>
+  <data name="Part.Due" xml:space="preserve">
+    <value>due {0}</value>
+  </data>
+  <data name="Part.Overdue" xml:space="preserve">
+    <value>due {0} · overdue {1}</value>
+  </data>
+  <data name="Part.OverdueTotal" xml:space="preserve">
+    <value>Overdue {0}</value>
+  </data>
+  <data name="Part.Paid" xml:space="preserve">
+    <value>{0} · paid</value>
+  </data>
+  <data name="Part.PaidSome" xml:space="preserve">
+    <value>paid {0}</value>
+  </data>
+  <data name="Part.Remind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="Part.RemindDone" xml:space="preserve">
+    <value>The customer has been reminded of the payment.</value>
+  </data>
+  <data name="Part.RemindTitle" xml:space="preserve">
+    <value>Reminder</value>
+  </data>
+  <data name="Part.Reminded" xml:space="preserve">
+    <value>reminded {0}</value>
+  </data>
+  <data name="Part.Title" xml:space="preserve">
+    <value>Part {0}</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>The passwords do not match.</value>
   </data>
@@ -1234,8 +1267,50 @@
   <data name="Password.Rules" xml:space="preserve">
     <value>From 8 to 128 characters, with at least one letter and one digit.</value>
   </data>
+  <data name="Pay.AtSchool" xml:space="preserve">
+    <value>Payment is taken at the driving school.</value>
+  </data>
+  <data name="Pay.Button" xml:space="preserve">
+    <value>Pay {0}</value>
+  </data>
+  <data name="Pay.Hint" xml:space="preserve">
+    <value>The page of the payment service opens; the receipt goes to the customer.</value>
+  </data>
+  <data name="Pay.NoPage" xml:space="preserve">
+    <value>The payment service did not give a page to pay on. Try again later.</value>
+  </data>
+  <data name="PayResult.Check" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="PayResult.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="PayResult.NotCharged" xml:space="preserve">
+    <value>No money was taken for this attempt.</value>
+  </data>
+  <data name="PayResult.NotPaid" xml:space="preserve">
+    <value>Payment did not go through</value>
+  </data>
+  <data name="PayResult.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="PayResult.Refunded" xml:space="preserve">
+    <value>Payment returned</value>
+  </data>
+  <data name="PayResult.Waiting" xml:space="preserve">
+    <value>Payment is being processed</value>
+  </data>
+  <data name="PayResult.WaitingHint" xml:space="preserve">
+    <value>Pay on the page of the payment service; the status here updates by itself.</value>
+  </data>
+  <data name="PayResult.What" xml:space="preserve">
+    <value>{0} under contract No. {1}</value>
+  </data>
   <data name="Payment.Add" xml:space="preserve">
     <value>Record a payment</value>
+  </data>
+  <data name="Payment.AllChoice" xml:space="preserve">
+    <value>All · {0}</value>
   </data>
   <data name="Payment.Amount" xml:space="preserve">
     <value>Amount</value>
@@ -1245,6 +1320,9 @@
   </data>
   <data name="Payment.BankTransfer" xml:space="preserve">
     <value>Bank transfer</value>
+  </data>
+  <data name="Payment.CardShort" xml:space="preserve">
+    <value>Card</value>
   </data>
   <data name="Payment.Cash" xml:space="preserve">
     <value>Cash</value>
@@ -1264,8 +1342,32 @@
   <data name="Payment.Method" xml:space="preserve">
     <value>How the student paid</value>
   </data>
+  <data name="Payment.OfflineHint" xml:space="preserve">
+    <value>Without a network the payment is kept and sent later.</value>
+  </data>
+  <data name="Payment.OtherChoice" xml:space="preserve">
+    <value>Another sum</value>
+  </data>
+  <data name="Payment.OverdueChoice" xml:space="preserve">
+    <value>Overdue · {0}</value>
+  </data>
+  <data name="Payment.PartChoice" xml:space="preserve">
+    <value>Part {0} · {1}</value>
+  </data>
+  <data name="Payment.PartPurpose" xml:space="preserve">
+    <value>{0}, part {1}</value>
+  </data>
   <data name="Payment.Purpose" xml:space="preserve">
     <value>Purpose</value>
+  </data>
+  <data name="Payment.Queued" xml:space="preserve">
+    <value>There is no network: the payment is kept on the device and will be sent when it returns.</value>
+  </data>
+  <data name="Payment.Receipt" xml:space="preserve">
+    <value>Receipt number</value>
+  </data>
+  <data name="Payment.ReceiptHint" xml:space="preserve">
+    <value>Optional</value>
   </data>
   <data name="Payment.Received" xml:space="preserve">
     <value>The money is received</value>
@@ -1273,11 +1375,20 @@
   <data name="Payment.ReceivedHint" xml:space="preserve">
     <value>Otherwise the payment waits for its confirmation and does not lower the debt yet.</value>
   </data>
+  <data name="Payment.Recorded" xml:space="preserve">
+    <value>The payment is recorded.</value>
+  </data>
   <data name="Payment.Save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="Payment.Take" xml:space="preserve">
+    <value>Take {0}</value>
+  </data>
   <data name="Payment.Title" xml:space="preserve">
     <value>Payment</value>
+  </data>
+  <data name="Payment.TransferShort" xml:space="preserve">
+    <value>Transfer</value>
   </data>
   <data name="Payment.WrongAmount" xml:space="preserve">
     <value>Enter an amount greater than zero.</value>
@@ -1287,6 +1398,9 @@
   </data>
   <data name="Payments.Refunded" xml:space="preserve">
     <value>refunded</value>
+  </data>
+  <data name="Payments.RefundedPart" xml:space="preserve">
+    <value>refunded {0}</value>
   </data>
   <data name="Payments.Registered" xml:space="preserve">
     <value>awaits confirmation</value>

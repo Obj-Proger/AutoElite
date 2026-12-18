@@ -2,6 +2,7 @@ using System.Globalization;
 using AutoElite.Client.Api;
 using AutoElite.Client.Api.Models;
 using AutoElite.Client.Offline;
+using AutoElite.Client.Offline.Actions;
 
 namespace AutoElite.Mobile.Schedule;
 
@@ -9,8 +10,9 @@ namespace AutoElite.Mobile.Schedule;
 /// The students of the school as a manager or an administrator works with them: found by a part of the name, the email
 /// address or the phone number, with the card of a student, their contracts with the payments, their driving lessons
 /// ahead, and the actions of the office: booking a driving slot for a student, moving or cancelling a booking, recording
-/// a payment and confirming one. The card, the payments and the lessons are read from the API or, without a network,
-/// from the device; the search, the free slots and the actions need the network.
+/// a payment and confirming one, and reminding the customer of a payment due. The card, the money, the payments and the
+/// lessons are read from the API or, without a network, from the device; the search, the free slots and the other
+/// actions need the network, and a payment waits in the queue of actions for it.
 /// </summary>
 /// <param name="cache">What the user last read.</param>
 /// <param name="createApi">Creates the client of the API.</param>
@@ -147,26 +149,39 @@ public sealed class StudentDirectory(OfflineCache cache, Func<AutoEliteApiClient
         createApi().Api.V1.DrivingSlots[slotId].Book.PostAsync(
             new BookDrivingSlotCommand { SlotId = slotId, ContractId = contractId }, cancellationToken: cancellationToken);
 
-    /// <summary>Records a payment towards a contract, confirmed at once when the money is received.</summary>
-    /// <param name="contractId">The contract.</param>
-    /// <param name="amount">The amount in the currency of the contract.</param>
-    /// <param name="method">How the student paid.</param>
-    /// <param name="purpose">What the payment is for.</param>
-    /// <param name="isReceived">Whether the money is received, so that the payment counts towards the debt at once.</param>
+    /// <summary>
+    /// Records a payment towards a contract under the identifier the device chose for it, so that it can be sent again
+    /// from the queue of actions without being recorded twice.
+    /// </summary>
+    /// <param name="payment">The payment.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>A task that completes when the payment is recorded.</returns>
-    public Task RegisterPaymentAsync(
-        Guid contractId, double amount, PaymentMethod method, string purpose, bool isReceived, CancellationToken cancellationToken) =>
-        createApi().Api.V1.Contracts[contractId].Payments.PostAsync(
-            new RegisterPaymentCommand
-            {
-                ContractId = contractId,
-                Amount = amount,
-                Method = method,
-                Purpose = purpose,
-                ConfirmNow = isReceived
-            },
-            cancellationToken: cancellationToken);
+    public Task RegisterPaymentAsync(RegisterContractPayment payment, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(payment);
+
+        return payment.SendAsync(createApi(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the money of a contract: its payment schedule with what is paid of each part, and its parties.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The money.</returns>
+    public Task<Cached<ContractMoneyDetails>> ReadMoneyAsync(Guid contractId, CancellationToken cancellationToken) =>
+        cache.GetAsync(
+            string.Create(CultureInfo.InvariantCulture, $"contracts/{contractId:N}/money"),
+            token => createApi().Api.V1.Contracts[contractId].Money.GetAsync(cancellationToken: token),
+            ContractMoneyDetails.CreateFromDiscriminatorValue,
+            cancellationToken);
+
+    /// <summary>Reminds the customer of a contract of the part of its schedule that is due. It needs the network.</summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the reminder is sent.</returns>
+    public Task RemindAsync(Guid contractId, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Contracts[contractId].PaymentReminders.PostAsync(cancellationToken: cancellationToken);
 
     /// <summary>Confirms a recorded payment, whose money is now received.</summary>
     /// <param name="paymentId">The payment.</param>

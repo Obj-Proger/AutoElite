@@ -106,6 +106,11 @@ internal static class Routes
     /// <summary>A payment a manager records, opened over the card of the student with a <see cref="PaymentRequest"/>.</summary>
     public const string Payment = "payment";
 
+    /// <summary>
+    /// How an online payment of a student went, opened over the contracts with a <see cref="PaymentResultRequest"/>.
+    /// </summary>
+    public const string PaymentResult = "payment-result";
+
     /// <summary>The leads of a manager or an administrator, a tab.</summary>
     public const string Leads = Main + "/leads";
 

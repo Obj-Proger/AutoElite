@@ -43,6 +43,9 @@
   <data name="Action.Other" xml:space="preserve">
     <value>Действие</value>
   </data>
+  <data name="Action.Payment" xml:space="preserve">
+    <value>Платёж</value>
+  </data>
   <data name="Action.Rating" xml:space="preserve">
     <value>Оценка занятия</value>
   </data>
@@ -1219,6 +1222,36 @@
   <data name="OfferSlot.Where" xml:space="preserve">
     <value>Автомобиль и место</value>
   </data>
+  <data name="Part.Due" xml:space="preserve">
+    <value>срок {0}</value>
+  </data>
+  <data name="Part.Overdue" xml:space="preserve">
+    <value>срок {0} · просрочено {1}</value>
+  </data>
+  <data name="Part.OverdueTotal" xml:space="preserve">
+    <value>Просрочено {0}</value>
+  </data>
+  <data name="Part.Paid" xml:space="preserve">
+    <value>{0} · оплачено</value>
+  </data>
+  <data name="Part.PaidSome" xml:space="preserve">
+    <value>оплачено {0}</value>
+  </data>
+  <data name="Part.Remind" xml:space="preserve">
+    <value>Напомнить</value>
+  </data>
+  <data name="Part.RemindDone" xml:space="preserve">
+    <value>Заказчику отправлено напоминание об оплате.</value>
+  </data>
+  <data name="Part.RemindTitle" xml:space="preserve">
+    <value>Напоминание</value>
+  </data>
+  <data name="Part.Reminded" xml:space="preserve">
+    <value>напомнили {0}</value>
+  </data>
+  <data name="Part.Title" xml:space="preserve">
+    <value>{0} часть</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>Пароли не совпадают.</value>
   </data>
@@ -1234,8 +1267,50 @@
   <data name="Password.Rules" xml:space="preserve">
     <value>От 8 до 128 символов, хотя бы одна буква и одна цифра.</value>
   </data>
+  <data name="Pay.AtSchool" xml:space="preserve">
+    <value>Оплата принимается в автошколе.</value>
+  </data>
+  <data name="Pay.Button" xml:space="preserve">
+    <value>Оплатить {0}</value>
+  </data>
+  <data name="Pay.Hint" xml:space="preserve">
+    <value>Откроется страница платёжного сервиса. Чек придёт заказчику.</value>
+  </data>
+  <data name="Pay.NoPage" xml:space="preserve">
+    <value>Платёжный сервис не вернул страницу оплаты. Попробуйте позже.</value>
+  </data>
+  <data name="PayResult.Check" xml:space="preserve">
+    <value>Проверить ещё раз</value>
+  </data>
+  <data name="PayResult.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="PayResult.NotCharged" xml:space="preserve">
+    <value>Деньги за эту попытку не списаны.</value>
+  </data>
+  <data name="PayResult.NotPaid" xml:space="preserve">
+    <value>Оплата не прошла</value>
+  </data>
+  <data name="PayResult.Paid" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="PayResult.Refunded" xml:space="preserve">
+    <value>Оплата возвращена</value>
+  </data>
+  <data name="PayResult.Waiting" xml:space="preserve">
+    <value>Оплата обрабатывается</value>
+  </data>
+  <data name="PayResult.WaitingHint" xml:space="preserve">
+    <value>Оплатите на странице платёжного сервиса — статус здесь обновится сам.</value>
+  </data>
+  <data name="PayResult.What" xml:space="preserve">
+    <value>{0} по договору № {1}</value>
+  </data>
   <data name="Payment.Add" xml:space="preserve">
     <value>Внести платёж</value>
+  </data>
+  <data name="Payment.AllChoice" xml:space="preserve">
+    <value>Всё · {0}</value>
   </data>
   <data name="Payment.Amount" xml:space="preserve">
     <value>Сумма</value>
@@ -1245,6 +1320,9 @@
   </data>
   <data name="Payment.BankTransfer" xml:space="preserve">
     <value>Банковский перевод</value>
+  </data>
+  <data name="Payment.CardShort" xml:space="preserve">
+    <value>Карта</value>
   </data>
   <data name="Payment.Cash" xml:space="preserve">
     <value>Наличные</value>
@@ -1264,8 +1342,32 @@
   <data name="Payment.Method" xml:space="preserve">
     <value>Способ оплаты</value>
   </data>
+  <data name="Payment.OfflineHint" xml:space="preserve">
+    <value>Без сети сохранится и отправится позже.</value>
+  </data>
+  <data name="Payment.OtherChoice" xml:space="preserve">
+    <value>Другая сумма</value>
+  </data>
+  <data name="Payment.OverdueChoice" xml:space="preserve">
+    <value>Просрочено · {0}</value>
+  </data>
+  <data name="Payment.PartChoice" xml:space="preserve">
+    <value>{0} часть · {1}</value>
+  </data>
+  <data name="Payment.PartPurpose" xml:space="preserve">
+    <value>{0}, {1} часть</value>
+  </data>
   <data name="Payment.Purpose" xml:space="preserve">
     <value>Назначение</value>
+  </data>
+  <data name="Payment.Queued" xml:space="preserve">
+    <value>Сети нет: платёж сохранён на устройстве и отправится, когда она появится.</value>
+  </data>
+  <data name="Payment.Receipt" xml:space="preserve">
+    <value>Номер чека кассы</value>
+  </data>
+  <data name="Payment.ReceiptHint" xml:space="preserve">
+    <value>Необязательно</value>
   </data>
   <data name="Payment.Received" xml:space="preserve">
     <value>Деньги получены</value>
@@ -1273,11 +1375,20 @@
   <data name="Payment.ReceivedHint" xml:space="preserve">
     <value>Иначе платёж ждёт подтверждения и пока не уменьшает долг.</value>
   </data>
+  <data name="Payment.Recorded" xml:space="preserve">
+    <value>Платёж записан.</value>
+  </data>
   <data name="Payment.Save" xml:space="preserve">
     <value>Сохранить</value>
   </data>
+  <data name="Payment.Take" xml:space="preserve">
+    <value>Принять {0}</value>
+  </data>
   <data name="Payment.Title" xml:space="preserve">
     <value>Платёж</value>
+  </data>
+  <data name="Payment.TransferShort" xml:space="preserve">
+    <value>Перевод</value>
   </data>
   <data name="Payment.WrongAmount" xml:space="preserve">
     <value>Введите сумму больше нуля.</value>
@@ -1287,6 +1398,9 @@
   </data>
   <data name="Payments.Refunded" xml:space="preserve">
     <value>возвращён</value>
+  </data>
+  <data name="Payments.RefundedPart" xml:space="preserve">
+    <value>возвращено {0}</value>
   </data>
   <data name="Payments.Registered" xml:space="preserve">
     <value>ожидает подтверждения</value>

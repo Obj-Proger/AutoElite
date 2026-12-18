@@ -56,4 +56,37 @@ public sealed class StudentContracts(OfflineCache cache, Func<AutoEliteApiClient
             token => createApi().Api.V1.Me.Payments.GetAsync(cancellationToken: token),
             PaymentItem.CreateFromDiscriminatorValue,
             cancellationToken);
+
+    /// <summary>
+    /// Reads the money of a contract: its payment schedule with what is paid of each part, and whether it can be paid
+    /// online now.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The money.</returns>
+    public Task<Cached<ContractMoneyDetails>> ReadMoneyAsync(Guid contractId, CancellationToken cancellationToken) =>
+        cache.GetAsync(
+            string.Create(CultureInfo.InvariantCulture, $"contracts/{contractId:N}/money"),
+            token => createApi().Api.V1.Contracts[contractId].Money.GetAsync(cancellationToken: token),
+            ContractMoneyDetails.CreateFromDiscriminatorValue,
+            cancellationToken);
+
+    /// <summary>
+    /// Starts an online payment of a contract of the student; the student pays on the page of the payment service the
+    /// answer leads to. It needs the network.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="amount">The amount.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The payment and the page to pay on.</returns>
+    public Task<OnlinePaymentStarted?> StartOnlinePaymentAsync(Guid contractId, double amount, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Contracts[contractId].OnlinePayments.PostAsync(
+            new StartOnlinePaymentCommand { ContractId = contractId, Amount = amount }, cancellationToken: cancellationToken);
+
+    /// <summary>Asks the payment service how an online payment went. It needs the network.</summary>
+    /// <param name="paymentId">The payment.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>How the payment stands.</returns>
+    public Task<OnlinePaymentState?> CheckPaymentAsync(Guid paymentId, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Payments[paymentId].Check.PostAsync(cancellationToken: cancellationToken);
 }

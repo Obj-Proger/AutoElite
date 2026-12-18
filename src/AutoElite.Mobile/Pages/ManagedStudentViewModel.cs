@@ -200,7 +200,8 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
                 if (payments.IsFromCache && (savedAt is null || payments.SavedAt < savedAt))
                     savedAt = payments.SavedAt;
 
-                entries.Add(Entry(contract, item.Group, payments.Value));
+                var money = await ReadMoneyAsync(contractId);
+                entries.Add(Entry(contract, item.Group, payments.Value, money));
             }
 
             ContractEntries = entries;
@@ -344,7 +345,21 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             : string.Empty;
     }
 
-    private ManagedContractEntry Entry(ContractDetails contract, StudentCardGroup? group, IEnumerable<PaymentItem> payments)
+    // The schedule of a contract; without it, read neither from the API nor from the device, the card shows the rest.
+    private async Task<ContractMoneyDetails?> ReadMoneyAsync(Guid contractId)
+    {
+        try
+        {
+            return (await _directory.ReadMoneyAsync(contractId, CancellationToken.None)).Value;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    private ManagedContractEntry Entry(
+        ContractDetails contract, StudentCardGroup? group, IEnumerable<PaymentItem> payments, ContractMoneyDetails? money)
     {
         var culture = CultureInfo.CurrentCulture;
         var completed = contract.CompletedPracticeHours ?? 0;
@@ -357,7 +372,11 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             _ => AppTexts.Get("Contracts.Terminated")
         };
         var title = LessonTexts.DetailsOf(contract.Number, contract.CourseName);
-        var request = new PaymentRequest(contract.Id!.Value, title, contract.Currency, Math.Max(debt, 0));
+        var contractId = contract.Id!.Value;
+        var isActive = contract.Status == ContractStatus.Active;
+        var request = new PaymentRequest(contractId, title, contract.Currency, Math.Max(debt, 0), PaymentAmount.Of(money, debt));
+        var overdue = SchedulePartEntry.OverdueOf(money);
+        var today = DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
 
         return new ManagedContractEntry
         {
@@ -374,17 +393,40 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
                     ContractsViewModel.MoneyOf(contract.PaidAmount, contract.Currency),
                     ContractsViewModel.MoneyOf(contract.PriceAmount, contract.Currency)),
             HasDebt = debt > 0,
+            Overdue = isActive && overdue > 0
+                ? AppTexts.Format("Part.OverdueTotal", ContractsViewModel.MoneyOf(overdue, contract.Currency))
+                : null,
+            Parts = SchedulePartEntry.Of(money, today, showsReminders: true),
             Practice = AppTexts.Format("Contracts.Practice", completed.ToString("0.##", culture), course),
             PracticeProgress = course > 0 ? Math.Clamp(completed / course, 0d, 1d) : 0,
             Theory = group is { GroupName: { } groupName }
                 ? AppTexts.Format("Student.Group", groupName, group.LessonsAttended ?? 0, group.LessonsHeld ?? 0)
                 : AppTexts.Format("Contracts.Theory", contract.AttendedTheoryLessons ?? 0),
             Payments = [.. payments.Select(PaymentOf)],
-            AddPaymentCommand = contract.Status == ContractStatus.Active
+            AddPaymentCommand = isActive
                 ? new Command(async () => await Routes.OpenAsync(
                     Routes.Payment, new Dictionary<string, object> { [PaymentViewModel.ContractParameter] = request }))
+                : null,
+            RemindCommand = isActive && SchedulePartEntry.Unpaid(money).Any()
+                ? new Command(async () => await RemindAsync(contractId))
                 : null
         };
+    }
+
+    // The customer is reminded of the part that is due by the channels the school set; the part then says when.
+    private async Task RemindAsync(Guid contractId)
+    {
+        try
+        {
+            await _directory.RemindAsync(contractId, CancellationToken.None);
+            await Shell.Current.DisplayAlertAsync(
+                AppTexts.Get("Part.RemindTitle"), AppTexts.Get("Part.RemindDone"), AppTexts.Get("Common.Ok"));
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Notice = ProblemTexts.Of(exception);
+        }
     }
 
     private PaymentEntry PaymentOf(PaymentItem payment) => new()

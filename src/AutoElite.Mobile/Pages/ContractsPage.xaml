@@ -12,7 +12,8 @@
     <!--
         The contracts of a student, each on a highlighted card: its number and course, then the money, the practice
         hours with a bar and the theory with the quality of the lessons as three tiles, side by side on a wide window,
-        then the payments; under the contracts the past theory lessons with whether the student attended them.
+        then what is overdue, the parts of the payment schedule and the button that pays online, then the payments;
+        under the contracts the past theory lessons with whether the student attended them.
     -->
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
         <ScrollView>
@@ -60,6 +61,21 @@
                                         </Border>
                                     </controls:AdaptiveGrid>
 
+                                    <!-- The payment schedule, what is overdue, and paying online. -->
+                                    <controls:StatusPill
+                                        Text="{Binding Overdue}"
+                                        Tone="Danger"
+                                        IsVisible="{Binding HasOverdue}"
+                                        HorizontalOptions="Start" />
+                                    <controls:SchedulePartsView Parts="{Binding Parts}" />
+                                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPayHint}">
+                                        <Button Text="{Binding PayText}" Command="{Binding PayCommand}" IsVisible="{Binding CanPay}" />
+                                        <Label
+                                            Style="{StaticResource Caption}"
+                                            HorizontalTextAlignment="Center"
+                                            Text="{Binding PayHint}" />
+                                    </VerticalStackLayout>
+
                                     <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPayments}">
                                         <Label
                                             Style="{StaticResource Overline}"
@@ -67,14 +83,29 @@
                                             Text="{l:Text Payments.Title}" />
                                         <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Payments}">
                                             <BindableLayout.ItemTemplate>
-                                                <DataTemplate x:DataType="x:String">
+                                                <DataTemplate x:DataType="pages:PaymentLine">
                                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                                         <controls:AppIcon
-                                                            Name="check"
+                                                            Name="{Binding Icon}"
                                                             Size="18"
                                                             Color="{DynamicResource Success}"
-                                                            VerticalOptions="Center" />
-                                                        <Label Grid.Column="1" Style="{StaticResource Secondary}" Text="{Binding .}" />
+                                                            VerticalOptions="Center">
+                                                            <controls:AppIcon.Triggers>
+                                                                <DataTrigger
+                                                                    TargetType="controls:AppIcon"
+                                                                    Binding="{Binding Tone}"
+                                                                    Value="{x:Static controls:StatusTone.Warning}">
+                                                                    <Setter Property="Color" Value="{DynamicResource Warning}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger
+                                                                    TargetType="controls:AppIcon"
+                                                                    Binding="{Binding Tone}"
+                                                                    Value="{x:Static controls:StatusTone.Neutral}">
+                                                                    <Setter Property="Color" Value="{DynamicResource TextMuted}" />
+                                                                </DataTrigger>
+                                                            </controls:AppIcon.Triggers>
+                                                        </controls:AppIcon>
+                                                        <Label Grid.Column="1" Style="{StaticResource Secondary}" Text="{Binding Text}" />
                                                     </Grid>
                                                 </DataTemplate>
                                             </BindableLayout.ItemTemplate>

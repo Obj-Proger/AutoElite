@@ -9,21 +9,25 @@ namespace AutoElite.Mobile.Pages;
 
 /// <summary>
 /// The contracts of a student, the active ones first: the progress of the training in driving hours and theory
-/// lessons, the quality score, the money paid and owed, and the payments, from the API or, without a network, from the
-/// device.
+/// lessons, the quality score, the money paid and owed with the parts of the payment schedule, and the payments, from the
+/// API or, without a network, from the device. An active contract with a debt is paid online on the page of the payment
+/// service the school works with, which needs the network.
 /// </summary>
 public sealed class ContractsViewModel : ViewModel
 {
     private readonly StudentContracts _contracts;
     private readonly StudentSchedule _schedule;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>Initializes a new instance of the <see cref="ContractsViewModel"/> class.</summary>
     /// <param name="contracts">The contracts of the student.</param>
     /// <param name="schedule">The lessons of the student, for the theory lessons they attended or missed.</param>
-    public ContractsViewModel(StudentContracts contracts, StudentSchedule schedule)
+    /// <param name="timeProvider">The clock.</param>
+    public ContractsViewModel(StudentContracts contracts, StudentSchedule schedule, TimeProvider timeProvider)
     {
         _contracts = contracts;
         _schedule = schedule;
+        _timeProvider = timeProvider;
         RefreshCommand = new Command(async () => await RefreshAsync());
     }
 
@@ -99,7 +103,8 @@ public sealed class ContractsViewModel : ViewModel
                 if (details.IsFromCache && (offlineSince is null || details.SavedAt < offlineSince))
                     offlineSince = details.SavedAt;
 
-                entries.Add(Entry(details.Value, payments.Value.Where(payment => payment.ContractId == contractId)));
+                var money = await ReadMoneyAsync(contractId);
+                entries.Add(Entry(details.Value, payments.Value.Where(payment => payment.ContractId == contractId), money));
                 if (details.Value.StartDate is { } start
                     && DateOnly.FromDateTime(start.DateTime) is var day
                     && (firstDay is null || day < firstDay))
@@ -150,7 +155,20 @@ public sealed class ContractsViewModel : ViewModel
         var code => code
     };
 
-    private static ContractEntry Entry(ContractDetails contract, IEnumerable<PaymentItem> payments)
+    // The schedule of a contract and whether it can be paid online; without it the card shows the rest.
+    private async Task<ContractMoneyDetails?> ReadMoneyAsync(Guid contractId)
+    {
+        try
+        {
+            return (await _contracts.ReadMoneyAsync(contractId, CancellationToken.None)).Value;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    private ContractEntry Entry(ContractDetails contract, IEnumerable<PaymentItem> payments, ContractMoneyDetails? money)
     {
         var culture = CultureInfo.CurrentCulture;
         var completed = contract.CompletedPracticeHours ?? 0;
@@ -162,6 +180,11 @@ public sealed class ContractsViewModel : ViewModel
             _ => AppTexts.Get("Contracts.Terminated")
         };
         var debt = contract.DebtAmount ?? 0;
+        var isActive = contract.Status == ContractStatus.Active;
+        var overdue = SchedulePartEntry.OverdueOf(money);
+        var toPay = Math.Min(SchedulePartEntry.NextPayment(money) ?? debt, debt);
+        var canPay = isActive && toPay > 0 && money?.CanPayOnline == true && contract.Id is not null;
+        var today = DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
 
         return new ContractEntry
         {
@@ -183,8 +206,39 @@ public sealed class ContractsViewModel : ViewModel
                     "Contracts.MoneyPaid",
                     MoneyOf(contract.PaidAmount, contract.Currency),
                     MoneyOf(contract.PriceAmount, contract.Currency)),
-            Payments = [.. payments.Select(Payment)]
+            Overdue = isActive && overdue > 0 ? AppTexts.Format("Part.OverdueTotal", MoneyOf(overdue, contract.Currency)) : null,
+            Parts = SchedulePartEntry.Of(money, today, showsReminders: false),
+            PayText = canPay ? AppTexts.Format("Pay.Button", MoneyOf(toPay, contract.Currency)) : null,
+            PayCommand = canPay ? new Command(async () => await PayAsync(contract, toPay)) : null,
+            PayHint = !isActive || debt <= 0 ? null : canPay ? AppTexts.Get("Pay.Hint") : AppTexts.Get("Pay.AtSchool"),
+            Payments = [.. payments.Select(PaymentLine.Of)]
         };
+    }
+
+    // Opens the payment in the payment service, then the page that waits for how it went.
+    private async Task PayAsync(ContractDetails contract, double amount)
+    {
+        Notice = null;
+        try
+        {
+            var started = await _contracts.StartOnlinePaymentAsync(contract.Id!.Value, amount, CancellationToken.None);
+            if (started is not { PaymentId: { } paymentId, ConfirmationUrl: { Length: > 0 } url })
+            {
+                Notice = AppTexts.Get("Pay.NoPage");
+
+                return;
+            }
+
+            await Browser.Default.OpenAsync(new Uri(url), BrowserLaunchMode.SystemPreferred);
+            var request = new PaymentResultRequest(
+                paymentId, contract.Id.Value, contract.Number ?? string.Empty, started.Amount ?? amount, started.Currency ?? contract.Currency);
+            await Routes.OpenAsync(
+                Routes.PaymentResult, new Dictionary<string, object> { [PaymentResultViewModel.PaymentParameter] = request });
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            Notice = ProblemTexts.Of(exception);
+        }
     }
 
     // The past theory lessons of the student, cancelled ones left out.
@@ -217,7 +271,10 @@ public sealed class ContractsViewModel : ViewModel
         };
     }
 
-    /// <summary>A payment as a line: its day, amount and purpose, and its state unless it is confirmed.</summary>
+    /// <summary>
+    /// A payment as a line: its day, amount and purpose, and its state unless it is confirmed; a confirmed payment that is
+    /// partly refunded tells how much went back.
+    /// </summary>
     /// <param name="payment">The payment.</param>
     /// <returns>The line.</returns>
     internal static string Payment(PaymentItem payment)
@@ -227,6 +284,8 @@ public sealed class ContractsViewModel : ViewModel
             PaymentStatus.Registered => AppTexts.Get("Payments.Registered"),
             PaymentStatus.Refunded => AppTexts.Get("Payments.Refunded"),
             PaymentStatus.Cancelled => AppTexts.Get("Payments.Cancelled"),
+            PaymentStatus.Confirmed when payment.RefundedAmount is > 0 =>
+                AppTexts.Format("Payments.RefundedPart", MoneyOf(payment.RefundedAmount, payment.Currency)),
             _ => null
         };
 
