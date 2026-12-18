@@ -27,4 +27,20 @@ internal sealed class CoursePrice(SchoolSettingsProvider settingsProvider)
 
         return Money.Create(amount, currency);
     }
+
+    /// <summary>Creates the theory part of a price, in the currency of the price.</summary>
+    /// <param name="amount">The amount, or <see langword="null"/> for none.</param>
+    /// <param name="price">The price of the course.</param>
+    /// <returns>The theory part, <see langword="null"/> for none, or the failure of an invalid amount.</returns>
+    public static Result<Money?> TheoryPart(decimal? amount, Money price)
+    {
+        ArgumentNullException.ThrowIfNull(price);
+
+        if (amount is not { } value)
+            return Result.Success<Money?>(null);
+
+        var partResult = Money.Create(value, price.Currency);
+
+        return partResult.IsFailure ? Result.Failure<Money?>(partResult.Error) : Result.Success<Money?>(partResult.Value);
+    }
 }

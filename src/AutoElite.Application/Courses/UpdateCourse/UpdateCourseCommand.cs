@@ -11,6 +11,10 @@ namespace AutoElite.Application.Courses.UpdateCourse;
 /// <param name="TheoryHours">The theory hours, from 0 to 1000.</param>
 /// <param name="PracticeHours">The practice hours, from 0 to 1000.</param>
 /// <param name="Description">An optional description; empty removes it.</param>
+/// <param name="TheoryPriceAmount">
+/// The part of the price that pays for theory, greater than zero and below the price; empty to share the price between
+/// theory and driving by their hours. Refunds are estimated from it.
+/// </param>
 [RequireRoles(UserRole.Administrator)]
 public sealed record UpdateCourseCommand(
     Guid CourseId,
@@ -20,4 +24,5 @@ public sealed record UpdateCourseCommand(
     string? PriceCurrency,
     int TheoryHours,
     int PracticeHours,
-    string? Description) : ICommand;
+    string? Description,
+    decimal? TheoryPriceAmount = null) : ICommand;

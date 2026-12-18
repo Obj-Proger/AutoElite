@@ -42,6 +42,10 @@ public sealed record CourseTopicItem(Guid Id, int Position, string Title, string
 /// <param name="IsActive">Whether new contracts and groups may use the course.</param>
 /// <param name="IsShownOnSite">Whether the public website offers the course while it is active.</param>
 /// <param name="Topics">The topics in curriculum order.</param>
+/// <param name="TheoryPriceAmount">
+/// The part of the price that pays for theory, or <see langword="null"/> when theory and driving share the price by
+/// their hours.
+/// </param>
 public sealed record CourseDetails(
     Guid Id,
     string Name,
@@ -53,4 +57,5 @@ public sealed record CourseDetails(
     string? Description,
     bool IsActive,
     bool IsShownOnSite,
-    IReadOnlyList<CourseTopicItem> Topics);
+    IReadOnlyList<CourseTopicItem> Topics,
+    decimal? TheoryPriceAmount = null);

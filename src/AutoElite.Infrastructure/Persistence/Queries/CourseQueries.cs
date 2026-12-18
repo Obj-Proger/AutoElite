@@ -57,7 +57,8 @@ internal sealed class CourseQueries(AutoEliteDbContext dbContext) : ICourseQueri
             : new CourseDetails(
                 course.Id, course.Name, course.Category, course.Price.Amount, course.Price.Currency.Code, course.TheoryHours,
                 course.PracticeHours, course.Description, course.IsActive, course.IsShownOnSite,
-                [.. course.Topics.Select(topic => new CourseTopicItem(topic.Id, topic.Position, topic.Title, topic.Description))]);
+                [.. course.Topics.Select(topic => new CourseTopicItem(topic.Id, topic.Position, topic.Title, topic.Description))],
+                course.TheoryPrice?.Amount);
     }
 
     /// <inheritdoc />

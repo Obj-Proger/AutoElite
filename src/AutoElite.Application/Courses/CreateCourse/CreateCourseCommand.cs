@@ -8,6 +8,10 @@ namespace AutoElite.Application.Courses.CreateCourse;
 /// <param name="TheoryHours">The theory hours, from 0 to 1000.</param>
 /// <param name="PracticeHours">The practice hours, from 0 to 1000; the course needs theory or practice hours.</param>
 /// <param name="Description">An optional description.</param>
+/// <param name="TheoryPriceAmount">
+/// The part of the price that pays for theory, greater than zero and below the price; empty to share the price between
+/// theory and driving by their hours. Refunds are estimated from it.
+/// </param>
 [RequireRoles(UserRole.Administrator)]
 public sealed record CreateCourseCommand(
     string? Name,
@@ -16,4 +20,5 @@ public sealed record CreateCourseCommand(
     string? PriceCurrency,
     int TheoryHours,
     int PracticeHours,
-    string? Description) : ICommand<Guid>;
+    string? Description,
+    decimal? TheoryPriceAmount = null) : ICommand<Guid>;

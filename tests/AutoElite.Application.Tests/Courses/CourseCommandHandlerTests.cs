@@ -87,6 +87,37 @@ public class CourseCommandHandlerTests
     }
 
     [Fact]
+    public async Task Create_WithTheoryPrice_KeepsItInTheCurrencyOfThePrice()
+    {
+        await Create(CreateCommand("KZT") with { TheoryPriceAmount = 15000m });
+
+        _courses.Items.Single().TheoryPrice.Should().Be(Money.Create(15000m, Currency.Create("KZT").Value).Value);
+    }
+
+    [Fact]
+    public async Task Create_TheoryPriceNotBelowThePrice_ReturnsTheDomainError()
+    {
+        var result = await Create(CreateCommand() with { TheoryPriceAmount = 45000m });
+
+        result.Error.Should().Be(DomainErrors.Course.TheoryPriceOutOfRange);
+        _courses.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Update_WithoutTheoryPrice_SharesThePriceByHoursAgain()
+    {
+        var course = TestData.NewCourse();
+        _courses.Seed(course);
+        await Update(new UpdateCourseCommand(course.Id, "Category B", LicenseCategory.B, 45000m, "RUB", 134, 56, null, 15000m));
+        course.TheoryPrice.Should().NotBeNull();
+
+        var result = await Update(new UpdateCourseCommand(course.Id, "Category B", LicenseCategory.B, 45000m, "RUB", 134, 56, null));
+
+        result.IsSuccess.Should().BeTrue();
+        course.TheoryPrice.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Update_UnknownCourse_ReturnsCourseNotFound()
     {
         var result = await Update(new UpdateCourseCommand(Guid.CreateVersion7(), "Category A", LicenseCategory.A, 30000m, null, 100, 20, null));

@@ -97,6 +97,8 @@ internal sealed partial class DemoDataSeeder
             school.CourseB = school.CourseB == Guid.Empty ? courseId : school.CourseB;
         }
 
+        await SetUpPricingAsync(school, cancellationToken);
+
         foreach (var topic in DemoQuestions.Topics)
         {
             school.TopicIds.Add(

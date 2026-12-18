@@ -11,8 +11,13 @@ internal sealed class CreateCourseCommandHandler(ICourseRepository courseReposit
         if (priceResult.IsFailure)
             return Result.Failure<Guid>(priceResult.Error);
 
+        var theoryResult = CoursePrice.TheoryPart(command.TheoryPriceAmount, priceResult.Value);
+        if (theoryResult.IsFailure)
+            return Result.Failure<Guid>(theoryResult.Error);
+
         var courseResult = Course.Create(
-            command.Name, command.Category, priceResult.Value, command.TheoryHours, command.PracticeHours, command.Description);
+            command.Name, command.Category, priceResult.Value, command.TheoryHours, command.PracticeHours, command.Description,
+            theoryResult.Value);
         if (courseResult.IsFailure)
             return Result.Failure<Guid>(courseResult.Error);
 

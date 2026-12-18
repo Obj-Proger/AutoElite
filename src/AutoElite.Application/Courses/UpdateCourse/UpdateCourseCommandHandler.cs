@@ -15,7 +15,12 @@ internal sealed class UpdateCourseCommandHandler(ICourseRepository courseReposit
         if (priceResult.IsFailure)
             return Result.Failure(priceResult.Error);
 
+        var theoryResult = CoursePrice.TheoryPart(command.TheoryPriceAmount, priceResult.Value);
+        if (theoryResult.IsFailure)
+            return Result.Failure(theoryResult.Error);
+
         return course.UpdateDetails(
-            command.Name, command.Category, priceResult.Value, command.TheoryHours, command.PracticeHours, command.Description);
+            command.Name, command.Category, priceResult.Value, command.TheoryHours, command.PracticeHours, command.Description,
+            theoryResult.Value);
     }
 }

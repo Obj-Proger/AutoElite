@@ -1,5 +1,6 @@
 using AutoElite.Application.Contracts;
 using AutoElite.Application.Contracts.ConvertLeadToContract;
+using AutoElite.Application.Contracts.GetContractMoney;
 using AutoElite.Application.Leads.AddLeadNote;
 using AutoElite.Application.Leads.CreateLead;
 using AutoElite.Application.Leads.MarkLeadLost;
@@ -78,9 +79,13 @@ internal sealed partial class DemoDataSeeder
                 school.Manager,
                 new ConvertLeadToContractCommand(
                     convertedLead, school.Students["student3"].UserId, null, null, null, null, null, Language.Russian, school.CourseB,
-                    Transmission.Automatic, today.AddDays(-2), today.AddDays(118), Offer: new ContractOffer(BirthDateOf("student3"))),
+                    Transmission.Automatic, today.AddDays(-2), today.AddDays(118), Offer: MinorOffer(school)),
                 cancellationToken);
             school.Contracts["student3"] = conversion.ContractId;
+            var money = await QueryAsync(school.Manager, new GetContractMoneyQuery(conversion.ContractId), cancellationToken);
+            await PayAsync(
+                school.Manager, conversion.ContractId, money.Schedule[0].Amount, PaymentMethod.BankCard, "Первая часть", true,
+                cancellationToken);
             await SendAsync(school.Manager, new EnrollInStudyGroupCommand(school.CentralGroupId, conversion.ContractId), cancellationToken);
         });
 
@@ -101,6 +106,20 @@ internal sealed partial class DemoDataSeeder
                 DemoDocuments.Jpeg(MedicalCertificate("Волкова Мария Андреевна")), "Фото медицинской справки", cancellationToken);
         });
     }
+
+    // The offer of the converted lead: a student of seventeen, whose mother orders and pays, with the family discount,
+    // four extra hours of driving and the car for the state exam, paid in the three parts of the default template.
+    private static ContractOffer MinorOffer(DemoSchool school) =>
+        new(
+            school.Today.AddYears(-17).AddMonths(-4),
+            new ContractPartiesData(
+                CustomerKind.Person,
+                new ContractPersonData(
+                    "Новикова", "Елена", "Викторовна", PersonRelation.Mother, "+79000000213", $"novikova@{EmailDomain}",
+                    IdentityDocumentKind.Passport, "4510 123456", "ГУ МВД России по г. Москве", school.Today.AddYears(-6),
+                    "770-001", "г. Москва, ул. Профсоюзная, д. 12, кв. 40")),
+            school.FamilyDiscountId,
+            [new ContractServiceInput(school.ExtraHourId, 4), new ContractServiceInput(school.ExamCarId, 1)]);
 
     /// <summary>Makes the medical certificate of a person for the demo.</summary>
     /// <param name="fullName">The name of the person.</param>

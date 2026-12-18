@@ -82,6 +82,15 @@ internal sealed class DemoSchool(TimeZoneInfo zone, DateOnly today, DateOnly sta
     /// <summary>Gets or sets the exam route of the driving instructor of the central branch.</summary>
     public Guid RouteId { get; set; }
 
+    /// <summary>Gets or sets the family discount of the catalog.</summary>
+    public Guid FamilyDiscountId { get; set; }
+
+    /// <summary>Gets or sets the additional hour of driving of the catalog.</summary>
+    public Guid ExtraHourId { get; set; }
+
+    /// <summary>Gets or sets the car hired for the state exam, from the catalog.</summary>
+    public Guid ExamCarId { get; set; }
+
     /// <summary>Gets or sets the group B-1 of the central branch.</summary>
     public Guid CentralGroupId { get; set; }
 
