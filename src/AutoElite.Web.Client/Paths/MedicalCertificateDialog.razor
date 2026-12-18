@@ -1,0 +1,212 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The medical certificate of a student: its number, the categories, when it was issued and until when it is valid,
+    with a scan if wanted. The term is put a year from the day of issue and can be changed. Before it ends the student
+    and the curator are reminded, as the school sets.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Medical.Title"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="medical-number">@L["Medical.Number"]</label>
+                <InputText id="medical-number" class="field" maxlength="50" @bind-Value="_number" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="medical-categories">@L["Medical.Categories"]</label>
+                <InputText id="medical-categories" class="field" maxlength="50" @bind-Value="_categories" />
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="medical-issued">@L["Medical.IssuedOn"]</label>
+                <InputDate id="medical-issued" class="field" Value="_issuedOn" ValueExpression="() => _issuedOn"
+                           ValueChanged="(DateOnly? day) => SetIssuedOn(day)" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="medical-valid">@L["Medical.ValidUntil"]</label>
+                <InputDate id="medical-valid" class="field" @bind-Value="_validUntil" />
+            </div>
+        </div>
+        <label class="label" for="medical-scan">@L["Medical.Scan"]</label>
+        <InputFile id="medical-scan" class="field" accept=".pdf,.jpg,.jpeg,.png" OnChange="ChooseFile" />
+        @if (_file is null && Current?.DocumentId is not null)
+        {
+            <p class="caption">@L["Medical.ScanKept"]</p>
+        }
+        <div class="path-now">
+            <p>@((MarkupString)ReminderHint)</p>
+        </div>
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Current is not null)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="RemoveAsync">@L["Medical.Remove"]</button>
+            }
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private const long MaxScanBytes = 20 * 1024 * 1024;
+    private string? _number;
+    private string? _categories;
+    private DateOnly? _issuedOn;
+    private DateOnly? _validUntil;
+    private IBrowserFile? _file;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the student.</summary>
+    [Parameter]
+    public Guid StudentId { get; set; }
+
+    /// <summary>Gets or sets the certificate recorded now, if any.</summary>
+    [Parameter]
+    public MedicalCertificateDetails? Current { get; set; }
+
+    /// <summary>Gets or sets how many days before the end the student and the curator are reminded.</summary>
+    [Parameter]
+    public int ReminderDays { get; set; }
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the certificate is saved or removed.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private string ReminderHint => ReminderDays > 0
+        ? string.Format(CultureInfo.CurrentCulture, System.Net.WebUtility.HtmlEncode(L["Medical.Hint"]), $"<strong>{System.Net.WebUtility.HtmlEncode(L.Days(ReminderDays))}</strong>")
+        : System.Net.WebUtility.HtmlEncode(L["Medical.HintNoReminder"]);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _failure = null;
+            _missing = null;
+            _file = null;
+            _number = Current?.Number;
+            _categories = Current?.Categories ?? "B";
+            _issuedOn = PathTexts.DayOf(Current?.IssuedOn) ?? Today;
+            _validUntil = PathTexts.DayOf(Current?.ValidUntil) ?? Today.AddYears(1);
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    // A new day of issue moves the end a year on, as a certificate is valid for a year.
+    private void SetIssuedOn(DateOnly? day)
+    {
+        if (day is { } issued && (_validUntil is null || _validUntil == _issuedOn?.AddYears(1)))
+            _validUntil = issued.AddYears(1);
+        _issuedOn = day;
+    }
+
+    private void ChooseFile(InputFileChangeEventArgs args)
+    {
+        _file = args.File;
+        _missing = _file.Size > MaxScanBytes ? L["Medical.ScanTooLarge"].Value : null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_number) ? L["Medical.MissingNumber"].Value
+            : _issuedOn is null || _validUntil is null ? L["Medical.MissingDates"].Value
+            : _validUntil <= _issuedOn ? L["Medical.EndBeforeIssue"].Value
+            : _file?.Size > MaxScanBytes ? L["Medical.ScanTooLarge"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var documentId = _file is null ? Current?.DocumentId : await UploadAsync(_file);
+            await CreateApi().Api.V1.Students[StudentId].MedicalCertificate.PutAsync(new SetMedicalCertificateCommand
+            {
+                StudentId = StudentId,
+                Number = _number!.Trim(),
+                Categories = _categories?.Trim(),
+                IssuedOn = PathTexts.DateOf(_issuedOn),
+                ValidUntil = PathTexts.DateOf(_validUntil),
+                DocumentId = documentId
+            });
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or IOException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The scan goes among the documents of the student, and the certificate refers to it.
+    private async Task<Guid?> UploadAsync(IBrowserFile file)
+    {
+        using var content = new MemoryStream();
+        await using (var stream = file.OpenReadStream(MaxScanBytes))
+        {
+            await stream.CopyToAsync(content);
+        }
+
+        content.Position = 0;
+        var form = new MultipartBody();
+        form.AddOrReplacePart("file", string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType, content, file.Name);
+        form.AddOrReplacePart("ownerKind", "text/plain", nameof(EntityKind.User));
+        form.AddOrReplacePart("ownerId", "text/plain", StudentId.ToString("D", CultureInfo.InvariantCulture));
+        form.AddOrReplacePart("description", "text/plain", L["Medical.Title"].Value);
+
+        return (await CreateApi().AttachDocumentAsync(form)).Id;
+    }
+
+    private async Task RemoveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Students[StudentId].MedicalCertificate.DeleteAsync();
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

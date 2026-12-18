@@ -52,6 +52,22 @@
         }
     </div>
 
+    <div class="stage-chips" role="group" aria-label="@L["Students.Stage"]">
+        @foreach (var stage in _chipStages)
+        {
+            var value = stage;
+            <button class="stage-chip" type="button" aria-pressed="@(value == StageFilter ? "true" : "false")"
+                    @onclick="() => OpenStage(value == StageFilter ? null : value)">
+                @L.ChipName(value)
+                <span class="count">@(_stageCounts?.CountOf(value) ?? 0)</span>
+            </button>
+        }
+        <button class="stage-chip warning" type="button" aria-pressed="@(Medical ? "true" : "false")" @onclick="() => OpenMedical(!Medical)">
+            @L["Students.MedicalEnding"]
+            <span class="count">@(_stageCounts?.MedicalCertificateEnding ?? 0)</span>
+        </button>
+    </div>
+
     <form class="filters" @onsubmit="Find">
         <input class="field grow" type="search" placeholder="@L["Students.Search"]" aria-label="@L["Students.Search"]"
                @bind="_search" />
@@ -101,7 +117,7 @@
                         <th data-priority="medium">@L["Students.Paid"]</th>
                         <th>@L["Students.DebtColumn"]</th>
                         <th data-priority="low">@L["Curator.Title"]</th>
-                        <th data-priority="low">@L["Students.Status"]</th>
+                        <th>@L["Students.Stage"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -144,8 +160,18 @@
                                 }
                             </td>
                             <td data-priority="low">@(contract.CuratorName ?? "—")</td>
-                            <td data-priority="low">
-                                <span class="badge @ContractTexts.ToneOf(contract.Status)">@L.StatusName(contract.Status)</span>
+                            <td>
+                                <div class="stage-cell">
+                                    <span class="badge @PathTexts.ToneOf(contract.Stage)">@L.StageName(contract.Stage)</span>
+                                    @if (StageHint(contract) is { Length: > 0 } hint)
+                                    {
+                                        <span class="caption">@hint</span>
+                                    }
+                                    @if (MedicalBadge(contract) is { } medical)
+                                    {
+                                        <span class="badge @medical.Tone">@medical.Text</span>
+                                    }
+                                </div>
                             </td>
                         </tr>
                     }
@@ -174,7 +200,16 @@
     private static readonly string[] _statusChoices =
         [nameof(ContractStatus.Active), nameof(ContractStatus.Completed), nameof(ContractStatus.Terminated), AllStatuses];
 
+    // The stages a chip filters by, in the order of the way.
+    private static readonly StudentStage[] _chipStages =
+    [
+        StudentStage.Learning, StudentStage.Admitted, StudentStage.InternalExam, StudentStage.InternalExamPassed,
+        StudentStage.Certified, StudentStage.StateExam, StudentStage.Licensed, StudentStage.Terminated
+    ];
+
     private PagedListOfContractListItem? _contracts;
+    private ContractStageCounts? _stageCounts;
+    private int _medicalWindow = 30;
     private List<CourseListItem> _courses = [];
     private List<BranchItem> _branches = [];
     private int? _activeCount;
@@ -199,6 +234,14 @@
     [SupplyParameterFromQuery(Name = "mine")]
     public bool Mine { get; set; }
 
+    /// <summary>Gets or sets the stage of the way, the name of a <see cref="StudentStage"/>; a stage shows contracts of any status.</summary>
+    [SupplyParameterFromQuery(Name = "stage")]
+    public string? Stage { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether only the students whose medical certificate ends soon are shown.</summary>
+    [SupplyParameterFromQuery(Name = "medical")]
+    public bool Medical { get; set; }
+
     /// <summary>Gets or sets the course of the contracts.</summary>
     [SupplyParameterFromQuery(Name = "course")]
     public string? Course { get; set; }
@@ -219,7 +262,12 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private string StatusChoice => Status is { } status && _statusChoices.Contains(status) ? status : nameof(ContractStatus.Active);
+    private StudentStage? StageFilter => Enum.TryParse<StudentStage>(Stage, out var stage) && Enum.IsDefined(stage) ? stage : null;
+
+    // A stage or the medical certificate looks through every status: a certificate is issued on a completed contract too.
+    private bool IgnoresStatus => StageFilter is not null || Medical;
+
+    private string StatusChoice => IgnoresStatus ? AllStatuses : Status is { } status && _statusChoices.Contains(status) ? status : nameof(ContractStatus.Active);
 
     private int CurrentPage => Page is > 0 and var page ? page : 1;
 
@@ -238,6 +286,8 @@
             _courses = await api.Api.V1.Courses.GetAsync() ?? [];
             if (_isAdministrator)
                 _branches = await api.Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+            var exams = await api.Api.V1.Settings.Exams.GetAsync();
+            _medicalWindow = Math.Max(exams?.MedicalCertificateReminderDays ?? 30, 30);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -256,7 +306,16 @@
             var list = ReadAsync(StatusFilter(StatusChoice), Debt ? true : null, CurrentPage, PageSize);
             var active = ReadAsync(ContractStatus.Active, null, 1, 1);
             var debts = ReadAsync(ContractStatus.Active, true, 1, 1);
+            var stages = CreateApi().Api.V1.Contracts.StageCounts.GetAsync(request =>
+            {
+                request.QueryParameters.HasDebt = Debt ? true : null;
+                request.QueryParameters.CuratorId = _isManager && Mine ? _userId : null;
+                request.QueryParameters.CourseId = Guid.TryParse(Course, out var courseId) ? courseId : null;
+                request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
+                request.QueryParameters.Search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+            });
             _contracts = await list;
+            _stageCounts = await stages;
             _activeCount = (await active)?.TotalCount;
             _debtCount = (await debts)?.TotalCount;
         }
@@ -276,6 +335,8 @@
         {
             request.QueryParameters.Status = status;
             request.QueryParameters.HasDebt = hasDebt;
+            request.QueryParameters.Stage = pageSize == PageSize ? StageFilter : null;
+            request.QueryParameters.MedicalCertificateEnding = pageSize == PageSize && Medical ? true : null;
             request.QueryParameters.CuratorId = _isManager && Mine ? _userId : null;
             request.QueryParameters.CourseId = Guid.TryParse(Course, out var courseId) ? courseId : null;
             request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
@@ -299,6 +360,74 @@
     private static string WithCount(string name, int? count) =>
         count is > 0 ? string.Create(CultureInfo.CurrentCulture, $"{name} · {count}") : name;
 
+    // What comes next or what is missing, under the stage: «не хватает: 8 ч вождения, долг», «№ 000123 · 20 дек».
+    private string? StageHint(ContractListItem contract)
+    {
+        switch (contract.Stage)
+        {
+            case StudentStage.Learning when contract.Status == ContractStatus.Active:
+                var missing = new List<string>();
+                var hoursLeft = (contract.CoursePracticeHours ?? 0) - (contract.CompletedPracticeHours ?? 0);
+                if (hoursLeft > 0)
+                    missing.Add(string.Format(CultureInfo.CurrentCulture, L["Students.HintHours"], PathTexts.Hours(hoursLeft)));
+                if (contract.DebtAmount is > 0)
+                    missing.Add(L["Students.HintDebt"]);
+                return missing.Count == 0 ? null : string.Format(CultureInfo.CurrentCulture, L["Students.HintMissing"], string.Join(", ", missing));
+            case StudentStage.Admitted when contract.AdmittedOn is { } admitted:
+                return string.Format(CultureInfo.CurrentCulture, L["Students.HintAdmitted"], ContractTexts.Day(admitted, _today));
+            case StudentStage.InternalExamPassed:
+                return L["Students.HintCanIssue"];
+            case StudentStage.Certified:
+                return string.Join(" · ", new[]
+                {
+                    string.IsNullOrEmpty(contract.CertificateNumber) ? null : string.Format(CultureInfo.CurrentCulture, L["Documents.Number"], contract.CertificateNumber),
+                    contract.CertificateIssuedOn is null ? null : ContractTexts.Day(contract.CertificateIssuedOn, _today)
+                }.Where(part => part is not null));
+            case StudentStage.StateExam when contract.StateExamReports is > 0:
+                return string.Format(CultureInfo.CurrentCulture, L["Students.HintReports"], contract.StateExamReports);
+            case StudentStage.Terminated when contract.ClosedOn is { } closed:
+                return string.Format(CultureInfo.CurrentCulture, L["Students.HintTerminated"], ContractTexts.Day(closed, _today));
+            default:
+                return null;
+        }
+    }
+
+    // A medical certificate that ends within the window of the reminder, or has ended, while the student still needs it.
+    private (string Text, string Tone)? MedicalBadge(ContractListItem contract)
+    {
+        if (contract.MedicalCertificateValidUntil is not { } until || contract.Stage is StudentStage.Licensed or StudentStage.Terminated)
+            return null;
+
+        var left = PathTexts.DayOf(until)!.Value.DayNumber - _today.DayNumber;
+        return left < 0 ? (L["Students.MedicalEnded"], "danger")
+            : left <= _medicalWindow ? (string.Format(CultureInfo.CurrentCulture, L["Students.MedicalUntil"], ContractTexts.Day(until, _today)), "warning")
+            : null;
+    }
+
+    private void OpenStage(StudentStage? stage)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["stage"] = stage?.ToString(),
+            ["medical"] = null,
+            ["status"] = null,
+            ["page"] = null
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
+    private void OpenMedical(bool medical)
+    {
+        var parameters = new Dictionary<string, object?>
+        {
+            ["medical"] = medical ? true : null,
+            ["stage"] = null,
+            ["status"] = null,
+            ["page"] = null
+        };
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+    }
+
     private string CourseOf(ContractListItem contract) => $"{contract.CourseName} · {L.TransmissionName(contract.Transmission)}";
 
     private string RangeText(int count)
@@ -318,6 +447,8 @@
         var parameters = new Dictionary<string, object?>
         {
             ["status"] = status ?? Status,
+            ["stage"] = status is null ? Blank(Stage) : null,
+            ["medical"] = status is null && Medical ? true : null,
             ["debt"] = (debt ?? Debt) ? true : null,
             ["mine"] = (mine ?? Mine) ? true : null,
             ["course"] = Blank(course ?? Course),

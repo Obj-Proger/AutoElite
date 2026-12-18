@@ -13,6 +13,11 @@ using AutoElite.Application.StaffTasks.CompleteStaffTask;
 using AutoElite.Application.StaffTasks.CreateStaffTask;
 using AutoElite.Application.StaffTasks.StartStaffTask;
 using AutoElite.Application.StudentPaths.Admission;
+using AutoElite.Application.StudentPaths;
+using AutoElite.Application.StudentPaths.Certificate;
+using AutoElite.Application.StudentPaths.GetStudentPath;
+using AutoElite.Application.StudentPaths.MedicalCertificates;
+using AutoElite.Application.StudentPaths.StateExam;
 using AutoElite.Application.TestSessions.AnswerTestQuestion;
 using AutoElite.Application.TestSessions.GetTestSession;
 using AutoElite.Application.TestSessions.StartTest;
@@ -261,6 +266,20 @@ internal sealed partial class DemoDataSeeder
             new ScheduleExamCommand(school.NorthGroupId, ExamKind.Theory, northAt, school.ExamTemplateId),
             cancellationToken);
 
+        // The medical certificates the students brought: the second one's ends soon, so she and the curator are reminded.
+        timeline.At(theoryAt.AddDays(-2), async () =>
+        {
+            foreach (var (login, number, issuedDaysAgo) in new[]
+                     { ("student1", "МС-4417", 200), ("student2", "МС-3902", 355), ("student4", "МС-5120", 60), ("student5", "МС-4876", 100) })
+            {
+                var issuedOn = school.Today.AddDays(-issuedDaysAgo);
+                await SendAsync(
+                    school.Manager,
+                    new SetMedicalCertificateCommand(school.Students[login].UserId, number, "B", issuedOn, issuedOn.AddYears(1), null),
+                    cancellationToken);
+            }
+        });
+
         // The group sits its internal exams before the end of the course, so the students are not admitted by the rules of
         // the school; the manager admits them by hand the day before, with the reason.
         timeline.At(theoryAt.AddDays(-1), async () =>
@@ -293,14 +312,51 @@ internal sealed partial class DemoDataSeeder
                 practiceExamId, school.Contracts["student1"], true, 92, "Уверенно, одна мелкая ошибка на парковке"),
             cancellationToken));
 
+        // The fifth student, who passed both parts, gets the certificate of training with the next number at once, which
+        // completes her contract, and is booked for the theory in the traffic police next week.
+        timeline.At(practiceAt.AddMinutes(100), async () =>
+        {
+            var path = await WaitForInternalExamAsync(school, "student5", cancellationToken);
+            await SendAsync(
+                school.Manager,
+                new IssueCertificateCommand(school.Contracts["student5"], path.Rules.SuggestedCertificateNumber ?? "000124", school.Today),
+                cancellationToken);
+        });
+        timeline.At(practiceAt.AddMinutes(110), () => SendAsync(
+            school.Manager,
+            new RecordStateExamAttemptCommand(
+                school.Contracts["student5"], ExamKind.Theory, StateExamOutcome.Planned, school.Today.AddDays(8), new TimeOnly(9, 30), null,
+                "МРЭО ГИБДД № 3"),
+            cancellationToken));
+
         var retake = school.LocalOf(retakeAt);
         school.Facts.Add(
             "student2", $"Не сдала экзамен по теории {school.LocalOf(theoryAt):dd.MM}; пересдача {retake:dd.MM} в {retake:HH:mm}.");
+        school.Facts.Add("student2", "Медсправка заканчивается через 10 дней: ей и куратору пришло напоминание.");
+        school.Facts.Add("student5", "Выдано свидетельство об обучении, договор завершён; записана на теорию в ГИБДД через 8 дней.");
         school.Facts.Add("student4", $"Пересдача экзамена по теории {retake:dd.MM} в {retake:HH:mm}.");
         school.Facts.Add("student5", $"Практический экзамен начался сегодня в {school.LocalOf(practiceAt):HH:mm}, результат «сдал».");
         school.Facts.Add("theory", $"Пересдача экзамена B-1 по теории {retake:dd.MM}.");
         school.Facts.Add("theory2", $"Экзамен B-2 по теории {school.LocalOf(northAt):dd.MM} в {school.LocalOf(northAt):HH:mm}.");
         school.Facts.Add("driving", "Практический экзамен B-1 сегодня: результаты Волковой и Козловой ещё не внесены.");
+    }
+
+    // Waits until both parts of the internal exam of a student count as passed, the result of the theory exam being recorded
+    // by the outbox once the test is finished, and gives the way of the student then.
+    private async Task<StudentPathDetails> WaitForInternalExamAsync(DemoSchool school, string login, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow + _groupChatWait;
+        while (true)
+        {
+            var path = await QueryAsync(school.Manager, new GetStudentPathQuery(school.Contracts[login]), cancellationToken);
+            if (path.InternalExam.TheoryPassedOn is not null && path.InternalExam.PracticePassedOn is not null)
+                return path;
+
+            if (DateTime.UtcNow > deadline)
+                throw new InvalidOperationException($"The internal exam of {login} did not count as passed in time.");
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+        }
     }
 
     // The mock tests the students took at home in the evening, passed and failed.

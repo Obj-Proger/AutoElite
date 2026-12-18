@@ -3069,6 +3069,11 @@ code.address {
     background: var(--tint-success);
 }
 
+.note.danger {
+    color: var(--color-danger);
+    background: var(--tint-danger);
+}
+
 .caption.ok {
     color: var(--color-success);
 }
@@ -4366,4 +4371,257 @@ button.chip {
     gap: var(--space-sm);
     justify-content: center;
     margin-top: var(--space-sm);
+}
+
+/*
+ * The student's way: seven steps in a row joined by a line, those done filled with the accent and ticked, the current
+ * one ringed. Under it, what happens now and what comes next, in a dashed frame.
+ */
+.path-steps {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: var(--space-sm) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.path-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    text-align: center;
+}
+
+.path-step + .path-step::before {
+    position: absolute;
+    top: 13px;
+    right: calc(50% + 15px);
+    left: calc(-50% + 15px);
+    height: 2px;
+    background: var(--color-border);
+    content: "";
+}
+
+.path-step.done + .path-step::before {
+    background: var(--color-accent);
+}
+
+.path-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-bottom: 6px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    background: var(--color-surface-raised);
+    border: 2px solid var(--color-border);
+    border-radius: 50%;
+}
+
+.path-step.done .path-dot {
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.path-step.current {
+    color: var(--color-text);
+}
+
+.path-step.current .path-dot {
+    color: var(--color-accent-text);
+    background: var(--tint-accent);
+    border-color: var(--color-accent);
+}
+
+.path-step-name {
+    font-size: var(--font-size-label);
+    line-height: 1.3;
+}
+
+.path-step.current .path-step-name {
+    font-weight: 600;
+}
+
+.path-now {
+    margin: var(--space-lg) 0 0;
+    padding: var(--space-md) var(--space-lg);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-label);
+    line-height: 1.5;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.path-now p {
+    margin: 0;
+}
+
+.path-now strong {
+    color: var(--color-accent-text);
+    font-weight: 600;
+}
+
+.path-now.ok {
+    color: var(--color-success);
+    background: var(--tint-success);
+    border: 0;
+}
+
+/* A condition of the admission: a mark, the words with a hint under them, and the value on the right. */
+.check-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.check-row {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+    padding: var(--space-md) 0;
+}
+
+.check-row + .check-row {
+    border-top: 1px solid var(--color-border);
+}
+
+.check-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-muted);
+    background: var(--color-surface-raised);
+    border-radius: 50%;
+}
+
+.check-mark.met {
+    color: var(--color-success);
+    background: var(--tint-success);
+}
+
+.check-mark.unmet {
+    color: var(--color-danger);
+    background: var(--tint-danger);
+}
+
+.check-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.check-value {
+    flex: none;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-label);
+    white-space: nowrap;
+}
+
+/* A line of the documents or of the exams in the traffic police: the name with details under it and its state. */
+.doc-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.doc-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+    padding: var(--space-md) 0;
+}
+
+.doc-row + .doc-row {
+    border-top: 1px solid var(--color-border);
+}
+
+.doc-row .check-text {
+    flex: 1 1 190px;
+}
+
+.doc-row-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* The chips over the list of students: a stage each, with its count. */
+.stage-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.stage-chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-label);
+    background: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.stage-chip:hover {
+    color: var(--color-text);
+}
+
+.stage-chip[aria-pressed="true"] {
+    color: var(--color-accent-text);
+    background: var(--tint-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+.stage-chip .count {
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.stage-chip.warning[aria-pressed="true"] {
+    color: var(--color-warning);
+    background: var(--tint-warning);
+    border-color: color-mix(in srgb, var(--color-warning) 50%, transparent);
+}
+
+.stage-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+}
+
+@media (max-width: 720px) {
+    .path-step-name {
+        font-size: 11px;
+    }
+
+    .path-step .caption {
+        display: none;
+    }
 }

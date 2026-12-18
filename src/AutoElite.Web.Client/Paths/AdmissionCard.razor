@@ -1,0 +1,218 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The admission to the internal exam: each condition the school asks for, met or not, with how far the student is.
+    The office admits a student by hand with the reason, and takes it back; the student sees what is left to do, with a
+    link to do it: book driving, pay, take a test.
+*@
+<section class="card">
+    <div class="card-heading">
+        <h2 class="title">@(IsStudent && !IsAdmitted ? L["Admission.LeftTitle"] : L["Admission.Title"])</h2>
+        @if (IsAdmitted)
+        {
+            <span class="badge @(Manual is null ? "success" : "accent")">@AdmittedBadge</span>
+        }
+        else if (Unmet > 0)
+        {
+            <span class="badge warning">@(IsStudent ? L.Conditions(Unmet) : string.Format(CultureInfo.CurrentCulture, L["Admission.NotAdmitted"], L.Conditions(Unmet)))</span>
+        }
+    </div>
+
+    @if (Rows.Count == 0)
+    {
+        <p class="secondary">@L["Admission.NothingRequired"]</p>
+    }
+    else
+    {
+        <ul class="check-rows">
+            @foreach (var row in Rows)
+            {
+                <li class="check-row">
+                    <span class="check-mark @(row.Met switch { true => "met", false => "unmet", _ => string.Empty })" aria-hidden="true">
+                        <Icon Name="@(row.Met switch { true => "check", false => "x", _ => "minus" })" Class="small" />
+                    </span>
+                    <span class="check-text">
+                        <span>@row.Label</span>
+                        @if (row.Hint is not null || row.Action is not null)
+                        {
+                            <span class="caption">
+                                @row.Hint
+                                @if (row.Action is { } action)
+                                {
+                                    @if (row.Hint is not null)
+                                    {
+                                        <text> · </text>
+                                    }
+                                    @if (action.Href is not null)
+                                    {
+                                        <a class="caption-link" href="@action.Href">@action.Text</a>
+                                    }
+                                    else
+                                    {
+                                        <button class="link-button" type="button" @onclick="action.OnClick">@action.Text</button>
+                                    }
+                                }
+                            </span>
+                        }
+                    </span>
+                    <span class="check-value">@row.Value</span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Manual is { } manual)
+    {
+        <p class="caption">@ManualLine(manual)</p>
+    }
+    @if (CanAdmit)
+    {
+        <div class="fact-actions">
+            @if (Manual is not null)
+            {
+                <button class="link-button danger" type="button" @onclick="OnRevoke">@L["Admission.Revoke"]</button>
+            }
+            else if (!IsAdmitted)
+            {
+                <button class="link-button" type="button" @onclick="OnAdmit">@L["Admission.Admit"]</button>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets the rules of the school, for the share of theory and the number of tests asked.</summary>
+    [Parameter]
+    public ExamSettingsDetails? Settings { get; set; }
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets whether the student sees their own admission.</summary>
+    [Parameter]
+    public bool IsStudent { get; set; }
+
+    /// <summary>Gets or sets whether the office may admit by hand or take it back.</summary>
+    [Parameter]
+    public bool CanAdmit { get; set; }
+
+    /// <summary>Gets or sets what admits the student by hand.</summary>
+    [Parameter]
+    public EventCallback OnAdmit { get; set; }
+
+    /// <summary>Gets or sets what takes the admission by hand back.</summary>
+    [Parameter]
+    public EventCallback OnRevoke { get; set; }
+
+    /// <summary>Gets or sets what opens the payment of the student, if they may pay here.</summary>
+    [Parameter]
+    public EventCallback OnPay { get; set; }
+
+    private bool IsAdmitted => Path.Admission?.IsAdmitted == true;
+
+    private ManualAdmissionDetails? Manual => Path.Admission?.Manual;
+
+    private int Unmet => Path.Admission?.Checks?.Count(check => check.Met != true) ?? 0;
+
+    private string AdmittedBadge
+    {
+        get
+        {
+            if (IsStudent)
+                return L["Admission.YouAreAdmitted"];
+            if (Manual is not null)
+                return L["Admission.ByHand"];
+
+            var on = Path.Steps?.FirstOrDefault(step => step.Stage == StudentStage.Admitted)?.ReachedOn;
+            return on is null ? L["Admission.Admitted"] : string.Format(CultureInfo.CurrentCulture, L["Admission.AdmittedOn"], ContractTexts.Day(on, Today));
+        }
+    }
+
+    private List<Row> Rows
+    {
+        get
+        {
+            var rows = (Path.Admission?.Checks ?? []).Select(RowOf).ToList();
+            // A medical certificate the school does not ask for still shows, as a fact beside the conditions.
+            if (Path.Admission?.Checks?.Any(check => check.Criterion == AdmissionCriterion.MedicalCertificate) != true
+                && Path.MedicalCertificate is { } certificate && !IsStudent)
+            {
+                rows.Add(new Row(
+                    null, L["Admission.Medical"], MedicalValue(certificate), L["Admission.MedicalOptional"], null));
+            }
+
+            return rows;
+        }
+    }
+
+    private Row RowOf(AdmissionCheck check) => check.Criterion switch
+    {
+        AdmissionCriterion.Theory => new Row(
+            check.Met,
+            IsStudent ? L["Admission.TheoryStudent"] : string.Format(CultureInfo.CurrentCulture, L["Admission.Theory"], Settings?.Admission?.TheoryPercent ?? 100),
+            string.Format(CultureInfo.CurrentCulture, L["Admission.Lessons"], Whole(check.Actual), Whole(check.Required)),
+            check.Met == true || Path.Admission?.TheoryLessonsHeld is not { } held ? null
+                : string.Format(CultureInfo.CurrentCulture, L["Admission.LessonsHeld"], held),
+            null),
+        AdmissionCriterion.PracticeHours => new Row(
+            check.Met,
+            IsStudent ? L["Admission.DrivingStudent"] : L["Admission.Driving"],
+            string.Format(CultureInfo.CurrentCulture, L["Admission.Hours"], PathTexts.Hours(check.Actual), PathTexts.Hours(check.Required)),
+            check.Met == true ? null : DrivingHint(check),
+            check.Met != true && IsStudent ? new RowAction(L["Admission.Book"], "my-schedule?book=true", default) : null),
+        AdmissionCriterion.Payments => new Row(
+            check.Met,
+            IsStudent ? L["Admission.PaymentsStudent"] : L["Admission.Payments"],
+            check.Met == true ? L["Admission.NoOverdue"] : string.Format(CultureInfo.CurrentCulture, L["Admission.Debt"], ContractTexts.Sum(check.Actual, Path.Admission?.OverdueCurrency)),
+            check.Met == true || Path.Admission?.OverdueDays is not > 0 ? null
+                : string.Format(CultureInfo.CurrentCulture, L["Admission.OverdueFor"], L.Days(Path.Admission.OverdueDays.Value)),
+            check.Met != true && IsStudent && OnPay.HasDelegate ? new RowAction(L["Admission.Pay"], null, OnPay) : null),
+        AdmissionCriterion.PracticeTests => new Row(
+            check.Met,
+            string.Format(CultureInfo.CurrentCulture, L["Admission.Tests"], Whole(check.Required)),
+            string.Format(CultureInfo.CurrentCulture, L["Admission.OfCount"], Whole(check.Actual), Whole(check.Required)),
+            null,
+            check.Met != true && IsStudent ? new RowAction(L["Admission.TakeTest"], "tests", default) : null),
+        _ => new Row(
+            check.Met,
+            L["Admission.Medical"],
+            Path.MedicalCertificate is { } certificate ? MedicalValue(certificate) : L["Admission.NoMedical"],
+            check.Met == true ? null : L["Admission.MedicalHint"].Value,
+            null)
+    };
+
+    // «осталось 8 ч · запланировано 4 ч».
+    private string DrivingHint(AdmissionCheck check)
+    {
+        var left = Math.Max(0, (check.Required ?? 0) - (check.Actual ?? 0));
+        var hint = string.Format(CultureInfo.CurrentCulture, L["Admission.HoursLeft"], PathTexts.Hours(left));
+        return Path.Admission?.PracticeHoursBooked is > 0 and var booked
+            ? $"{hint} · {string.Format(CultureInfo.CurrentCulture, L["Admission.HoursBooked"], PathTexts.Hours(booked))}"
+            : hint;
+    }
+
+    private string MedicalValue(MedicalCertificateDetails certificate) =>
+        string.Format(CultureInfo.CurrentCulture, L["Admission.ValidUntil"], ContractTexts.Day(certificate.ValidUntil, Today));
+
+    // «Допущен вручную 10 дек, Петрова А. В.: Оставшиеся часы откатает до экзамена».
+    private string ManualLine(ManualAdmissionDetails manual)
+    {
+        var when = manual.AdmittedAtUtc is { } at ? Moments.Short(L, at, Time) : string.Empty;
+        var who = string.IsNullOrWhiteSpace(manual.AdmittedByName) ? when : $"{when}, {manual.AdmittedByName}";
+        return string.Format(CultureInfo.CurrentCulture, L["Admission.ManualLine"], who, manual.Reason);
+    }
+
+    private static string Whole(double? value) => ((int)Math.Round(value ?? 0)).ToString(CultureInfo.CurrentCulture);
+
+    private sealed record Row(bool? Met, string Label, string Value, string? Hint, RowAction? Action);
+
+    private sealed record RowAction(string Text, string? Href, EventCallback OnClick);
+}

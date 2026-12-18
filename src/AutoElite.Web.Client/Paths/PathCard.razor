@@ -1,0 +1,197 @@
+@using System.Globalization
+@using System.Net
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The student's way on a contract: the seven steps from the start of the training to the licence, each with the day
+    it was reached, and under them what happens now and what comes next. The stage is worked out from what the school
+    records, so it is never set by hand. The office sees it on the card of a student, the student on their own page.
+*@
+<section class="card">
+    <div class="card-heading">
+        <h2 class="title">@Title</h2>
+        @if (Path.Stage == StudentStage.Licensed)
+        {
+            <span class="badge success">@string.Format(CultureInfo.CurrentCulture, L["Path.LicensedOn"], Day(Path.StateExam?.Progress?.LicensedOn))</span>
+        }
+        else if (Path.Stage == StudentStage.Terminated)
+        {
+            <span class="badge danger">@L.StageName(StudentStage.Terminated)</span>
+        }
+        else if (!IsStudent)
+        {
+            <span class="caption">@L["Path.Counted"]</span>
+        }
+    </div>
+
+    <ol class="path-steps">
+        @for (var index = 0; index < PathTexts.Steps.Count; index++)
+        {
+            var stage = PathTexts.Steps[index];
+            var reached = ReachedOn(stage);
+            <li class="path-step @StepClass(index, reached)" aria-current="@(index == Current ? "step" : null)">
+                <span class="path-dot" aria-hidden="true">
+                    @if (IsDone(index, reached))
+                    {
+                        <Icon Name="check" Class="small" />
+                    }
+                    else
+                    {
+                        @(index + 1)
+                    }
+                </span>
+                <span class="path-step-name">@L.StepName(stage)</span>
+                @if (reached is not null)
+                {
+                    <span class="caption">@ContractTexts.Day(reached, Today)</span>
+                }
+            </li>
+        }
+    </ol>
+
+    @if (NowLines is { Count: > 0 } lines)
+    {
+        <div class="path-now @(Path.Stage == StudentStage.Licensed ? "ok" : null)">
+            @foreach (var line in lines)
+            {
+                <p>@((MarkupString)line)</p>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets the title of the card.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>Gets or sets whether the student sees their own way: the next steps then speak to them.</summary>
+    [Parameter]
+    public bool IsStudent { get; set; }
+
+    private int Current => Path.Stage == StudentStage.Terminated ? -1 : PathTexts.IndexOf(Path.Stage);
+
+    private Date? ReachedOn(StudentStage stage) => Path.Steps?.FirstOrDefault(step => step.Stage == stage)?.ReachedOn;
+
+    // A step behind the current one is done, and so is the licence once it is got; on a contract terminated, the steps
+    // reached are.
+    private bool IsDone(int index, Date? reached) => Path.Stage switch
+    {
+        StudentStage.Terminated => reached is not null,
+        StudentStage.Licensed => true,
+        _ => index < Current
+    };
+
+    private string StepClass(int index, Date? reached) =>
+        IsDone(index, reached) ? "done" : index == Current ? "current" : string.Empty;
+
+    // What happens now and what comes next, a sentence a line, the days and numbers in bold.
+    private List<string> NowLines => Path.Stage switch
+    {
+        StudentStage.Learning => [Format(L["PathNow.Learning"], Strong(Day(ReachedOn(StudentStage.Learning)))), LearningNext],
+        StudentStage.Admitted =>
+        [
+            Format(Path.Admission?.Manual is null ? L["PathNow.Admitted"] : L["PathNow.AdmittedByHand"], Strong(Day(ReachedOn(StudentStage.Admitted)))),
+            Text(IsStudent ? L["PathNext.InternalExamStudent"] : L["PathNext.InternalExam"])
+        ],
+        StudentStage.InternalExam => [InternalExamNow, Text(IsStudent ? L["PathNext.CertificateStudent"] : L["PathNext.Certificate"])],
+        StudentStage.InternalExamPassed =>
+        [
+            Format(L["PathNow.InternalExamPassed"], Strong(Day(Path.InternalExam?.TheoryPassedOn)), Strong(Day(Path.InternalExam?.PracticePassedOn))),
+            Text(IsStudent ? L["PathNext.IssueStudent"] : L["PathNext.Issue"])
+        ],
+        StudentStage.Certified =>
+        [
+            Format(L["PathNow.Certified"], Strong(Path.Certificate?.Number), Strong(Day(Path.Certificate?.IssuedOn))),
+            Text(L["PathNext.StateExam"])
+        ],
+        StudentStage.StateExam => [StateExamNow(ExamKind.Theory), StateExamNow(ExamKind.Practice)],
+        StudentStage.Licensed => [LicensedNow],
+        _ => [Text(L["PathNow.Terminated"])]
+    };
+
+    private string LearningNext
+    {
+        get
+        {
+            var unmet = Path.Admission?.Checks?.Count(check => check.Met != true) ?? 0;
+            return unmet == 0
+                ? Text(L["PathNext.Admission"])
+                : Format(L["PathNext.AdmissionUnmet"], Strong(L.Conditions(unmet)));
+        }
+    }
+
+    // «Сейчас: теория сдана 12 дек, вождение не сдано 16 дек.»
+    private string InternalExamNow
+    {
+        get
+        {
+            var parts = new[] { ExamKind.Theory, ExamKind.Practice }.Select(kind =>
+            {
+                var passedOn = kind == ExamKind.Theory ? Path.InternalExam?.TheoryPassedOn : Path.InternalExam?.PracticePassedOn;
+                var last = Path.InternalExam?.Results?.Where(result => result.Kind == kind).OrderBy(result => PathTexts.DayOf(result.Date)).LastOrDefault();
+                var theory = kind == ExamKind.Theory;
+                return passedOn is not null ? Format(theory ? L["PathPart.TheoryPassedOn"] : L["PathPart.PracticePassedOn"], Strong(Day(passedOn)))
+                    : last is not null ? Format(theory ? L["PathPart.TheoryFailedOn"] : L["PathPart.PracticeFailedOn"], Day(last.Date))
+                    : Text(theory ? L["PathPart.TheoryNotYet"] : L["PathPart.PracticeNotYet"]);
+            });
+
+            return Format(L["PathNow.InternalExam"], new MarkupString(string.Join(", ", parts)));
+        }
+    }
+
+    // «Теория в ГИБДД сдана 15 янв — действует до 15 июл.», «Вождение: не сдано 29 янв, следующая попытка — не раньше 5 фев.»
+    private string StateExamNow(ExamKind part)
+    {
+        var progress = part == ExamKind.Theory ? Path.StateExam?.Progress?.Theory : Path.StateExam?.Progress?.Practice;
+        if (progress?.PassedOn is { } passed)
+        {
+            return part == ExamKind.Theory && Path.StateExam?.Progress?.TheoryValidUntil is { } until && Path.Stage != StudentStage.Licensed
+                ? Format(L["PathState.TheoryPassed"], Strong(Day(passed)), Strong(Day(until)))
+                : Format(L["PathState.PartPassed"], L.PartTitle(part), Strong(Day(passed)));
+        }
+
+        if (progress?.PlannedOn is { } planned)
+            return Format(L["PathState.Planned"], L.PartTitle(part), Strong(Day(planned)));
+
+        if (progress?.FailuresInRow is > 0)
+        {
+            var failed = Path.StateExam?.Attempts?
+                .Where(attempt => attempt.Part == part && attempt.IsConfirmed == true && attempt.Outcome is StateExamOutcome.Failed or StateExamOutcome.NoShow)
+                .OrderBy(attempt => PathTexts.DayOf(attempt.TakenOn))
+                .LastOrDefault();
+            return progress.NextNotBefore is { } next && PathTexts.DayOf(next) > Today
+                ? Format(L["PathState.FailedNext"], L.PartTitle(part), Day(failed?.TakenOn), Strong(Day(next)))
+                : Format(L["PathState.Failed"], L.PartTitle(part), Day(failed?.TakenOn));
+        }
+
+        return Format(L["PathState.NotYet"], L.PartTitle(part));
+    }
+
+    private string LicensedNow => Format(
+        L["PathNow.Licensed"],
+        Day(Path.StateExam?.Progress?.LicensedOn),
+        (Path.StateExam?.Progress?.Theory?.Attempts ?? 1).ToString(CultureInfo.CurrentCulture),
+        (Path.StateExam?.Progress?.Practice?.Attempts ?? 1).ToString(CultureInfo.CurrentCulture));
+
+    private string Day(Date? day) => ContractTexts.Day(day, Today);
+
+    private static string Text(string text) => WebUtility.HtmlEncode(text);
+
+    // The words are encoded; the values given are encoded too, unless they are already in bold.
+    private static string Format(string text, params object?[] values) =>
+        string.Format(CultureInfo.CurrentCulture, WebUtility.HtmlEncode(text), values.Select(Encoded).ToArray());
+
+    private static object Encoded(object? value) => value is MarkupString markup ? markup.Value : WebUtility.HtmlEncode(value?.ToString() ?? string.Empty);
+
+    private static MarkupString Strong(string? value) => new($"<strong>{WebUtility.HtmlEncode(value ?? string.Empty)}</strong>");
+}

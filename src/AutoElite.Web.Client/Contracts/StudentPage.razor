@@ -20,7 +20,14 @@
     <TitleExtra>
         @if (_contract is not null)
         {
-            <span class="badge @ContractTexts.ToneOf(_contract.Status)">@L.StatusName(_contract.Status)</span>
+            @if (_path?.Stage is { } stage && stage != StudentStage.Terminated)
+            {
+                <span class="badge @PathTexts.ToneOf(stage)">@L.StageName(stage)</span>
+            }
+            else
+            {
+                <span class="badge @ContractTexts.ToneOf(_contract.Status)">@L.StatusName(_contract.Status)</span>
+            }
         }
     </TitleExtra>
     <ChildContent>
@@ -72,8 +79,26 @@
                 }
                 else
                 {
+                    @if (_path is not null)
+                    {
+                        <PathCard Path="_path" Today="_today" Title="@L["Path.Title"]" />
+                        @if (ShowsAdmission)
+                        {
+                            <AdmissionCard Path="_path" Settings="_examSettings" Today="_today" CanAdmit="IsActive"
+                                           OnAdmit="() => _pathDialog = PathDialog.Admit" OnRevoke="RevokeAdmissionAsync" />
+                        }
+                    }
                     <TrainingCard Current="_current" Contract="_contract" />
-                    <ExamsCard Exams="_current.Exams" />
+                    <ExamsCard Exams="_current.Exams" Attempts="_path?.InternalExam?.Results" FreeRetakes="_path?.Rules?.FreeExamRetakes ?? 0" />
+                    @if (_path is not null && ShowsStateExam)
+                    {
+                        <StateExamCard Path="_path" Today="_today" CanRecord="_path.Stage != StudentStage.Terminated"
+                                       OnRecord="OpenAttempt" OnConfirm="ConfirmAttemptAsync" />
+                    }
+                    @if (_pathFailure is not null)
+                    {
+                        <Problems Failure="_pathFailure" />
+                    }
                 }
             </div>
 
@@ -83,6 +108,13 @@
                     <MoneyCard Contract="_contract" Money="_money" Payments="_payments" PaymentsHref="@PaymentsHref" Today="_today"
                                OnOpenPayment="payment => _openPayment = payment" OnChangeSchedule="() => _moneyDialog = MoneyDialog.Schedule"
                                OnRefund="() => _moneyDialog = MoneyDialog.Refund" OnReminded="LoadAsync" />
+
+                    @if (_path is not null)
+                    {
+                        <DocumentsCard Path="_path" Today="_today" CanEdit="_path.Stage != StudentStage.Terminated"
+                                       OnMedical="() => _pathDialog = PathDialog.Medical" OnIssue="() => _pathDialog = PathDialog.Certificate"
+                                       OnCorrect="() => _pathDialog = PathDialog.Certificate" />
+                    }
 
                     <section class="card">
                         <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractTitle"], _contract.Number)</h2>
@@ -309,6 +341,16 @@
                   OnRefunded="LoadAsync" />
 }
 
+@if (_path is not null)
+{
+    <AdmitDialog IsOpen="_pathDialog == PathDialog.Admit" Path="_path" OnClose="ClosePathDialog" OnSaved="LoadAsync" />
+    <MedicalCertificateDialog IsOpen="_pathDialog == PathDialog.Medical" StudentId="StudentId" Current="_path.MedicalCertificate"
+                              ReminderDays="_path.Rules?.MedicalCertificateReminderDays ?? 0" Today="_today" OnClose="ClosePathDialog" OnSaved="LoadAsync" />
+    <CertificateDialog IsOpen="_pathDialog == PathDialog.Certificate" Path="_path" Today="_today" OnClose="ClosePathDialog" OnSaved="LoadAsync" />
+    <StateExamDialog IsOpen="_pathDialog == PathDialog.StateExam" Path="_path" Attempt="_attempt" Today="_today" CanDelete="true"
+                     OnClose="ClosePathDialog" OnSaved="LoadAsync" />
+}
+
 <Dialog IsOpen="_editing != Editing.None" Title="@DialogTitle" OnClose="CloseDialog">
     <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
         @switch (_editing)
@@ -396,6 +438,11 @@
     private ContractDetails? _contract;
     private ContractMoneyDetails? _money;
     private MoneyDialog _moneyDialog;
+    private StudentPathDetails? _path;
+    private ExamSettingsDetails? _examSettings;
+    private PathDialog _pathDialog;
+    private StateExamAttemptItem? _attempt;
+    private Exception? _pathFailure;
     private Exception? _moneyFailure;
     private List<PaymentItem> _payments = [];
     private List<UserListItem> _managers = [];
@@ -420,6 +467,15 @@
         Curator
     }
 
+    private enum PathDialog
+    {
+        None,
+        Admit,
+        Medical,
+        Certificate,
+        StateExam
+    }
+
     private enum MoneyDialog
     {
         None,
@@ -441,6 +497,14 @@
     private IReadOnlyList<StudentCardContract> Contracts => _card?.Contracts ?? [];
 
     private bool IsActive => _contract?.Status == ContractStatus.Active;
+
+    // The admission matters until the internal exam is passed, while the student studies.
+    private bool ShowsAdmission =>
+        IsActive && _path?.Stage is StudentStage.Learning or StudentStage.Admitted or StudentStage.InternalExam;
+
+    // The traffic police comes once the certificate is issued, or earlier if an attempt was recorded.
+    private bool ShowsStateExam => _path?.Stage is StudentStage.Certified or StudentStage.StateExam or StudentStage.Licensed
+        || _path?.StateExam?.Attempts is { Count: > 0 };
 
     // The contract as the dialog of a payment takes it.
     private ContractListItem? ContractItem => _contract is null ? null : new ContractListItem
@@ -518,6 +582,8 @@
                 ? await CreateApi().Api.V1.Contracts[contractId].Payments.GetAsync() ?? []
                 : [];
             _money = _contract?.Id is { } moneyId ? await CreateApi().Api.V1.Contracts[moneyId].Money.GetAsync() : null;
+            _path = _contract?.Id is { } pathId ? await CreateApi().Api.V1.Contracts[pathId].Path.GetAsync() : null;
+            _examSettings ??= await CreateApi().Api.V1.Settings.Exams.GetAsync();
             _payments = _payments
                 .Where(payment => payment.Status != PaymentStatus.Cancelled)
                 .OrderByDescending(payment => payment.RegisteredAtUtc)
@@ -558,6 +624,52 @@
     private void CloseDialog() => _editing = Editing.None;
 
     private void CloseMoneyDialog() => _moneyDialog = MoneyDialog.None;
+
+    private void ClosePathDialog()
+    {
+        _pathDialog = PathDialog.None;
+        _attempt = null;
+    }
+
+    private void OpenAttempt(StateExamAttemptItem? attempt)
+    {
+        _attempt = attempt;
+        _pathDialog = PathDialog.StateExam;
+    }
+
+    private async Task RevokeAdmissionAsync()
+    {
+        if (_path?.ContractId is not { } contractId)
+            return;
+
+        _pathFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[contractId].Admission.DeleteAsync();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _pathFailure = exception;
+        }
+    }
+
+    private async Task ConfirmAttemptAsync(StateExamAttemptItem attempt)
+    {
+        if (attempt.Id is not { } attemptId)
+            return;
+
+        _pathFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.StateExamAttempts[attemptId].Confirm.PostAsync();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _pathFailure = exception;
+        }
+    }
 
     private string Sum(double? amount) => ContractTexts.Sum(amount, _money?.Currency ?? _contract?.Currency);
 

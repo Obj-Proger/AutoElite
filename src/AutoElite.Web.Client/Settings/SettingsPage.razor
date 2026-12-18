@@ -50,6 +50,9 @@
                     case SettingsSection.Practice:
                         <PracticeSettings Settings="_settings" OnSaved="ReadAsync" />
                         break;
+                    case SettingsSection.Exams:
+                        <ExamSettings />
+                        break;
                     case SettingsSection.Lists when ListName is not null:
                         <SchoolListEditor ListName="@ListName" />
                         break;

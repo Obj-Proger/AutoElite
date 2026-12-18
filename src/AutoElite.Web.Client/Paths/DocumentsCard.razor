@@ -1,0 +1,110 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The documents of the student's way: the medical certificate, which the traffic police asks for, with how long it is
+    valid, and the certificate of training the school issues after the internal exam. The office records them here.
+*@
+<section class="card">
+    <h2 class="title">@L["Documents.PathTitle"]</h2>
+    <ul class="doc-rows">
+        <li class="doc-row">
+            <span class="check-text">
+                <span>@L["Documents.Medical"]</span>
+                <span class="caption">@MedicalLine</span>
+            </span>
+            <span class="doc-row-actions">
+                @if (Path.MedicalCertificate is not null)
+                {
+                    <span class="badge @MedicalTone">@MedicalState</span>
+                }
+                @if (CanEdit)
+                {
+                    <button class="link-button" type="button" @onclick="OnMedical">
+                        @(Path.MedicalCertificate is null ? L["Documents.Record"] : L["LeadCard.Change"])
+                    </button>
+                }
+            </span>
+        </li>
+        <li class="doc-row">
+            <span class="check-text">
+                <span>@L["Documents.Certificate"]</span>
+                <span class="caption">@CertificateLine</span>
+            </span>
+            <span class="doc-row-actions">
+                @if (Path.Certificate is not null)
+                {
+                    <span class="badge success">@L["Documents.Issued"]</span>
+                    @if (CanEdit)
+                    {
+                        <button class="link-button" type="button" @onclick="OnCorrect">@L["Documents.Correct"]</button>
+                    }
+                }
+                else if (CanEdit && CanIssue)
+                {
+                    <button class="link-button" type="button" @onclick="OnIssue">@L["Documents.Issue"]</button>
+                }
+            </span>
+        </li>
+    </ul>
+</section>
+
+@code {
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets whether the office may record the documents.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    /// <summary>Gets or sets what opens the medical certificate.</summary>
+    [Parameter]
+    public EventCallback OnMedical { get; set; }
+
+    /// <summary>Gets or sets what opens the issue of the certificate.</summary>
+    [Parameter]
+    public EventCallback OnIssue { get; set; }
+
+    /// <summary>Gets or sets what opens the correction of the certificate.</summary>
+    [Parameter]
+    public EventCallback OnCorrect { get; set; }
+
+    /// <summary>Gets whether the certificate can be issued: both parts of the internal exam are passed.</summary>
+    public bool CanIssue => Path.InternalExam?.TheoryPassedOn is not null && Path.InternalExam.PracticePassedOn is not null
+        && Path.Status != ContractStatus.Terminated;
+
+    private int ReminderDays => Math.Max(Path.Rules?.MedicalCertificateReminderDays ?? 30, 30);
+
+    private string MedicalLine => Path.MedicalCertificate is { } certificate
+        ? string.Format(CultureInfo.CurrentCulture, L["Documents.MedicalLine"], certificate.Number, ContractTexts.Day(certificate.ValidUntil, Today))
+        : L["Documents.NoMedical"];
+
+    private string MedicalState => Path.MedicalCertificate?.DaysLeft switch
+    {
+        { } ended when ended < 0 => L["Documents.Expired"],
+        { } left when left <= ReminderDays => L["Documents.Expiring"],
+        _ => L["Documents.Valid"]
+    };
+
+    private string MedicalTone => Path.MedicalCertificate?.DaysLeft switch
+    {
+        { } ended when ended < 0 => "danger",
+        { } left when left <= ReminderDays => "warning",
+        _ => "success"
+    };
+
+    private string CertificateLine => Path.Certificate is { } certificate
+        ? string.Join(" · ", new[]
+        {
+            string.Format(CultureInfo.CurrentCulture, L["Documents.Number"], certificate.Number),
+            ContractTexts.Day(certificate.IssuedOn, Today),
+            certificate.IssuedByName
+        }.Where(part => !string.IsNullOrWhiteSpace(part)))
+        : CanIssue ? L["Documents.CanIssue"] : L["Documents.AfterExam"];
+}

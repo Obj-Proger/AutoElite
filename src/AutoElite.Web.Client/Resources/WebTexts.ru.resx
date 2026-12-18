@@ -235,6 +235,147 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Открыть меню учётной записи</value>
   </data>
+  <data name="Admission.Admit" xml:space="preserve">
+    <value>Допустить вручную</value>
+  </data>
+  <data name="Admission.Admitted" xml:space="preserve">
+    <value>Допущен</value>
+  </data>
+  <data name="Admission.AdmittedOn" xml:space="preserve">
+    <value>Допущен {0}</value>
+  </data>
+  <data name="Admission.Book" xml:space="preserve">
+    <value>Записаться</value>
+  </data>
+  <data name="Admission.ByHand" xml:space="preserve">
+    <value>Допущен вручную</value>
+  </data>
+  <data name="Admission.Debt" xml:space="preserve">
+    <value>долг {0}</value>
+  </data>
+  <data name="Admission.Driving" xml:space="preserve">
+    <value>Откатаны все часы вождения курса</value>
+  </data>
+  <data name="Admission.DrivingStudent" xml:space="preserve">
+    <value>Откатать вождение</value>
+  </data>
+  <data name="Admission.Hours" xml:space="preserve">
+    <value>{0} из {1} ч</value>
+  </data>
+  <data name="Admission.HoursBooked" xml:space="preserve">
+    <value>запланировано {0} ч</value>
+  </data>
+  <data name="Admission.HoursLeft" xml:space="preserve">
+    <value>осталось {0} ч</value>
+  </data>
+  <data name="Admission.LeftTitle" xml:space="preserve">
+    <value>До внутреннего экзамена осталось</value>
+  </data>
+  <data name="Admission.Lessons" xml:space="preserve">
+    <value>{0} из {1} занятий</value>
+  </data>
+  <data name="Admission.LessonsHeld" xml:space="preserve">
+    <value>проведено пока {0}</value>
+  </data>
+  <data name="Admission.ManualLine" xml:space="preserve">
+    <value>Допущен вручную {0}: {1}</value>
+  </data>
+  <data name="Admission.Medical" xml:space="preserve">
+    <value>Действующая медсправка</value>
+  </data>
+  <data name="Admission.MedicalHint" xml:space="preserve">
+    <value>школа требует её до экзамена</value>
+  </data>
+  <data name="Admission.MedicalOptional" xml:space="preserve">
+    <value>не обязательно — так настроено в школе</value>
+  </data>
+  <data name="Admission.NoMedical" xml:space="preserve">
+    <value>нет</value>
+  </data>
+  <data name="Admission.NoOverdue" xml:space="preserve">
+    <value>просрочки нет</value>
+  </data>
+  <data name="Admission.NotAdmitted" xml:space="preserve">
+    <value>Не допущен · {0}</value>
+  </data>
+  <data name="Admission.NothingRequired" xml:space="preserve">
+    <value>Школа не ставит условий допуска: ученик допущен.</value>
+  </data>
+  <data name="Admission.OfCount" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="Admission.OverdueFor" xml:space="preserve">
+    <value>просрочено на {0}</value>
+  </data>
+  <data name="Admission.Pay" xml:space="preserve">
+    <value>Оплатить</value>
+  </data>
+  <data name="Admission.Payments" xml:space="preserve">
+    <value>Нет долга по графику</value>
+  </data>
+  <data name="Admission.PaymentsStudent" xml:space="preserve">
+    <value>Оплатить по графику</value>
+  </data>
+  <data name="Admission.Revoke" xml:space="preserve">
+    <value>Снять ручной допуск</value>
+  </data>
+  <data name="Admission.TakeTest" xml:space="preserve">
+    <value>Пройти тест</value>
+  </data>
+  <data name="Admission.Tests" xml:space="preserve">
+    <value>Пробные тесты: последние {0} без провала</value>
+  </data>
+  <data name="Admission.Theory" xml:space="preserve">
+    <value>Теория посещена не меньше {0}%</value>
+  </data>
+  <data name="Admission.TheoryStudent" xml:space="preserve">
+    <value>Посетить теорию</value>
+  </data>
+  <data name="Admission.Title" xml:space="preserve">
+    <value>Допуск к внутреннему экзамену</value>
+  </data>
+  <data name="Admission.ValidUntil" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="Admission.YouAreAdmitted" xml:space="preserve">
+    <value>Вы допущены</value>
+  </data>
+  <data name="Admit.Driving" xml:space="preserve">
+    <value>Вождение</value>
+  </data>
+  <data name="Admit.Expired" xml:space="preserve">
+    <value>истекла</value>
+  </data>
+  <data name="Admit.Hint" xml:space="preserve">
+    <value>Причина будет видна в карточке рядом с допуском и сохранится в истории.</value>
+  </data>
+  <data name="Admit.Medical" xml:space="preserve">
+    <value>Медсправка</value>
+  </data>
+  <data name="Admit.MissingReason" xml:space="preserve">
+    <value>Укажите причину допуска.</value>
+  </data>
+  <data name="Admit.Payments" xml:space="preserve">
+    <value>Оплата</value>
+  </data>
+  <data name="Admit.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Admit.ReasonHint" xml:space="preserve">
+    <value>Например: оставшиеся часы откатает до экзамена</value>
+  </data>
+  <data name="Admit.Tests" xml:space="preserve">
+    <value>Пробные тесты</value>
+  </data>
+  <data name="Admit.Theory" xml:space="preserve">
+    <value>Теория</value>
+  </data>
+  <data name="Admit.Title" xml:space="preserve">
+    <value>Допустить вручную</value>
+  </data>
+  <data name="Admit.Unmet" xml:space="preserve">
+    <value>Не выполнены условия школы:</value>
+  </data>
   <data name="Agreement.Accept" xml:space="preserve">
     <value>Принимаю</value>
   </data>
@@ -535,6 +676,39 @@
   <data name="Branches.Title" xml:space="preserve">
     <value>Филиалы</value>
   </data>
+  <data name="Certificate.CorrectTitle" xml:space="preserve">
+    <value>Исправить свидетельство</value>
+  </data>
+  <data name="Certificate.FutureDate" xml:space="preserve">
+    <value>Свидетельство нельзя выдать будущей датой.</value>
+  </data>
+  <data name="Certificate.HintCompletes" xml:space="preserve">
+    <value>После выдачи свидетельства договор будет завершён — так настроено в школе.</value>
+  </data>
+  <data name="Certificate.HintManual" xml:space="preserve">
+    <value>Договор останется открытым: его завершают вручную — так настроено в школе.</value>
+  </data>
+  <data name="Certificate.Issue" xml:space="preserve">
+    <value>Выдать</value>
+  </data>
+  <data name="Certificate.IssuedOn" xml:space="preserve">
+    <value>Дата выдачи</value>
+  </data>
+  <data name="Certificate.MissingDate" xml:space="preserve">
+    <value>Укажите дату выдачи.</value>
+  </data>
+  <data name="Certificate.MissingNumber" xml:space="preserve">
+    <value>Укажите номер свидетельства.</value>
+  </data>
+  <data name="Certificate.Number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="Certificate.Suggested" xml:space="preserve">
+    <value>Следующий номер после последнего свидетельства школы.</value>
+  </data>
+  <data name="Certificate.Title" xml:space="preserve">
+    <value>Выдать свидетельство</value>
+  </data>
   <data name="Contract.Active" xml:space="preserve">
     <value>Учится</value>
   </data>
@@ -663,6 +837,15 @@
   </data>
   <data name="Count.AttemptWordOne" xml:space="preserve">
     <value>попытка</value>
+  </data>
+  <data name="Count.ConditionFew" xml:space="preserve">
+    <value>{0} условия</value>
+  </data>
+  <data name="Count.ConditionMany" xml:space="preserve">
+    <value>{0} условий</value>
+  </data>
+  <data name="Count.ConditionOne" xml:space="preserve">
+    <value>{0} условие</value>
   </data>
   <data name="Count.DayFew" xml:space="preserve">
     <value>{0} дня</value>
@@ -1018,6 +1201,51 @@
   <data name="Document.ResidencePermit" xml:space="preserve">
     <value>Вид на жительство</value>
   </data>
+  <data name="Documents.AfterExam" xml:space="preserve">
+    <value>после сдачи внутреннего экзамена</value>
+  </data>
+  <data name="Documents.CanIssue" xml:space="preserve">
+    <value>внутренний экзамен сдан — можно выдать</value>
+  </data>
+  <data name="Documents.Certificate" xml:space="preserve">
+    <value>Свидетельство об обучении</value>
+  </data>
+  <data name="Documents.Correct" xml:space="preserve">
+    <value>Исправить</value>
+  </data>
+  <data name="Documents.Expired" xml:space="preserve">
+    <value>Истекла</value>
+  </data>
+  <data name="Documents.Expiring" xml:space="preserve">
+    <value>Истекает</value>
+  </data>
+  <data name="Documents.Issue" xml:space="preserve">
+    <value>Выдать</value>
+  </data>
+  <data name="Documents.Issued" xml:space="preserve">
+    <value>Выдано</value>
+  </data>
+  <data name="Documents.Medical" xml:space="preserve">
+    <value>Медицинская справка</value>
+  </data>
+  <data name="Documents.MedicalLine" xml:space="preserve">
+    <value>№ {0} · до {1}</value>
+  </data>
+  <data name="Documents.NoMedical" xml:space="preserve">
+    <value>ещё не внесена</value>
+  </data>
+  <data name="Documents.Number" xml:space="preserve">
+    <value>№ {0}</value>
+  </data>
+  <data name="Documents.PathTitle" xml:space="preserve">
+    <value>Документы</value>
+  </data>
+  <data name="Documents.Record" xml:space="preserve">
+    <value>Внести</value>
+  </data>
+  <data name="Documents.Valid" xml:space="preserve">
+    <value>Действует</value>
+  </data>
   <data name="DrivingBookingStatus.Active" xml:space="preserve">
     <value>Запланировано</value>
   </data>
@@ -1054,6 +1282,141 @@
   <data name="EmailChange.Title" xml:space="preserve">
     <value>Новый адрес почты</value>
   </data>
+  <data name="ExamSettings.AdmissionRange" xml:space="preserve">
+    <value>Доля теории — от 1 до 100%, тестов — от 1 до 10.</value>
+  </data>
+  <data name="ExamSettings.AdmissionTitle" xml:space="preserve">
+    <value>Допуск к внутреннему экзамену</value>
+  </data>
+  <data name="ExamSettings.After" xml:space="preserve">
+    <value>после</value>
+  </data>
+  <data name="ExamSettings.Block" xml:space="preserve">
+    <value>Не пускать — только ручной допуск</value>
+  </data>
+  <data name="ExamSettings.CompleteManually" xml:space="preserve">
+    <value>Вручную — система подскажет «можно завершить»</value>
+  </data>
+  <data name="ExamSettings.CompleteOnCertificate" xml:space="preserve">
+    <value>Сам при выдаче свидетельства</value>
+  </data>
+  <data name="ExamSettings.Completion" xml:space="preserve">
+    <value>Договор завершается</value>
+  </data>
+  <data name="ExamSettings.DaysUnit" xml:space="preserve">
+    <value>дн</value>
+  </data>
+  <data name="ExamSettings.DocumentsTitle" xml:space="preserve">
+    <value>Медсправка, свидетельство и договор</value>
+  </data>
+  <data name="ExamSettings.Driving" xml:space="preserve">
+    <value>Откатаны все часы вождения курса</value>
+  </data>
+  <data name="ExamSettings.FailuresUnit" xml:space="preserve">
+    <value>-й неудачи — через</value>
+  </data>
+  <data name="ExamSettings.FreeRetakes" xml:space="preserve">
+    <value>Бесплатных пересдач</value>
+  </data>
+  <data name="ExamSettings.FreeRetakesHint" xml:space="preserve">
+    <value>каждой части: теории и вождения</value>
+  </data>
+  <data name="ExamSettings.FreeRetakesRange" xml:space="preserve">
+    <value>Бесплатных пересдач — от 0 до 10.</value>
+  </data>
+  <data name="ExamSettings.LawNote" xml:space="preserve">
+    <value>Значения — по правилам экзаменов (ПП № 1097, редакция с 12.05.2026). Нужны только для подсказок и напоминаний; если правила изменятся — поменяйте здесь.</value>
+  </data>
+  <data name="ExamSettings.Lead" xml:space="preserve">
+    <value>Когда ученик допускается к внутреннему экзамену, как оплачиваются пересдачи и правила экзамена в ГИБДД.</value>
+  </data>
+  <data name="ExamSettings.LongAfter" xml:space="preserve">
+    <value>После какой неудачи подряд</value>
+  </data>
+  <data name="ExamSettings.LongMonths" xml:space="preserve">
+    <value>Сколько месяцев ждать</value>
+  </data>
+  <data name="ExamSettings.LongRetake" xml:space="preserve">
+    <value>После неудач подряд — не раньше чем через</value>
+  </data>
+  <data name="ExamSettings.LongRetakeHint" xml:space="preserve">
+    <value>считается с указанной неудачи и далее</value>
+  </data>
+  <data name="ExamSettings.LongValue" xml:space="preserve">
+    <value>после {0}-й неудачи — {1}</value>
+  </data>
+  <data name="ExamSettings.Medical" xml:space="preserve">
+    <value>Есть действующая медицинская справка</value>
+  </data>
+  <data name="ExamSettings.MedicalReminder" xml:space="preserve">
+    <value>Напоминать об окончании медсправки за</value>
+  </data>
+  <data name="ExamSettings.MedicalReminderHint" xml:space="preserve">
+    <value>ученику и куратору; 0 — не напоминать</value>
+  </data>
+  <data name="ExamSettings.MonthsUnit" xml:space="preserve">
+    <value>мес</value>
+  </data>
+  <data name="ExamSettings.NoCharge" xml:space="preserve">
+    <value>Не брать плату</value>
+  </data>
+  <data name="ExamSettings.NoDebt" xml:space="preserve">
+    <value>Нет долга по графику платежей</value>
+  </data>
+  <data name="ExamSettings.NotAdmitted" xml:space="preserve">
+    <value>Если условия не выполнены</value>
+  </data>
+  <data name="ExamSettings.Off" xml:space="preserve">
+    <value>выключено</value>
+  </data>
+  <data name="ExamSettings.On" xml:space="preserve">
+    <value>включено</value>
+  </data>
+  <data name="ExamSettings.ReminderRange" xml:space="preserve">
+    <value>Напоминание — от 0 до 90 дней.</value>
+  </data>
+  <data name="ExamSettings.RetakeDays" xml:space="preserve">
+    <value>Пересдача не раньше чем через</value>
+  </data>
+  <data name="ExamSettings.RetakeService" xml:space="preserve">
+    <value>Платная пересдача — услуга</value>
+  </data>
+  <data name="ExamSettings.RetakeServiceHint" xml:space="preserve">
+    <value>добавляется в договор, когда ученик пришёл на пересдачу сверх бесплатных</value>
+  </data>
+  <data name="ExamSettings.RetakeTitle" xml:space="preserve">
+    <value>Пересдача внутреннего экзамена</value>
+  </data>
+  <data name="ExamSettings.StateRange" xml:space="preserve">
+    <value>Пересдача — от 1 до 90 дней; неудача — со 2-й по 10-ю; месяцев — от 0 до 24; теория — от 1 до 24 месяцев.</value>
+  </data>
+  <data name="ExamSettings.StateTitle" xml:space="preserve">
+    <value>Экзамен в ГИБДД</value>
+  </data>
+  <data name="ExamSettings.StudentsReport" xml:space="preserve">
+    <value>Ученик может сам отметить результат</value>
+  </data>
+  <data name="ExamSettings.StudentsReportHint" xml:space="preserve">
+    <value>куратор подтверждает отметку</value>
+  </data>
+  <data name="ExamSettings.TestCount" xml:space="preserve">
+    <value>Сколько последних тестов</value>
+  </data>
+  <data name="ExamSettings.Tests" xml:space="preserve">
+    <value>Последние пробные тесты без провала</value>
+  </data>
+  <data name="ExamSettings.Theory" xml:space="preserve">
+    <value>Теория посещена не меньше</value>
+  </data>
+  <data name="ExamSettings.TheoryPercent" xml:space="preserve">
+    <value>Доля занятий теории</value>
+  </data>
+  <data name="ExamSettings.TheoryValid" xml:space="preserve">
+    <value>Сданная теория действует</value>
+  </data>
+  <data name="ExamSettings.Warn" xml:space="preserve">
+    <value>Пускать с предупреждением</value>
+  </data>
   <data name="ExamStatus.Cancelled" xml:space="preserve">
     <value>Отменён</value>
   </data>
@@ -1062,6 +1425,15 @@
   </data>
   <data name="ExamStatus.Scheduled" xml:space="preserve">
     <value>Запланирован</value>
+  </data>
+  <data name="Exams.Retake" xml:space="preserve">
+    <value>пересдача</value>
+  </data>
+  <data name="Exams.RetakeFree" xml:space="preserve">
+    <value>пересдача, бесплатная {0} из {1}</value>
+  </data>
+  <data name="Exams.RetakePaid" xml:space="preserve">
+    <value>пересдача, платная</value>
   </data>
   <data name="Forbidden.Text" xml:space="preserve">
     <value>Эта страница недоступна вашей учётной записи.</value>
@@ -1786,6 +2158,12 @@
   <data name="Learning.Failed" xml:space="preserve">
     <value>Не удалось загрузить обучение.</value>
   </data>
+  <data name="Learning.MedicalEnded" xml:space="preserve">
+    <value>Медсправка истекла — без действующей справки ГИБДД не допустит к экзамену. Принесите новую в школу.</value>
+  </data>
+  <data name="Learning.MedicalEnding" xml:space="preserve">
+    <value>Медсправка заканчивается {0} — без действующей справки ГИБДД не допустит к экзамену.</value>
+  </data>
   <data name="Learning.NoContracts" xml:space="preserve">
     <value>Договоров пока нет. Когда автошкола оформит договор, здесь появится ваше обучение.</value>
   </data>
@@ -1875,6 +2253,48 @@
   </data>
   <data name="Lists.Used" xml:space="preserve">
     <value>Заявок</value>
+  </data>
+  <data name="Medical.Categories" xml:space="preserve">
+    <value>Категории</value>
+  </data>
+  <data name="Medical.EndBeforeIssue" xml:space="preserve">
+    <value>Срок действия должен быть позже даты выдачи.</value>
+  </data>
+  <data name="Medical.Hint" xml:space="preserve">
+    <value>За {0} до окончания напомним ученику и куратору.</value>
+  </data>
+  <data name="Medical.HintNoReminder" xml:space="preserve">
+    <value>Школа не напоминает об окончании справки.</value>
+  </data>
+  <data name="Medical.IssuedOn" xml:space="preserve">
+    <value>Дата выдачи</value>
+  </data>
+  <data name="Medical.MissingDates" xml:space="preserve">
+    <value>Укажите дату выдачи и срок действия.</value>
+  </data>
+  <data name="Medical.MissingNumber" xml:space="preserve">
+    <value>Укажите номер справки.</value>
+  </data>
+  <data name="Medical.Number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="Medical.Remove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Medical.Scan" xml:space="preserve">
+    <value>Скан (необязательно)</value>
+  </data>
+  <data name="Medical.ScanKept" xml:space="preserve">
+    <value>Приложенный ранее скан сохранится.</value>
+  </data>
+  <data name="Medical.ScanTooLarge" xml:space="preserve">
+    <value>Скан слишком большой: до 20 МБ.</value>
+  </data>
+  <data name="Medical.Title" xml:space="preserve">
+    <value>Медицинская справка</value>
+  </data>
+  <data name="Medical.ValidUntil" xml:space="preserve">
+    <value>Действует до</value>
   </data>
   <data name="Menu.AccessLog" xml:space="preserve">
     <value>Журнал доступа</value>
@@ -2850,6 +3270,171 @@
   </data>
   <data name="Password.Rules" xml:space="preserve">
     <value>От 8 до 128 символов, хотя бы одна буква и одна цифра.</value>
+  </data>
+  <data name="Path.Counted" xml:space="preserve">
+    <value>этап считается сам по фактам</value>
+  </data>
+  <data name="Path.LicensedOn" xml:space="preserve">
+    <value>Права получены {0}</value>
+  </data>
+  <data name="Path.MyTitle" xml:space="preserve">
+    <value>Мой путь</value>
+  </data>
+  <data name="Path.Title" xml:space="preserve">
+    <value>Путь ученика</value>
+  </data>
+  <data name="PathNext.Admission" xml:space="preserve">
+    <value>Дальше: допуск к внутреннему экзамену.</value>
+  </data>
+  <data name="PathNext.AdmissionUnmet" xml:space="preserve">
+    <value>Дальше: допуск к внутреннему экзамену — не выполнено {0}.</value>
+  </data>
+  <data name="PathNext.Certificate" xml:space="preserve">
+    <value>Дальше: после сдачи обеих частей можно выдать свидетельство.</value>
+  </data>
+  <data name="PathNext.CertificateStudent" xml:space="preserve">
+    <value>Дальше: после сдачи обеих частей школа выдаст свидетельство об обучении.</value>
+  </data>
+  <data name="PathNext.InternalExam" xml:space="preserve">
+    <value>Дальше: внутренний экзамен по теории и вождению.</value>
+  </data>
+  <data name="PathNext.InternalExamStudent" xml:space="preserve">
+    <value>Дальше: внутренний экзамен по теории и вождению, день назначит школа.</value>
+  </data>
+  <data name="PathNext.Issue" xml:space="preserve">
+    <value>Дальше: выдать свидетельство об обучении.</value>
+  </data>
+  <data name="PathNext.IssueStudent" xml:space="preserve">
+    <value>Дальше: школа выдаст свидетельство об обучении.</value>
+  </data>
+  <data name="PathNext.StateExam" xml:space="preserve">
+    <value>Дальше: экзамен в ГИБДД — сначала теория, затем вождение.</value>
+  </data>
+  <data name="PathNow.Admitted" xml:space="preserve">
+    <value>Сейчас: допуск к внутреннему экзамену с {0}.</value>
+  </data>
+  <data name="PathNow.AdmittedByHand" xml:space="preserve">
+    <value>Сейчас: допуск к внутреннему экзамену вручную с {0}.</value>
+  </data>
+  <data name="PathNow.Certified" xml:space="preserve">
+    <value>Свидетельство № {0} выдано {1}.</value>
+  </data>
+  <data name="PathNow.InternalExam" xml:space="preserve">
+    <value>Сейчас: {0}.</value>
+  </data>
+  <data name="PathNow.InternalExamPassed" xml:space="preserve">
+    <value>Внутренний экзамен сдан: теория {0}, вождение {1}.</value>
+  </data>
+  <data name="PathNow.Learning" xml:space="preserve">
+    <value>Сейчас: учится с {0}.</value>
+  </data>
+  <data name="PathNow.Licensed" xml:space="preserve">
+    <value>Права получены {0}. ГИБДД: теория с {1}-й попытки, вождение с {2}-й.</value>
+  </data>
+  <data name="PathNow.Terminated" xml:space="preserve">
+    <value>Обучение прекращено: договор расторгнут.</value>
+  </data>
+  <data name="PathOutcome.Failed" xml:space="preserve">
+    <value>Не сдал</value>
+  </data>
+  <data name="PathOutcome.NoShow" xml:space="preserve">
+    <value>Не явился</value>
+  </data>
+  <data name="PathOutcome.Passed" xml:space="preserve">
+    <value>Сдал</value>
+  </data>
+  <data name="PathOutcome.Planned" xml:space="preserve">
+    <value>Запланирован</value>
+  </data>
+  <data name="PathPart.Practice" xml:space="preserve">
+    <value>вождение</value>
+  </data>
+  <data name="PathPart.PracticeFailedOn" xml:space="preserve">
+    <value>вождение не сдано {0}</value>
+  </data>
+  <data name="PathPart.PracticeNotYet" xml:space="preserve">
+    <value>вождение ещё не сдавалось</value>
+  </data>
+  <data name="PathPart.PracticePassedOn" xml:space="preserve">
+    <value>вождение сдано {0}</value>
+  </data>
+  <data name="PathPart.Theory" xml:space="preserve">
+    <value>теория</value>
+  </data>
+  <data name="PathPart.TheoryFailedOn" xml:space="preserve">
+    <value>теория не сдана {0}</value>
+  </data>
+  <data name="PathPart.TheoryNotYet" xml:space="preserve">
+    <value>теория ещё не сдавалась</value>
+  </data>
+  <data name="PathPart.TheoryPassedOn" xml:space="preserve">
+    <value>теория сдана {0}</value>
+  </data>
+  <data name="PathStage.Admitted" xml:space="preserve">
+    <value>Допущен к экзамену</value>
+  </data>
+  <data name="PathStage.Certified" xml:space="preserve">
+    <value>Свидетельство выдано</value>
+  </data>
+  <data name="PathStage.InternalExam" xml:space="preserve">
+    <value>Сдаёт внутренний экзамен</value>
+  </data>
+  <data name="PathStage.InternalExamPassed" xml:space="preserve">
+    <value>Сдал внутренний экзамен</value>
+  </data>
+  <data name="PathStage.Learning" xml:space="preserve">
+    <value>Учится</value>
+  </data>
+  <data name="PathStage.Licensed" xml:space="preserve">
+    <value>Получил права</value>
+  </data>
+  <data name="PathStage.StateExam" xml:space="preserve">
+    <value>Сдаёт в ГИБДД</value>
+  </data>
+  <data name="PathStage.Terminated" xml:space="preserve">
+    <value>Отчислен</value>
+  </data>
+  <data name="PathState.Failed" xml:space="preserve">
+    <value>{0}: не сдано {1}, можно записываться на пересдачу.</value>
+  </data>
+  <data name="PathState.FailedNext" xml:space="preserve">
+    <value>{0}: не сдано {1}, следующая попытка — не раньше {2}.</value>
+  </data>
+  <data name="PathState.NotYet" xml:space="preserve">
+    <value>{0}: ещё не сдавалось.</value>
+  </data>
+  <data name="PathState.PartPassed" xml:space="preserve">
+    <value>{0}: сдано {1}.</value>
+  </data>
+  <data name="PathState.Planned" xml:space="preserve">
+    <value>{0}: попытка {1}.</value>
+  </data>
+  <data name="PathState.TheoryPassed" xml:space="preserve">
+    <value>Теория в ГИБДД сдана {0} — действует до {1}.</value>
+  </data>
+  <data name="PathStep.Admitted" xml:space="preserve">
+    <value>Допущен</value>
+  </data>
+  <data name="PathStep.Certified" xml:space="preserve">
+    <value>Свидетельство</value>
+  </data>
+  <data name="PathStep.InternalExam" xml:space="preserve">
+    <value>Внутренний экзамен</value>
+  </data>
+  <data name="PathStep.InternalExamPassed" xml:space="preserve">
+    <value>Сдал внутренний</value>
+  </data>
+  <data name="PathStep.Learning" xml:space="preserve">
+    <value>Учится</value>
+  </data>
+  <data name="PathStep.Licensed" xml:space="preserve">
+    <value>Права</value>
+  </data>
+  <data name="PathStep.StateExam" xml:space="preserve">
+    <value>ГИБДД</value>
+  </data>
+  <data name="PathStep.Terminated" xml:space="preserve">
+    <value>Отчислен</value>
   </data>
   <data name="Payment.BankCard" xml:space="preserve">
     <value>карта</value>
@@ -4420,6 +5005,9 @@
   <data name="Settings.WindowRange" xml:space="preserve">
     <value>Окно — от 1 до 50 занятий.</value>
   </data>
+  <data name="SettingsSection.Exams" xml:space="preserve">
+    <value>Допуск и экзамены</value>
+  </data>
   <data name="SettingsSection.Leads" xml:space="preserve">
     <value>Заявки</value>
   </data>
@@ -4627,6 +5215,105 @@
   <data name="Skill.VehicleControl" xml:space="preserve">
     <value>Управление машиной</value>
   </data>
+  <data name="StateExam.AttemptTitle" xml:space="preserve">
+    <value>{0} · {1}-я попытка</value>
+  </data>
+  <data name="StateExam.Confirm" xml:space="preserve">
+    <value>Подтвердить</value>
+  </data>
+  <data name="StateExam.Mistakes" xml:space="preserve">
+    <value>ошибок: {0}</value>
+  </data>
+  <data name="StateExam.None" xml:space="preserve">
+    <value>Попыток в ГИБДД пока нет.</value>
+  </data>
+  <data name="StateExam.NoneStudent" xml:space="preserve">
+    <value>Отметьте здесь дату и результат экзамена — школа подтвердит.</value>
+  </data>
+  <data name="StateExam.OpensLater" xml:space="preserve">
+    <value>Откроется после внутреннего экзамена и свидетельства. Здесь можно будет отметить дату и результат — школа подтвердит.</value>
+  </data>
+  <data name="StateExam.Penalty" xml:space="preserve">
+    <value>штрафных баллов: {0}</value>
+  </data>
+  <data name="StateExam.Record" xml:space="preserve">
+    <value>Записать результат</value>
+  </data>
+  <data name="StateExam.Report" xml:space="preserve">
+    <value>Отметить результат</value>
+  </data>
+  <data name="StateExam.ReportedConfirmed" xml:space="preserve">
+    <value>отметил ученик, подтверждено</value>
+  </data>
+  <data name="StateExam.ReportedConfirmedBy" xml:space="preserve">
+    <value>отметил ученик, подтвердил {0}</value>
+  </data>
+  <data name="StateExam.ReportedPending" xml:space="preserve">
+    <value>отметил ученик — ждёт подтверждения</value>
+  </data>
+  <data name="StateExam.SchoolRecords" xml:space="preserve">
+    <value>Результаты ГИБДД вносит школа.</value>
+  </data>
+  <data name="StateExam.Title" xml:space="preserve">
+    <value>Экзамен в ГИБДД</value>
+  </data>
+  <data name="StateExamDialog.ChangeTitle" xml:space="preserve">
+    <value>Изменить попытку</value>
+  </data>
+  <data name="StateExamDialog.Day" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="StateExamDialog.FutureResult" xml:space="preserve">
+    <value>Результат не может быть в будущем — отметьте попытку как запланированную.</value>
+  </data>
+  <data name="StateExamDialog.MissingDay" xml:space="preserve">
+    <value>Укажите дату попытки.</value>
+  </data>
+  <data name="StateExamDialog.Mistakes" xml:space="preserve">
+    <value>Ошибок</value>
+  </data>
+  <data name="StateExamDialog.NotBefore" xml:space="preserve">
+    <value>По правилам — не раньше {0}.</value>
+  </data>
+  <data name="StateExamDialog.Number" xml:space="preserve">
+    <value>{0}-я попытка — {1}.</value>
+  </data>
+  <data name="StateExamDialog.Office" xml:space="preserve">
+    <value>Подразделение ГИБДД</value>
+  </data>
+  <data name="StateExamDialog.OfficeHint" xml:space="preserve">
+    <value>Например: МРЭО № 3</value>
+  </data>
+  <data name="StateExamDialog.Outcome" xml:space="preserve">
+    <value>Результат</value>
+  </data>
+  <data name="StateExamDialog.Part" xml:space="preserve">
+    <value>Этап</value>
+  </data>
+  <data name="StateExamDialog.Penalty" xml:space="preserve">
+    <value>Штрафные баллы</value>
+  </data>
+  <data name="StateExamDialog.Remove" xml:space="preserve">
+    <value>Удалить попытку</value>
+  </data>
+  <data name="StateExamDialog.RemoveSure" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="StateExamDialog.ScoreRange" xml:space="preserve">
+    <value>Значение должно быть от 0 до {0}.</value>
+  </data>
+  <data name="StateExamDialog.StudentNote" xml:space="preserve">
+    <value>Школа подтвердит результат; до этого этап не изменится.</value>
+  </data>
+  <data name="StateExamDialog.TheoryValid" xml:space="preserve">
+    <value>Теория действует до {0}.</value>
+  </data>
+  <data name="StateExamDialog.Time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="StateExamDialog.Title" xml:space="preserve">
+    <value>Попытка в ГИБДД</value>
+  </data>
   <data name="StudentCard.AllPayments" xml:space="preserve">
     <value>Все платежи ({0})</value>
   </data>
@@ -4819,6 +5506,36 @@
   <data name="Students.Failed" xml:space="preserve">
     <value>Не удалось загрузить учеников.</value>
   </data>
+  <data name="Students.HintAdmitted" xml:space="preserve">
+    <value>допущен {0}</value>
+  </data>
+  <data name="Students.HintCanIssue" xml:space="preserve">
+    <value>можно выдать свидетельство</value>
+  </data>
+  <data name="Students.HintDebt" xml:space="preserve">
+    <value>долг</value>
+  </data>
+  <data name="Students.HintHours" xml:space="preserve">
+    <value>{0} ч вождения</value>
+  </data>
+  <data name="Students.HintMissing" xml:space="preserve">
+    <value>не хватает: {0}</value>
+  </data>
+  <data name="Students.HintReports" xml:space="preserve">
+    <value>ждут подтверждения: {0}</value>
+  </data>
+  <data name="Students.HintTerminated" xml:space="preserve">
+    <value>договор расторгнут {0}</value>
+  </data>
+  <data name="Students.MedicalEnded" xml:space="preserve">
+    <value>Медсправка истекла</value>
+  </data>
+  <data name="Students.MedicalEnding" xml:space="preserve">
+    <value>Медсправка истекает</value>
+  </data>
+  <data name="Students.MedicalUntil" xml:space="preserve">
+    <value>Медсправка до {0}</value>
+  </data>
   <data name="Students.Mine" xml:space="preserve">
     <value>Мои ученики</value>
   </data>
@@ -4833,6 +5550,9 @@
   </data>
   <data name="Students.Search" xml:space="preserve">
     <value>Имя, e-mail или номер договора</value>
+  </data>
+  <data name="Students.Stage" xml:space="preserve">
+    <value>Этап</value>
   </data>
   <data name="Students.Status" xml:space="preserve">
     <value>Статус</value>
@@ -4857,6 +5577,30 @@
   </data>
   <data name="Students.WithDebt" xml:space="preserve">
     <value>С долгом</value>
+  </data>
+  <data name="StudentsChip.Admitted" xml:space="preserve">
+    <value>Допущены</value>
+  </data>
+  <data name="StudentsChip.Certified" xml:space="preserve">
+    <value>Свидетельство</value>
+  </data>
+  <data name="StudentsChip.InternalExam" xml:space="preserve">
+    <value>Внутренний экзамен</value>
+  </data>
+  <data name="StudentsChip.InternalExamPassed" xml:space="preserve">
+    <value>Сдали внутренний</value>
+  </data>
+  <data name="StudentsChip.Learning" xml:space="preserve">
+    <value>Учатся</value>
+  </data>
+  <data name="StudentsChip.Licensed" xml:space="preserve">
+    <value>Получили права</value>
+  </data>
+  <data name="StudentsChip.StateExam" xml:space="preserve">
+    <value>ГИБДД</value>
+  </data>
+  <data name="StudentsChip.Terminated" xml:space="preserve">
+    <value>Отчислены</value>
   </data>
   <data name="TaxSystem.General" xml:space="preserve">
     <value>ОСН</value>

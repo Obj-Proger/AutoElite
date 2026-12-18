@@ -18,6 +18,9 @@ public enum SettingsSection
     /// <summary>The rules of the driving lessons: cancellations, reminders and ratings.</summary>
     Practice,
 
+    /// <summary>The admission to the internal exam, its retakes, the medical certificate and the exam in the traffic police.</summary>
+    Exams,
+
     /// <summary>The lists the staff choose from, such as the sources of leads.</summary>
     Lists,
 

@@ -1,0 +1,275 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    An attempt at the exam in the traffic police: the part, how it went or that it is booked, the day and the hour, the
+    penalty points or mistakes and the office. The hint says which attempt it is and when the next may be taken, by the
+    rules of the school. The office may also take a wrong attempt away.
+*@
+<Dialog IsOpen="IsOpen" Title="@Title" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <span class="label">@L["StateExamDialog.Part"]</span>
+        <div class="segments" role="group" aria-label="@L["StateExamDialog.Part"]">
+            @foreach (var part in _parts)
+            {
+                var value = part;
+                <button type="button" aria-pressed="@(value == _part ? "true" : "false")" @onclick="() => _part = value">@L.PartTitle(value)</button>
+            }
+        </div>
+        <span class="label">@L["StateExamDialog.Outcome"]</span>
+        <div class="segments" role="group" aria-label="@L["StateExamDialog.Outcome"]">
+            @foreach (var outcome in _outcomes)
+            {
+                var value = outcome;
+                <button type="button" aria-pressed="@(value == _outcome ? "true" : "false")" @onclick="() => _outcome = value">@L.OutcomeName(value)</button>
+            }
+        </div>
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="state-exam-day">@L["StateExamDialog.Day"]</label>
+                <InputDate id="state-exam-day" class="field" @bind-Value="_takenOn" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="state-exam-time">@L["StateExamDialog.Time"]</label>
+                <input id="state-exam-time" class="field" type="time" @bind="_takenAt" />
+            </div>
+            @if (HasScore)
+            {
+                <div class="form-cell">
+                    <label class="label" for="state-exam-score">@(_part == ExamKind.Practice ? L["StateExamDialog.Penalty"] : L["StateExamDialog.Mistakes"])</label>
+                    <InputNumber id="state-exam-score" class="field" min="0" max="@MaxScore" @bind-Value="_score" />
+                </div>
+            }
+            <div class="form-cell">
+                <label class="label" for="state-exam-office">@L["StateExamDialog.Office"]</label>
+                <InputText id="state-exam-office" class="field" maxlength="200" placeholder="@L["StateExamDialog.OfficeHint"]" @bind-Value="_office" />
+            </div>
+        </div>
+        @if (Hint is { Length: > 0 } hint)
+        {
+            <div class="path-now">
+                <p>@hint</p>
+            </div>
+        }
+        @if (IsStudent)
+        {
+            <p class="caption">@L["StateExamDialog.StudentNote"]</p>
+        }
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Attempt is not null && CanDelete)
+            {
+                @if (_isRemoving)
+                {
+                    <span class="dialog-aside">
+                        <button class="button danger small" type="button" disabled="@_isBusy" @onclick="RemoveAsync">@L["StateExamDialog.RemoveSure"]</button>
+                        <button class="link-button" type="button" @onclick="() => _isRemoving = false">@L["LeadCard.Cancel"]</button>
+                    </span>
+                }
+                else
+                {
+                    <button class="link-button danger dialog-aside" type="button" @onclick="() => { _isRemoving = true; _failure = null; }">@L["StateExamDialog.Remove"]</button>
+                }
+            }
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private static readonly ExamKind[] _parts = [ExamKind.Theory, ExamKind.Practice];
+    private static readonly StateExamOutcome[] _outcomes =
+        [StateExamOutcome.Planned, StateExamOutcome.Passed, StateExamOutcome.Failed, StateExamOutcome.NoShow];
+
+    private ExamKind _part = ExamKind.Theory;
+    private StateExamOutcome _outcome = StateExamOutcome.Planned;
+    private DateOnly? _takenOn;
+    private TimeOnly? _takenAt;
+    private int? _score;
+    private string? _office;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _isRemoving;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets the attempt to change, or none for a new one.</summary>
+    [Parameter]
+    public StateExamAttemptItem? Attempt { get; set; }
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets whether the student reports their own attempt.</summary>
+    [Parameter]
+    public bool IsStudent { get; set; }
+
+    /// <summary>Gets or sets whether the caller may take an attempt away.</summary>
+    [Parameter]
+    public bool CanDelete { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the attempt is saved or taken away.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private string Title => Attempt is not null ? L["StateExamDialog.ChangeTitle"]
+        : IsStudent ? L["StateExam.Report"] : L["StateExamDialog.Title"];
+
+    private bool HasScore => _outcome is StateExamOutcome.Passed or StateExamOutcome.Failed;
+
+    // The rules allow up to 99 penalty points on the driving part and 30 mistakes on the theory.
+    private int MaxScore => _part == ExamKind.Practice ? 99 : 30;
+
+    private StateExamPartProgress? Progress =>
+        _part == ExamKind.Practice ? Path.StateExam?.Progress?.Practice : Path.StateExam?.Progress?.Theory;
+
+    // «Это 2-я попытка теории. Следующая не раньше 25 дек. Теория действует до 12 июн».
+    private string Hint
+    {
+        get
+        {
+            var number = Attempt?.Part == _part && Attempt.Number is { } own ? own : (Progress?.Attempts ?? 0) + 1;
+            var parts = new List<string>
+            {
+                string.Format(CultureInfo.CurrentCulture, L["StateExamDialog.Number"], number, L.PartName(_part))
+            };
+            if (Attempt is null && Progress?.NextNotBefore is { } next && PathTexts.DayOf(next) > Today)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["StateExamDialog.NotBefore"], ContractTexts.Day(next, Today)));
+            if (_part == ExamKind.Practice && Path.StateExam?.Progress?.TheoryValidUntil is { } valid)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["StateExamDialog.TheoryValid"], ContractTexts.Day(valid, Today)));
+
+            return string.Join(" ", parts);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _missing = null;
+            _failure = null;
+            _isRemoving = false;
+            if (Attempt is { } attempt)
+            {
+                _part = attempt.Part ?? ExamKind.Theory;
+                _outcome = attempt.Outcome ?? StateExamOutcome.Planned;
+                _takenOn = PathTexts.DayOf(attempt.TakenOn);
+                _takenAt = attempt.TakenAt is { } at ? new TimeOnly(at.Hour, at.Minute) : null;
+                _score = attempt.Score;
+                _office = attempt.Office;
+            }
+            else
+            {
+                // The theory is taken first; once it is passed, the driving part comes next.
+                _part = Path.StateExam?.Progress?.Theory?.PassedOn is null ? ExamKind.Theory : ExamKind.Practice;
+                _outcome = IsStudent ? StateExamOutcome.Passed : StateExamOutcome.Planned;
+                _takenOn = Today;
+                _takenAt = null;
+                _score = null;
+                _office = Path.StateExam?.Attempts?.LastOrDefault()?.Office;
+            }
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = _takenOn is null ? L["StateExamDialog.MissingDay"].Value
+            : _outcome != StateExamOutcome.Planned && _takenOn > Today ? L["StateExamDialog.FutureResult"].Value
+            : HasScore && (_score is < 0 || _score > MaxScore) ? string.Format(CultureInfo.CurrentCulture, L["StateExamDialog.ScoreRange"], MaxScore)
+            : null;
+        if (_missing is not null)
+            return;
+
+        var score = HasScore ? _score : null;
+        var takenAt = _takenAt is { } time ? new Time(time.Hour, time.Minute, 0) : (Time?)null;
+        var office = string.IsNullOrWhiteSpace(_office) ? null : _office.Trim();
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            if (Attempt?.Id is { } id)
+            {
+                await CreateApi().Api.V1.StateExamAttempts[id].PutAsync(new UpdateStateExamAttemptCommand
+                {
+                    AttemptId = id,
+                    Part = _part,
+                    Outcome = _outcome,
+                    TakenOn = PathTexts.DateOf(_takenOn),
+                    TakenAt = takenAt,
+                    Score = score,
+                    Office = office
+                });
+            }
+            else
+            {
+                await CreateApi().Api.V1.Contracts[Path.ContractId!.Value].StateExamAttempts.PostAsync(new RecordStateExamAttemptCommand
+                {
+                    ContractId = Path.ContractId,
+                    Part = _part,
+                    Outcome = _outcome,
+                    TakenOn = PathTexts.DateOf(_takenOn),
+                    TakenAt = takenAt,
+                    Score = score,
+                    Office = office
+                });
+            }
+
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.StateExamAttempts[Attempt!.Id!.Value].DeleteAsync();
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

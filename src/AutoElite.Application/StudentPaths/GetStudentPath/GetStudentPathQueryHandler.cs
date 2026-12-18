@@ -78,9 +78,10 @@ internal sealed class GetStudentPathQueryHandler(
         var taken = new Dictionary<ExamKind, int>();
         foreach (var attempt in attempts.OrderBy(attempt => attempt.TakenOn).ThenBy(attempt => attempt.TakenAt).ThenBy(attempt => attempt.Id))
         {
-            var number = 0;
+            // A booked attempt has the number it will have when taken; only taken attempts move the count on.
+            var number = taken.GetValueOrDefault(attempt.Part) + 1;
             if (attempt.Outcome != StateExamOutcome.Planned)
-                taken[attempt.Part] = number = taken.GetValueOrDefault(attempt.Part) + 1;
+                taken[attempt.Part] = number;
 
             attemptItems.Add(new StateExamAttemptItem(
                 attempt.Id, attempt.Part, attempt.Outcome, attempt.TakenOn, attempt.TakenAt, attempt.Score, attempt.Office, number,

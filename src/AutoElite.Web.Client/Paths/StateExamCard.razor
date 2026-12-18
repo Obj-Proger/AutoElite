@@ -1,0 +1,121 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The exam in the traffic police: the attempts at theory and driving, each with its number, the day, the office and
+    how it went. The office records them, and confirms those the student reported; until confirmed, an attempt does not
+    move the stage. The student reports their own attempt once the certificate is issued, if the school lets them.
+*@
+<section class="card">
+    <div class="card-heading">
+        <h2 class="title">@L["StateExam.Title"]</h2>
+        @if (CanRecord && IsOpen)
+        {
+            <button class="button small" type="button" @onclick="() => OnRecord.InvokeAsync(null)">
+                @(IsStudent ? L["StateExam.Report"] : L["StateExam.Record"])
+            </button>
+        }
+    </div>
+
+    @if (Attempts.Count == 0)
+    {
+        <p class="secondary">@EmptyText</p>
+        @if (IsStudent && !IsOpen)
+        {
+            <button class="button secondary small" type="button" disabled>@L["StateExam.Report"]</button>
+        }
+    }
+    else
+    {
+        <ul class="doc-rows">
+            @foreach (var attempt in Attempts)
+            {
+                var item = attempt;
+                <li class="doc-row">
+                    <span class="check-text">
+                        <span>@string.Format(CultureInfo.CurrentCulture, L["StateExam.AttemptTitle"], L.PartTitle(item.Part), item.Number ?? 1)</span>
+                        <span class="caption">@DetailsOf(item)</span>
+                    </span>
+                    <span class="doc-row-actions">
+                        <span class="badge @PathTexts.ToneOf(item.Outcome)">@L.OutcomeName(item.Outcome)</span>
+                        @if (!IsStudent && item.IsConfirmed != true && CanRecord)
+                        {
+                            <button class="link-button" type="button" @onclick="() => OnConfirm.InvokeAsync(item)">@L["StateExam.Confirm"]</button>
+                        }
+                        @if (CanChange(item))
+                        {
+                            <button class="icon-button" type="button" aria-label="@L["LeadCard.Change"]" title="@L["LeadCard.Change"]"
+                                    @onclick="() => OnRecord.InvokeAsync(item)">
+                                <Icon Name="pencil" Class="small" />
+                            </button>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets whether the student sees their own attempts.</summary>
+    [Parameter]
+    public bool IsStudent { get; set; }
+
+    /// <summary>Gets or sets whether the caller may record, change and confirm attempts.</summary>
+    [Parameter]
+    public bool CanRecord { get; set; }
+
+    /// <summary>Gets or sets what opens an attempt: a new one when given none.</summary>
+    [Parameter]
+    public EventCallback<StateExamAttemptItem?> OnRecord { get; set; }
+
+    /// <summary>Gets or sets what confirms an attempt the student reported.</summary>
+    [Parameter]
+    public EventCallback<StateExamAttemptItem> OnConfirm { get; set; }
+
+    // The traffic police exam opens with the certificate of training, or with an attempt already recorded.
+    private bool IsOpen => Path.Certificate is not null || Attempts.Count > 0 || !IsStudent;
+
+    private List<StateExamAttemptItem> Attempts => [.. (Path.StateExam?.Attempts ?? [])
+        .OrderBy(attempt => PathTexts.DayOf(attempt.TakenOn))
+        .ThenBy(attempt => attempt.Part)];
+
+    private string EmptyText => !IsStudent ? L["StateExam.None"]
+        : !IsOpen ? L["StateExam.OpensLater"]
+        : Path.Rules?.StudentsMayReportStateExam == true ? L["StateExam.NoneStudent"]
+        : L["StateExam.SchoolRecords"];
+
+    // A student changes their own report until it is confirmed; the office changes any attempt.
+    private bool CanChange(StateExamAttemptItem attempt) =>
+        CanRecord && (!IsStudent || (attempt.ReportedByStudent == true && attempt.IsConfirmed != true));
+
+    // «29 янв, 9:00 · МРЭО № 3 · 9 штрафных баллов · отметила ученица — ждёт подтверждения».
+    private string DetailsOf(StateExamAttemptItem attempt)
+    {
+        var parts = new List<string>();
+        var day = ContractTexts.Day(attempt.TakenOn, Today);
+        parts.Add(attempt.TakenAt is { } at ? $"{day}, {at.Hour}:{at.Minute:00}" : day);
+        if (!string.IsNullOrWhiteSpace(attempt.Office))
+            parts.Add(attempt.Office);
+        if (attempt.Score is { } score)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, attempt.Part == ExamKind.Practice ? L["StateExam.Penalty"] : L["StateExam.Mistakes"], score));
+        if (attempt.ReportedByStudent == true)
+        {
+            parts.Add(attempt.IsConfirmed == true
+                ? string.IsNullOrWhiteSpace(attempt.ConfirmedByName) ? L["StateExam.ReportedConfirmed"]
+                    : string.Format(CultureInfo.CurrentCulture, L["StateExam.ReportedConfirmedBy"], attempt.ConfirmedByName)
+                : L["StateExam.ReportedPending"]);
+        }
+
+        return string.Join(" · ", parts);
+    }
+}

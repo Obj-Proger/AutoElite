@@ -209,6 +209,22 @@ public static class Counts
         };
     }
 
+    /// <summary>Gives a number of conditions not met, such as "2 conditions".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Conditions(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.ConditionOne"],
+            Form.Few => L["Count.ConditionFew"],
+            _ => L["Count.ConditionMany"]
+        }, count);
+    }
+
     private static string Format(string text, int count) => string.Format(CultureInfo.CurrentCulture, text, count);
 
     // The form of the word for the number, by the rules of the language of the site.

@@ -1,0 +1,381 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Admission and exams: which conditions admit a student to the internal exam, each switched on by itself, and whether a
+    student who does not meet them may still come; how many retakes are free and which service the others are charged
+    by; when the end of a medical certificate is reminded of and how a contract is completed; and the rules of the exam
+    in the traffic police, kept here and not in the code, since the law changes.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["SettingsSection.Exams"]</h2>
+        <p>@L["ExamSettings.Lead"]</p>
+    </div>
+    @if (_draft is not null && _draft != Draft.Standard with { ServiceId = _draft.ServiceId })
+    {
+        <button class="link-button" type="button" @onclick="PutStandard">@L["Settings.Standard"]</button>
+    }
+</div>
+
+@if (_draft is null || _saved is null)
+{
+    @if (_loadFailure is not null)
+    {
+        <Problems Failure="_loadFailure" />
+    }
+    else
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+}
+else
+{
+    <section class="card">
+        <h3>@L["ExamSettings.AdmissionTitle"]</h3>
+        <SettingRule Name="@L["ExamSettings.Theory"]" Was="@WasOf(_saved.RequireTheory != _draft.RequireTheory || _saved.TheoryPercent != _draft.TheoryPercent, TheoryText(_saved))">
+            @if (_draft.RequireTheory)
+            {
+                <input class="field number" type="number" min="1" max="100" aria-label="@L["ExamSettings.TheoryPercent"]" @bind="_draft.TheoryPercent" @bind:event="oninput" />
+                <span class="unit">%</span>
+            }
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["ExamSettings.Theory"]" @bind="_draft.RequireTheory" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.Driving"]" Was="@WasOf(_saved.RequirePracticeHours != _draft.RequirePracticeHours, OnOff(_saved.RequirePracticeHours))">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["ExamSettings.Driving"]" @bind="_draft.RequirePracticeHours" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.NoDebt"]" Was="@WasOf(_saved.RequireNoDebt != _draft.RequireNoDebt, OnOff(_saved.RequireNoDebt))">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["ExamSettings.NoDebt"]" @bind="_draft.RequireNoDebt" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.Tests"]" Was="@WasOf(_saved.RequireTests != _draft.RequireTests || _saved.TestCount != _draft.TestCount, TestsText(_saved))">
+            @if (_draft.RequireTests)
+            {
+                <input class="field number" type="number" min="1" max="10" aria-label="@L["ExamSettings.TestCount"]" @bind="_draft.TestCount" @bind:event="oninput" />
+            }
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["ExamSettings.Tests"]" @bind="_draft.RequireTests" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.Medical"]" Was="@WasOf(_saved.RequireMedical != _draft.RequireMedical, OnOff(_saved.RequireMedical))">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["ExamSettings.Medical"]" @bind="_draft.RequireMedical" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.NotAdmitted"]" Stack="true" Was="@WasOf(_saved.Policy != _draft.Policy, PolicyText(_saved.Policy))">
+            <div class="segments" role="group" aria-label="@L["ExamSettings.NotAdmitted"]">
+                @foreach (var policy in _policies)
+                {
+                    var value = policy;
+                    <button type="button" aria-pressed="@(value == _draft.Policy ? "true" : "false")" @onclick="() => _draft.Policy = value">@PolicyText(value)</button>
+                }
+            </div>
+        </SettingRule>
+        @if (_draft.TheoryPercent is < 1 or > 100 || _draft.TestCount is < 1 or > 10)
+        {
+            <p class="error" role="alert">@L["ExamSettings.AdmissionRange"]</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["ExamSettings.RetakeTitle"]</h3>
+        <SettingRule Name="@L["ExamSettings.FreeRetakes"]" For="exam-free" Hint="@L["ExamSettings.FreeRetakesHint"]"
+                     Was="@WasOf(_saved.FreeRetakes != _draft.FreeRetakes, _saved.FreeRetakes.ToString(CultureInfo.CurrentCulture))">
+            <input id="exam-free" class="field number" type="number" min="0" max="10" @bind="_draft.FreeRetakes" @bind:event="oninput" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.RetakeService"]" For="exam-service" Hint="@L["ExamSettings.RetakeServiceHint"]" Stack="true"
+                     Was="@WasOf(_saved.ServiceId != _draft.ServiceId, ServiceText(_saved.ServiceId))">
+            <select id="exam-service" class="field" value="@(_draft.ServiceId?.ToString() ?? string.Empty)"
+                    @onchange="change => _draft.ServiceId = Guid.TryParse(change.Value as string, out var id) ? id : null">
+                <option value="">@L["ExamSettings.NoCharge"]</option>
+                @foreach (var service in OfferedServices)
+                {
+                    <option value="@service.Id">@ServiceText(service.Id)</option>
+                }
+            </select>
+        </SettingRule>
+        @if (_draft.FreeRetakes is < 0 or > 10)
+        {
+            <p class="error" role="alert">@L["ExamSettings.FreeRetakesRange"]</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["ExamSettings.DocumentsTitle"]</h3>
+        <SettingRule Name="@L["ExamSettings.MedicalReminder"]" For="exam-reminder" Hint="@L["ExamSettings.MedicalReminderHint"]"
+                     Was="@WasOf(_saved.ReminderDays != _draft.ReminderDays, L.Days(_saved.ReminderDays))">
+            <input id="exam-reminder" class="field number" type="number" min="0" max="90" @bind="_draft.ReminderDays" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.DaysUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.Completion"]" Stack="true" Was="@WasOf(_saved.Completion != _draft.Completion, CompletionText(_saved.Completion))">
+            <div class="segments" role="group" aria-label="@L["ExamSettings.Completion"]">
+                @foreach (var mode in _completions)
+                {
+                    var value = mode;
+                    <button type="button" aria-pressed="@(value == _draft.Completion ? "true" : "false")" @onclick="() => _draft.Completion = value">@CompletionText(value)</button>
+                }
+            </div>
+        </SettingRule>
+        @if (_draft.ReminderDays is < 0 or > 90)
+        {
+            <p class="error" role="alert">@L["ExamSettings.ReminderRange"]</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["ExamSettings.StateTitle"]</h3>
+        <SettingRule Name="@L["ExamSettings.StudentsReport"]" Hint="@L["ExamSettings.StudentsReportHint"]"
+                     Was="@WasOf(_saved.StudentsReport != _draft.StudentsReport, OnOff(_saved.StudentsReport))">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["ExamSettings.StudentsReport"]" @bind="_draft.StudentsReport" />
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.RetakeDays"]" For="exam-retake-days"
+                     Was="@WasOf(_saved.RetakeDays != _draft.RetakeDays, L.Days(_saved.RetakeDays))">
+            <input id="exam-retake-days" class="field number" type="number" min="1" max="90" @bind="_draft.RetakeDays" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.DaysUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.LongRetake"]" Hint="@L["ExamSettings.LongRetakeHint"]"
+                     Was="@WasOf(_saved.LongAfter != _draft.LongAfter || _saved.LongMonths != _draft.LongMonths, LongText(_saved))">
+            <span class="unit">@L["ExamSettings.After"]</span>
+            <input class="field number" type="number" min="2" max="10" aria-label="@L["ExamSettings.LongAfter"]" @bind="_draft.LongAfter" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.FailuresUnit"]</span>
+            <input class="field number" type="number" min="0" max="24" aria-label="@L["ExamSettings.LongMonths"]" @bind="_draft.LongMonths" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.MonthsUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.TheoryValid"]" For="exam-theory-valid"
+                     Was="@WasOf(_saved.TheoryMonths != _draft.TheoryMonths, L.Months(_saved.TheoryMonths))">
+            <input id="exam-theory-valid" class="field number" type="number" min="1" max="24" @bind="_draft.TheoryMonths" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.MonthsUnit"]</span>
+        </SettingRule>
+        @if (!_draft.StateRulesValid)
+        {
+            <p class="error" role="alert">@L["ExamSettings.StateRange"]</p>
+        }
+        <p class="note warning">@L["ExamSettings.LawNote"]</p>
+    </section>
+
+    <Problems Failure="_failure" />
+    <SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="_draft.IsValid" OnCancel="Cancel" OnSave="SaveAsync" />
+}
+
+@code {
+    private static readonly NotAdmittedPolicy[] _policies = [NotAdmittedPolicy.Block, NotAdmittedPolicy.Warn];
+    private static readonly ContractCompletionMode[] _completions = [ContractCompletionMode.OnCertificate, ContractCompletionMode.Manual];
+
+    private Draft? _saved;
+    private Draft? _draft;
+    private List<AdditionalServiceDetails> _services = [];
+    private bool _isBusy;
+    private Exception? _failure;
+    private Exception? _loadFailure;
+
+    // The services a retake may be charged by: those offered, and the one chosen now even if it was hidden since.
+    private IEnumerable<AdditionalServiceDetails> OfferedServices =>
+        _services.Where(service => service.IsHidden != true || service.Id == _saved?.ServiceId);
+
+    private int Changes => _saved is null || _draft is null ? 0 : _saved.Differences(_draft);
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => await ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        _loadFailure = null;
+        try
+        {
+            var settings = await CreateApi().Api.V1.Settings.Exams.GetAsync();
+            _services = (await CreateApi().Api.V1.Pricing.GetAsync())?.Services ?? [];
+            _saved = settings is null ? Draft.Standard : Draft.From(settings);
+            _draft = _saved with { };
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _loadFailure = exception;
+        }
+    }
+
+    private static string? WasOf(bool changed, string was) => changed ? was : null;
+
+    private string OnOff(bool on) => on ? L["ExamSettings.On"] : L["ExamSettings.Off"];
+
+    private string TheoryText(Draft draft) =>
+        draft.RequireTheory ? $"{draft.TheoryPercent.ToString(CultureInfo.CurrentCulture)} %" : L["ExamSettings.Off"];
+
+    private string TestsText(Draft draft) =>
+        draft.RequireTests ? draft.TestCount.ToString(CultureInfo.CurrentCulture) : L["ExamSettings.Off"];
+
+    private string LongText(Draft draft) =>
+        string.Format(CultureInfo.CurrentCulture, L["ExamSettings.LongValue"], draft.LongAfter, L.Months(draft.LongMonths));
+
+    private string PolicyText(NotAdmittedPolicy policy) =>
+        policy == NotAdmittedPolicy.Warn ? L["ExamSettings.Warn"] : L["ExamSettings.Block"];
+
+    private string CompletionText(ContractCompletionMode mode) =>
+        mode == ContractCompletionMode.Manual ? L["ExamSettings.CompleteManually"] : L["ExamSettings.CompleteOnCertificate"];
+
+    private string ServiceText(Guid? serviceId) =>
+        _services.FirstOrDefault(service => service.Id == serviceId) is { } service
+            ? $"{service.Name} · {ContractTexts.Sum(service.Price, service.Currency)}"
+            : L["ExamSettings.NoCharge"];
+
+    private void PutStandard() => _draft = Draft.Standard with { ServiceId = _draft?.ServiceId };
+
+    private void Cancel()
+    {
+        _draft = _saved! with { };
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Exams.PutAsync(_draft.ToCommand());
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The section as the controls hold it; a record, so that a copy compares by its values.
+    private sealed record Draft
+    {
+        // The values of a school that has changed nothing, the same as the API's defaults.
+        public static Draft Standard => new()
+        {
+            RequireTheory = true,
+            TheoryPercent = 100,
+            RequirePracticeHours = true,
+            RequireNoDebt = true,
+            RequireTests = true,
+            TestCount = 3,
+            RequireMedical = false,
+            Policy = NotAdmittedPolicy.Block,
+            FreeRetakes = 1,
+            ReminderDays = 30,
+            Completion = ContractCompletionMode.OnCertificate,
+            StudentsReport = true,
+            RetakeDays = 7,
+            LongAfter = 3,
+            LongMonths = 6,
+            TheoryMonths = 6
+        };
+
+        public bool RequireTheory { get; set; }
+
+        public int TheoryPercent { get; set; }
+
+        public bool RequirePracticeHours { get; set; }
+
+        public bool RequireNoDebt { get; set; }
+
+        public bool RequireTests { get; set; }
+
+        public int TestCount { get; set; }
+
+        public bool RequireMedical { get; set; }
+
+        public NotAdmittedPolicy Policy { get; set; }
+
+        public int FreeRetakes { get; set; }
+
+        public Guid? ServiceId { get; set; }
+
+        public int ReminderDays { get; set; }
+
+        public ContractCompletionMode Completion { get; set; }
+
+        public bool StudentsReport { get; set; }
+
+        public int RetakeDays { get; set; }
+
+        public int LongAfter { get; set; }
+
+        public int LongMonths { get; set; }
+
+        public int TheoryMonths { get; set; }
+
+        public bool StateRulesValid =>
+            RetakeDays is >= 1 and <= 90 && LongAfter is >= 2 and <= 10 && LongMonths is >= 0 and <= 24 && TheoryMonths is >= 1 and <= 24;
+
+        public bool IsValid =>
+            TheoryPercent is >= 1 and <= 100 && TestCount is >= 1 and <= 10 && FreeRetakes is >= 0 and <= 10
+            && ReminderDays is >= 0 and <= 90 && StateRulesValid;
+
+        public static Draft From(ExamSettingsDetails settings) => new()
+        {
+            RequireTheory = settings.Admission?.RequireTheory ?? true,
+            TheoryPercent = settings.Admission?.TheoryPercent ?? 100,
+            RequirePracticeHours = settings.Admission?.RequirePracticeHours ?? true,
+            RequireNoDebt = settings.Admission?.RequireNoDebt ?? true,
+            RequireTests = settings.Admission?.RequireTests ?? true,
+            TestCount = settings.Admission?.TestCount ?? 3,
+            RequireMedical = settings.Admission?.RequireMedicalCertificate ?? false,
+            Policy = settings.NotAdmittedPolicy ?? NotAdmittedPolicy.Block,
+            FreeRetakes = settings.FreeExamRetakes ?? 1,
+            ServiceId = settings.ExamRetakeServiceId,
+            ReminderDays = settings.MedicalCertificateReminderDays ?? 30,
+            Completion = settings.ContractCompletion ?? ContractCompletionMode.OnCertificate,
+            StudentsReport = settings.StudentsMayReportStateExam ?? true,
+            RetakeDays = settings.StateExam?.RetakeDays ?? 7,
+            LongAfter = settings.StateExam?.LongRetakeAfterFailures ?? 3,
+            LongMonths = settings.StateExam?.LongRetakeMonths ?? 6,
+            TheoryMonths = settings.StateExam?.TheoryValidMonths ?? 6
+        };
+
+        public UpdateExamSettingsCommand ToCommand() => new()
+        {
+            Admission = new AdmissionRules
+            {
+                RequireTheory = RequireTheory,
+                TheoryPercent = TheoryPercent,
+                RequirePracticeHours = RequirePracticeHours,
+                RequireNoDebt = RequireNoDebt,
+                RequireTests = RequireTests,
+                TestCount = TestCount,
+                RequireMedicalCertificate = RequireMedical
+            },
+            NotAdmittedPolicy = Policy,
+            FreeExamRetakes = FreeRetakes,
+            ExamRetakeServiceId = ServiceId,
+            MedicalCertificateReminderDays = ReminderDays,
+            ContractCompletion = Completion,
+            StudentsMayReportStateExam = StudentsReport,
+            StateExam = new StateExamRules
+            {
+                RetakeDays = RetakeDays,
+                LongRetakeAfterFailures = LongAfter,
+                LongRetakeMonths = LongMonths,
+                TheoryValidMonths = TheoryMonths
+            }
+        };
+
+        // How many rules differ, a rule with a switch and a number counting once.
+        public int Differences(Draft other) =>
+            new[]
+            {
+                RequireTheory != other.RequireTheory || TheoryPercent != other.TheoryPercent,
+                RequirePracticeHours != other.RequirePracticeHours,
+                RequireNoDebt != other.RequireNoDebt,
+                RequireTests != other.RequireTests || TestCount != other.TestCount,
+                RequireMedical != other.RequireMedical,
+                Policy != other.Policy,
+                FreeRetakes != other.FreeRetakes,
+                ServiceId != other.ServiceId,
+                ReminderDays != other.ReminderDays,
+                Completion != other.Completion,
+                StudentsReport != other.StudentsReport,
+                RetakeDays != other.RetakeDays,
+                LongAfter != other.LongAfter || LongMonths != other.LongMonths,
+                TheoryMonths != other.TheoryMonths
+            }.Count(changed => changed);
+    }
+}

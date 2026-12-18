@@ -86,7 +86,7 @@ public sealed record StateExamPathDetails(StateExamProgress Progress, IReadOnlyL
 /// <param name="TakenAt">The time, if known.</param>
 /// <param name="Score">Penalty points of driving or mistakes of theory, if known.</param>
 /// <param name="Office">The office of the traffic police, if given.</param>
-/// <param name="Number">The number of the attempt at this part, from 1, not counting booked ones; 0 for a booked one.</param>
+/// <param name="Number">The number of the attempt at this part, from 1, counting the taken ones; a booked one has the next number.</param>
 /// <param name="ReportedByStudent">Whether the student reported it.</param>
 /// <param name="IsConfirmed">Whether it counts.</param>
 /// <param name="ConfirmedByName">Who confirmed the student's report, if anyone.</param>

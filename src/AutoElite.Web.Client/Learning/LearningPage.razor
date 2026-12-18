@@ -53,10 +53,28 @@
             </div>
         }
 
+        @if (MedicalWarning is { } warning)
+        {
+            <p class="note @warning.Tone" role="status">@warning.Text</p>
+        }
+
         <div class="record">
             <div class="record-main">
+                @if (_path is not null)
+                {
+                    <PathCard Path="_path" Today="_today" Title="@L["Path.MyTitle"]" IsStudent="true" />
+                    @if (IsActive && _path.Stage is StudentStage.Learning or StudentStage.Admitted or StudentStage.InternalExam)
+                    {
+                        <AdmissionCard Path="_path" Today="_today" IsStudent="true"
+                                       OnPay="@(_money?.CanPayOnline == true ? EventCallback.Factory.Create(this, () => _isPaying = true) : default)" />
+                    }
+                }
                 <TrainingCard Current="_current" Contract="_contract" />
-                <ExamsCard Exams="_current.Exams" />
+                <ExamsCard Exams="_current.Exams" Attempts="_path?.InternalExam?.Results" FreeRetakes="_path?.Rules?.FreeExamRetakes ?? 0" />
+                @if (_path is not null)
+                {
+                    <StateExamCard Path="_path" Today="_today" IsStudent="true" CanRecord="CanReport" OnRecord="OpenAttempt" />
+                }
             </div>
 
             <aside class="record-side">
@@ -83,6 +101,10 @@
                         }
                         <p class="caption">@L["Curator.WriteInApp"]</p>
                     </section>
+                }
+                @if (_path is not null)
+                {
+                    <DocumentsCard Path="_path" Today="_today" />
                 }
                 <section class="card">
                     <h2 class="title">@L["StudentCard.Payment"]</h2>
@@ -186,6 +208,11 @@
 </section>
 
 <OnlinePayDialog IsOpen="_isPaying" Money="_money" OnClose="() => _isPaying = false" />
+@if (_path is not null)
+{
+    <StateExamDialog IsOpen="_isReporting" Path="_path" Attempt="_attempt" Today="_today" IsStudent="true"
+                     CanDelete="@(_attempt?.IsConfirmed != true)" OnClose="CloseAttempt" OnSaved="ReadPathAsync" />
+}
 
 @code {
     // The latest payments come first; the rest open on request.
@@ -198,6 +225,9 @@
     private MyCurator? _curator;
     private ContractMoneyDetails? _money;
     private bool _isPaying;
+    private StudentPathDetails? _path;
+    private StateExamAttemptItem? _attempt;
+    private bool _isReporting;
     private DateOnly _today;
     private bool _allPayments;
     private bool _hasFailed;
@@ -221,6 +251,26 @@
     private IReadOnlyList<InstallmentDetails> Parts => _money?.Schedule ?? [];
 
     private double Overdue => ScheduleParts.OverdueOf(Parts);
+
+    // The student reports the traffic police once the certificate is issued, if the school lets them.
+    private bool CanReport => _path?.Rules?.StudentsMayReportStateExam == true && _path.Certificate is not null
+        && _path.Stage is not StudentStage.Terminated;
+
+    // The medical certificate ends soon or has ended while the student still needs it for the traffic police.
+    private (string Text, string Tone)? MedicalWarning
+    {
+        get
+        {
+            if (_path?.MedicalCertificate is not { DaysLeft: { } left } certificate
+                || _path.Stage is StudentStage.Licensed or StudentStage.Terminated)
+                return null;
+
+            var window = Math.Max(_path.Rules?.MedicalCertificateReminderDays ?? 30, 30);
+            return left < 0 ? (L["Learning.MedicalEnded"], "danger")
+                : left <= window ? (string.Format(CultureInfo.CurrentCulture, L["Learning.MedicalEnding"], ContractTexts.Day(certificate.ValidUntil, _today)), "warning")
+                : null;
+        }
+    }
 
     // The work phone of the curator, or the phone of the school when the curator has none.
     private string? CallPhone => _curator?.Curator?.Phone is { Length: > 0 } phone ? phone : _curator?.SchoolPhone is { Length: > 0 } school ? school : null;
@@ -253,6 +303,7 @@
                     .ToList()
                 : [];
             _money = await MoneyAsync();
+            await ReadPathAsync();
             _isPaying = Pay is "1" or "true" && _money?.CanPayOnline == true && _contract?.DebtAmount is > 0;
             _curator = await CuratorAsync();
         }
@@ -276,6 +327,31 @@
         {
             return null;
         }
+    }
+
+    // The way of the contract; a failure only leaves its cards out.
+    private async Task ReadPathAsync()
+    {
+        try
+        {
+            _path = _contract?.Id is { } contractId ? await CreateApi().Api.V1.Contracts[contractId].Path.GetAsync() : null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _path = null;
+        }
+    }
+
+    private void OpenAttempt(StateExamAttemptItem? attempt)
+    {
+        _attempt = attempt;
+        _isReporting = true;
+    }
+
+    private void CloseAttempt()
+    {
+        _isReporting = false;
+        _attempt = null;
     }
 
     // The manager who looks after the student; a failure only leaves the card out.

@@ -1,0 +1,143 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The certificate of training, issued once the internal exam is passed: its number, suggested as the next one after
+    the last of the school, and the day. A certificate already issued is corrected here: a wrong number or day.
+*@
+<Dialog IsOpen="IsOpen" Title="@(IsCorrecting ? L["Certificate.CorrectTitle"] : L["Certificate.Title"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        @if (!IsCorrecting && Path.InternalExam is { } exam)
+        {
+            <p class="note ok">
+                @string.Format(CultureInfo.CurrentCulture, L["PathNow.InternalExamPassed"],
+                    ContractTexts.Day(exam.TheoryPassedOn, Today), ContractTexts.Day(exam.PracticePassedOn, Today))
+            </p>
+        }
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="certificate-number">@L["Certificate.Number"]</label>
+                <InputText id="certificate-number" class="field" maxlength="50" @bind-Value="_number" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="certificate-issued">@L["Certificate.IssuedOn"]</label>
+                <InputDate id="certificate-issued" class="field" @bind-Value="_issuedOn" />
+            </div>
+        </div>
+        @if (!IsCorrecting && !string.IsNullOrEmpty(Path.Rules?.SuggestedCertificateNumber))
+        {
+            <p class="caption">@L["Certificate.Suggested"]</p>
+        }
+        @if (!IsCorrecting)
+        {
+            <div class="path-now">
+                <p>@(Path.Rules?.ContractCompletion == ContractCompletionMode.Manual ? L["Certificate.HintManual"] : L["Certificate.HintCompletes"])</p>
+            </div>
+        }
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(IsCorrecting ? L["LeadCard.Save"] : L["Certificate.Issue"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private string? _number;
+    private DateOnly? _issuedOn;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the certificate is issued or corrected.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsCorrecting => Path.Certificate is not null;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _missing = null;
+            _failure = null;
+            _number = Path.Certificate?.Number ?? Path.Rules?.SuggestedCertificateNumber;
+            _issuedOn = PathTexts.DayOf(Path.Certificate?.IssuedOn) ?? Today;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_number) ? L["Certificate.MissingNumber"].Value
+            : _issuedOn is null ? L["Certificate.MissingDate"].Value
+            : _issuedOn > Today ? L["Certificate.FutureDate"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var certificate = CreateApi().Api.V1.Contracts[Path.ContractId!.Value].Certificate;
+            if (IsCorrecting)
+            {
+                await certificate.PutAsync(new CorrectCertificateCommand
+                {
+                    ContractId = Path.ContractId,
+                    Number = _number!.Trim(),
+                    IssuedOn = PathTexts.DateOf(_issuedOn)
+                });
+            }
+            else
+            {
+                await certificate.PostAsync(new IssueCertificateCommand
+                {
+                    ContractId = Path.ContractId,
+                    Number = _number!.Trim(),
+                    IssuedOn = PathTexts.DateOf(_issuedOn)
+                });
+            }
+
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

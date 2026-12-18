@@ -235,6 +235,147 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Open the menu of your account</value>
   </data>
+  <data name="Admission.Admit" xml:space="preserve">
+    <value>Admit by hand</value>
+  </data>
+  <data name="Admission.Admitted" xml:space="preserve">
+    <value>Admitted</value>
+  </data>
+  <data name="Admission.AdmittedOn" xml:space="preserve">
+    <value>Admitted {0}</value>
+  </data>
+  <data name="Admission.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Admission.ByHand" xml:space="preserve">
+    <value>Admitted by hand</value>
+  </data>
+  <data name="Admission.Debt" xml:space="preserve">
+    <value>debt {0}</value>
+  </data>
+  <data name="Admission.Driving" xml:space="preserve">
+    <value>All the driving hours of the course done</value>
+  </data>
+  <data name="Admission.DrivingStudent" xml:space="preserve">
+    <value>Do the driving</value>
+  </data>
+  <data name="Admission.Hours" xml:space="preserve">
+    <value>{0} of {1} h</value>
+  </data>
+  <data name="Admission.HoursBooked" xml:space="preserve">
+    <value>{0} h booked</value>
+  </data>
+  <data name="Admission.HoursLeft" xml:space="preserve">
+    <value>{0} h left</value>
+  </data>
+  <data name="Admission.LeftTitle" xml:space="preserve">
+    <value>Left before the internal exam</value>
+  </data>
+  <data name="Admission.Lessons" xml:space="preserve">
+    <value>{0} of {1} lessons</value>
+  </data>
+  <data name="Admission.LessonsHeld" xml:space="preserve">
+    <value>{0} held so far</value>
+  </data>
+  <data name="Admission.ManualLine" xml:space="preserve">
+    <value>Admitted by hand {0}: {1}</value>
+  </data>
+  <data name="Admission.Medical" xml:space="preserve">
+    <value>A valid medical certificate</value>
+  </data>
+  <data name="Admission.MedicalHint" xml:space="preserve">
+    <value>the school asks for it before the exam</value>
+  </data>
+  <data name="Admission.MedicalOptional" xml:space="preserve">
+    <value>not required: so the school has set it</value>
+  </data>
+  <data name="Admission.NoMedical" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Admission.NoOverdue" xml:space="preserve">
+    <value>nothing overdue</value>
+  </data>
+  <data name="Admission.NotAdmitted" xml:space="preserve">
+    <value>Not admitted · {0}</value>
+  </data>
+  <data name="Admission.NothingRequired" xml:space="preserve">
+    <value>The school asks for no conditions: the student is admitted.</value>
+  </data>
+  <data name="Admission.OfCount" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Admission.OverdueFor" xml:space="preserve">
+    <value>overdue for {0}</value>
+  </data>
+  <data name="Admission.Pay" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="Admission.Payments" xml:space="preserve">
+    <value>No debt on the schedule</value>
+  </data>
+  <data name="Admission.PaymentsStudent" xml:space="preserve">
+    <value>Pay on the schedule</value>
+  </data>
+  <data name="Admission.Revoke" xml:space="preserve">
+    <value>Take back the admission by hand</value>
+  </data>
+  <data name="Admission.TakeTest" xml:space="preserve">
+    <value>Take a test</value>
+  </data>
+  <data name="Admission.Tests" xml:space="preserve">
+    <value>Mock tests: the latest {0} without a fail</value>
+  </data>
+  <data name="Admission.Theory" xml:space="preserve">
+    <value>Theory attended at least {0}%</value>
+  </data>
+  <data name="Admission.TheoryStudent" xml:space="preserve">
+    <value>Attend the theory</value>
+  </data>
+  <data name="Admission.Title" xml:space="preserve">
+    <value>Admission to the internal exam</value>
+  </data>
+  <data name="Admission.ValidUntil" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Admission.YouAreAdmitted" xml:space="preserve">
+    <value>You are admitted</value>
+  </data>
+  <data name="Admit.Driving" xml:space="preserve">
+    <value>Driving</value>
+  </data>
+  <data name="Admit.Expired" xml:space="preserve">
+    <value>ended</value>
+  </data>
+  <data name="Admit.Hint" xml:space="preserve">
+    <value>The reason shows on the card beside the admission and stays in the history.</value>
+  </data>
+  <data name="Admit.Medical" xml:space="preserve">
+    <value>Medical certificate</value>
+  </data>
+  <data name="Admit.MissingReason" xml:space="preserve">
+    <value>Enter the reason of the admission.</value>
+  </data>
+  <data name="Admit.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Admit.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Admit.ReasonHint" xml:space="preserve">
+    <value>For example: the remaining hours will be driven before the exam</value>
+  </data>
+  <data name="Admit.Tests" xml:space="preserve">
+    <value>Mock tests</value>
+  </data>
+  <data name="Admit.Theory" xml:space="preserve">
+    <value>Theory</value>
+  </data>
+  <data name="Admit.Title" xml:space="preserve">
+    <value>Admit by hand</value>
+  </data>
+  <data name="Admit.Unmet" xml:space="preserve">
+    <value>These conditions of the school are not met:</value>
+  </data>
   <data name="Agreement.Accept" xml:space="preserve">
     <value>I accept</value>
   </data>
@@ -535,6 +676,39 @@
   <data name="Branches.Title" xml:space="preserve">
     <value>Branches</value>
   </data>
+  <data name="Certificate.CorrectTitle" xml:space="preserve">
+    <value>Correct the certificate</value>
+  </data>
+  <data name="Certificate.FutureDate" xml:space="preserve">
+    <value>The certificate cannot be issued in the future.</value>
+  </data>
+  <data name="Certificate.HintCompletes" xml:space="preserve">
+    <value>Once the certificate is issued the contract is completed, as the school has set.</value>
+  </data>
+  <data name="Certificate.HintManual" xml:space="preserve">
+    <value>The contract stays open: the office completes it by hand, as the school has set.</value>
+  </data>
+  <data name="Certificate.Issue" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="Certificate.IssuedOn" xml:space="preserve">
+    <value>Issued on</value>
+  </data>
+  <data name="Certificate.MissingDate" xml:space="preserve">
+    <value>Enter the day of issue.</value>
+  </data>
+  <data name="Certificate.MissingNumber" xml:space="preserve">
+    <value>Enter the number of the certificate.</value>
+  </data>
+  <data name="Certificate.Number" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="Certificate.Suggested" xml:space="preserve">
+    <value>The next number after the last certificate of the school.</value>
+  </data>
+  <data name="Certificate.Title" xml:space="preserve">
+    <value>Issue the certificate</value>
+  </data>
   <data name="Contract.Active" xml:space="preserve">
     <value>Studying</value>
   </data>
@@ -663,6 +837,15 @@
   </data>
   <data name="Count.AttemptWordOne" xml:space="preserve">
     <value>attempt</value>
+  </data>
+  <data name="Count.ConditionFew" xml:space="preserve">
+    <value>{0} conditions</value>
+  </data>
+  <data name="Count.ConditionMany" xml:space="preserve">
+    <value>{0} conditions</value>
+  </data>
+  <data name="Count.ConditionOne" xml:space="preserve">
+    <value>{0} condition</value>
   </data>
   <data name="Count.DayFew" xml:space="preserve">
     <value>{0} days</value>
@@ -1018,6 +1201,51 @@
   <data name="Document.ResidencePermit" xml:space="preserve">
     <value>Residence permit</value>
   </data>
+  <data name="Documents.AfterExam" xml:space="preserve">
+    <value>after the internal exam is passed</value>
+  </data>
+  <data name="Documents.CanIssue" xml:space="preserve">
+    <value>the internal exam is passed: it can be issued</value>
+  </data>
+  <data name="Documents.Certificate" xml:space="preserve">
+    <value>Certificate of training</value>
+  </data>
+  <data name="Documents.Correct" xml:space="preserve">
+    <value>Correct</value>
+  </data>
+  <data name="Documents.Expired" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="Documents.Expiring" xml:space="preserve">
+    <value>Ends soon</value>
+  </data>
+  <data name="Documents.Issue" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="Documents.Issued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="Documents.Medical" xml:space="preserve">
+    <value>Medical certificate</value>
+  </data>
+  <data name="Documents.MedicalLine" xml:space="preserve">
+    <value>No. {0} · until {1}</value>
+  </data>
+  <data name="Documents.NoMedical" xml:space="preserve">
+    <value>not recorded yet</value>
+  </data>
+  <data name="Documents.Number" xml:space="preserve">
+    <value>No. {0}</value>
+  </data>
+  <data name="Documents.PathTitle" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="Documents.Record" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Documents.Valid" xml:space="preserve">
+    <value>Valid</value>
+  </data>
   <data name="DrivingBookingStatus.Active" xml:space="preserve">
     <value>Booked</value>
   </data>
@@ -1054,6 +1282,141 @@
   <data name="EmailChange.Title" xml:space="preserve">
     <value>A new email address</value>
   </data>
+  <data name="ExamSettings.AdmissionRange" xml:space="preserve">
+    <value>The share of theory is from 1 to 100%, the tests from 1 to 10.</value>
+  </data>
+  <data name="ExamSettings.AdmissionTitle" xml:space="preserve">
+    <value>Admission to the internal exam</value>
+  </data>
+  <data name="ExamSettings.After" xml:space="preserve">
+    <value>after the</value>
+  </data>
+  <data name="ExamSettings.Block" xml:space="preserve">
+    <value>Do not let in: admission by hand only</value>
+  </data>
+  <data name="ExamSettings.CompleteManually" xml:space="preserve">
+    <value>By hand: the system hints it can be completed</value>
+  </data>
+  <data name="ExamSettings.CompleteOnCertificate" xml:space="preserve">
+    <value>By itself when the certificate is issued</value>
+  </data>
+  <data name="ExamSettings.Completion" xml:space="preserve">
+    <value>The contract is completed</value>
+  </data>
+  <data name="ExamSettings.DaysUnit" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="ExamSettings.DocumentsTitle" xml:space="preserve">
+    <value>Medical certificate, certificate of training and contract</value>
+  </data>
+  <data name="ExamSettings.Driving" xml:space="preserve">
+    <value>All the driving hours of the course done</value>
+  </data>
+  <data name="ExamSettings.FailuresUnit" xml:space="preserve">
+    <value>failure: in</value>
+  </data>
+  <data name="ExamSettings.FreeRetakes" xml:space="preserve">
+    <value>Free retakes</value>
+  </data>
+  <data name="ExamSettings.FreeRetakesHint" xml:space="preserve">
+    <value>of each part: theory and driving</value>
+  </data>
+  <data name="ExamSettings.FreeRetakesRange" xml:space="preserve">
+    <value>Free retakes: from 0 to 10.</value>
+  </data>
+  <data name="ExamSettings.LawNote" xml:space="preserve">
+    <value>The values follow the rules of the exams (Government Decree No. 1097 as amended on 12.05.2026). They are used only for hints and reminders; if the rules change, change them here.</value>
+  </data>
+  <data name="ExamSettings.Lead" xml:space="preserve">
+    <value>When a student is admitted to the internal exam, how retakes are charged, and the rules of the exam in the traffic police.</value>
+  </data>
+  <data name="ExamSettings.LongAfter" xml:space="preserve">
+    <value>After which failure in a row</value>
+  </data>
+  <data name="ExamSettings.LongMonths" xml:space="preserve">
+    <value>Months to wait</value>
+  </data>
+  <data name="ExamSettings.LongRetake" xml:space="preserve">
+    <value>After failures in a row: not sooner than in</value>
+  </data>
+  <data name="ExamSettings.LongRetakeHint" xml:space="preserve">
+    <value>counted from the given failure on</value>
+  </data>
+  <data name="ExamSettings.LongValue" xml:space="preserve">
+    <value>after failure {0}: {1}</value>
+  </data>
+  <data name="ExamSettings.Medical" xml:space="preserve">
+    <value>A valid medical certificate</value>
+  </data>
+  <data name="ExamSettings.MedicalReminder" xml:space="preserve">
+    <value>Remind of the end of the medical certificate</value>
+  </data>
+  <data name="ExamSettings.MedicalReminderHint" xml:space="preserve">
+    <value>to the student and the curator; 0 means do not remind</value>
+  </data>
+  <data name="ExamSettings.MonthsUnit" xml:space="preserve">
+    <value>mo</value>
+  </data>
+  <data name="ExamSettings.NoCharge" xml:space="preserve">
+    <value>Do not charge</value>
+  </data>
+  <data name="ExamSettings.NoDebt" xml:space="preserve">
+    <value>No debt on the payment schedule</value>
+  </data>
+  <data name="ExamSettings.NotAdmitted" xml:space="preserve">
+    <value>If the conditions are not met</value>
+  </data>
+  <data name="ExamSettings.Off" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="ExamSettings.On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="ExamSettings.ReminderRange" xml:space="preserve">
+    <value>The reminder: from 0 to 90 days.</value>
+  </data>
+  <data name="ExamSettings.RetakeDays" xml:space="preserve">
+    <value>A retake not sooner than in</value>
+  </data>
+  <data name="ExamSettings.RetakeService" xml:space="preserve">
+    <value>Paid retake: service</value>
+  </data>
+  <data name="ExamSettings.RetakeServiceHint" xml:space="preserve">
+    <value>added to the contract when the student comes to a retake beyond the free ones</value>
+  </data>
+  <data name="ExamSettings.RetakeTitle" xml:space="preserve">
+    <value>Retakes of the internal exam</value>
+  </data>
+  <data name="ExamSettings.StateRange" xml:space="preserve">
+    <value>A retake from 1 to 90 days; the failure from 2nd to 10th; months from 0 to 24; the theory from 1 to 24 months.</value>
+  </data>
+  <data name="ExamSettings.StateTitle" xml:space="preserve">
+    <value>Exam in the traffic police</value>
+  </data>
+  <data name="ExamSettings.StudentsReport" xml:space="preserve">
+    <value>The student may report the result</value>
+  </data>
+  <data name="ExamSettings.StudentsReportHint" xml:space="preserve">
+    <value>the curator confirms the report</value>
+  </data>
+  <data name="ExamSettings.TestCount" xml:space="preserve">
+    <value>How many latest tests</value>
+  </data>
+  <data name="ExamSettings.Tests" xml:space="preserve">
+    <value>The latest mock tests without a fail</value>
+  </data>
+  <data name="ExamSettings.Theory" xml:space="preserve">
+    <value>Theory attended at least</value>
+  </data>
+  <data name="ExamSettings.TheoryPercent" xml:space="preserve">
+    <value>Share of the theory lessons</value>
+  </data>
+  <data name="ExamSettings.TheoryValid" xml:space="preserve">
+    <value>A passed theory counts for</value>
+  </data>
+  <data name="ExamSettings.Warn" xml:space="preserve">
+    <value>Let in with a warning</value>
+  </data>
   <data name="ExamStatus.Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
@@ -1062,6 +1425,15 @@
   </data>
   <data name="ExamStatus.Scheduled" xml:space="preserve">
     <value>Scheduled</value>
+  </data>
+  <data name="Exams.Retake" xml:space="preserve">
+    <value>retake</value>
+  </data>
+  <data name="Exams.RetakeFree" xml:space="preserve">
+    <value>retake, free {0} of {1}</value>
+  </data>
+  <data name="Exams.RetakePaid" xml:space="preserve">
+    <value>retake, paid</value>
   </data>
   <data name="Forbidden.Text" xml:space="preserve">
     <value>This page is not available to your account.</value>
@@ -1786,6 +2158,12 @@
   <data name="Learning.Failed" xml:space="preserve">
     <value>Could not load your training.</value>
   </data>
+  <data name="Learning.MedicalEnded" xml:space="preserve">
+    <value>The medical certificate has ended: without a valid one the traffic police will not admit you to the exam. Bring a new one to the school.</value>
+  </data>
+  <data name="Learning.MedicalEnding" xml:space="preserve">
+    <value>The medical certificate ends {0}: without a valid one the traffic police will not admit you to the exam.</value>
+  </data>
   <data name="Learning.NoContracts" xml:space="preserve">
     <value>No contracts yet. Once the school draws up your contract, your training appears here.</value>
   </data>
@@ -1875,6 +2253,48 @@
   </data>
   <data name="Lists.Used" xml:space="preserve">
     <value>Leads</value>
+  </data>
+  <data name="Medical.Categories" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Medical.EndBeforeIssue" xml:space="preserve">
+    <value>The certificate must be valid after the day it was issued.</value>
+  </data>
+  <data name="Medical.Hint" xml:space="preserve">
+    <value>{0} before the end we will remind the student and the curator.</value>
+  </data>
+  <data name="Medical.HintNoReminder" xml:space="preserve">
+    <value>The school does not remind of the end of the certificate.</value>
+  </data>
+  <data name="Medical.IssuedOn" xml:space="preserve">
+    <value>Issued on</value>
+  </data>
+  <data name="Medical.MissingDates" xml:space="preserve">
+    <value>Enter when the certificate was issued and until when it is valid.</value>
+  </data>
+  <data name="Medical.MissingNumber" xml:space="preserve">
+    <value>Enter the number of the certificate.</value>
+  </data>
+  <data name="Medical.Number" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="Medical.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Medical.Scan" xml:space="preserve">
+    <value>Scan (optional)</value>
+  </data>
+  <data name="Medical.ScanKept" xml:space="preserve">
+    <value>The scan attached before is kept.</value>
+  </data>
+  <data name="Medical.ScanTooLarge" xml:space="preserve">
+    <value>The scan is too large: up to 20 MB.</value>
+  </data>
+  <data name="Medical.Title" xml:space="preserve">
+    <value>Medical certificate</value>
+  </data>
+  <data name="Medical.ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
   </data>
   <data name="Menu.AccessLog" xml:space="preserve">
     <value>Access log</value>
@@ -2850,6 +3270,171 @@
   </data>
   <data name="Password.Rules" xml:space="preserve">
     <value>From 8 to 128 characters, with at least one letter and one digit.</value>
+  </data>
+  <data name="Path.Counted" xml:space="preserve">
+    <value>the stage follows the facts</value>
+  </data>
+  <data name="Path.LicensedOn" xml:space="preserve">
+    <value>Licence got {0}</value>
+  </data>
+  <data name="Path.MyTitle" xml:space="preserve">
+    <value>My way</value>
+  </data>
+  <data name="Path.Title" xml:space="preserve">
+    <value>Student's way</value>
+  </data>
+  <data name="PathNext.Admission" xml:space="preserve">
+    <value>Next: the admission to the internal exam.</value>
+  </data>
+  <data name="PathNext.AdmissionUnmet" xml:space="preserve">
+    <value>Next: the admission to the internal exam — {0} not met yet.</value>
+  </data>
+  <data name="PathNext.Certificate" xml:space="preserve">
+    <value>Next: once both parts are passed, the certificate can be issued.</value>
+  </data>
+  <data name="PathNext.CertificateStudent" xml:space="preserve">
+    <value>Next: once both parts are passed, the school issues the certificate of training.</value>
+  </data>
+  <data name="PathNext.InternalExam" xml:space="preserve">
+    <value>Next: the internal exam in theory and driving.</value>
+  </data>
+  <data name="PathNext.InternalExamStudent" xml:space="preserve">
+    <value>Next: the internal exam in theory and driving; the school will set the day.</value>
+  </data>
+  <data name="PathNext.Issue" xml:space="preserve">
+    <value>Next: issue the certificate of training.</value>
+  </data>
+  <data name="PathNext.IssueStudent" xml:space="preserve">
+    <value>Next: the school issues the certificate of training.</value>
+  </data>
+  <data name="PathNext.StateExam" xml:space="preserve">
+    <value>Next: the exam in the traffic police, theory first, then driving.</value>
+  </data>
+  <data name="PathNow.Admitted" xml:space="preserve">
+    <value>Now: admitted to the internal exam {0}.</value>
+  </data>
+  <data name="PathNow.AdmittedByHand" xml:space="preserve">
+    <value>Now: admitted to the internal exam by hand {0}.</value>
+  </data>
+  <data name="PathNow.Certified" xml:space="preserve">
+    <value>Certificate No. {0} issued {1}.</value>
+  </data>
+  <data name="PathNow.InternalExam" xml:space="preserve">
+    <value>Now: {0}.</value>
+  </data>
+  <data name="PathNow.InternalExamPassed" xml:space="preserve">
+    <value>The internal exam is passed: theory {0}, driving {1}.</value>
+  </data>
+  <data name="PathNow.Learning" xml:space="preserve">
+    <value>Now: learning since {0}.</value>
+  </data>
+  <data name="PathNow.Licensed" xml:space="preserve">
+    <value>Licence got {0}. Traffic police: theory at attempt {1}, driving at attempt {2}.</value>
+  </data>
+  <data name="PathNow.Terminated" xml:space="preserve">
+    <value>The training stopped: the contract is terminated.</value>
+  </data>
+  <data name="PathOutcome.Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="PathOutcome.NoShow" xml:space="preserve">
+    <value>Did not come</value>
+  </data>
+  <data name="PathOutcome.Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="PathOutcome.Planned" xml:space="preserve">
+    <value>Planned</value>
+  </data>
+  <data name="PathPart.Practice" xml:space="preserve">
+    <value>driving</value>
+  </data>
+  <data name="PathPart.PracticeFailedOn" xml:space="preserve">
+    <value>driving not passed {0}</value>
+  </data>
+  <data name="PathPart.PracticeNotYet" xml:space="preserve">
+    <value>driving not taken yet</value>
+  </data>
+  <data name="PathPart.PracticePassedOn" xml:space="preserve">
+    <value>driving passed {0}</value>
+  </data>
+  <data name="PathPart.Theory" xml:space="preserve">
+    <value>theory</value>
+  </data>
+  <data name="PathPart.TheoryFailedOn" xml:space="preserve">
+    <value>theory not passed {0}</value>
+  </data>
+  <data name="PathPart.TheoryNotYet" xml:space="preserve">
+    <value>theory not taken yet</value>
+  </data>
+  <data name="PathPart.TheoryPassedOn" xml:space="preserve">
+    <value>theory passed {0}</value>
+  </data>
+  <data name="PathStage.Admitted" xml:space="preserve">
+    <value>Admitted to the exam</value>
+  </data>
+  <data name="PathStage.Certified" xml:space="preserve">
+    <value>Certificate issued</value>
+  </data>
+  <data name="PathStage.InternalExam" xml:space="preserve">
+    <value>Sitting the internal exam</value>
+  </data>
+  <data name="PathStage.InternalExamPassed" xml:space="preserve">
+    <value>Passed the internal exam</value>
+  </data>
+  <data name="PathStage.Learning" xml:space="preserve">
+    <value>Learning</value>
+  </data>
+  <data name="PathStage.Licensed" xml:space="preserve">
+    <value>Got the licence</value>
+  </data>
+  <data name="PathStage.StateExam" xml:space="preserve">
+    <value>Sitting the traffic police exam</value>
+  </data>
+  <data name="PathStage.Terminated" xml:space="preserve">
+    <value>Terminated</value>
+  </data>
+  <data name="PathState.Failed" xml:space="preserve">
+    <value>{0}: not passed {1}, a retake can be booked.</value>
+  </data>
+  <data name="PathState.FailedNext" xml:space="preserve">
+    <value>{0}: not passed {1}, the next attempt not before {2}.</value>
+  </data>
+  <data name="PathState.NotYet" xml:space="preserve">
+    <value>{0}: not taken yet.</value>
+  </data>
+  <data name="PathState.PartPassed" xml:space="preserve">
+    <value>{0}: passed {1}.</value>
+  </data>
+  <data name="PathState.Planned" xml:space="preserve">
+    <value>{0}: attempt on {1}.</value>
+  </data>
+  <data name="PathState.TheoryPassed" xml:space="preserve">
+    <value>Theory in the traffic police passed {0}, valid until {1}.</value>
+  </data>
+  <data name="PathStep.Admitted" xml:space="preserve">
+    <value>Admitted</value>
+  </data>
+  <data name="PathStep.Certified" xml:space="preserve">
+    <value>Certificate</value>
+  </data>
+  <data name="PathStep.InternalExam" xml:space="preserve">
+    <value>Internal exam</value>
+  </data>
+  <data name="PathStep.InternalExamPassed" xml:space="preserve">
+    <value>Passed internal</value>
+  </data>
+  <data name="PathStep.Learning" xml:space="preserve">
+    <value>Learning</value>
+  </data>
+  <data name="PathStep.Licensed" xml:space="preserve">
+    <value>Licence</value>
+  </data>
+  <data name="PathStep.StateExam" xml:space="preserve">
+    <value>Traffic police</value>
+  </data>
+  <data name="PathStep.Terminated" xml:space="preserve">
+    <value>Terminated</value>
   </data>
   <data name="Payment.BankCard" xml:space="preserve">
     <value>card</value>
@@ -4420,6 +5005,9 @@
   <data name="Settings.WindowRange" xml:space="preserve">
     <value>The window holds from 1 to 50 lessons.</value>
   </data>
+  <data name="SettingsSection.Exams" xml:space="preserve">
+    <value>Admission and exams</value>
+  </data>
   <data name="SettingsSection.Leads" xml:space="preserve">
     <value>Leads</value>
   </data>
@@ -4627,6 +5215,105 @@
   <data name="Skill.VehicleControl" xml:space="preserve">
     <value>Car control</value>
   </data>
+  <data name="StateExam.AttemptTitle" xml:space="preserve">
+    <value>{0} · attempt {1}</value>
+  </data>
+  <data name="StateExam.Confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="StateExam.Mistakes" xml:space="preserve">
+    <value>mistakes: {0}</value>
+  </data>
+  <data name="StateExam.None" xml:space="preserve">
+    <value>No attempts in the traffic police yet.</value>
+  </data>
+  <data name="StateExam.NoneStudent" xml:space="preserve">
+    <value>Report the day and the result of your exam here: the school will confirm it.</value>
+  </data>
+  <data name="StateExam.OpensLater" xml:space="preserve">
+    <value>Opens after the internal exam and the certificate. Here you will report the day and the result: the school will confirm it.</value>
+  </data>
+  <data name="StateExam.Penalty" xml:space="preserve">
+    <value>penalty points: {0}</value>
+  </data>
+  <data name="StateExam.Record" xml:space="preserve">
+    <value>Record a result</value>
+  </data>
+  <data name="StateExam.Report" xml:space="preserve">
+    <value>Report a result</value>
+  </data>
+  <data name="StateExam.ReportedConfirmed" xml:space="preserve">
+    <value>reported by the student, confirmed</value>
+  </data>
+  <data name="StateExam.ReportedConfirmedBy" xml:space="preserve">
+    <value>reported by the student, confirmed by {0}</value>
+  </data>
+  <data name="StateExam.ReportedPending" xml:space="preserve">
+    <value>reported by the student: waits for confirmation</value>
+  </data>
+  <data name="StateExam.SchoolRecords" xml:space="preserve">
+    <value>The school records the results of the traffic police.</value>
+  </data>
+  <data name="StateExam.Title" xml:space="preserve">
+    <value>Exam in the traffic police</value>
+  </data>
+  <data name="StateExamDialog.ChangeTitle" xml:space="preserve">
+    <value>Change the attempt</value>
+  </data>
+  <data name="StateExamDialog.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="StateExamDialog.FutureResult" xml:space="preserve">
+    <value>A result cannot be in the future: mark the attempt as booked.</value>
+  </data>
+  <data name="StateExamDialog.MissingDay" xml:space="preserve">
+    <value>Enter the day of the attempt.</value>
+  </data>
+  <data name="StateExamDialog.Mistakes" xml:space="preserve">
+    <value>Mistakes</value>
+  </data>
+  <data name="StateExamDialog.NotBefore" xml:space="preserve">
+    <value>Not before {0} by the rules.</value>
+  </data>
+  <data name="StateExamDialog.Number" xml:space="preserve">
+    <value>Attempt {0}: {1}.</value>
+  </data>
+  <data name="StateExamDialog.Office" xml:space="preserve">
+    <value>Traffic police office</value>
+  </data>
+  <data name="StateExamDialog.OfficeHint" xml:space="preserve">
+    <value>For example: MREO No. 3</value>
+  </data>
+  <data name="StateExamDialog.Outcome" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="StateExamDialog.Part" xml:space="preserve">
+    <value>Part</value>
+  </data>
+  <data name="StateExamDialog.Penalty" xml:space="preserve">
+    <value>Penalty points</value>
+  </data>
+  <data name="StateExamDialog.Remove" xml:space="preserve">
+    <value>Remove the attempt</value>
+  </data>
+  <data name="StateExamDialog.RemoveSure" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="StateExamDialog.ScoreRange" xml:space="preserve">
+    <value>The score must be from 0 to {0}.</value>
+  </data>
+  <data name="StateExamDialog.StudentNote" xml:space="preserve">
+    <value>The school will confirm the result; until then it does not move your stage.</value>
+  </data>
+  <data name="StateExamDialog.TheoryValid" xml:space="preserve">
+    <value>The theory counts until {0}.</value>
+  </data>
+  <data name="StateExamDialog.Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="StateExamDialog.Title" xml:space="preserve">
+    <value>Attempt in the traffic police</value>
+  </data>
   <data name="StudentCard.AllPayments" xml:space="preserve">
     <value>All payments ({0})</value>
   </data>
@@ -4819,6 +5506,36 @@
   <data name="Students.Failed" xml:space="preserve">
     <value>Could not load the students.</value>
   </data>
+  <data name="Students.HintAdmitted" xml:space="preserve">
+    <value>admitted {0}</value>
+  </data>
+  <data name="Students.HintCanIssue" xml:space="preserve">
+    <value>the certificate can be issued</value>
+  </data>
+  <data name="Students.HintDebt" xml:space="preserve">
+    <value>debt</value>
+  </data>
+  <data name="Students.HintHours" xml:space="preserve">
+    <value>{0} h of driving</value>
+  </data>
+  <data name="Students.HintMissing" xml:space="preserve">
+    <value>missing: {0}</value>
+  </data>
+  <data name="Students.HintReports" xml:space="preserve">
+    <value>results to confirm: {0}</value>
+  </data>
+  <data name="Students.HintTerminated" xml:space="preserve">
+    <value>contract terminated {0}</value>
+  </data>
+  <data name="Students.MedicalEnded" xml:space="preserve">
+    <value>Medical certificate ended</value>
+  </data>
+  <data name="Students.MedicalEnding" xml:space="preserve">
+    <value>Medical certificate ends</value>
+  </data>
+  <data name="Students.MedicalUntil" xml:space="preserve">
+    <value>Medical certificate until {0}</value>
+  </data>
   <data name="Students.Mine" xml:space="preserve">
     <value>My students</value>
   </data>
@@ -4833,6 +5550,9 @@
   </data>
   <data name="Students.Search" xml:space="preserve">
     <value>Name, e-mail or contract number</value>
+  </data>
+  <data name="Students.Stage" xml:space="preserve">
+    <value>Stage</value>
   </data>
   <data name="Students.Status" xml:space="preserve">
     <value>Status</value>
@@ -4857,6 +5577,30 @@
   </data>
   <data name="Students.WithDebt" xml:space="preserve">
     <value>With a debt</value>
+  </data>
+  <data name="StudentsChip.Admitted" xml:space="preserve">
+    <value>Admitted</value>
+  </data>
+  <data name="StudentsChip.Certified" xml:space="preserve">
+    <value>Certificate</value>
+  </data>
+  <data name="StudentsChip.InternalExam" xml:space="preserve">
+    <value>Internal exam</value>
+  </data>
+  <data name="StudentsChip.InternalExamPassed" xml:space="preserve">
+    <value>Passed internal</value>
+  </data>
+  <data name="StudentsChip.Learning" xml:space="preserve">
+    <value>Learning</value>
+  </data>
+  <data name="StudentsChip.Licensed" xml:space="preserve">
+    <value>Got the licence</value>
+  </data>
+  <data name="StudentsChip.StateExam" xml:space="preserve">
+    <value>Traffic police</value>
+  </data>
+  <data name="StudentsChip.Terminated" xml:space="preserve">
+    <value>Terminated</value>
   </data>
   <data name="TaxSystem.General" xml:space="preserve">
     <value>General (OSN)</value>

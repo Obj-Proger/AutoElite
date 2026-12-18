@@ -18,7 +18,13 @@
             @foreach (var exam in exams.OrderByDescending(item => item.Exam?.ScheduledAtUtc))
             {
                 <li class="line-item">
-                    <span class="line-main">@ExamName(exam.Exam)</span>
+                    <span class="line-main">
+                        @ExamName(exam.Exam)
+                        @if (RetakeOf(exam) is { } retake)
+                        {
+                            <span class="caption"> · @retake</span>
+                        }
+                    </span>
                     <span class="caption nowrap">@WhenOf(exam.Exam?.ScheduledAtUtc)</span>
                     <span class="badge @ExamTone(exam)">@ExamState(exam)</span>
                 </li>
@@ -31,6 +37,26 @@
     /// <summary>Gets or sets the exams of the contract with the result of the student in each.</summary>
     [Parameter]
     public IReadOnlyList<StudentExamItem>? Exams { get; set; }
+
+    /// <summary>Gets or sets the results of the student in the internal exam, with which attempt each was.</summary>
+    [Parameter]
+    public IReadOnlyList<InternalExamAttempt>? Attempts { get; set; }
+
+    /// <summary>Gets or sets how many retakes of each part the school gives for free.</summary>
+    [Parameter]
+    public int FreeRetakes { get; set; }
+
+    // «Пересдача · бесплатная, 1 из 2» or «Пересдача · платная».
+    private string? RetakeOf(StudentExamItem exam)
+    {
+        var attempt = Attempts?.FirstOrDefault(item => item.ExamId == exam.Exam?.Id);
+        if (attempt?.Number is not { } number || number <= 1)
+            return null;
+
+        return attempt.IsPaidRetake == true ? L["Exams.RetakePaid"]
+            : number - 1 > FreeRetakes ? L["Exams.Retake"]
+            : string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Exams.RetakeFree"], number - 1, FreeRetakes);
+    }
 
     private string ExamName(ExamItem? exam) => exam?.Kind == ExamKind.Practice
         ? L["StudentCard.PracticeExam"]

@@ -1,0 +1,129 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Admitting a student to the internal exam although the conditions of the school are not met: the conditions still
+    unmet stand on top, and a reason is asked, which the card shows beside the admission and the history keeps.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Admit.Title"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        @if (Unmet.Count > 0)
+        {
+            <p class="secondary">@L["Admit.Unmet"]</p>
+            @foreach (var line in Unmet)
+            {
+                <p class="note danger">@line</p>
+            }
+        }
+        <label class="label" for="admit-reason">@L["Admit.Reason"]</label>
+        <InputTextArea id="admit-reason" class="field area" rows="3" maxlength="500" placeholder="@L["Admit.ReasonHint"]" @bind-Value="_reason" />
+        <div class="path-now">
+            <p>@L["Admit.Hint"]</p>
+        </div>
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Admission.Admit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private string? _reason;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the way of the contract.</summary>
+    [Parameter, EditorRequired]
+    public StudentPathDetails Path { get; set; } = null!;
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the student is admitted.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private List<string> Unmet => (Path.Admission?.Checks ?? [])
+        .Where(check => check.Met != true)
+        .Select(LineOf)
+        .ToList();
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _reason = null;
+            _missing = null;
+            _failure = null;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    // «Теория: 7 из 17 занятий».
+    private string LineOf(AdmissionCheck check)
+    {
+        var (label, value) = check.Criterion switch
+        {
+            AdmissionCriterion.Theory => (L["Admit.Theory"].Value,
+                string.Format(CultureInfo.CurrentCulture, L["Admission.Lessons"], Whole(check.Actual), Whole(check.Required))),
+            AdmissionCriterion.PracticeHours => (L["Admit.Driving"].Value,
+                string.Format(CultureInfo.CurrentCulture, L["Admission.Hours"], PathTexts.Hours(check.Actual), PathTexts.Hours(check.Required))),
+            AdmissionCriterion.Payments => (L["Admit.Payments"].Value,
+                string.Format(CultureInfo.CurrentCulture, L["Admission.Debt"], ContractTexts.Sum(check.Actual, Path.Admission?.OverdueCurrency))),
+            AdmissionCriterion.PracticeTests => (L["Admit.Tests"].Value,
+                string.Format(CultureInfo.CurrentCulture, L["Admission.OfCount"], Whole(check.Actual), Whole(check.Required))),
+            _ => (L["Admit.Medical"].Value, Path.MedicalCertificate is null ? L["Admission.NoMedical"].Value : L["Admit.Expired"].Value)
+        };
+
+        return $"{label}: {value}";
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_reason) ? L["Admit.MissingReason"].Value : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[Path.ContractId!.Value].Admission.PostAsync(new AdmitStudentManuallyCommand
+            {
+                ContractId = Path.ContractId,
+                Reason = _reason!.Trim()
+            });
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string Whole(double? value) => ((int)Math.Round(value ?? 0)).ToString(CultureInfo.CurrentCulture);
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}
