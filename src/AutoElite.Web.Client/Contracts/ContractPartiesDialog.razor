@@ -1,0 +1,133 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The parties of a contract, read and corrected: the student's date of birth, the customer with their details and the
+    legal representative of a minor. They are personal data: opening them is written to the access log.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Money.PartiesTitle"]" Class="wide" OnClose="CloseAsync">
+    <EditForm class="form" Model="_offer" OnSubmit="SaveAsync">
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="parties-birth-date">@L["Offer.BirthDate"]</label>
+                <InputDate id="parties-birth-date" class="field" @bind-Value="_offer.BirthDate" />
+            </div>
+            @if (_offer.AgeOn(_today) is { } age)
+            {
+                <div class="form-cell offer-age">
+                    <span class="badge @(_offer.IsMinorOn(_today) ? "warning" : "muted")">
+                        @(_offer.IsMinorOn(_today) ? string.Format(CultureInfo.CurrentCulture, L["Offer.Minor"], L.Years(age)) : L.Years(age))
+                    </span>
+                </div>
+            }
+        </div>
+        <h3 class="overline">@L["Offer.Customer"]</h3>
+        <ContractPartiesFields Offer="_offer" Today="_today" />
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private ContractOfferDraft _offer = new();
+    private DateOnly _today;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the contract.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets the parties of the contract now.</summary>
+    [Parameter]
+    public ContractPartiesDetails? Parties { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the parties are saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+            _offer = new ContractOfferDraft();
+            _offer.Fill(Parties);
+            _missing = null;
+            _failure = null;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    // What is still missing before the parties are sent, or null when nothing is.
+    private string? MissingText()
+    {
+        if (_offer.BirthDate is null)
+            return L["Offer.CheckBirthDate"];
+        if (_offer.Customer == CustomerKind.Person && !_offer.Person.IsComplete)
+            return L["Offer.CheckCustomer"];
+        if (_offer.Customer == CustomerKind.Organization && !_offer.Organization.IsComplete)
+            return L["Offer.CheckOrganization"];
+        if (_offer.NeedsRepresentative(_today) && !_offer.Representative.IsComplete)
+            return L["Offer.CheckNoRepresentative"];
+
+        return null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Contract.Id is not { } id)
+            return;
+
+        _missing = MissingText();
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[id].Parties.PutAsync(new ChangeContractPartiesCommand
+            {
+                ContractId = id,
+                StudentBirthDate = ContractOfferDraft.DateOf(_offer.BirthDate),
+                Parties = _offer.ToParties(_today)
+            });
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

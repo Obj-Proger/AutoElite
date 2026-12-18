@@ -1636,6 +1636,10 @@ button {
     outline: none;
 }
 
+.dialog.wide {
+    max-width: 640px;
+}
+
 .dialog-title {
     margin: 0;
     font-family: var(--font-display);
@@ -3145,6 +3149,110 @@ button.chip {
 .offer-total {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     align-items: end;
+}
+
+.check-line {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+}
+
+.link-button.start {
+    align-self: flex-start;
+}
+
+.refund-hint {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.refund-hint .summary-lines.total {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.schedule-parts {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.schedule-part {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.schedule-part:last-child {
+    border-bottom: 0;
+}
+
+.part-dot {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--color-text-muted);
+    border-radius: 50%;
+}
+
+.schedule-part.is-paid .part-dot {
+    background: var(--color-success);
+    border-color: var(--color-success);
+}
+
+.schedule-part.is-overdue .part-dot {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+.schedule-part.is-overdue .caption {
+    color: var(--color-danger);
+}
+
+.payment-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+}
+
+.part-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.service-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.service-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+}
+
+.service-line .icon-button {
+    width: 28px;
+    height: 28px;
 }
 
 .chosen-student {

@@ -1,0 +1,126 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Payments
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    An additional service put on a contract later, such as another attempt at the exam: a service of the catalog and
+    how many. The price grows by it, and so does the last part of the schedule.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Money.ServiceTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <label class="label" for="contract-service">@L["Money.Service"]</label>
+        <select id="contract-service" class="field" @bind="_serviceId">
+            <option value="">@L["Offer.ChooseService"]</option>
+            @foreach (var service in Offered)
+            {
+                <option value="@service.Id">@service.Name · @ContractTexts.Sum(service.Price, service.Currency) @L.UnitName(service.Unit)</option>
+            }
+        </select>
+        <label class="label" for="contract-service-quantity">@L["Offer.Quantity"]</label>
+        <InputNumber id="contract-service-quantity" class="field" min="1" max="1000" @bind-Value="_quantity" />
+        @if (Chosen is { } chosen && _quantity is > 0)
+        {
+            <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Money.ServiceTotal"], ContractTexts.Sum(chosen.Price * _quantity, chosen.Currency))</p>
+        }
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["Money.AddService"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private List<AdditionalServiceDetails> _services = [];
+    private string _serviceId = string.Empty;
+    private int? _quantity = 1;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the contract.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the service is added.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private IEnumerable<AdditionalServiceDetails> Offered =>
+        _services.Where(service => service.IsHidden != true && service.Currency == Contract.Currency);
+
+    private AdditionalServiceDetails? Chosen => _services.FirstOrDefault(service => service.Id?.ToString() == _serviceId);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _failure = null;
+            _missing = null;
+            _serviceId = string.Empty;
+            _quantity = 1;
+            try
+            {
+                _services = (await CreateApi().Api.V1.Pricing.GetAsync())?.Services ?? [];
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                _failure = exception;
+            }
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Contract.Id is not { } id)
+            return;
+
+        _missing = Chosen is null ? L["Money.MissingService"].Value : _quantity is not (>= 1 and <= 1000) ? L["Money.MissingQuantity"].Value : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[id].Services.PostAsync(new AddContractServiceCommand
+            {
+                ContractId = id,
+                ServiceId = Chosen!.Id,
+                Quantity = _quantity
+            });
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

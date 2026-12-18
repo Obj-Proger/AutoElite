@@ -103,17 +103,33 @@ public sealed class ContractOfferDraft
     public ContractOffer ToOffer(DateOnly today) => new()
     {
         StudentBirthDate = DateOf(BirthDate),
-        Parties = new ContractPartiesData
-        {
-            CustomerKind = Customer,
-            Person = Customer == CustomerKind.Person ? Person.ToData() : null,
-            Organization = Customer == CustomerKind.Organization ? Organization.ToData() : null,
-            Representative = NeedsRepresentative(today) ? Representative.ToData() : null
-        },
+        Parties = ToParties(today),
         DiscountId = Discount,
         Services = [.. Services.Select(service => new ContractServiceInput { ServiceId = service.ServiceId, Quantity = service.Quantity ?? 1 })],
         Schedule = [.. Parts.Select(part => new InstallmentInput { DueDate = DateOf(part.DueDate), Amount = (double?)part.Amount })]
     };
+
+    /// <summary>Builds who orders and pays and who represents a minor, as the API takes it.</summary>
+    /// <param name="today">The day that tells whether the student is a minor.</param>
+    /// <returns>The parties.</returns>
+    public ContractPartiesData ToParties(DateOnly today) => new()
+    {
+        CustomerKind = Customer,
+        Person = Customer == CustomerKind.Person ? Person.ToData() : null,
+        Organization = Customer == CustomerKind.Organization ? Organization.ToData() : null,
+        Representative = NeedsRepresentative(today) ? Representative.ToData() : null
+    };
+
+    /// <summary>Fills the parties in from those a contract has.</summary>
+    /// <param name="parties">The parties of the contract.</param>
+    public void Fill(ContractPartiesDetails? parties)
+    {
+        BirthDate = DayOf(parties?.StudentBirthDate);
+        Customer = parties?.CustomerKind ?? CustomerKind.Student;
+        Person.Fill(parties?.Person);
+        Organization.Fill(parties?.Organization);
+        Representative.Fill(parties?.Representative);
+    }
 
     /// <summary>Converts a day to the date the API takes.</summary>
     /// <param name="day">The day.</param>
@@ -177,6 +193,27 @@ public sealed class PartyPersonDraft
     public bool IsComplete =>
         !string.IsNullOrWhiteSpace(LastName) && !string.IsNullOrWhiteSpace(FirstName)
         && (!string.IsNullOrWhiteSpace(Phone) || !string.IsNullOrWhiteSpace(Email));
+
+    /// <summary>Fills the person in from the details a contract keeps.</summary>
+    /// <param name="person">The details, or <see langword="null"/> to leave the person as it is.</param>
+    public void Fill(ContractPersonData? person)
+    {
+        if (person is null)
+            return;
+
+        LastName = person.LastName ?? string.Empty;
+        FirstName = person.FirstName ?? string.Empty;
+        MiddleName = person.MiddleName ?? string.Empty;
+        Relation = person.Relation ?? PersonRelation.Mother;
+        Phone = person.Phone ?? string.Empty;
+        Email = person.Email ?? string.Empty;
+        DocumentKind = person.DocumentKind ?? IdentityDocumentKind.Passport;
+        DocumentNumber = person.DocumentNumber ?? string.Empty;
+        DocumentIssuedBy = person.DocumentIssuedBy ?? string.Empty;
+        DocumentIssuedOn = ContractOfferDraft.DayOf(person.DocumentIssuedOn);
+        DocumentDivisionCode = person.DocumentDivisionCode ?? string.Empty;
+        Address = person.Address ?? string.Empty;
+    }
 
     /// <summary>Builds the person as the API takes them; a document is sent once its number is given.</summary>
     /// <returns>The person.</returns>
@@ -248,6 +285,28 @@ public sealed class PartyOrganizationDraft
     public bool IsComplete =>
         !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(TaxNumber) && !string.IsNullOrWhiteSpace(SignatoryName)
         && !string.IsNullOrWhiteSpace(Email);
+
+    /// <summary>Fills the organization in from the details a contract keeps.</summary>
+    /// <param name="organization">The details, or <see langword="null"/> to leave the organization as it is.</param>
+    public void Fill(ContractOrganizationData? organization)
+    {
+        if (organization is null)
+            return;
+
+        Name = organization.Name ?? string.Empty;
+        TaxNumber = organization.TaxNumber ?? string.Empty;
+        RegistrationReasonCode = organization.RegistrationReasonCode ?? string.Empty;
+        RegistrationNumber = organization.RegistrationNumber ?? string.Empty;
+        LegalAddress = organization.LegalAddress ?? string.Empty;
+        BankAccount = organization.BankAccount ?? string.Empty;
+        BankCode = organization.BankCode ?? string.Empty;
+        BankName = organization.BankName ?? string.Empty;
+        SignatoryName = organization.SignatoryName ?? string.Empty;
+        SignatoryPosition = organization.SignatoryPosition ?? string.Empty;
+        SignatoryAuthority = organization.SignatoryAuthority ?? string.Empty;
+        Email = organization.Email ?? string.Empty;
+        Phone = organization.Phone ?? string.Empty;
+    }
 
     /// <summary>Builds the organization as the API takes it.</summary>
     /// <returns>The organization.</returns>

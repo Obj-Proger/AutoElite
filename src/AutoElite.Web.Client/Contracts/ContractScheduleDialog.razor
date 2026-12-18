@@ -1,0 +1,241 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Payments
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The payment schedule of a contract, changed: planned again from a template of the school, or the parts edited by
+    hand, their dates and sums. The parts add up to the price, and what was paid covers them in order.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Money.ScheduleTitle"]" Class="wide" OnClose="CloseAsync">
+    <EditForm class="form" Model="_parts" OnSubmit="SaveAsync">
+        <div class="chips" role="group" aria-label="@L["Offer.Schedule"]">
+            @foreach (var template in Templates)
+            {
+                var current = template;
+                <button class="chip" type="button" aria-pressed="@(_templateId == current.Id ? "true" : "false")" @onclick="() => Plan(current)">
+                    @current.Name
+                </button>
+            }
+            <button class="chip" type="button" aria-pressed="@(_templateId is null ? "true" : "false")" @onclick="() => _templateId = null">
+                @L["Offer.OwnSchedule"]
+            </button>
+        </div>
+
+        <div class="schedule-table" role="table" aria-label="@L["Offer.Schedule"]">
+            <div class="schedule-row head" role="row">
+                <span role="columnheader">@L["Offer.Part"]</span>
+                <span role="columnheader">@L["Offer.DueDate"]</span>
+                <span role="columnheader" class="number">@L["Offer.Share"]</span>
+                <span role="columnheader" class="number">@L["Offer.Total"]</span>
+                <span role="columnheader"><span class="visually-hidden">@L["Offer.Remove"]</span></span>
+            </div>
+            @foreach (var (part, index) in _parts.Select((part, index) => (part, index)))
+            {
+                var current = part;
+                var number = index + 1;
+                <div class="schedule-row" role="row">
+                    <span role="cell">@number</span>
+                    <span role="cell">
+                        <InputDate class="field" aria-label="@L.PartName(number)" @bind-Value="current.DueDate" @bind-Value:after="MakeOwn" />
+                    </span>
+                    <span role="cell" class="number">@ShareOf(current)</span>
+                    <span role="cell" class="number">
+                        <InputNumber class="field number" aria-label="@L.PartName(number)" @bind-Value="current.Amount" @bind-Value:after="MakeOwn" />
+                    </span>
+                    <span role="cell">
+                        @if (_parts.Count > 1)
+                        {
+                            <button class="icon-button" type="button" aria-label="@L["Offer.Remove"]" title="@L["Offer.Remove"]"
+                                    @onclick="() => Remove(current)">
+                                <Icon Name="x" />
+                            </button>
+                        }
+                    </span>
+                </div>
+            }
+            <div class="schedule-row foot" role="row">
+                <span role="cell">@L["Offer.AllParts"]</span>
+                <span role="cell"></span>
+                <span role="cell"></span>
+                <span role="cell" class="number">@Sum(Total)</span>
+                <span role="cell"></span>
+            </div>
+        </div>
+        <button class="link-button start" type="button" @onclick="Add">@L["Offer.AddPart"]</button>
+
+        <p class="caption">
+            @string.Format(CultureInfo.CurrentCulture, L["Money.ScheduleHint"], Sum((decimal?)Price), Sum((decimal?)(Money?.PaidAmount ?? 0)))
+        </p>
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly List<PartDraft> _parts = [];
+    private List<ScheduleTemplateDetails> _templates = [];
+    private Guid? _templateId;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the contract.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets the money of the contract, with its schedule now.</summary>
+    [Parameter]
+    public ContractMoneyDetails? Money { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the schedule is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private IEnumerable<ScheduleTemplateDetails> Templates => _templates.Where(template => template.IsHidden != true).OrderBy(template => template.SortOrder);
+
+    private double Price => Money?.Price ?? Contract.PriceAmount ?? 0;
+
+    private decimal Total => _parts.Sum(part => part.Amount ?? 0);
+
+    private DateOnly Start => ContractOfferDraft.DayOf(Contract.StartDate) ?? DateOnly.MinValue;
+
+    private DateOnly End => ContractOfferDraft.DayOf(Contract.EndDate) ?? DateOnly.MaxValue;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // Every opening starts from the schedule the contract has.
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _templateId = null;
+            _missing = null;
+            _failure = null;
+            _parts.Clear();
+            _parts.AddRange((Money?.Schedule ?? []).Select(part => new PartDraft
+            {
+                DueDate = ContractOfferDraft.DayOf(part.DueDate),
+                Amount = (decimal?)part.Amount
+            }));
+            try
+            {
+                _templates = (await CreateApi().Api.V1.Pricing.GetAsync())?.ScheduleTemplates ?? [];
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                _failure = exception;
+            }
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private void Plan(ScheduleTemplateDetails template)
+    {
+        _templateId = template.Id;
+        _missing = null;
+        _parts.Clear();
+        _parts.AddRange(SchedulePlan.Of(template, (decimal)Price, Start, End));
+    }
+
+    private void MakeOwn()
+    {
+        _templateId = null;
+        _missing = null;
+    }
+
+    private void Add()
+    {
+        var due = (_parts.LastOrDefault()?.DueDate ?? Start).AddMonths(1);
+        var rest = (decimal)Price - Total;
+        _parts.Add(new PartDraft { DueDate = due > End ? End : due, Amount = rest > 0 ? rest : null });
+        MakeOwn();
+    }
+
+    private void Remove(PartDraft part)
+    {
+        _parts.Remove(part);
+        MakeOwn();
+    }
+
+    private string ShareOf(PartDraft part) => Price > 0 && part.Amount is { } amount
+        ? string.Create(CultureInfo.CurrentCulture, $"{(double)amount * 100 / Price:0.#}%")
+        : "—";
+
+    private string Sum(decimal? amount) => ContractTexts.Sum((double?)amount, Money?.Currency ?? Contract.Currency);
+
+    // What is wrong with the parts, or null when they make a schedule.
+    private string? MissingText()
+    {
+        if (_parts.Count == 0)
+            return L["Offer.CheckNoParts"];
+        if (_parts.Any(part => part.DueDate is null || part.Amount is not > 0))
+            return L["Offer.CheckPartsIncomplete"];
+        if (_parts.Zip(_parts.Skip(1)).Any(pair => pair.Second.DueDate <= pair.First.DueDate))
+            return L["Offer.CheckPartsOrder"];
+        if (_parts.Any(part => part.DueDate > End))
+            return L["Offer.CheckPartsAfterEnd"];
+
+        var difference = Total - (decimal)Price;
+
+        return difference == 0
+            ? null
+            : string.Format(CultureInfo.CurrentCulture, L["Offer.CheckPartsSum"], Sum(Math.Abs(difference)),
+                difference > 0 ? L["Offer.More"] : L["Offer.Less"]);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Contract.Id is not { } id)
+            return;
+
+        _missing = _templateId is null ? MissingText() : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[id].Schedule.PutAsync(new SetContractScheduleCommand
+            {
+                ContractId = id,
+                ScheduleTemplateId = _templateId,
+                Parts = _templateId is null
+                    ? [.. _parts.Select(part => new InstallmentInput { DueDate = ContractOfferDraft.DateOf(part.DueDate), Amount = (double?)part.Amount })]
+                    : null
+            });
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

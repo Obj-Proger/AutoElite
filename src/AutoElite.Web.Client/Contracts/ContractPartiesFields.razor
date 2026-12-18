@@ -1,0 +1,88 @@
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Who orders and pays for the training: the student, another person or an organization, with their details; and the
+    legal representative of a minor student when the customer is not one.
+*@
+<div class="radios offer-customers" role="radiogroup" aria-label="@L["Offer.Customer"]">
+    @foreach (var kind in CustomerKinds)
+    {
+        var current = kind;
+        <div class="radio-card @(Offer.Customer == current ? "on" : null)">
+            <input id="customer-@current" type="radio" name="customer" checked="@(Offer.Customer == current)"
+                   @onchange="() => ChooseCustomer(current)" />
+            <div class="radio-text">
+                <label for="customer-@current">
+                    <strong>@CustomerName(current)</strong>
+                    <span>@CustomerHint(current)</span>
+                </label>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Offer.Customer == CustomerKind.Person)
+{
+    <PartyPersonFields Person="Offer.Person" Prefix="customer" OnChanged="ChangedAsync" />
+    @if (Offer.IsMinorOn(Today) && Offer.CustomerRepresents)
+    {
+        <p class="note ok">@L["Offer.CustomerRepresents"]</p>
+    }
+}
+else if (Offer.Customer == CustomerKind.Organization)
+{
+    <PartyOrganizationFields Organization="Offer.Organization" OnChanged="ChangedAsync" />
+}
+
+@if (Offer.NeedsRepresentative(Today))
+{
+    <h3 class="overline">@L["Offer.Representative"]</h3>
+    <p class="note warning">@RepresentativeReason</p>
+    <PartyPersonFields Person="Offer.Representative" Prefix="representative" OnlyRepresentatives="true" OnChanged="ChangedAsync" />
+}
+
+@code {
+    private static readonly CustomerKind[] CustomerKinds = [CustomerKind.Student, CustomerKind.Person, CustomerKind.Organization];
+
+    /// <summary>Gets or sets the date of birth and the parties the fields fill in.</summary>
+    [Parameter, EditorRequired]
+    public ContractOfferDraft Offer { get; set; } = new();
+
+    /// <summary>Gets or sets the day that tells whether the student is a minor.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets what is told when the customer or a field the summary shows changes.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string RepresentativeReason => Offer.Customer switch
+    {
+        CustomerKind.Person => L["Offer.RepresentativeForPerson"],
+        CustomerKind.Organization => L["Offer.RepresentativeForOrganization"],
+        _ => L["Offer.RepresentativeForStudent"]
+    };
+
+    private Task ChooseCustomer(CustomerKind kind)
+    {
+        Offer.Customer = kind;
+        return ChangedAsync();
+    }
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
+
+    private string CustomerName(CustomerKind kind) => kind switch
+    {
+        CustomerKind.Person => L["Offer.CustomerPerson"],
+        CustomerKind.Organization => L["Offer.CustomerOrganization"],
+        _ => L["Offer.CustomerStudent"]
+    };
+
+    private string CustomerHint(CustomerKind kind) => kind switch
+    {
+        CustomerKind.Person => L["Offer.CustomerPersonHint"],
+        CustomerKind.Organization => L["Offer.CustomerOrganizationHint"],
+        _ => L["Offer.CustomerStudentHint"]
+    };
+}

@@ -1,0 +1,119 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Payments
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The discount of a contract, changed or taken off: one of the catalog that is still offered, or none. The price and
+    the last part of the schedule follow.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Money.DiscountTitle"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <label class="label" for="contract-discount">@L["Offer.Discount"]</label>
+        <select id="contract-discount" class="field" @bind="_discountId">
+            <option value="">@L["Offer.NoDiscount"]</option>
+            @foreach (var discount in Offered)
+            {
+                <option value="@discount.Id">@discount.Name · @PricingTexts.DiscountSize(discount.Kind, discount.Percent, discount.Amount, discount.Currency) @L.ScopeName(discount.Scope)</option>
+            }
+        </select>
+        <p class="caption">@L["Money.DiscountHint"]</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private List<DiscountDetails> _discounts = [];
+    private string _discountId = string.Empty;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the contract.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets the money of the contract, with its discount now.</summary>
+    [Parameter]
+    public ContractMoneyDetails? Money { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the discount is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private IEnumerable<DiscountDetails> Offered
+    {
+        get
+        {
+            var today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+            return _discounts.Where(discount => discount.IsHidden != true
+                && (ContractOfferDraft.DayOf(discount.ValidUntil) is not { } until || until >= today)
+                && (discount.Kind != DiscountKind.Amount || discount.Currency == Contract.Currency));
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _failure = null;
+            _discountId = Money?.Discount?.DiscountId?.ToString() ?? string.Empty;
+            try
+            {
+                _discounts = (await CreateApi().Api.V1.Pricing.GetAsync())?.Discounts ?? [];
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                _failure = exception;
+            }
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Contract.Id is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[id].Discount.PutAsync(new ApplyContractDiscountCommand
+            {
+                ContractId = id,
+                DiscountId = Guid.TryParse(_discountId, out var discount) ? discount : null
+            });
+            await OnSaved.InvokeAsync();
+            await CloseAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

@@ -80,61 +80,25 @@
             <aside class="record-side">
                 @if (_contract is not null)
                 {
-                    <section class="card">
-                        <h2 class="title">@L["StudentCard.Payment"]</h2>
-                        <div class="meter">
-                            <div class="meter-top">
-                                <span class="nowrap">
-                                    <strong class="sum">@ContractTexts.Sum(_contract.PaidAmount, null)</strong>
-                                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfPrice"], ContractTexts.Sum(_contract.PriceAmount, _contract.Currency))</span>
-                                </span>
-                                @if (_contract.DebtAmount is > 0)
-                                {
-                                    <span class="badge @(IsActive ? "danger" : "muted")">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.DebtOf"], ContractTexts.Sum(_contract.DebtAmount, _contract.Currency))</span>
-                                }
-                                else if (Overpaid is { } overpaid)
-                                {
-                                    @* More than the price may come in; the school then refunds it or counts it towards later services. *@
-                                    <span class="badge accent">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OverpaidBy"], ContractTexts.Sum(overpaid, _contract.Currency))</span>
-                                }
-                            </div>
-                            <span class="bar" aria-hidden="true">
-                                <span style="width: @(ContractTexts.PaidShare(_contract.PaidAmount, _contract.PriceAmount))%"></span>
-                            </span>
-                        </div>
-                        @if (_payments.Count == 0)
-                        {
-                            <p class="caption">@L["StudentCard.NoPayments"]</p>
-                        }
-                        else
-                        {
-                            <ul class="plain-list">
-                                @foreach (var payment in _payments.Take(5))
-                                {
-                                    <li>
-                                        <button class="row-button line-item" type="button" @onclick="() => _openPayment = payment">
-                                            <span class="caption nowrap">@WhenOf(payment.RegisteredAtUtc)</span>
-                                            <span class="line-main">@PaymentLine(payment)</span>
-                                            @if (payment.Status != PaymentStatus.Confirmed)
-                                            {
-                                                <span class="badge @PaymentTexts.ToneOf(payment.Status)">@L.StatusName(payment.Status)</span>
-                                            }
-                                        </button>
-                                    </li>
-                                }
-                            </ul>
-                            @if (_payments.Count > 5)
-                            {
-                                <a href="@PaymentsHref">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.AllPayments"], _payments.Count)</a>
-                            }
-                        }
-                    </section>
+                    <MoneyCard Contract="_contract" Money="_money" Payments="_payments" PaymentsHref="@PaymentsHref" Today="_today"
+                               OnOpenPayment="payment => _openPayment = payment" OnChangeSchedule="() => _moneyDialog = MoneyDialog.Schedule"
+                               OnRefund="() => _moneyDialog = MoneyDialog.Refund" OnReminded="LoadAsync" />
 
                     <section class="card">
                         <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.ContractTitle"], _contract.Number)</h2>
                         <dl class="facts">
                             <dt>@L["Conversion.Course"]</dt>
-                            <dd><span class="fact-value">@_contract.CourseName</span></dd>
+                            <dd>
+                                <span class="fact-value">
+                                    @_contract.CourseName · @Sum(_money?.CoursePrice ?? _contract.PriceAmount)
+                                    @if (IsActive)
+                                    {
+                                        <Allowed To="Permission.ChangeContractPrice">
+                                            <button class="link-button" type="button" @onclick="() => Edit(Editing.Price)">@L["LeadCard.Change"]</button>
+                                        </Allowed>
+                                    }
+                                </span>
+                            </dd>
 
                             <dt>@L["StudentCard.Gearbox"]</dt>
                             <dd>
@@ -158,18 +122,73 @@
                                 </span>
                             </dd>
 
-                            <dt>@L["Conversion.Price"]</dt>
-                            <dd>
-                                <span class="fact-value">
-                                    @ContractTexts.Sum(_contract.PriceAmount, _contract.Currency)
+                            @if (_money is { } money)
+                            {
+                                <dt>@L["Offer.Discount"]</dt>
+                                <dd>
+                                    <span class="fact-value">
+                                        @DiscountLine(money)
+                                        @if (IsActive)
+                                        {
+                                            <Allowed To="Permission.ChangeContractPrice">
+                                                <button class="link-button" type="button" @onclick="() => _moneyDialog = MoneyDialog.Discount">@L["LeadCard.Change"]</button>
+                                            </Allowed>
+                                        }
+                                    </span>
+                                </dd>
+
+                                <dt>@L["Money.Services"]</dt>
+                                <dd>
+                                    @if (money.Services is { Count: > 0 } services)
+                                    {
+                                        <ul class="service-lines">
+                                            @foreach (var service in services)
+                                            {
+                                                var line = service;
+                                                <li class="service-line">
+                                                    <span>@ServiceLine(line)</span>
+                                                    @if (line.IsProvided == true)
+                                                    {
+                                                        <span class="badge success">@L["Money.Provided"]</span>
+                                                    }
+                                                    else if (IsActive)
+                                                    {
+                                                        <button class="link-button" type="button" @onclick="() => SetProvidedAsync(line)">@L["Money.MarkProvided"]</button>
+                                                        <button class="icon-button" type="button" aria-label="@L["Offer.Remove"]" title="@L["Offer.Remove"]"
+                                                                @onclick="() => RemoveServiceAsync(line)">
+                                                            <Icon Name="x" Class="small" />
+                                                        </button>
+                                                    }
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    else
+                                    {
+                                        <span class="fact-value secondary">@L["Money.NoServices"]</span>
+                                    }
                                     @if (IsActive)
                                     {
-                                        <Allowed To="Permission.ChangeContractPrice">
-                                            <button class="link-button" type="button" @onclick="() => Edit(Editing.Price)">@L["LeadCard.Change"]</button>
-                                        </Allowed>
+                                        <button class="link-button" type="button" @onclick="() => _moneyDialog = MoneyDialog.Service">@L["Money.AddService"]</button>
                                     }
-                                </span>
-                            </dd>
+                                </dd>
+
+                                <dt>@L["Money.Total"]</dt>
+                                <dd><strong class="fact-value">@Sum(money.Price)</strong></dd>
+
+                                <dt>@L["Offer.Customer"]</dt>
+                                <dd>
+                                    <span class="fact-value">
+                                        @CustomerLine(money.Parties)
+                                        <button class="link-button" type="button" @onclick="() => _moneyDialog = MoneyDialog.Parties">@L["Money.Parties"]</button>
+                                    </span>
+                                </dd>
+                            }
+                            else
+                            {
+                                <dt>@L["Conversion.Price"]</dt>
+                                <dd><span class="fact-value">@Sum(_contract.PriceAmount)</span></dd>
+                            }
 
                             <dt>@L["NewLead.Branch"]</dt>
                             <dd><span class="fact-value">@(_contract.BranchName ?? L["LeadCard.NoBranch"])</span></dd>
@@ -190,6 +209,7 @@
                                 <dd><span class="fact-value">@_contract.TerminationReason</span></dd>
                             }
                         </dl>
+                        <Problems Failure="_moneyFailure" />
                         @if (IsActive)
                         {
                             @* Training that has not begun cannot be completed, but the student may still change their mind. *@
@@ -276,7 +296,18 @@
 </section>
 
 <PaymentDialog Payment="_openPayment" OnClose="() => _openPayment = null" OnChanged="LoadAsync" />
-<RegisterPaymentDialog IsOpen="_isTaking" Contract="ContractItem" OnClose="() => _isTaking = false" OnRegistered="LoadAsync" />
+<RegisterPaymentDialog IsOpen="_isTaking" Contract="ContractItem" Amount="MoneyCard.NextPayment(_money)" OnClose="() => _isTaking = false"
+                       OnRegistered="LoadAsync" />
+@if (_contract is not null)
+{
+    <ContractScheduleDialog IsOpen="_moneyDialog == MoneyDialog.Schedule" Contract="_contract" Money="_money" OnClose="CloseMoneyDialog" OnSaved="LoadAsync" />
+    <ContractDiscountDialog IsOpen="_moneyDialog == MoneyDialog.Discount" Contract="_contract" Money="_money" OnClose="CloseMoneyDialog" OnSaved="LoadAsync" />
+    <ContractServiceDialog IsOpen="_moneyDialog == MoneyDialog.Service" Contract="_contract" OnClose="CloseMoneyDialog" OnSaved="LoadAsync" />
+    <ContractPartiesDialog IsOpen="_moneyDialog == MoneyDialog.Parties" Contract="_contract" Parties="_money?.Parties" OnClose="CloseMoneyDialog"
+                           OnSaved="LoadAsync" />
+    <RefundDialog IsOpen="_moneyDialog == MoneyDialog.Refund" Contract="_contract" CustomerName="@RefundCustomer" OnClose="CloseMoneyDialog"
+                  OnRefunded="LoadAsync" />
+}
 
 <Dialog IsOpen="_editing != Editing.None" Title="@DialogTitle" OnClose="CloseDialog">
     <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
@@ -363,6 +394,9 @@
     private StudentCard? _card;
     private StudentCardContract? _current;
     private ContractDetails? _contract;
+    private ContractMoneyDetails? _money;
+    private MoneyDialog _moneyDialog;
+    private Exception? _moneyFailure;
     private List<PaymentItem> _payments = [];
     private List<UserListItem> _managers = [];
     private Editing _editing;
@@ -384,6 +418,16 @@
         Complete,
         Terminate,
         Curator
+    }
+
+    private enum MoneyDialog
+    {
+        None,
+        Schedule,
+        Discount,
+        Service,
+        Parties,
+        Refund
     }
 
     /// <summary>Gets or sets the identifier of the student.</summary>
@@ -473,6 +517,7 @@
             _payments = _contract?.Id is { } contractId
                 ? await CreateApi().Api.V1.Contracts[contractId].Payments.GetAsync() ?? []
                 : [];
+            _money = _contract?.Id is { } moneyId ? await CreateApi().Api.V1.Contracts[moneyId].Money.GetAsync() : null;
             _payments = _payments
                 .Where(payment => payment.Status != PaymentStatus.Cancelled)
                 .OrderByDescending(payment => payment.RegisteredAtUtc)
@@ -496,7 +541,7 @@
         if (_contract is null)
             return;
 
-        _draft.Price = (decimal?)_contract.PriceAmount;
+        _draft.Price = (decimal?)(_money?.CoursePrice ?? _contract.PriceAmount);
         _draft.Transmission = _contract.Transmission ?? Transmission.Manual;
         _draft.Start = DayOf(_contract.StartDate);
         _draft.End = DayOf(_contract.EndDate);
@@ -511,6 +556,66 @@
     }
 
     private void CloseDialog() => _editing = Editing.None;
+
+    private void CloseMoneyDialog() => _moneyDialog = MoneyDialog.None;
+
+    private string Sum(double? amount) => ContractTexts.Sum(amount, _money?.Currency ?? _contract?.Currency);
+
+    // «Семейная 5% · −3 100 ₽», or that there is none.
+    private string DiscountLine(ContractMoneyDetails money) => money.Discount is { } discount
+        ? $"{discount.Name} {DiscountSize(discount)} · −{Sum(money.DiscountAmount)}"
+        : L["Offer.NoDiscount"];
+
+    private string DiscountSize(ContractDiscountDetails discount) => discount.Kind == DiscountKind.Amount
+        ? Sum(discount.Value)
+        : string.Create(CultureInfo.CurrentCulture, $"{discount.Value ?? 0:0.##}%");
+
+    // «Доп. час вождения × 4 · 8 000 ₽».
+    private string ServiceLine(ContractServiceDetails line) => line.Quantity is > 1
+        ? $"{line.Name} × {line.Quantity} · {Sum(line.Total)}"
+        : $"{line.Name} · {Sum(line.Total)}";
+
+    // «Смирнова Е. В. · мать», the organization, or the student themself.
+    private string CustomerLine(ContractPartiesDetails? parties) => parties?.CustomerKind switch
+    {
+        CustomerKind.Person when parties.Person is { } person =>
+            $"{People.ShortName(person.LastName, person.FirstName, person.MiddleName)} · {L.RelationName(person.Relation)}",
+        CustomerKind.Organization when parties.Organization is { } organization => organization.Name ?? string.Empty,
+        _ => L["Offer.CustomerIsStudent"]
+    };
+
+    private string? RefundCustomer => _money?.Parties?.CustomerKind is CustomerKind.Person or CustomerKind.Organization
+        ? CustomerLine(_money.Parties)
+        : null;
+
+    private async Task SetProvidedAsync(ContractServiceDetails line) =>
+        await ChangeMoneyAsync(contract => contract.Services[line.LineId!.Value].Provided.PutAsync(new SetContractServiceProvidedCommand
+        {
+            ContractId = _contract?.Id,
+            LineId = line.LineId,
+            IsProvided = true
+        }));
+
+    private async Task RemoveServiceAsync(ContractServiceDetails line) =>
+        await ChangeMoneyAsync(contract => contract.Services[line.LineId!.Value].DeleteAsync());
+
+    // A change of the money of the contract made straight from the card; the card is read again after it.
+    private async Task ChangeMoneyAsync(Func<AutoElite.Client.Api.Api.V1.Contracts.Item.WithContractItemRequestBuilder, Task> change)
+    {
+        if (_contract?.Id is not { } id)
+            return;
+
+        _moneyFailure = null;
+        try
+        {
+            await change(CreateApi().Api.V1.Contracts[id]);
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _moneyFailure = exception;
+        }
+    }
 
     // The managers who may curate the student: those of the branch of the contract and those of the whole school, but
     // the curator now. A failure shows in the dialog.

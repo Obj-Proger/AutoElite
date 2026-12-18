@@ -1960,6 +1960,99 @@
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>вчера, {0}</value>
   </data>
+  <data name="Money.AddService" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Money.ChangeSchedule" xml:space="preserve">
+    <value>Изменить график</value>
+  </data>
+  <data name="Money.DiscountHint" xml:space="preserve">
+    <value>Только скидки, которые школа ещё даёт. Сумма договора и последние части графика пересчитаются.</value>
+  </data>
+  <data name="Money.DiscountTitle" xml:space="preserve">
+    <value>Скидка по договору</value>
+  </data>
+  <data name="Money.DueOn" xml:space="preserve">
+    <value>срок {0}</value>
+  </data>
+  <data name="Money.Left" xml:space="preserve">
+    <value>Осталось {0}</value>
+  </data>
+  <data name="Money.MarkProvided" xml:space="preserve">
+    <value>Отметить оказанной</value>
+  </data>
+  <data name="Money.MissingQuantity" xml:space="preserve">
+    <value>Укажите количество от 1 до 1000.</value>
+  </data>
+  <data name="Money.MissingService" xml:space="preserve">
+    <value>Выберите услугу.</value>
+  </data>
+  <data name="Money.NoServices" xml:space="preserve">
+    <value>Нет</value>
+  </data>
+  <data name="Money.Overdue" xml:space="preserve">
+    <value>Просрочено {0}</value>
+  </data>
+  <data name="Money.OverdueBy" xml:space="preserve">
+    <value>срок {0} · просрочено {1}</value>
+  </data>
+  <data name="Money.PaidBy" xml:space="preserve">
+    <value>{0} · оплачено</value>
+  </data>
+  <data name="Money.PaidPart" xml:space="preserve">
+    <value>оплачено {0}</value>
+  </data>
+  <data name="Money.PartTitle" xml:space="preserve">
+    <value>{0} часть</value>
+  </data>
+  <data name="Money.Parties" xml:space="preserve">
+    <value>Данные</value>
+  </data>
+  <data name="Money.PartiesTitle" xml:space="preserve">
+    <value>Стороны договора</value>
+  </data>
+  <data name="Money.Payments" xml:space="preserve">
+    <value>Платежи</value>
+  </data>
+  <data name="Money.Provided" xml:space="preserve">
+    <value>оказана</value>
+  </data>
+  <data name="Money.Refund" xml:space="preserve">
+    <value>Возврат</value>
+  </data>
+  <data name="Money.RefundedPart" xml:space="preserve">
+    <value>возвращено {0}</value>
+  </data>
+  <data name="Money.Remind" xml:space="preserve">
+    <value>Напомнить</value>
+  </data>
+  <data name="Money.Reminded" xml:space="preserve">
+    <value>Заказчику отправлено напоминание об оплате.</value>
+  </data>
+  <data name="Money.RemindedOn" xml:space="preserve">
+    <value>напомнили {0}</value>
+  </data>
+  <data name="Money.ScheduleHint" xml:space="preserve">
+    <value>Части в сумме — {0}. Оплаченное ({1}) закрывает части по порядку.</value>
+  </data>
+  <data name="Money.ScheduleTitle" xml:space="preserve">
+    <value>График платежей</value>
+  </data>
+  <data name="Money.Service" xml:space="preserve">
+    <value>Услуга</value>
+  </data>
+  <data name="Money.ServiceTitle" xml:space="preserve">
+    <value>Доп. услуга</value>
+  </data>
+  <data name="Money.ServiceTotal" xml:space="preserve">
+    <value>Сумма договора вырастет на {0} — она добавится к последней части графика.</value>
+  </data>
+  <data name="Money.Services" xml:space="preserve">
+    <value>Услуги</value>
+  </data>
+  <data name="Money.Total" xml:space="preserve">
+    <value>Итого</value>
+  </data>
   <data name="MySchedule.AheadNote" xml:space="preserve">
     <value>Показаны занятия на три месяца вперёд.</value>
   </data>
@@ -3360,6 +3453,90 @@
   </data>
   <data name="Receipts.VatHint" xml:space="preserve">
     <value>Образовательные услуги некоммерческих организаций обычно без НДС.</value>
+  </data>
+  <data name="Refund.Amount" xml:space="preserve">
+    <value>К возврату, {0}</value>
+  </data>
+  <data name="Refund.BankTransfer" xml:space="preserve">
+    <value>Переводом на счёт</value>
+  </data>
+  <data name="Refund.Cash" xml:space="preserve">
+    <value>Наличными</value>
+  </data>
+  <data name="Refund.Completed" xml:space="preserve">
+    <value>Возвращено {0}.</value>
+  </data>
+  <data name="Refund.CustomerIs" xml:space="preserve">
+    <value>заказчик {0}</value>
+  </data>
+  <data name="Refund.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Refund.Failed" xml:space="preserve">
+    <value>Не удалось вернуть {0}: {1}</value>
+  </data>
+  <data name="Refund.Hint" xml:space="preserve">
+    <value>Подсказка расчёта</value>
+  </data>
+  <data name="Refund.HintNote" xml:space="preserve">
+    <value>Цены теории и вождения — из курса, со скидкой договора. Сумму решает менеджер; вернуть можно не больше {0}.</value>
+  </data>
+  <data name="Refund.MissingAmount" xml:space="preserve">
+    <value>Укажите сумму возврата.</value>
+  </data>
+  <data name="Refund.MissingReason" xml:space="preserve">
+    <value>Укажите основание возврата.</value>
+  </data>
+  <data name="Refund.NoServices" xml:space="preserve">
+    <value>Доп. услуги · ещё не оказаны</value>
+  </data>
+  <data name="Refund.Paid" xml:space="preserve">
+    <value>Оплачено</value>
+  </data>
+  <data name="Refund.Pending" xml:space="preserve">
+    <value>{0} возвращается через платёжный сервис.</value>
+  </data>
+  <data name="Refund.Practice" xml:space="preserve">
+    <value>Вождение · {0} из {1} ч от {2}</value>
+  </data>
+  <data name="Refund.Reason" xml:space="preserve">
+    <value>Основание</value>
+  </data>
+  <data name="Refund.ReasonHint" xml:space="preserve">
+    <value>Заявление заказчика от 20.01.2027 — переезд</value>
+  </data>
+  <data name="Refund.SameWay" xml:space="preserve">
+    <value>Тем же способом, что платили</value>
+  </data>
+  <data name="Refund.Services" xml:space="preserve">
+    <value>Оказанные доп. услуги</value>
+  </data>
+  <data name="Refund.Submit" xml:space="preserve">
+    <value>Оформить возврат</value>
+  </data>
+  <data name="Refund.Suggested" xml:space="preserve">
+    <value>Можно вернуть</value>
+  </data>
+  <data name="Refund.Terminate" xml:space="preserve">
+    <value>Расторгнуть договор</value>
+  </data>
+  <data name="Refund.TerminateFrom" xml:space="preserve">
+    <value>с</value>
+  </data>
+  <data name="Refund.Theory" xml:space="preserve">
+    <value>Теория · {0} из {1} занятий от {2}</value>
+  </data>
+  <data name="Refund.Title" xml:space="preserve">
+    <value>Возврат по договору</value>
+  </data>
+  <data name="Refund.TooMuch" xml:space="preserve">
+    <value>Вернуть можно не больше {0}.</value>
+  </data>
+  <data name="Refund.Way" xml:space="preserve">
+    <value>Как вернуть</value>
+  </data>
+  <data name="Refund.WayNote" xml:space="preserve">
+    <value>Возврат онлайн-платежа уходит через платёжный сервис, чек возврата формируется сам. Наличные и перевод — отмечаются вручную.</value>
   </data>
   <data name="Relation.AdoptiveParent" xml:space="preserve">
     <value>усыновитель</value>

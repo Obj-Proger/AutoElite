@@ -86,6 +86,12 @@
     [Parameter]
     public ContractListItem? Contract { get; set; }
 
+    /// <summary>
+    /// Gets or sets the sum to offer, such as the part of the schedule that is due; the debt of the contract when empty.
+    /// </summary>
+    [Parameter]
+    public decimal? Amount { get; set; }
+
     /// <summary>Gets or sets what is told when the dialog closes.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -114,7 +120,7 @@
             _draft.ConfirmNow = _draft.Method != PaymentMethod.BankTransfer;
             _draft.Reference = string.Empty;
             _draft.Purpose = L["Payments.DefaultPurpose"];
-            _draft.Amount = DebtOf(Contract);
+            _draft.Amount = Amount ?? DebtOf(Contract);
             await ReadMethodsAsync();
         }
 

@@ -1960,6 +1960,99 @@
   <data name="Moments.Yesterday" xml:space="preserve">
     <value>yesterday, {0}</value>
   </data>
+  <data name="Money.AddService" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Money.ChangeSchedule" xml:space="preserve">
+    <value>Change the schedule</value>
+  </data>
+  <data name="Money.DiscountHint" xml:space="preserve">
+    <value>Only discounts the school still offers. The price and the last parts of the schedule follow.</value>
+  </data>
+  <data name="Money.DiscountTitle" xml:space="preserve">
+    <value>Discount on the contract</value>
+  </data>
+  <data name="Money.DueOn" xml:space="preserve">
+    <value>due {0}</value>
+  </data>
+  <data name="Money.Left" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="Money.MarkProvided" xml:space="preserve">
+    <value>Mark provided</value>
+  </data>
+  <data name="Money.MissingQuantity" xml:space="preserve">
+    <value>Enter how many, from 1 to 1000.</value>
+  </data>
+  <data name="Money.MissingService" xml:space="preserve">
+    <value>Choose a service.</value>
+  </data>
+  <data name="Money.NoServices" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Money.Overdue" xml:space="preserve">
+    <value>Overdue {0}</value>
+  </data>
+  <data name="Money.OverdueBy" xml:space="preserve">
+    <value>due {0} · overdue {1}</value>
+  </data>
+  <data name="Money.PaidBy" xml:space="preserve">
+    <value>{0} · paid</value>
+  </data>
+  <data name="Money.PaidPart" xml:space="preserve">
+    <value>paid {0}</value>
+  </data>
+  <data name="Money.PartTitle" xml:space="preserve">
+    <value>Part {0}</value>
+  </data>
+  <data name="Money.Parties" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Money.PartiesTitle" xml:space="preserve">
+    <value>Parties of the contract</value>
+  </data>
+  <data name="Money.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Money.Provided" xml:space="preserve">
+    <value>provided</value>
+  </data>
+  <data name="Money.Refund" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="Money.RefundedPart" xml:space="preserve">
+    <value>returned {0}</value>
+  </data>
+  <data name="Money.Remind" xml:space="preserve">
+    <value>Remind</value>
+  </data>
+  <data name="Money.Reminded" xml:space="preserve">
+    <value>The customer has been reminded of the payment.</value>
+  </data>
+  <data name="Money.RemindedOn" xml:space="preserve">
+    <value>reminded {0}</value>
+  </data>
+  <data name="Money.ScheduleHint" xml:space="preserve">
+    <value>The parts add up to {0}. What is paid, {1}, covers the parts in order.</value>
+  </data>
+  <data name="Money.ScheduleTitle" xml:space="preserve">
+    <value>Payment schedule</value>
+  </data>
+  <data name="Money.Service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="Money.ServiceTitle" xml:space="preserve">
+    <value>Additional service</value>
+  </data>
+  <data name="Money.ServiceTotal" xml:space="preserve">
+    <value>The contract grows by {0}; the last part of the schedule takes it.</value>
+  </data>
+  <data name="Money.Services" xml:space="preserve">
+    <value>Services</value>
+  </data>
+  <data name="Money.Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
   <data name="MySchedule.AheadNote" xml:space="preserve">
     <value>Lessons for the next three months are shown.</value>
   </data>
@@ -3360,6 +3453,90 @@
   </data>
   <data name="Receipts.VatHint" xml:space="preserve">
     <value>Education of non-profit organizations is usually without VAT.</value>
+  </data>
+  <data name="Refund.Amount" xml:space="preserve">
+    <value>To return, {0}</value>
+  </data>
+  <data name="Refund.BankTransfer" xml:space="preserve">
+    <value>By bank transfer</value>
+  </data>
+  <data name="Refund.Cash" xml:space="preserve">
+    <value>In cash</value>
+  </data>
+  <data name="Refund.Completed" xml:space="preserve">
+    <value>{0} returned.</value>
+  </data>
+  <data name="Refund.CustomerIs" xml:space="preserve">
+    <value>customer {0}</value>
+  </data>
+  <data name="Refund.Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Refund.Failed" xml:space="preserve">
+    <value>{0} was not returned: {1}</value>
+  </data>
+  <data name="Refund.Hint" xml:space="preserve">
+    <value>How much can be returned</value>
+  </data>
+  <data name="Refund.HintNote" xml:space="preserve">
+    <value>Theory and driving at the prices of the course with the contract discount. The manager decides the sum; at most {0} can be returned.</value>
+  </data>
+  <data name="Refund.MissingAmount" xml:space="preserve">
+    <value>Enter the sum to return.</value>
+  </data>
+  <data name="Refund.MissingReason" xml:space="preserve">
+    <value>Enter the reason for the return.</value>
+  </data>
+  <data name="Refund.NoServices" xml:space="preserve">
+    <value>Additional services · none provided yet</value>
+  </data>
+  <data name="Refund.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Refund.Pending" xml:space="preserve">
+    <value>{0} is on its way back through the payment service.</value>
+  </data>
+  <data name="Refund.Practice" xml:space="preserve">
+    <value>Driving · {0} of {1} h of {2}</value>
+  </data>
+  <data name="Refund.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Refund.ReasonHint" xml:space="preserve">
+    <value>The customer's application of 20.01.2027 — moving</value>
+  </data>
+  <data name="Refund.SameWay" xml:space="preserve">
+    <value>The way it was paid</value>
+  </data>
+  <data name="Refund.Services" xml:space="preserve">
+    <value>Additional services provided</value>
+  </data>
+  <data name="Refund.Submit" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Refund.Suggested" xml:space="preserve">
+    <value>Can be returned</value>
+  </data>
+  <data name="Refund.Terminate" xml:space="preserve">
+    <value>Terminate the contract</value>
+  </data>
+  <data name="Refund.TerminateFrom" xml:space="preserve">
+    <value>as of</value>
+  </data>
+  <data name="Refund.Theory" xml:space="preserve">
+    <value>Theory · {0} of {1} lessons of {2}</value>
+  </data>
+  <data name="Refund.Title" xml:space="preserve">
+    <value>Refund under the contract</value>
+  </data>
+  <data name="Refund.TooMuch" xml:space="preserve">
+    <value>At most {0} can be returned.</value>
+  </data>
+  <data name="Refund.Way" xml:space="preserve">
+    <value>How to return</value>
+  </data>
+  <data name="Refund.WayNote" xml:space="preserve">
+    <value>An online payment goes back through the payment service, which makes the receipt of the return. Cash and transfers are marked by hand.</value>
   </data>
   <data name="Relation.AdoptiveParent" xml:space="preserve">
     <value>adoptive parent</value>

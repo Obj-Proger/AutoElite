@@ -39,42 +39,7 @@
         <section class="card">
             <h2 class="title">@L["Offer.Customer"]</h2>
             <p class="caption">@L["Offer.CustomerLead"]</p>
-            <div class="radios offer-customers" role="radiogroup" aria-label="@L["Offer.Customer"]">
-                @foreach (var kind in CustomerKinds)
-                {
-                    var current = kind;
-                    <div class="radio-card @(Offer.Customer == current ? "on" : null)">
-                        <input id="customer-@current" type="radio" name="customer" checked="@(Offer.Customer == current)"
-                               @onchange="() => ChooseCustomer(current)" />
-                        <div class="radio-text">
-                            <label for="customer-@current">
-                                <strong>@CustomerName(current)</strong>
-                                <span>@CustomerHint(current)</span>
-                            </label>
-                        </div>
-                    </div>
-                }
-            </div>
-
-            @if (Offer.Customer == CustomerKind.Person)
-            {
-                <PartyPersonFields Person="Offer.Person" Prefix="customer" OnChanged="ChangedAsync" />
-                @if (IsMinor && Offer.CustomerRepresents)
-                {
-                    <p class="note ok">@L["Offer.CustomerRepresents"]</p>
-                }
-            }
-            else if (Offer.Customer == CustomerKind.Organization)
-            {
-                <PartyOrganizationFields Organization="Offer.Organization" OnChanged="ChangedAsync" />
-            }
-
-            @if (Offer.NeedsRepresentative(_today))
-            {
-                <h3 class="overline">@L["Offer.Representative"]</h3>
-                <p class="note warning">@RepresentativeReason</p>
-                <PartyPersonFields Person="Offer.Representative" Prefix="representative" OnlyRepresentatives="true" OnChanged="ChangedAsync" />
-            }
+            <ContractPartiesFields Offer="Offer" Today="_today" OnChanged="ChangedAsync" />
         </section>
 
         <section class="card">
@@ -351,8 +316,6 @@
 </div>
 
 @code {
-    private static readonly CustomerKind[] CustomerKinds = [CustomerKind.Student, CustomerKind.Person, CustomerKind.Organization];
-
     private PricingCatalogs? _catalogs;
     private ContractQuote? _quote;
     private string? _quoteKey;
@@ -477,13 +440,6 @@
     private string ScheduleHint => _catalogs is { } catalogs && catalogs.PaymentReminderDaysBefore is { } days and > 0
         ? string.Format(CultureInfo.CurrentCulture, L["Offer.ScheduleHint"], L.Days(days))
         : L["Offer.ScheduleHintShort"];
-
-    private string RepresentativeReason => Offer.Customer switch
-    {
-        CustomerKind.Person => L["Offer.RepresentativeForPerson"],
-        CustomerKind.Organization => L["Offer.RepresentativeForOrganization"],
-        _ => L["Offer.RepresentativeForStudent"]
-    };
 
     private string StudentLine
     {
@@ -658,26 +614,6 @@
         _shownProblem = null;
         return Task.CompletedTask;
     }
-
-    private void ChooseCustomer(CustomerKind kind)
-    {
-        Offer.Customer = kind;
-        _shownProblem = null;
-    }
-
-    private string CustomerName(CustomerKind kind) => kind switch
-    {
-        CustomerKind.Person => L["Offer.CustomerPerson"],
-        CustomerKind.Organization => L["Offer.CustomerOrganization"],
-        _ => L["Offer.CustomerStudent"]
-    };
-
-    private string CustomerHint(CustomerKind kind) => kind switch
-    {
-        CustomerKind.Person => L["Offer.CustomerPersonHint"],
-        CustomerKind.Organization => L["Offer.CustomerOrganizationHint"],
-        _ => L["Offer.CustomerStudentHint"]
-    };
 
     private AdditionalServiceDetails? ServiceOf(Guid id) => _catalogs?.Services?.FirstOrDefault(service => service.Id == id);
 

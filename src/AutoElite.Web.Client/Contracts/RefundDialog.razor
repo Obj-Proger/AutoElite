@@ -1,0 +1,264 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Money returned under a contract, with a hint of how much: what was paid, less the theory attended and the hours
+    driven at the prices of the course with the discount, less the services provided. The manager decides the sum, how
+    it goes back and why, and may terminate the contract in the same step. Online payments go back through the payment
+    service with a receipt of the return; cash and transfers are marked by hand.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Refund.Title"]" Class="wide" OnClose="CloseAsync">
+    <p class="caption">@Subtitle</p>
+    @if (_outcome is { } outcome)
+    {
+        <div class="refund-outcome">
+            @if (outcome.Completed is > 0)
+            {
+                <p class="note ok">@string.Format(CultureInfo.CurrentCulture, L["Refund.Completed"], Sum(outcome.Completed))</p>
+            }
+            @if (outcome.Pending is > 0)
+            {
+                <p class="note warning">@string.Format(CultureInfo.CurrentCulture, L["Refund.Pending"], Sum(outcome.Pending))</p>
+            }
+            @if (outcome.Failed is > 0)
+            {
+                <p class="error" role="alert">@string.Format(CultureInfo.CurrentCulture, L["Refund.Failed"], Sum(outcome.Failed), outcome.FailureReason)</p>
+            }
+        </div>
+        <div class="dialog-actions">
+            <button class="button" type="button" @onclick="CloseAsync">@L["Refund.Done"]</button>
+        </div>
+    }
+    else if (_estimate is null)
+    {
+        @if (_failure is null)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+        <Problems Failure="_failure" />
+    }
+    else
+    {
+        <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+            <section class="refund-hint" aria-labelledby="refund-hint-title">
+                <h3 class="overline" id="refund-hint-title">@L["Refund.Hint"]</h3>
+                <dl class="summary-lines">
+                    <dt>@L["Refund.Paid"]</dt>
+                    <dd>@Sum(_estimate.Paid)</dd>
+                    @if (_estimate.Theory is { } theory)
+                    {
+                        <dt>@string.Format(CultureInfo.CurrentCulture, L["Refund.Theory"], Count(theory.Done), Count(theory.Total), Sum(theory.Price))</dt>
+                        <dd>@Minus(theory.Used)</dd>
+                    }
+                    @if (_estimate.Practice is { } practice)
+                    {
+                        <dt>@string.Format(CultureInfo.CurrentCulture, L["Refund.Practice"], Count(practice.Done), Count(practice.Total), Sum(practice.Price))</dt>
+                        <dd>@Minus(practice.Used)</dd>
+                    }
+                    <dt>@(_estimate.ServicesProvided is > 0 ? L["Refund.Services"] : L["Refund.NoServices"])</dt>
+                    <dd>@Minus(_estimate.ServicesProvided)</dd>
+                </dl>
+                <dl class="summary-lines total">
+                    <dt>@L["Refund.Suggested"]</dt>
+                    <dd>@Sum(_estimate.Suggested)</dd>
+                </dl>
+                <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Refund.HintNote"], Sum(_estimate.Refundable))</p>
+            </section>
+
+            <div class="form-grid">
+                <div class="form-cell">
+                    <label class="label" for="refund-amount">@string.Format(CultureInfo.CurrentCulture, L["Refund.Amount"], Money.Symbol(Currency))</label>
+                    <InputNumber id="refund-amount" class="field" min="0" step="any" @bind-Value="_draft.Amount" />
+                </div>
+                <div class="form-cell">
+                    <label class="label" for="refund-way">@L["Refund.Way"]</label>
+                    <InputSelect id="refund-way" class="field" @bind-Value="_draft.Way">
+                        <option value="@RefundWay.SameWay">@L["Refund.SameWay"]</option>
+                        <option value="@RefundWay.Cash">@L["Refund.Cash"]</option>
+                        <option value="@RefundWay.BankTransfer">@L["Refund.BankTransfer"]</option>
+                    </InputSelect>
+                </div>
+            </div>
+            <label class="label" for="refund-reason">@L["Refund.Reason"]</label>
+            <InputText id="refund-reason" class="field" autocomplete="off" placeholder="@L["Refund.ReasonHint"]" @bind-Value="_draft.Reason" />
+            @if (_estimate.CanTerminate == true)
+            {
+                <Allowed To="Permission.TerminateContract">
+                    <div class="inline">
+                        <label class="check-line">
+                            <InputCheckbox class="check" @bind-Value="_draft.Terminate" />
+                            <span>@L["Refund.Terminate"]</span>
+                        </label>
+                        @if (_draft.Terminate)
+                        {
+                            <span class="unit">@L["Refund.TerminateFrom"]</span>
+                            <InputDate class="field" aria-label="@L["StudentCard.ClosedOn"]" @bind-Value="_draft.TerminatedOn" />
+                        }
+                    </div>
+                </Allowed>
+            }
+            <p class="caption">@L["Refund.WayNote"]</p>
+            @if (_missing is not null)
+            {
+                <p class="error" role="alert">@_missing</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                <button class="button" type="submit" disabled="@_isBusy">@L["Refund.Submit"]</button>
+            </div>
+        </EditForm>
+    }
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private RefundEstimateDetails? _estimate;
+    private RefundOutcome? _outcome;
+    private string? _missing;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the contract.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets who orders and pays, for the line under the title.</summary>
+    [Parameter]
+    public string? CustomerName { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog is closed.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once money is returned.</summary>
+    [Parameter]
+    public EventCallback OnRefunded { get; set; }
+
+    private string Currency => _estimate?.Currency ?? Contract.Currency ?? string.Empty;
+
+    private string Subtitle
+    {
+        get
+        {
+            var parts = new List<string> { string.Format(CultureInfo.CurrentCulture, L["Students.Number"], Contract.Number) };
+            if (!string.IsNullOrWhiteSpace(Contract.StudentName))
+                parts.Add(Contract.StudentName);
+            if (!string.IsNullOrWhiteSpace(CustomerName))
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["Refund.CustomerIs"], CustomerName));
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _wasOpen = true;
+            _estimate = null;
+            _outcome = null;
+            _missing = null;
+            _failure = null;
+            _draft.Way = RefundWay.SameWay;
+            _draft.Reason = string.Empty;
+            _draft.Terminate = false;
+            _draft.TerminatedOn = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+            if (Contract.Id is { } id)
+            {
+                try
+                {
+                    _estimate = await CreateApi().Api.V1.Contracts[id].RefundEstimate.GetAsync();
+                    var suggested = Math.Min(_estimate?.Suggested ?? 0, _estimate?.Refundable ?? 0);
+                    _draft.Amount = suggested > 0 ? (decimal)suggested : null;
+                }
+                catch (Exception exception) when (exception is ApiException or HttpRequestException)
+                {
+                    _failure = exception;
+                }
+            }
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private string Sum(double? amount) => ContractTexts.Sum(amount, Currency);
+
+    private string Minus(double? amount) => amount is > 0 ? $"−{Sum(amount)}" : Sum(0);
+
+    private static string Count(double? value) => string.Create(CultureInfo.CurrentCulture, $"{value ?? 0:0.#}");
+
+    // What is still wrong before the money is returned, or null when nothing is.
+    private string? MissingText()
+    {
+        if (_draft.Amount is not > 0)
+            return L["Refund.MissingAmount"];
+        if ((double)_draft.Amount > (_estimate?.Refundable ?? 0))
+            return string.Format(CultureInfo.CurrentCulture, L["Refund.TooMuch"], Sum(_estimate?.Refundable));
+        if (string.IsNullOrWhiteSpace(_draft.Reason))
+            return L["Refund.MissingReason"];
+        if (_draft.Terminate && _draft.TerminatedOn is null)
+            return L["StudentCard.MissingClosedOn"];
+
+        return null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Contract.Id is not { } id)
+            return;
+
+        _missing = MissingText();
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            _outcome = await CreateApi().Api.V1.Contracts[id].Refunds.PostAsync(new RefundContractCommand
+            {
+                ContractId = id,
+                Amount = (double?)_draft.Amount,
+                Way = _draft.Way,
+                Reason = _draft.Reason.Trim(),
+                Terminate = _draft.Terminate,
+                TerminatedOn = _draft.Terminate ? ContractOfferDraft.DateOf(_draft.TerminatedOn) : null
+            });
+            await OnRefunded.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public decimal? Amount { get; set; }
+
+        public RefundWay Way { get; set; } = RefundWay.SameWay;
+
+        public string Reason { get; set; } = string.Empty;
+
+        public bool Terminate { get; set; }
+
+        public DateOnly? TerminatedOn { get; set; }
+    }
+}

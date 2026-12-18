@@ -1,0 +1,233 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The money of a contract on the card of the student: what is paid of the price and what is overdue, the parts of the
+    payment schedule, paid in green, overdue in red with the days, and those ahead, and the latest payments. From here
+    the schedule is changed, the customer is reminded of the part that is due, and money is returned.
+*@
+<section class="card money-card">
+    <div class="card-heading">
+        <h2 class="title">@L["StudentCard.Payment"]</h2>
+        @if (OverdueTotal > 0)
+        {
+            <span class="badge @(IsActive ? "danger" : "muted")">@string.Format(CultureInfo.CurrentCulture, L["Money.Overdue"], Sum(OverdueTotal))</span>
+        }
+        else if (Contract.DebtAmount is > 0)
+        {
+            <span class="badge muted">@string.Format(CultureInfo.CurrentCulture, L["Money.Left"], Sum(Contract.DebtAmount))</span>
+        }
+        else if (Overpaid is { } overpaid)
+        {
+            @* More than the price may come in; the school then refunds it or counts it towards later services. *@
+            <span class="badge accent">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OverpaidBy"], Sum(overpaid))</span>
+        }
+    </div>
+    <div class="meter">
+        <span class="nowrap">
+            <strong class="sum">@ContractTexts.Sum(Contract.PaidAmount, null)</strong>
+            <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfPrice"], Sum(Contract.PriceAmount))</span>
+        </span>
+        <span class="bar" aria-hidden="true">
+            <span style="width: @(ContractTexts.PaidShare(Contract.PaidAmount, Contract.PriceAmount))%"></span>
+        </span>
+    </div>
+
+    @if (Parts.Count > 0)
+    {
+        <ul class="schedule-parts" aria-label="@L["Offer.Schedule"]">
+            @foreach (var part in Parts)
+            {
+                <li class="schedule-part @ToneOf(part)">
+                    <span class="part-dot" aria-hidden="true"></span>
+                    <span class="part-text">
+                        <span>@string.Format(CultureInfo.CurrentCulture, L["Money.PartTitle"], part.Number)</span>
+                        <span class="caption">@PartLine(part)</span>
+                    </span>
+                    <strong class="nowrap">@Sum(part.Amount)</strong>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (_reminded is not null)
+    {
+        <p class="caption ok" role="status">@_reminded</p>
+    }
+    <Problems Failure="_failure" />
+    @if (IsActive || Contract.PaidAmount is > 0)
+    {
+        <div class="fact-actions">
+            @if (IsActive)
+            {
+                <button class="link-button" type="button" @onclick="OnChangeSchedule">@L["Money.ChangeSchedule"]</button>
+                @if (Parts.Any(part => part.IsPaid != true))
+                {
+                    <button class="link-button" type="button" disabled="@_isReminding" @onclick="RemindAsync">@L["Money.Remind"]</button>
+                }
+            }
+            @if (Contract.PaidAmount is > 0)
+            {
+                <Allowed To="Permission.RefundPayments">
+                    <button class="link-button" type="button" @onclick="OnRefund">@L["Money.Refund"]</button>
+                </Allowed>
+            }
+        </div>
+    }
+
+    @if (Payments.Count > 0)
+    {
+        <h3 class="overline">@L["Money.Payments"]</h3>
+        <ul class="plain-list">
+            @foreach (var payment in Payments.Take(3))
+            {
+                var current = payment;
+                <li>
+                    <button class="row-button line-item" type="button" @onclick="() => OnOpenPayment.InvokeAsync(current)">
+                        <span class="caption nowrap">@WhenOf(current.RegisteredAtUtc)</span>
+                        <span class="line-main payment-line">
+                            <span>@PaymentLine(current)</span>
+                            @if (current.Status != PaymentStatus.Confirmed)
+                            {
+                                <span class="badge @PaymentTexts.ToneOf(current.Status)">@L.StatusName(current.Status)</span>
+                            }
+                            @if (current.RefundedAmount is > 0)
+                            {
+                                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Money.RefundedPart"], ContractTexts.Sum(current.RefundedAmount, current.Currency))</span>
+                            }
+                        </span>
+                    </button>
+                </li>
+            }
+        </ul>
+        @if (Payments.Count > 3)
+        {
+            <a href="@PaymentsHref">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.AllPayments"], Payments.Count)</a>
+        }
+    }
+    else if (Parts.Count == 0)
+    {
+        <p class="caption">@L["StudentCard.NoPayments"]</p>
+    }
+</section>
+
+@code {
+    private string? _reminded;
+    private bool _isReminding;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the contract.</summary>
+    [Parameter, EditorRequired]
+    public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets the money of the contract: the schedule, the services, the discount and the parties.</summary>
+    [Parameter]
+    public ContractMoneyDetails? Money { get; set; }
+
+    /// <summary>Gets or sets the payments of the contract, the latest first.</summary>
+    [Parameter]
+    public IReadOnlyList<PaymentItem> Payments { get; set; } = [];
+
+    /// <summary>Gets or sets where the list of all the payments of the contract is.</summary>
+    [Parameter]
+    public string PaymentsHref { get; set; } = "payments";
+
+    /// <summary>Gets or sets the current day.</summary>
+    [Parameter]
+    public DateOnly Today { get; set; }
+
+    /// <summary>Gets or sets what is told when a payment is opened.</summary>
+    [Parameter]
+    public EventCallback<PaymentItem> OnOpenPayment { get; set; }
+
+    /// <summary>Gets or sets what is told when the schedule is to be changed.</summary>
+    [Parameter]
+    public EventCallback OnChangeSchedule { get; set; }
+
+    /// <summary>Gets or sets what is told when money is to be returned.</summary>
+    [Parameter]
+    public EventCallback OnRefund { get; set; }
+
+    /// <summary>Gets or sets what is told once the customer has been reminded.</summary>
+    [Parameter]
+    public EventCallback OnReminded { get; set; }
+
+    private bool IsActive => Contract.Status == ContractStatus.Active;
+
+    private IReadOnlyList<InstallmentDetails> Parts => Money?.Schedule ?? [];
+
+    private string Currency => Money?.Currency ?? Contract.Currency ?? string.Empty;
+
+    private double OverdueTotal => Parts.Where(part => part.DaysOverdue is > 0).Sum(part => (part.Amount ?? 0) - (part.PaidAmount ?? 0));
+
+    private double? Overpaid => Contract.PaidAmount - Contract.PriceAmount is double over and > 0 ? over : null;
+
+    /// <summary>Gives what to take as the next payment: what is overdue, or else the rest of the nearest unpaid part.</summary>
+    /// <param name="money">The money of the contract.</param>
+    /// <returns>The sum, or <see langword="null"/> when nothing is due by the schedule.</returns>
+    public static decimal? NextPayment(ContractMoneyDetails? money)
+    {
+        var unpaid = (money?.Schedule ?? []).Where(part => part.IsPaid != true).ToList();
+        var overdue = unpaid.Where(part => part.DaysOverdue is > 0).Sum(part => (part.Amount ?? 0) - (part.PaidAmount ?? 0));
+        if (overdue > 0)
+            return (decimal)overdue;
+
+        return unpaid.FirstOrDefault() is { } next ? (decimal)((next.Amount ?? 0) - (next.PaidAmount ?? 0)) : null;
+    }
+
+    private static string ToneOf(InstallmentDetails part) => part.IsPaid == true
+        ? "is-paid"
+        : part.DaysOverdue is > 0 ? "is-overdue" : "is-ahead";
+
+    private string PartLine(InstallmentDetails part)
+    {
+        var due = ContractTexts.Day(part.DueDate, Today);
+        var line = part switch
+        {
+            { IsPaid: true } => string.Format(CultureInfo.CurrentCulture, L["Money.PaidBy"], due),
+            { DaysOverdue: > 0 and var days } => string.Format(CultureInfo.CurrentCulture, L["Money.OverdueBy"], due, L.Days(days)),
+            _ => string.Format(CultureInfo.CurrentCulture, L["Money.DueOn"], due)
+        };
+        if (part.IsPaid != true && part.PaidAmount is > 0)
+            line += " · " + string.Format(CultureInfo.CurrentCulture, L["Money.PaidPart"], Sum(part.PaidAmount));
+        if (part.IsPaid != true && part.RemindedOn is { } reminded)
+            line += " · " + string.Format(CultureInfo.CurrentCulture, L["Money.RemindedOn"], ContractTexts.Day(reminded, Today));
+
+        return line;
+    }
+
+    private async Task RemindAsync()
+    {
+        if (Contract.Id is not { } id)
+            return;
+
+        _isReminding = true;
+        _failure = null;
+        _reminded = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[id].PaymentReminders.PostAsync();
+            _reminded = L["Money.Reminded"];
+            await OnReminded.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isReminding = false;
+        }
+    }
+
+    private string Sum(double? amount) => ContractTexts.Sum(amount, Currency);
+
+    private string PaymentLine(PaymentItem payment) =>
+        $"{ContractTexts.Sum(payment.Amount, payment.Currency)} · {L.MethodName(payment.Method)}";
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+}

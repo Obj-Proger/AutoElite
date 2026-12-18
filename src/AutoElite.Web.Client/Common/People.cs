@@ -21,4 +21,15 @@ internal static class People
             .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Take(2)
             .Select(word => char.ToUpper(word[0], CultureInfo.CurrentCulture)));
+
+    /// <summary>Gives the last name with the initials, such as «Смирнова Е. В.», as a card shows a party briefly.</summary>
+    /// <param name="lastName">The last name.</param>
+    /// <param name="firstName">The first name.</param>
+    /// <param name="middleName">The middle name, if any.</param>
+    /// <returns>The short name.</returns>
+    public static string ShortName(string? lastName, string? firstName, string? middleName) =>
+        string.Join(' ', new[] { lastName?.Trim(), Initial(firstName), Initial(middleName) }.Where(part => !string.IsNullOrEmpty(part)));
+
+    private static string? Initial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? null : $"{char.ToUpper(name.Trim()[0], CultureInfo.CurrentCulture)}.";
 }
