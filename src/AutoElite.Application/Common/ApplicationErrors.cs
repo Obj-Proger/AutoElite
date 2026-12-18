@@ -172,6 +172,10 @@ public static class ApplicationErrors
         /// <summary>The student has no date of birth and none was given.</summary>
         public static readonly Error BirthDateRequired = Error.Validation(
             "Contract.BirthDateRequired", "The student's date of birth is required to draw up a contract.");
+
+        /// <summary>The stage is not a defined <see cref="StudentStage"/> value.</summary>
+        public static readonly Error StageNotDefined = Error.Validation(
+            "Contract.StageNotDefined", "Stage is not valid.");
     }
 
     /// <summary>Errors of courses that need more than the course to check.</summary>
@@ -544,6 +548,10 @@ public static class ApplicationErrors
         /// <summary>The contract already has an attempt at the theory exam.</summary>
         public static readonly Error AttemptAlreadyTaken = Error.Conflict(
             "Exam.AttemptAlreadyTaken", "The exam has already been taken on this contract.");
+
+        /// <summary>The student is not admitted and the school does not let such students take the exam.</summary>
+        public static readonly Error NotAdmitted = Error.Conflict(
+            "Exam.NotAdmitted", "The student is not admitted to the internal exam; a manager can admit them by hand.");
     }
 
     /// <summary>Errors of the rules in <see cref="Users.PasswordPolicy"/>.</summary>
@@ -691,5 +699,25 @@ public static class ApplicationErrors
         /// <summary>A receipt is needed, but the tax system or VAT rate is missing.</summary>
         public static readonly Error ReceiptsNotSetUp = Error.Conflict(
             "PaymentService.ReceiptsNotSetUp", "Receipts are not set up: choose the tax system and the VAT rate.");
+    }
+
+    /// <summary>Errors of StudentPath.</summary>
+    public static class StudentPath
+    {
+        /// <summary>Another contract has a certificate with the number.</summary>
+        public static readonly Error CertificateNumberTaken = Error.Conflict(
+            "StudentPath.CertificateNumberTaken", "Another contract has a certificate with this number.");
+
+        /// <summary>Students may not report attempts at the exam in the traffic police.</summary>
+        public static readonly Error ReportsOff = Error.Forbidden(
+            "StudentPath.ReportsOff", "The school records the results of the traffic police exam itself.");
+
+        /// <summary>A student changes or removes an attempt the staff confirmed.</summary>
+        public static readonly Error ReportConfirmed = Error.Conflict(
+            "StudentPath.ReportConfirmed", "The attempt is confirmed; ask your manager to change it.");
+
+        /// <summary>The service chosen for paid retakes is hidden.</summary>
+        public static readonly Error ExamRetakeServiceHidden = Error.Conflict(
+            "StudentPath.ExamRetakeServiceHidden", "The retake service is hidden; choose an offered one.");
     }
 }

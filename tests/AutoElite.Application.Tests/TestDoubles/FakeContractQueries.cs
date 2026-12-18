@@ -1,6 +1,7 @@
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.Common.Pagination;
 using AutoElite.Application.Contracts;
+using AutoElite.Domain.Enums;
 
 namespace AutoElite.Application.Tests.TestDoubles;
 
@@ -34,4 +35,17 @@ internal sealed class FakeContractQueries : IContractQueries
 
     public Task<ContractDetails?> GetDetailsAsync(Guid contractId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_details.GetValueOrDefault(contractId));
+
+    /// <summary>Gets the counts the next call returns, which a test sets.</summary>
+    public ContractStageCounts StageCounts { get; set; } = new(0, new Dictionary<StudentStage, int>(), 0);
+
+    public (ContractListFilter Filter, DataScope Scope, DateOnly EndsBy)? LastCountsCall { get; private set; }
+
+    public Task<ContractStageCounts> GetStageCountsAsync(
+        ContractListFilter filter, DataScope scope, DateOnly medicalCertificateEndsBy, CancellationToken cancellationToken = default)
+    {
+        LastCountsCall = (filter, scope, medicalCertificateEndsBy);
+
+        return Task.FromResult(StageCounts);
+    }
 }

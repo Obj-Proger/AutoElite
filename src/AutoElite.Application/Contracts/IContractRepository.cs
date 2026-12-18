@@ -18,4 +18,9 @@ public interface IContractRepository : IRepository<Contract>
     /// <param name="to">The last day.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<Contract>> GetActiveWithInstallmentsDueAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+
+    /// <summary>Loads the contracts of a student that are not terminated.</summary>
+    /// <param name="studentId">The identifier of the student.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<Contract>> GetOpenOfStudentAsync(Guid studentId, CancellationToken cancellationToken = default);
 }

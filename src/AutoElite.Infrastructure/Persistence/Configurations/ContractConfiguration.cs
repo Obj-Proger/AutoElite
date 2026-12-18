@@ -64,6 +64,14 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         builder.HasOne<Branch>().WithMany().HasForeignKey(contract => contract.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(contract => contract.StartDate);
 
+        // The way to the licence: the list of students filters and counts by the stage; certificate numbers are unique.
+        builder.HasIndex(contract => contract.Stage);
+        builder.Property(contract => contract.ManualAdmissionReason).HasMaxLength(Contract.MaxAdmissionReasonLength);
+        builder.Property(contract => contract.CertificateNumber).HasMaxLength(Contract.MaxCertificateNumberLength);
+        builder.HasIndex(contract => contract.CertificateNumber).IsUnique().HasFilter("certificate_number IS NOT NULL");
+        builder.HasOne<User>().WithMany().HasForeignKey(contract => contract.ManuallyAdmittedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(contract => contract.CertificateIssuedBy).OnDelete(DeleteBehavior.Restrict);
+
         // The services and the schedule are small and part of the price, so they are loaded with every contract.
         builder.HasMany(contract => contract.Services).WithOne().HasForeignKey(ContractKey).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(contract => contract.Services).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();

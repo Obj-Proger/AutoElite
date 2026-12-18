@@ -1,5 +1,3 @@
-using AutoElite.Domain.Policies;
-
 namespace AutoElite.Application.Users;
 
 /// <summary>

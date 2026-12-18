@@ -15,6 +15,12 @@ using AutoElite.Application.Contracts.GetMyCurator;
 using AutoElite.Application.Contracts.GetMyContracts;
 using AutoElite.Application.Contracts.RescheduleContract;
 using AutoElite.Application.Contracts.TerminateContract;
+using AutoElite.Application.Contracts.GetContractStageCounts;
+using AutoElite.Application.StudentPaths;
+using AutoElite.Application.StudentPaths.Admission;
+using AutoElite.Application.StudentPaths.Certificate;
+using AutoElite.Application.StudentPaths.GetStudentPath;
+using AutoElite.Application.StudentPaths.StateExam;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -35,6 +41,10 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
     /// <param name="studentId">The student.</param>
     /// <param name="hasDebt">Whether the student owes money on the contracts.</param>
     /// <param name="curatorId">Only contracts this manager curates: the list «My students».</param>
+    /// <param name="stage">The stage of the student's way.</param>
+    /// <param name="medicalCertificateEnding">
+    /// Only contracts of students whose medical certificate has ended or ends soon.
+    /// </param>
     /// <param name="page">The page, from 1.</param>
     /// <param name="pageSize">The number of contracts on a page.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
@@ -49,12 +59,41 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
         Guid? studentId,
         bool? hasDebt,
         Guid? curatorId,
+        StudentStage? stage,
+        bool medicalCertificateEnding = false,
         int page = 1,
         int pageSize = PageRequest.DefaultPageSize,
         CancellationToken cancellationToken = default) =>
         Respond(await dispatcher.Send(
-            new GetContractsQuery(search, status, courseId, branchId, studentId, hasDebt, page, pageSize, curatorId),
+            new GetContractsQuery(
+                search, status, courseId, branchId, studentId, hasDebt, page, pageSize, curatorId, stage,
+                medicalCertificateEnding),
             cancellationToken));
+
+    /// <summary>
+    /// Counts the contracts found by the same filter as the list, by the stage of the student's way, and those of
+    /// students whose medical certificate has ended or ends soon: the chips over the list of students.
+    /// </summary>
+    /// <param name="search">Text in the number, the student's name or email address.</param>
+    /// <param name="status">The status of the contracts.</param>
+    /// <param name="courseId">The course.</param>
+    /// <param name="branchId">The branch.</param>
+    /// <param name="hasDebt">Whether the student owes money on the contracts.</param>
+    /// <param name="curatorId">Only contracts this manager curates.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The counts.</returns>
+    [HttpGet("stage-counts")]
+    [ProducesResponseType<ContractStageCounts>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStageCounts(
+        string? search,
+        ContractStatus? status,
+        Guid? courseId,
+        Guid? branchId,
+        bool? hasDebt,
+        Guid? curatorId,
+        CancellationToken cancellationToken = default) =>
+        Respond(await dispatcher.Send(
+            new GetContractStageCountsQuery(search, status, courseId, branchId, hasDebt, curatorId), cancellationToken));
 
     /// <summary>
     /// Reads «Your manager» for the signed-in student: the curator to write to and call, and the phone of the school.
@@ -275,5 +314,87 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> ChangeParties(
         Guid contractId, ChangeContractPartiesCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>
+    /// Reads the student's way on a contract: the stage, the admission to the exams with its checks, the internal and
+    /// the state exam, the medical certificate and the certificate of training. A student reads only their own.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The way.</returns>
+    [HttpGet("{contractId:guid}/path")]
+    [ProducesResponseType<StudentPathDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetPath(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetStudentPathQuery(contractId), cancellationToken));
+
+    /// <summary>Admits the student to the exams by hand, though not every condition is met, with the reason.</summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The reason.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{contractId:guid}/admission")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> AdmitManually(
+        Guid contractId, AdmitStudentManuallyCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>Takes back the admission by hand: the student is admitted again only when the conditions are met.</summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{contractId:guid}/admission")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RevokeManualAdmission(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new RevokeManualAdmissionCommand(contractId), cancellationToken));
+
+    /// <summary>
+    /// Issues the certificate of training once the internal exam is passed; by the rules of the school this may
+    /// complete the contract.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The number and the date of issue.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{contractId:guid}/certificate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> IssueCertificate(
+        Guid contractId, IssueCertificateCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>Corrects the number or the date of the issued certificate of training.</summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The number and the date of issue.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{contractId:guid}/certificate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> CorrectCertificate(
+        Guid contractId, CorrectCertificateCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>
+    /// Records an attempt at the state exam in the traffic police: by staff, confirmed at once, or reported by the
+    /// student, for the curator to confirm.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The part, the outcome, the date and the details.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The identifier of the attempt.</returns>
+    [HttpPost("{contractId:guid}/state-exam-attempts")]
+    [ProducesResponseType<Guid>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RecordStateExamAttempt(
+        Guid contractId, RecordStateExamAttemptCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
 }

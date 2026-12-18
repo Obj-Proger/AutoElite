@@ -20,7 +20,7 @@ public class ExamResultHandlerTests
 
         return new StartExamTestCommandHandler(
                 _fixture.Exams, _fixture.Groups, _fixture.Contracts, _fixture.Templates, _fixture.Sessions,
-                _fixture.CreateAttempts(time), caller ?? _fixture.Student, time)
+                _fixture.CreateAttempts(time), _fixture.CreatePaths(time), caller ?? _fixture.Student, time)
             .Handle(new StartExamTestCommand(exam.Id, contractId ?? _fixture.Member.Id), TestContext.Current.CancellationToken);
     }
 
@@ -35,11 +35,14 @@ public class ExamResultHandlerTests
     }
 
     private Task RecordFromTheAttempt(TestSession session) =>
-        new RecordExamResultWhenTestFinishedHandler(_fixture.Exams, _fixture.Groups, _fixture.Sessions).Handle(
+        new RecordExamResultWhenTestFinishedHandler(
+                _fixture.Exams, _fixture.Groups, _fixture.Sessions, _fixture.Contracts, _fixture.CreateRetakes()).Handle(
             session.DomainEvents.OfType<TestSessionFinishedDomainEvent>().Single(), TestContext.Current.CancellationToken);
 
     private Task<Result> RecordPractice(Exam exam, FakeCurrentUser caller, bool passed = true) =>
-        new RecordPracticeExamResultCommandHandler(_fixture.CreateAccess(caller), _fixture.Contracts, caller, _duringTheExam).Handle(
+        new RecordPracticeExamResultCommandHandler(
+                _fixture.CreateAccess(caller), _fixture.Contracts, caller, _fixture.CreatePaths(_duringTheExam),
+                _fixture.CreateRetakes(), _duringTheExam).Handle(
             new RecordPracticeExamResultCommand(exam.Id, _fixture.Member.Id, passed, 850, "Confident driving"),
             TestContext.Current.CancellationToken);
 
@@ -168,5 +171,110 @@ public class ExamResultHandlerTests
             .Handle(new CorrectExamResultCommand(exam.Id, _fixture.Member.Id, true), TestContext.Current.CancellationToken);
 
         result.Error.Should().Be(ApplicationErrors.NotFound<Exam>());
+    }
+
+    [Fact]
+    public async Task StartExamTest_NotAdmittedAndTheSchoolBlocks_ReturnsNotAdmitted()
+    {
+        var exam = _fixture.SeedExam();
+        _fixture.RequireTheoryNotAttended();
+
+        var result = await StartExamTest(exam);
+
+        result.Error.Should().Be(ApplicationErrors.Exam.NotAdmitted);
+        _fixture.Sessions.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task StartExamTest_NotAdmittedAndTheSchoolOnlyWarns_StartsTheAttempt()
+    {
+        var exam = _fixture.SeedExam();
+        _fixture.RequireTheoryNotAttended(NotAdmittedPolicy.Warn);
+
+        var result = await StartExamTest(exam);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task StartExamTest_AdmittedByHand_StartsTheAttempt()
+    {
+        var exam = _fixture.SeedExam();
+        _fixture.RequireTheoryNotAttended();
+        _fixture.Member.AdmitManually("Attended the lessons in another school", Guid.CreateVersion7(), TestData.Now);
+
+        var result = await StartExamTest(exam);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task RecordPractice_FirstResultOfAStudentNotAdmitted_ReturnsNotAdmitted()
+    {
+        var exam = _fixture.SeedExam(ExamKind.Practice);
+        _fixture.RequireTheoryNotAttended();
+
+        var result = await RecordPractice(exam, FakeCurrentUser.SignedIn(UserRole.DrivingInstructor));
+
+        // A failed command is not saved, so the result the exam took in memory is dropped.
+        result.Error.Should().Be(ApplicationErrors.Exam.NotAdmitted);
+    }
+
+    [Fact]
+    public async Task RecordPractice_BeforeTheStartOfAStudentNotAdmitted_ReturnsNotStarted()
+    {
+        var exam = _fixture.SeedExam(ExamKind.Practice);
+        _fixture.RequireTheoryNotAttended();
+
+        var instructor = FakeCurrentUser.SignedIn(UserRole.DrivingInstructor);
+
+        var result = await new RecordPracticeExamResultCommandHandler(
+                _fixture.CreateAccess(instructor), _fixture.Contracts, instructor, _fixture.CreatePaths(TestData.Clock()),
+                _fixture.CreateRetakes(), TestData.Clock())
+            .Handle(
+                new RecordPracticeExamResultCommand(exam.Id, _fixture.Member.Id, true, null, null),
+                TestContext.Current.CancellationToken);
+
+        result.Error.Should().Be(DomainErrors.Exam.NotStarted);
+    }
+
+    [Fact]
+    public async Task RecordPractice_RetakeBeyondTheFreeOnes_ChargesTheServiceAsProvided()
+    {
+        var exam = _fixture.SeedExam(ExamKind.Practice);
+        var service = _fixture.ChargeRetakes(freeRetakes: 1);
+        _fixture.PathReader.OtherResults[(_fixture.Member.Id, ExamKind.Practice)] = 2;
+
+        var result = await RecordPractice(exam, FakeCurrentUser.SignedIn(UserRole.DrivingInstructor), passed: false);
+
+        result.IsSuccess.Should().BeTrue();
+        var line = _fixture.Member.Services.Should().ContainSingle().Which;
+        line.ServiceId.Should().Be(service.Id);
+        line.IsProvided.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task RecordPractice_FreeRetake_ChargesNothing()
+    {
+        var exam = _fixture.SeedExam(ExamKind.Practice);
+        _fixture.ChargeRetakes(freeRetakes: 1);
+        _fixture.PathReader.OtherResults[(_fixture.Member.Id, ExamKind.Practice)] = 1;
+
+        await RecordPractice(exam, FakeCurrentUser.SignedIn(UserRole.DrivingInstructor));
+
+        _fixture.Member.Services.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RecordFromTheAttempt_PaidRetake_ChargesTheService()
+    {
+        var exam = _fixture.SeedExam();
+        var service = _fixture.ChargeRetakes(freeRetakes: 0);
+        _fixture.PathReader.OtherResults[(_fixture.Member.Id, ExamKind.Theory)] = 1;
+
+        await RecordFromTheAttempt(await FinishedAttempt(exam));
+
+        exam.Results.Should().ContainSingle();
+        _fixture.Member.Services.Should().ContainSingle().Which.ServiceId.Should().Be(service.Id);
     }
 }

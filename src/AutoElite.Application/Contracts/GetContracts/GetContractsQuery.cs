@@ -13,6 +13,10 @@ namespace AutoElite.Application.Contracts.GetContracts;
 /// <param name="StudentId">Only contracts of this student.</param>
 /// <param name="HasDebt">Only contracts with, or only without, an amount still owed.</param>
 /// <param name="CuratorId">Only contracts this manager curates: the list «My students».</param>
+/// <param name="Stage">Only contracts at this stage of the way to the licence.</param>
+/// <param name="MedicalCertificateEnding">
+/// Only active contracts whose student's medical certificate ends within the reminder days of the school, or has ended.
+/// </param>
 /// <param name="Page">The page number, starting from 1.</param>
 /// <param name="PageSize">The number of contracts per page.</param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager)]
@@ -25,4 +29,6 @@ public sealed record GetContractsQuery(
     bool? HasDebt = null,
     int Page = 1,
     int PageSize = PageRequest.DefaultPageSize,
-    Guid? CuratorId = null) : IQuery<PagedList<ContractListItem>>, IPagedQuery;
+    Guid? CuratorId = null,
+    StudentStage? Stage = null,
+    bool MedicalCertificateEnding = false) : IQuery<PagedList<ContractListItem>>, IPagedQuery;

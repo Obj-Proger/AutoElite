@@ -5,6 +5,7 @@ using AutoElite.Application.Notifications.SendReminders;
 using AutoElite.Application.Payments.Online.ReconcileOnlinePayments;
 using AutoElite.Application.Payments.Reminders.SendPaymentReminders;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;
+using AutoElite.Application.StudentPaths.Jobs;
 using Hangfire;
 
 namespace AutoElite.Infrastructure.BackgroundJobs;
@@ -64,6 +65,20 @@ internal sealed class SystemJobs(IDispatcher dispatcher)
     [DisableConcurrentExecution(OverlapTimeoutSeconds)]
     public Task SendPaymentRemindersAsync(CancellationToken cancellationToken) =>
         SendAsync(new SendPaymentRemindersCommand(), cancellationToken);
+
+    /// <summary>Works out the stage of every contract that may still move on.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task RefreshStudentStagesAsync(CancellationToken cancellationToken) =>
+        SendAsync(new RefreshStudentStagesCommand(), cancellationToken);
+
+    /// <summary>Reminds students and their curators that the medical certificate ends.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task SendMedicalCertificateRemindersAsync(CancellationToken cancellationToken) =>
+        SendAsync(new SendMedicalCertificateRemindersCommand(), cancellationToken);
 
     private async Task SendAsync(ICommand command, CancellationToken cancellationToken)
     {

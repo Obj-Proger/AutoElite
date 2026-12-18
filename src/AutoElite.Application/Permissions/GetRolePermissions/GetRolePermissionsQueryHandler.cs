@@ -1,5 +1,3 @@
-using AutoElite.Domain.Policies;
-
 namespace AutoElite.Application.Permissions.GetRolePermissions;
 
 /// <summary>Builds the matrix from the catalog, with the school's choices applied.</summary>

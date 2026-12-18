@@ -13,6 +13,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AdmittedToExam.Body" xml:space="preserve">
+    <value>Условия по договору {0} выполнены — вы допущены к внутреннему экзамену.</value>
+  </data>
+  <data name="AdmittedToExam.Title" xml:space="preserve">
+    <value>Допуск к внутреннему экзамену</value>
+  </data>
   <data name="CuratorChanged.Body" xml:space="preserve">
     <value>Теперь ваш менеджер в автошколе — {0}. Пишите в переписке с автошколой.</value>
   </data>
@@ -115,6 +121,18 @@
   <data name="LowDrivingLessonRating.Title" xml:space="preserve">
     <value>Низкая оценка занятия</value>
   </data>
+  <data name="MedicalCertificateEnds.Body" xml:space="preserve">
+    <value>Ваша медицинская справка действует до {0:d}. Получите новую и принесите её в автошколу.</value>
+  </data>
+  <data name="MedicalCertificateEnds.Title" xml:space="preserve">
+    <value>Заканчивается медсправка</value>
+  </data>
+  <data name="MedicalCertificateEndsCurator.Body" xml:space="preserve">
+    <value>Медицинская справка ученика {0} действует до {1:d}.</value>
+  </data>
+  <data name="MedicalCertificateEndsCurator.Title" xml:space="preserve">
+    <value>Заканчивается медсправка ученика</value>
+  </data>
   <data name="NewDirectMessages.Body" xml:space="preserve">
     <value>{0} пишет вам в личном чате.</value>
   </data>
@@ -180,6 +198,24 @@
   </data>
   <data name="RateDrivingLesson.Title" xml:space="preserve">
     <value>Оцените занятие</value>
+  </data>
+  <data name="StateExamOutcome.Failed" xml:space="preserve">
+    <value>не сдал(а)</value>
+  </data>
+  <data name="StateExamOutcome.NoShow" xml:space="preserve">
+    <value>не явился(-ась)</value>
+  </data>
+  <data name="StateExamOutcome.Passed" xml:space="preserve">
+    <value>сдал(а)</value>
+  </data>
+  <data name="StateExamOutcome.Planned" xml:space="preserve">
+    <value>записан(а)</value>
+  </data>
+  <data name="StateExamReported.Body" xml:space="preserve">
+    <value>{0} отметил(а) экзамен в ГИБДД: {1}, {2}, {3:d}. Подтвердите в карточке ученика.</value>
+  </data>
+  <data name="StateExamReported.Title" xml:space="preserve">
+    <value>Результат ГИБДД ждёт подтверждения</value>
   </data>
   <data name="StudentHandedOver.Body" xml:space="preserve">
     <value>Теперь вы куратор ученика: {0}.</value>

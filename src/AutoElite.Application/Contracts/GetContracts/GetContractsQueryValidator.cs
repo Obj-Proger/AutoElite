@@ -15,6 +15,10 @@ internal sealed class GetContractsQueryValidator : PagedQueryValidator<GetContra
             .IsInEnum()
             .WithError(ApplicationErrors.Contract.StatusNotDefined);
 
+        RuleFor(query => query.Stage)
+            .IsInEnum()
+            .WithError(ApplicationErrors.Contract.StageNotDefined);
+
         RuleFor(query => query.BranchId)
             .NotEqual(Guid.Empty)
             .WithError(DomainErrors.Contract.BranchIdEmpty);

@@ -24,4 +24,11 @@ internal sealed class ContractRepository(AutoEliteDbContext dbContext) : Reposit
                 && contract.Installments.Any(part => part.DueDate >= from && part.DueDate <= to))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Contract>> GetOpenOfStudentAsync(Guid studentId, CancellationToken cancellationToken = default) =>
+        await Aggregates
+            .Where(contract => contract.StudentId == studentId && contract.Status != ContractStatus.Terminated)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
 }

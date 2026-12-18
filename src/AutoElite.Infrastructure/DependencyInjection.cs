@@ -24,6 +24,7 @@ using AutoElite.Application.Settings;
 using AutoElite.Application.SignatureAgreements;
 using AutoElite.Application.StaffTasks;
 using AutoElite.Application.StudentCards;
+using AutoElite.Application.StudentPaths;
 using AutoElite.Application.StudyGroups;
 using AutoElite.Application.TestSessions;
 using AutoElite.Application.TestTemplates;
@@ -199,6 +200,8 @@ public static class DependencyInjection
         services.AddScoped<IRepository<Document>>(provider => provider.GetRequiredService<IDocumentRepository>());
         services.AddScoped<IDocumentQueries, DocumentQueries>();
         services.AddScoped<IStudentCardQueries, StudentCardQueries>();
+        services.AddScoped<IStudentPathReader, StudentPathReader>();
+        services.AddScoped<IStateExamAttemptRepository, StateExamAttemptRepository>();
         services.AddScoped<IEntityReferences, EntityReferences>();
         services.AddScoped<IAnalyticsQueries, AnalyticsQueries>();
 

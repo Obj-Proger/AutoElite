@@ -12,7 +12,35 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
     public async Task<PagedList<ContractListItem>> GetListAsync(
         ContractListFilter filter, DataScope scope, PageRequest page, CancellationToken cancellationToken = default)
     {
-        var rows = Rows();
+        var rows = Filtered(Rows(), filter, scope);
+        if (filter.Stage is { } stage)
+            rows = rows.Where(row => row.Stage == stage);
+
+        var (found, totalCount) = await Latest(rows).ReadPageAsync(page, cancellationToken);
+
+        return new PagedList<ContractListItem>([.. found.Select(ToListItem)], page, totalCount);
+    }
+
+    /// <inheritdoc />
+    public async Task<ContractStageCounts> GetStageCountsAsync(
+        ContractListFilter filter, DataScope scope, DateOnly medicalCertificateEndsBy, CancellationToken cancellationToken = default)
+    {
+        var rows = Filtered(Rows(), filter with { Stage = null, MedicalCertificateEndsBy = null }, scope);
+        var byStage = await rows
+            .GroupBy(row => row.Stage)
+            .Select(group => new { Stage = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.Stage, group => group.Count, cancellationToken);
+        var ending = await rows.CountAsync(
+            row => row.Status == ContractStatus.Active
+                && row.MedicalCertificateValidUntil != null
+                && row.MedicalCertificateValidUntil <= medicalCertificateEndsBy,
+            cancellationToken);
+
+        return new ContractStageCounts(byStage.Values.Sum(), byStage, ending);
+    }
+
+    private static IQueryable<ContractRow> Filtered(IQueryable<ContractRow> rows, ContractListFilter filter, DataScope scope)
+    {
         if (!scope.IsSchoolWide)
             rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
 
@@ -45,9 +73,14 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         if (filter.HasDebt is { } hasDebt)
             rows = rows.Where(row => (row.PriceAmount > row.PaidAmount) == hasDebt);
 
-        var (found, totalCount) = await Latest(rows).ReadPageAsync(page, cancellationToken);
+        if (filter.MedicalCertificateEndsBy is { } endsBy)
+        {
+            rows = rows.Where(row => row.Status == ContractStatus.Active
+                && row.MedicalCertificateValidUntil != null
+                && row.MedicalCertificateValidUntil <= endsBy);
+        }
 
-        return new PagedList<ContractListItem>([.. found.Select(ToListItem)], page, totalCount);
+        return rows;
     }
 
     /// <inheritdoc />
@@ -101,7 +134,9 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         new(
             row.Id, row.Number, row.StudentId, StudentName(row), row.CourseId, row.CourseName, row.Category,
             row.Transmission, row.BranchId, row.BranchName, row.Status, row.StartDate, row.EndDate, row.Currency.Code,
-            row.PriceAmount, row.PaidAmount, row.PriceAmount - row.PaidAmount, row.CuratorId, CuratorName(row));
+            row.PriceAmount, row.PaidAmount, row.PriceAmount - row.PaidAmount, row.CuratorId, CuratorName(row), row.Stage,
+            row.AdmittedOn, row.CertificateNumber, row.CertificateIssuedOn, row.ClosedOn, row.CompletedPracticeHours,
+            row.CoursePracticeHours, row.MedicalCertificateValidUntil, row.StateExamReports);
 
     private static string? CuratorName(ContractRow row) =>
         PersonNames.Format(row.CuratorLastName, row.CuratorFirstName, row.CuratorMiddleName);
@@ -153,7 +188,14 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
             CuratorMiddleName = curator == null ? null : curator.FullName.MiddleName,
             CuratorPhone = curator == null ? null : curator.Phone,
             CuratorBranchName = curatorBranch == null ? null : curatorBranch.Name,
-            CuratorAssignedAtUtc = contract.CuratorAssignedAtUtc
+            CuratorAssignedAtUtc = contract.CuratorAssignedAtUtc,
+            Stage = contract.Stage,
+            AdmittedOn = contract.AdmittedOn,
+            CertificateNumber = contract.CertificateNumber,
+            CertificateIssuedOn = contract.CertificateIssuedOn,
+            MedicalCertificateValidUntil = student.MedicalCertificate == null ? null : student.MedicalCertificate!.ValidUntil,
+            StateExamReports = dbContext.Set<StateExamAttempt>()
+                .Count(attempt => attempt.ContractId == contract.Id && attempt.ConfirmedAtUtc == null)
         };
 
     /// <summary>The columns of a contract that the read models are built from.</summary>
@@ -216,6 +258,18 @@ internal sealed class ContractQueries(AutoEliteDbContext dbContext) : IContractQ
         public string? CuratorLastName { get; init; }
 
         public string? CuratorFirstName { get; init; }
+
+        public StudentStage Stage { get; init; }
+
+        public DateOnly? AdmittedOn { get; init; }
+
+        public string? CertificateNumber { get; init; }
+
+        public DateOnly? CertificateIssuedOn { get; init; }
+
+        public DateOnly? MedicalCertificateValidUntil { get; init; }
+
+        public int StateExamReports { get; init; }
 
         public string? CuratorMiddleName { get; init; }
 

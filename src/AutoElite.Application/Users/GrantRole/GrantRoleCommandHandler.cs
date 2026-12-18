@@ -1,5 +1,3 @@
-using AutoElite.Domain.Policies;
-
 namespace AutoElite.Application.Users.GrantRole;
 
 /// <summary>Checks the role compatibility policy and adds the assignment.</summary>

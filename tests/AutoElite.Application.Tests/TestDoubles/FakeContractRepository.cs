@@ -20,4 +20,8 @@ internal sealed class FakeContractRepository : InMemoryRepository<Contract>, ICo
                 .. Items.Where(contract => contract.Status == ContractStatus.Active
                     && contract.Installments.Any(part => part.DueDate >= from && part.DueDate <= to))
             ]);
+
+    public Task<IReadOnlyList<Contract>> GetOpenOfStudentAsync(Guid studentId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Contract>>(
+            [.. Items.Where(contract => contract.StudentId == studentId && contract.Status != ContractStatus.Terminated)]);
 }

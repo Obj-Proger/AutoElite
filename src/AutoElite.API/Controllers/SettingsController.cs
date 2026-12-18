@@ -4,10 +4,12 @@ using AutoElite.Application.Permissions.GetRolePermissions;
 using AutoElite.Application.Permissions.UpdateRolePermissions;
 using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
 using AutoElite.Application.Settings;
+using AutoElite.Application.Settings.GetExamSettings;
 using AutoElite.Application.Settings.GetLeadSettings;
 using AutoElite.Application.Settings.GetSchoolSettings;
 using AutoElite.Application.Settings.GetSignInSettings;
 using AutoElite.Application.Settings.GetWebsite;
+using AutoElite.Application.Settings.UpdateExamSettings;
 using AutoElite.Application.Settings.UpdateLeadSettings;
 using AutoElite.Application.Settings.PaymentGateway;
 using AutoElite.Application.Settings.UpdateMoneySettings;
@@ -75,6 +77,28 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdateLeads(UpdateLeadSettingsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>
+    /// Reads the section «Admission and exams»: the conditions of the admission to the exams, the free retakes, the
+    /// medical certificate, the certificate of training and the rules of the state exam.
+    /// </summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The rules of the exams.</returns>
+    [HttpGet("exams")]
+    [ProducesResponseType<ExamSettingsDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetExams(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetExamSettingsQuery(), cancellationToken));
+
+    /// <summary>Changes the section «Admission and exams»; the service of a paid retake must be on sale.</summary>
+    /// <param name="command">The rules of the exams.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("exams")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> UpdateExams(UpdateExamSettingsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
 
     /// <summary>Reads the section «Sign-in security»: who signs in with a code, the lockout, sessions and the access log.</summary>

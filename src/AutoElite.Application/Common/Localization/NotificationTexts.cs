@@ -42,6 +42,22 @@ internal static class NotificationTexts
     /// <summary>The student has a new curator: <c>{0}</c> is the curator.</summary>
     public const string CuratorChanged = "CuratorChanged";
 
+    /// <summary>The student is admitted to the internal exam under contract <c>{0}</c>; to the student.</summary>
+    public const string AdmittedToExam = "AdmittedToExam";
+
+    /// <summary>The student's medical certificate is valid until <c>{0}</c> (a day); to the student.</summary>
+    public const string MedicalCertificateEnds = "MedicalCertificateEnds";
+
+    /// <summary>The medical certificate of student <c>{0}</c> is valid until <c>{1}</c> (a day); to the curator.</summary>
+    public const string MedicalCertificateEndsCurator = "MedicalCertificateEndsCurator";
+
+    /// <summary>
+    /// Student <c>{0}</c> reported an attempt at the exam in the traffic police: <c>{1}</c> is the part, a
+    /// <see cref="Term(ExamKind)"/>, <c>{2}</c> the outcome, a <see cref="Term(StateExamOutcome)"/>, <c>{3}</c> the day;
+    /// to the curator.
+    /// </summary>
+    public const string StateExamReported = "StateExamReported";
+
     /// <summary>
     /// A part of the schedule of contract <c>{0}</c> for <c>{1}</c> (money) is due on <c>{2}</c> (a day); to the
     /// student.
@@ -193,6 +209,10 @@ internal static class NotificationTexts
     /// <summary>Gets a body value that is written in the recipient's language.</summary>
     /// <param name="kind">The kind of an exam.</param>
     public static NotificationTerm Term(ExamKind kind) => new($"{nameof(ExamKind)}.{kind}");
+
+    /// <summary>Gets a body value that is written in the recipient's language.</summary>
+    /// <param name="outcome">The outcome of an attempt at the exam in the traffic police.</param>
+    public static NotificationTerm Term(StateExamOutcome outcome) => new($"{nameof(StateExamOutcome)}.{outcome}");
 
     private static string Get(string key, CultureInfo culture) =>
         Resources.GetString(key, culture) ?? throw new InvalidOperationException($"The notification text '{key}' is missing.");

@@ -3,9 +3,12 @@ using AutoElite.Application.Common.Pagination;
 using AutoElite.Application.Contracts;
 using AutoElite.Application.Contracts.GetContract;
 using AutoElite.Application.Contracts.GetContracts;
+using AutoElite.Application.Contracts.GetContractStageCounts;
 using AutoElite.Application.Contracts.GetMyContracts;
+using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
+using AutoElite.Domain.Policies;
 
 namespace AutoElite.Application.Tests.Contracts;
 
@@ -29,6 +32,13 @@ public class ContractQueryHandlerTests
         return details;
     }
 
+    private readonly FakeSchoolSettingsRepository _settings = new();
+
+    private GetContractsQueryHandler ListHandler(FakeCurrentUser caller) =>
+        new(
+            _queries, caller, new SchoolSettingsProvider(_settings), new LocalTimes(new InMemoryRepository<Branch>(), _settings),
+            TestData.Clock());
+
     private Task<Result<ContractDetails>> GetContract(Guid contractId, FakeCurrentUser caller) =>
         new GetContractQueryHandler(_queries, caller).Handle(new GetContractQuery(contractId), TestContext.Current.CancellationToken);
 
@@ -38,7 +48,7 @@ public class ContractQueryHandlerTests
         var branchId = Guid.CreateVersion7();
         var courseId = Guid.CreateVersion7();
 
-        await new GetContractsQueryHandler(_queries, TestData.Manager(branchId)).Handle(
+        await ListHandler(TestData.Manager(branchId)).Handle(
             new GetContractsQuery(" AE-1 ", ContractStatus.Active, courseId, null, null, true, 2, 25),
             TestContext.Current.CancellationToken);
 
@@ -49,9 +59,65 @@ public class ContractQueryHandlerTests
     }
 
     [Fact]
+    public async Task GetContracts_StageAndMedicalCertificateEnding_PassesTheStageAndTheLastDayOfTheWindow()
+    {
+        await ListHandler(TestData.Administrator()).Handle(
+            new GetContractsQuery(Stage: StudentStage.Admitted, MedicalCertificateEnding: true), TestContext.Current.CancellationToken);
+
+        // The school reminds 30 days ahead by default; the day is the school's, in Moscow.
+        _queries.LastListCall!.Value.Filter.Should().Be(
+            new ContractListFilter(null, null, null, null, null, null, null, StudentStage.Admitted, new DateOnly(2026, 3, 31)));
+    }
+
+    [Fact]
+    public async Task GetContracts_MedicalCertificateReminderLongerThanTheDefault_WidensTheWindow()
+    {
+        var settings = SchoolSettings.CreateDefault(Currency.Create("RUB").Value);
+        settings.UpdateExams(
+            AdmissionRules.Default, NotAdmittedPolicy.Block, 1, null, 60, ContractCompletionMode.OnCertificate, true,
+            StateExamRules.Default);
+        _settings.Settings = settings;
+
+        await ListHandler(TestData.Administrator()).Handle(
+            new GetContractsQuery(MedicalCertificateEnding: true), TestContext.Current.CancellationToken);
+
+        _queries.LastListCall!.Value.Filter.MedicalCertificateEndsBy.Should().Be(new DateOnly(2026, 4, 30));
+    }
+
+    [Fact]
+    public async Task GetStageCounts_Filters_PassesThemWithTheScopeAndTheWindow()
+    {
+        var branchId = Guid.CreateVersion7();
+        _queries.StageCounts = new ContractStageCounts(3, new Dictionary<StudentStage, int> { [StudentStage.Learning] = 3 }, 1);
+
+        var result = await new GetContractStageCountsQueryHandler(
+                _queries, TestData.Manager(branchId), new SchoolSettingsProvider(_settings),
+                new LocalTimes(new InMemoryRepository<Branch>(), _settings), TestData.Clock())
+            .Handle(new GetContractStageCountsQuery(" Ivan ", HasDebt: true), TestContext.Current.CancellationToken);
+
+        result.Value.Should().Be(_queries.StageCounts);
+        _queries.LastCountsCall.Should().Be((
+            new ContractListFilter("Ivan", null, null, null, null, true, null),
+            DataScope.ForBranch(branchId),
+            new DateOnly(2026, 3, 31)));
+    }
+
+    [Fact]
+    public async Task GetStageCounts_ManagerFiltersByAnotherBranch_CountsNothingWithoutReading()
+    {
+        var result = await new GetContractStageCountsQueryHandler(
+                _queries, TestData.Manager(Guid.CreateVersion7()), new SchoolSettingsProvider(_settings),
+                new LocalTimes(new InMemoryRepository<Branch>(), _settings), TestData.Clock())
+            .Handle(new GetContractStageCountsQuery(BranchId: Guid.CreateVersion7()), TestContext.Current.CancellationToken);
+
+        result.Value.Total.Should().Be(0);
+        _queries.LastCountsCall.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetContracts_ManagerFiltersByAnotherBranch_ReturnsAnEmptyPageWithoutReading()
     {
-        var result = await new GetContractsQueryHandler(_queries, TestData.Manager(Guid.CreateVersion7())).Handle(
+        var result = await ListHandler(TestData.Manager(Guid.CreateVersion7())).Handle(
             new GetContractsQuery(BranchId: Guid.CreateVersion7()), TestContext.Current.CancellationToken);
 
         result.Value.Items.Should().BeEmpty();

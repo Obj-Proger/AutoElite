@@ -17,6 +17,14 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             name.Property(value => value.MiddleName).HasMaxLength(FullName.MaxNamePartLength);
         });
         builder.ComplexProperty(user => user.Consent, consent => consent.MapConsent());
+
+        // The medical certificate is a few columns, null when there is none; its scan is one of the student's documents.
+        builder.ComplexProperty(user => user.MedicalCertificate, certificate =>
+        {
+            certificate.MapReadOnlyProperties();
+            certificate.Property(value => value.Number).HasMaxLength(MedicalCertificate.MaxNumberLength);
+            certificate.Property(value => value.Categories).HasMaxLength(MedicalCertificate.MaxCategoriesLength);
+        });
         builder.HasIndex(user => user.Email).IsUnique();
         builder.HasOne<Branch>().WithMany().HasForeignKey(user => user.BranchId).OnDelete(DeleteBehavior.Restrict);
 

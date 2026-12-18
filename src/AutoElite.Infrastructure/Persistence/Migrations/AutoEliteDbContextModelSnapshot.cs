@@ -400,6 +400,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("AdmittedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("admitted_on");
+
                     b.Property<int>("AttendedTheoryLessons")
                         .HasColumnType("integer")
                         .HasColumnName("attended_theory_lessons");
@@ -413,6 +417,19 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("category");
+
+                    b.Property<Guid?>("CertificateIssuedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("certificate_issued_by");
+
+                    b.Property<DateOnly?>("CertificateIssuedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("certificate_issued_on");
+
+                    b.Property<string>("CertificateNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("certificate_number");
 
                     b.Property<DateOnly?>("ClosedOn")
                         .HasColumnType("date")
@@ -457,6 +474,19 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_student_minor");
 
+                    b.Property<string>("ManualAdmissionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("manual_admission_reason");
+
+                    b.Property<DateTime?>("ManuallyAdmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("manually_admitted_at_utc");
+
+                    b.Property<Guid?>("ManuallyAdmittedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("manually_admitted_by");
+
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at_utc");
@@ -486,6 +516,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("stage");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
@@ -718,15 +754,29 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId")
                         .HasDatabaseName("ix_contracts_branch_id");
 
+                    b.HasIndex("CertificateIssuedBy")
+                        .HasDatabaseName("ix_contracts_certificate_issued_by");
+
+                    b.HasIndex("CertificateNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contracts_certificate_number")
+                        .HasFilter("certificate_number IS NOT NULL");
+
                     b.HasIndex("CourseId")
                         .HasDatabaseName("ix_contracts_course_id");
 
                     b.HasIndex("CuratorId")
                         .HasDatabaseName("ix_contracts_curator_id");
 
+                    b.HasIndex("ManuallyAdmittedBy")
+                        .HasDatabaseName("ix_contracts_manually_admitted_by");
+
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("ix_contracts_number");
+
+                    b.HasIndex("Stage")
+                        .HasDatabaseName("ix_contracts_stage");
 
                     b.HasIndex("StartDate")
                         .HasDatabaseName("ix_contracts_start_date");
@@ -2866,6 +2916,40 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("access_log_retention_years");
 
+                    b.Property<bool>("AdmissionRequiresMedicalCertificate")
+                        .HasColumnType("boolean")
+                        .HasColumnName("admission_requires_medical_certificate");
+
+                    b.Property<bool>("AdmissionRequiresNoDebt")
+                        .HasColumnType("boolean")
+                        .HasColumnName("admission_requires_no_debt");
+
+                    b.Property<bool>("AdmissionRequiresPracticeHours")
+                        .HasColumnType("boolean")
+                        .HasColumnName("admission_requires_practice_hours");
+
+                    b.Property<bool>("AdmissionRequiresTests")
+                        .HasColumnType("boolean")
+                        .HasColumnName("admission_requires_tests");
+
+                    b.Property<bool>("AdmissionRequiresTheory")
+                        .HasColumnType("boolean")
+                        .HasColumnName("admission_requires_theory");
+
+                    b.Property<int>("AdmissionTestCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("admission_test_count");
+
+                    b.Property<int>("AdmissionTheoryPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("admission_theory_percent");
+
+                    b.Property<string>("ContractCompletion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("contract_completion");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -2893,6 +2977,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
+
+                    b.Property<Guid?>("ExamRetakeServiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exam_retake_service_id");
+
+                    b.Property<int>("FreeExamRetakes")
+                        .HasColumnType("integer")
+                        .HasColumnName("free_exam_retakes");
 
                     b.Property<string>("LeadDistribution")
                         .IsRequired()
@@ -2923,6 +3015,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("max_failed_sign_ins");
 
+                    b.Property<int>("MedicalCertificateReminderDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("medical_certificate_reminder_days");
+
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at_utc");
@@ -2940,6 +3036,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<TimeSpan>("NextContactReminderLeadTime")
                         .HasColumnType("interval")
                         .HasColumnName("next_contact_reminder_lead_time");
+
+                    b.Property<string>("NotAdmittedPolicy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("not_admitted_policy");
 
                     b.Property<bool>("NotifyCuratorOfOverdue")
                         .HasColumnType("boolean")
@@ -2980,9 +3082,29 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("singleton");
 
+                    b.Property<int>("StateExamLongRetakeAfterFailures")
+                        .HasColumnType("integer")
+                        .HasColumnName("state_exam_long_retake_after_failures");
+
+                    b.Property<int>("StateExamLongRetakeMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("state_exam_long_retake_months");
+
+                    b.Property<int>("StateExamRetakeDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("state_exam_retake_days");
+
+                    b.Property<int>("StateExamTheoryValidMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("state_exam_theory_valid_months");
+
                     b.Property<TimeSpan>("StudentCancellationNotice")
                         .HasColumnType("interval")
                         .HasColumnName("student_cancellation_notice");
+
+                    b.Property<bool>("StudentsMayReportStateExam")
+                        .HasColumnType("boolean")
+                        .HasColumnName("students_may_report_state_exam");
 
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
@@ -3005,6 +3127,9 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_school_settings");
+
+                    b.HasIndex("ExamRetakeServiceId")
+                        .HasDatabaseName("ix_school_settings_exam_retake_service_id");
 
                     b.HasIndex("Singleton")
                         .IsUnique()
@@ -3278,6 +3403,105 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_staff_tasks_assignee_id_due_at_utc");
 
                     b.ToTable("staff_tasks", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StateExamAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at_utc");
+
+                    b.Property<Guid?>("ConfirmedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("confirmed_by");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Office")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("office");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("outcome");
+
+                    b.Property<string>("Part")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("part");
+
+                    b.Property<Guid>("RecordedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by");
+
+                    b.Property<bool>("ReportedByStudent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("reported_by_student");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<TimeOnly?>("TakenAt")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("taken_at");
+
+                    b.Property<DateOnly>("TakenOn")
+                        .HasColumnType("date")
+                        .HasColumnName("taken_on");
+
+                    b.HasKey("Id")
+                        .HasName("pk_state_exam_attempts");
+
+                    b.HasIndex("ConfirmedBy")
+                        .HasDatabaseName("ix_state_exam_attempts_confirmed_by");
+
+                    b.HasIndex("RecordedBy")
+                        .HasDatabaseName("ix_state_exam_attempts_recorded_by");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_state_exam_attempts_student_id");
+
+                    b.HasIndex("ContractId", "TakenOn")
+                        .HasDatabaseName("ix_state_exam_attempts_contract_id_taken_on");
+
+                    b.ToTable("state_exam_attempts", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StudyGroup", b =>
@@ -3778,6 +4002,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("lead_limit");
 
+                    b.Property<DateOnly?>("MedicalCertificateRemindedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("medical_certificate_reminded_on");
+
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at_utc");
@@ -3847,6 +4075,32 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(100)
                                 .HasColumnType("character varying(100)")
                                 .HasColumnName("full_name_middle_name");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "MedicalCertificate", "AutoElite.Domain.Entities.User.MedicalCertificate#MedicalCertificate", b1 =>
+                        {
+                            b1.Property<string>("Categories")
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("medical_certificate_categories");
+
+                            b1.Property<Guid?>("DocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("medical_certificate_document_id");
+
+                            b1.Property<DateOnly>("IssuedOn")
+                                .HasColumnType("date")
+                                .HasColumnName("medical_certificate_issued_on");
+
+                            b1.Property<string>("Number")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("medical_certificate_number");
+
+                            b1.Property<DateOnly>("ValidUntil")
+                                .HasColumnType("date")
+                                .HasColumnName("medical_certificate_valid_until");
                         });
 
                     b.HasKey("Id")
@@ -4604,6 +4858,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_contracts_branches_branch_id");
 
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CertificateIssuedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contracts_user_certificate_issued_by");
+
                     b.HasOne("AutoElite.Domain.Entities.Course", null)
                         .WithMany()
                         .HasForeignKey("CourseId")
@@ -4616,6 +4876,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CuratorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_contracts_user_curator_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ManuallyAdmittedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_contracts_user_manually_admitted_by");
 
                     b.HasOne("AutoElite.Domain.Entities.User", null)
                         .WithMany()
@@ -5086,6 +5352,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoElite.Domain.Entities.SchoolSettings", b =>
                 {
+                    b.HasOne("AutoElite.Domain.Entities.AdditionalService", null)
+                        .WithMany()
+                        .HasForeignKey("ExamRetakeServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_school_settings_additional_services_exam_retake_service_id");
+
                     b.OwnsMany("AutoElite.Domain.Entities.LeadLimitException", "LeadLimitExceptions", b1 =>
                         {
                             b1.Property<Guid>("SchoolSettingsId");
@@ -5188,6 +5460,36 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_staff_tasks_user_assignee_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StateExamAttempt", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_state_exam_attempts_user_confirmed_by");
+
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_state_exam_attempts_contracts_contract_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_state_exam_attempts_user_recorded_by");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_state_exam_attempts_user_student_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StudyGroup", b =>

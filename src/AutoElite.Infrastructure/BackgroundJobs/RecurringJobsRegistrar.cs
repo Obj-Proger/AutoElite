@@ -33,6 +33,12 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
     /// <summary>The identifier of the job that reminds students of the parts of their payment schedules.</summary>
     public const string SendPaymentRemindersJobId = "send-payment-reminders";
 
+    /// <summary>The identifier of the job that works out the stages of the students.</summary>
+    public const string RefreshStudentStagesJobId = "refresh-student-stages";
+
+    /// <summary>The identifier of the job that reminds students that the medical certificate ends.</summary>
+    public const string SendMedicalCertificateRemindersJobId = "send-medical-certificate-reminders";
+
     private static readonly RecurringJobOptions _utc = new() { TimeZone = TimeZoneInfo.Utc };
 
     /// <inheritdoc />
@@ -56,6 +62,13 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
             _utc);
         recurringJobs.AddOrUpdate<SystemJobs>(
             SendPaymentRemindersJobId, jobs => jobs.SendPaymentRemindersAsync(CancellationToken.None), Cron.Hourly(), _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            RefreshStudentStagesJobId, jobs => jobs.RefreshStudentStagesAsync(CancellationToken.None), Cron.Hourly(), _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            SendMedicalCertificateRemindersJobId,
+            jobs => jobs.SendMedicalCertificateRemindersAsync(CancellationToken.None),
+            Cron.Hourly(),
+            _utc);
         recurringJobs.AddOrUpdate<MaintenanceJobs>(
             CleanUpJobId, jobs => jobs.CleanUpAsync(CancellationToken.None), Cron.Daily(3), _utc);
         recurringJobs.AddOrUpdate<FileCleanupJob>(

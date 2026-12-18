@@ -6,7 +6,7 @@ namespace AutoElite.Application.Exams.StartExamTest;
 
 /// <summary>
 /// Checks that the contract is the caller's and in the group of the exam, that the theory exam has begun and that the
-/// contract has not taken it, and starts the attempt.
+/// contract has not taken it, and that the student is admitted when the school requires it, and starts the attempt.
 /// </summary>
 internal sealed class StartExamTestCommandHandler(
     IRepository<Exam> examRepository,
@@ -15,6 +15,7 @@ internal sealed class StartExamTestCommandHandler(
     IRepository<TestTemplate> templateRepository,
     ITestSessionRepository sessionRepository,
     TestAttempts testAttempts,
+    StudentPaths.StudentPaths paths,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<StartExamTestCommand, Guid>
 {
@@ -37,6 +38,10 @@ internal sealed class StartExamTestCommandHandler(
 
         if (await sessionRepository.ExistsForExamAsync(exam.Id, contract.Id, cancellationToken))
             return Result.Failure<Guid>(ApplicationErrors.Exam.AttemptAlreadyTaken);
+
+        var admissionResult = await paths.CheckAdmissionAsync(contract, cancellationToken);
+        if (admissionResult.IsFailure)
+            return Result.Failure<Guid>(admissionResult.Error);
 
         var template = await templateRepository.GetByIdAsync(exam.TestTemplateId!.Value, cancellationToken);
         if (template is null)

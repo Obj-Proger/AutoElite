@@ -44,5 +44,10 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
             exceptions.Property(exception => exception.Limit);
         });
         builder.Navigation(settings => settings.LeadLimitExceptions).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // The rules are read as records made of the stored columns.
+        builder.Ignore(settings => settings.AdmissionRules);
+        builder.Ignore(settings => settings.StateExamRules);
+        builder.HasOne<AdditionalService>().WithMany().HasForeignKey(settings => settings.ExamRetakeServiceId).OnDelete(DeleteBehavior.Restrict);
     }
 }

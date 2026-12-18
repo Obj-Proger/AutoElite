@@ -15,6 +15,14 @@ public interface IContractQueries
     Task<PagedList<ContractListItem>> GetListAsync(
         ContractListFilter filter, DataScope scope, PageRequest page, CancellationToken cancellationToken = default);
 
+    /// <summary>Counts the contracts of the list at each stage; the stage of the filter itself is ignored.</summary>
+    /// <param name="filter">The conditions of the list.</param>
+    /// <param name="scope">The branches the caller may see.</param>
+    /// <param name="medicalCertificateEndsBy">The day by which a medical certificate counts as ending.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<ContractStageCounts> GetStageCountsAsync(
+        ContractListFilter filter, DataScope scope, DateOnly medicalCertificateEndsBy, CancellationToken cancellationToken = default);
+
     /// <summary>Reads all contracts of a student, the latest start first; a student has only a few.</summary>
     /// <param name="studentId">The identifier of the student.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>

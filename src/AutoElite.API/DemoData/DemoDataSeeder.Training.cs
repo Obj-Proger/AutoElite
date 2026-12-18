@@ -12,6 +12,7 @@ using AutoElite.Application.Practice.GetPracticeQuestions;
 using AutoElite.Application.StaffTasks.CompleteStaffTask;
 using AutoElite.Application.StaffTasks.CreateStaffTask;
 using AutoElite.Application.StaffTasks.StartStaffTask;
+using AutoElite.Application.StudentPaths.Admission;
 using AutoElite.Application.TestSessions.AnswerTestQuestion;
 using AutoElite.Application.TestSessions.GetTestSession;
 using AutoElite.Application.TestSessions.StartTest;
@@ -40,6 +41,9 @@ internal sealed partial class DemoDataSeeder
         "Плавно тормозит, но поздно включает поворотник.",
         "Змейка и эстакада без ошибок, в следующий раз выезжаем в город."
     ];
+
+    // The students of B-1 who sit the internal exams before the end of the course.
+    private static readonly string[] _examTakers = ["student1", "student2", "student4", "student5"];
 
     // Theory in the evening, through the topics of the course, three weeks back and three ahead: B-1 on Mondays,
     // Wednesdays and Fridays, B-2 on Tuesdays and Thursdays. The instructor marks the attendance after each lesson
@@ -257,6 +261,19 @@ internal sealed partial class DemoDataSeeder
             new ScheduleExamCommand(school.NorthGroupId, ExamKind.Theory, northAt, school.ExamTemplateId),
             cancellationToken);
 
+        // The group sits its internal exams before the end of the course, so the students are not admitted by the rules of
+        // the school; the manager admits them by hand the day before, with the reason.
+        timeline.At(theoryAt.AddDays(-1), async () =>
+        {
+            foreach (var login in _examTakers)
+            {
+                await SendAsync(
+                    school.Manager,
+                    new AdmitStudentManuallyCommand(
+                        school.Contracts[login], "Группа сдаёт внутренний экзамен до конца курса по решению руководителя школы"),
+                    cancellationToken);
+            }
+        });
         timeline.At(theoryAt.AddMinutes(5), async () =>
         {
             foreach (var (login, mistakes) in new[] { ("student1", 1), ("student2", 3), ("student4", 4), ("student5", 0) })

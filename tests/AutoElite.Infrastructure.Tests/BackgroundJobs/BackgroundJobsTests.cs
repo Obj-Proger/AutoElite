@@ -3,6 +3,7 @@ using AutoElite.Application.Leads.AssignWaitingLeads;
 using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;
+using AutoElite.Application.StudentPaths.Jobs;
 using AutoElite.Domain.Common;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
@@ -30,7 +31,9 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         RecurringJobsRegistrar.CleanUpJobId,
         RecurringJobsRegistrar.RemoveOrphanFilesJobId,
         RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId,
-        RecurringJobsRegistrar.SendPaymentRemindersJobId
+        RecurringJobsRegistrar.SendPaymentRemindersJobId,
+        RecurringJobsRegistrar.RefreshStudentStagesJobId,
+        RecurringJobsRegistrar.SendMedicalCertificateRemindersJobId
     ];
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -45,14 +48,18 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         await jobs.RemindOverdueStaffTasksAsync(CancellationToken);
         await jobs.RemindLeadContactsAsync(CancellationToken);
         await jobs.AssignWaitingLeadsAsync(CancellationToken);
+        await jobs.RefreshStudentStagesAsync(CancellationToken);
+        await jobs.SendMedicalCertificateRemindersAsync(CancellationToken);
         dispatcher.Result = Result.Failure(Error.Failure("Test.Failed", "The command failed."));
         var failing = () => jobs.SendRemindersAsync(CancellationToken);
 
-        dispatcher.Sent.Should().HaveCount(4);
+        dispatcher.Sent.Should().HaveCount(6);
         dispatcher.Sent[0].Should().BeOfType<SendRemindersCommand>();
         dispatcher.Sent[1].Should().BeOfType<RemindOverdueStaffTasksCommand>();
         dispatcher.Sent[2].Should().BeOfType<RemindLeadContactsCommand>();
         dispatcher.Sent[3].Should().BeOfType<AssignWaitingLeadsCommand>();
+        dispatcher.Sent[4].Should().BeOfType<RefreshStudentStagesCommand>();
+        dispatcher.Sent[5].Should().BeOfType<SendMedicalCertificateRemindersCommand>();
         await failing.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Test.Failed*");
     }
 

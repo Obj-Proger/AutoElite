@@ -105,6 +105,10 @@ public static class DependencyInjection
         services.AddScoped<ReportScopes>();
         services.AddScoped<AccessLogFilters>();
         services.AddScoped<SignatureAgreementStatuses>();
+        services.AddScoped<StudentPaths.StudentPaths>();
+        services.AddScoped<StudentPaths.ExamRetakes>();
+        services.AddScoped<StudentPaths.StudentPathAccess>();
+        services.AddScoped<StudentPaths.StateExam.StateExamAttempts>();
 
         RegisterOpenGenericImplementations(services, typeof(IRequestHandler<,>));
         RegisterOpenGenericImplementations(services, typeof(IValidator<>));

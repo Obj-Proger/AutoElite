@@ -130,6 +130,9 @@
   <data name="StaffTask.NotFound" xml:space="preserve">
     <value>Staff task was not found.</value>
   </data>
+  <data name="StateExamAttempt.NotFound" xml:space="preserve">
+    <value>State exam attempt was not found.</value>
+  </data>
   <data name="StudyGroup.NotFound" xml:space="preserve">
     <value>Study group was not found.</value>
   </data>

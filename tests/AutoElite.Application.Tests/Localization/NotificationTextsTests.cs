@@ -15,7 +15,10 @@ public partial class NotificationTextsTests
             .Select(field => (string)field.GetRawConstantValue()!)];
 
     private static readonly IReadOnlyList<string> _terms =
-        [.. Enum.GetValues<ExamKind>().Select(kind => NotificationTexts.Term(kind).Key)];
+        [
+            .. Enum.GetValues<ExamKind>().Select(kind => NotificationTexts.Term(kind).Key),
+            .. Enum.GetValues<StateExamOutcome>().Select(outcome => NotificationTexts.Term(outcome).Key)
+        ];
 
     private static readonly IReadOnlyList<string> _keys =
         [.. _names.Select(name => $"{name}.Title"), .. _names.Select(name => $"{name}.Body"), .. _terms];

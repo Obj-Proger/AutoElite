@@ -1,5 +1,3 @@
-using AutoElite.Domain.Policies;
-
 namespace AutoElite.Application.Users.RevokeRole;
 
 /// <summary>Checks the revocation policy, counting the administrators under a lock, and removes the assignment.</summary>

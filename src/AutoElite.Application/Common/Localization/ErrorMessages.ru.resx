@@ -334,6 +334,9 @@
   <data name="Contract.ServiceQuantityOutOfRange" xml:space="preserve">
     <value>Количество услуги — от 1 до 1000.</value>
   </data>
+  <data name="Contract.StageNotDefined" xml:space="preserve">
+    <value>Этап указан неверно.</value>
+  </data>
   <data name="Contract.StudentMismatch" xml:space="preserve">
     <value>Ученик не относится к этому договору.</value>
   </data>
@@ -432,6 +435,9 @@
   </data>
   <data name="Discount.ScopeNotDefined" xml:space="preserve">
     <value>На что действует скидка — указано неверно.</value>
+  </data>
+  <data name="Exam.NotAdmitted" xml:space="preserve">
+    <value>Ученик не допущен к внутреннему экзамену — допустить вручную может менеджер.</value>
   </data>
   <data name="IdentityDocument.DivisionCodeTooLong" xml:space="preserve">
     <value>Код подразделения слишком длинный.</value>
@@ -1669,6 +1675,9 @@
   <data name="StateExamAttempt.ContractTerminated" xml:space="preserve">
     <value>По расторгнутому договору попытку записать нельзя.</value>
   </data>
+  <data name="StateExamAttempt.NotFound" xml:space="preserve">
+    <value>Попытка экзамена в ГИБДД не найдена.</value>
+  </data>
   <data name="StateExamAttempt.OfficeTooLong" xml:space="preserve">
     <value>Название подразделения слишком длинное.</value>
   </data>
@@ -1686,6 +1695,18 @@
   </data>
   <data name="StateExamAttempt.UserIdEmpty" xml:space="preserve">
     <value>Не указан пользователь.</value>
+  </data>
+  <data name="StudentPath.CertificateNumberTaken" xml:space="preserve">
+    <value>Свидетельство с таким номером уже выдано по другому договору.</value>
+  </data>
+  <data name="StudentPath.ExamRetakeServiceHidden" xml:space="preserve">
+    <value>Услуга пересдачи скрыта — выберите действующую.</value>
+  </data>
+  <data name="StudentPath.ReportConfirmed" xml:space="preserve">
+    <value>Попытка уже подтверждена — изменить её может менеджер.</value>
+  </data>
+  <data name="StudentPath.ReportsOff" xml:space="preserve">
+    <value>Результаты экзамена в ГИБДД записывает школа.</value>
   </data>
   <data name="StudyGroup.AlreadyActive" xml:space="preserve">
     <value>Группа уже активна.</value>

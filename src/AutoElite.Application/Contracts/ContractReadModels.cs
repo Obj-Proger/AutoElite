@@ -8,6 +8,10 @@ namespace AutoElite.Application.Contracts;
 /// <param name="StudentId">Only contracts of this student.</param>
 /// <param name="HasDebt">Only contracts with, or only without, an amount still owed.</param>
 /// <param name="CuratorId">Only contracts this manager curates: the list «My students».</param>
+/// <param name="Stage">Only contracts at this stage of the way to the licence.</param>
+/// <param name="MedicalCertificateEndsBy">
+/// Only active contracts whose student has a medical certificate that ends by this day, or none at all is not counted.
+/// </param>
 public sealed record ContractListFilter(
     string? Search,
     ContractStatus? Status,
@@ -15,7 +19,15 @@ public sealed record ContractListFilter(
     Guid? BranchId,
     Guid? StudentId,
     bool? HasDebt,
-    Guid? CuratorId = null);
+    Guid? CuratorId = null,
+    StudentStage? Stage = null,
+    DateOnly? MedicalCertificateEndsBy = null);
+
+/// <summary>How many contracts of the list are at each stage, for the chips above the list.</summary>
+/// <param name="Total">All the contracts of the list.</param>
+/// <param name="ByStage">The contracts at each stage; a stage with none is left out.</param>
+/// <param name="MedicalCertificateEnding">The active contracts whose student's medical certificate ends soon or has ended.</param>
+public sealed record ContractStageCounts(int Total, IReadOnlyDictionary<StudentStage, int> ByStage, int MedicalCertificateEnding);
 
 /// <summary>A row of the contract list.</summary>
 /// <param name="Id">The identifier of the contract.</param>
@@ -37,6 +49,15 @@ public sealed record ContractListFilter(
 /// <param name="DebtAmount">The amount still owed; negative for an overpayment.</param>
 /// <param name="CuratorId">The manager who looks after the student under the contract, if any.</param>
 /// <param name="CuratorName">The full name of the curator, if any.</param>
+/// <param name="Stage">The stage of the way to the licence.</param>
+/// <param name="AdmittedOn">The day the student was admitted to the internal exam, if admitted.</param>
+/// <param name="CertificateNumber">The number of the certificate of completed training, if issued.</param>
+/// <param name="CertificateIssuedOn">The day of the certificate, if issued.</param>
+/// <param name="ClosedOn">The day the contract was completed or terminated, if it was.</param>
+/// <param name="CompletedPracticeHours">The practice hours driven.</param>
+/// <param name="CoursePracticeHours">The practice hours of the course.</param>
+/// <param name="MedicalCertificateValidUntil">The last day of the student's medical certificate, if recorded.</param>
+/// <param name="StateExamReports">The attempts in the traffic police the student reported and the staff have not confirmed.</param>
 public sealed record ContractListItem(
     Guid Id,
     string Number,
@@ -56,7 +77,16 @@ public sealed record ContractListItem(
     decimal PaidAmount,
     decimal DebtAmount,
     Guid? CuratorId = null,
-    string? CuratorName = null);
+    string? CuratorName = null,
+    StudentStage Stage = StudentStage.Learning,
+    DateOnly? AdmittedOn = null,
+    string? CertificateNumber = null,
+    DateOnly? CertificateIssuedOn = null,
+    DateOnly? ClosedOn = null,
+    decimal CompletedPracticeHours = 0m,
+    int CoursePracticeHours = 0,
+    DateOnly? MedicalCertificateValidUntil = null,
+    int StateExamReports = 0);
 
 /// <summary>The card of a contract with the progress of the training (FR-4.2, FR-4.3).</summary>
 /// <param name="Id">The identifier of the contract.</param>
