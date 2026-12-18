@@ -206,7 +206,7 @@
         if (_draft.Parts.Any(part => part.Share is not > 0 || part.Months is not >= 0 || part.Days is not >= 0))
             return L["Pricing.MissingPart"];
 
-        return TotalShare == 100 ? null : L["Pricing.SharesNot100"].Value;
+        return TotalShare == 100 ? null : L["Pricing.SharesNotWhole"].Value;
     }
 
     private Task CloseAsync() => OnClose.InvokeAsync();

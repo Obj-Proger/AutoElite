@@ -3469,7 +3469,7 @@
   <data name="Pricing.ShareOf" xml:space="preserve">
     <value>Share of part {0}, percent</value>
   </data>
-  <data name="Pricing.SharesNot100" xml:space="preserve">
+  <data name="Pricing.SharesNotWhole" xml:space="preserve">
     <value>The shares must add up to 100%.</value>
   </data>
   <data name="Pricing.TemplateNameHint" xml:space="preserve">

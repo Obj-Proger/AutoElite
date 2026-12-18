@@ -3469,7 +3469,7 @@
   <data name="Pricing.ShareOf" xml:space="preserve">
     <value>Доля части {0}, процентов</value>
   </data>
-  <data name="Pricing.SharesNot100" xml:space="preserve">
+  <data name="Pricing.SharesNotWhole" xml:space="preserve">
     <value>Доли должны давать в сумме 100%.</value>
   </data>
   <data name="Pricing.TemplateNameHint" xml:space="preserve">
