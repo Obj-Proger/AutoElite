@@ -32,7 +32,7 @@
         <Tab x:Name="StudentsTab" Title="{l:Text Tab.Students}" Icon="tab_students.png" Route="students" IsVisible="False">
             <ShellContent ContentTemplate="{DataTemplate pages:StudentsPage}" />
         </Tab>
-        <Tab x:Name="LeadsTab" Title="{l:Text Leads.Title}" Route="leads" IsVisible="False">
+        <Tab x:Name="LeadsTab" Title="{l:Text Leads.Title}" Icon="tab_leads.png" Route="leads" IsVisible="False">
             <ShellContent ContentTemplate="{DataTemplate pages:LeadsPage}" />
         </Tab>
         <Tab Title="{l:Text Tab.Chats}" Icon="tab_chats.png" Route="chats">
