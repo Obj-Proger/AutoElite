@@ -1,26 +1,27 @@
 using AutoElite.API.Common;
 using AutoElite.Application.Common.Pagination;
 using AutoElite.Application.Contracts;
+using AutoElite.Application.Contracts.AssignContractCurator;
 using AutoElite.Application.Contracts.ChangeContractPrice;
 using AutoElite.Application.Contracts.ChangeContractTransmission;
 using AutoElite.Application.Contracts.CompleteContract;
 using AutoElite.Application.Contracts.ContractMoney;
-using AutoElite.Application.Contracts.GetContractMoney;
-using AutoElite.Application.Contracts.QuoteContract;
 using AutoElite.Application.Contracts.DrawUpContract;
 using AutoElite.Application.Contracts.GetContract;
-using AutoElite.Application.Contracts.AssignContractCurator;
+using AutoElite.Application.Contracts.GetContractMoney;
+using AutoElite.Application.Contracts.GetContractStageCounts;
 using AutoElite.Application.Contracts.GetContracts;
-using AutoElite.Application.Contracts.GetMyCurator;
 using AutoElite.Application.Contracts.GetMyContracts;
+using AutoElite.Application.Contracts.GetMyCurator;
+using AutoElite.Application.Contracts.QuoteContract;
 using AutoElite.Application.Contracts.RescheduleContract;
 using AutoElite.Application.Contracts.TerminateContract;
-using AutoElite.Application.Contracts.GetContractStageCounts;
 using AutoElite.Application.StudentPaths;
 using AutoElite.Application.StudentPaths.Admission;
 using AutoElite.Application.StudentPaths.Certificate;
 using AutoElite.Application.StudentPaths.GetStudentPath;
 using AutoElite.Application.StudentPaths.StateExam;
+using AutoElite.Application.Theory;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -396,5 +397,74 @@ public sealed class ContractsController(IDispatcher dispatcher) : ApiControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> RecordStateExamAttempt(
         Guid contractId, RecordStateExamAttemptCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
+
+    /// <summary>
+    /// Reads the theory of a contract: each topic with its state, the lessons of the student's groups and those they come
+    /// to as a guest, the topics counted another way and the ways to make up a missed topic.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The theory of the student.</returns>
+    [HttpGet("{contractId:guid}/theory")]
+    [ProducesResponseType<StudentTheoryDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetTheory(Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetContractTheoryQuery(contractId), cancellationToken));
+
+    /// <summary>Counts a missed topic made up individually with the instructor, on the day it was made up.</summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The topic, the day and a comment.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The identifier of the credit.</returns>
+    [HttpPost("{contractId:guid}/topic-credits")]
+    [ProducesResponseType<CreatedResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> CreditTopic(Guid contractId, CreditTopicCommand command, CancellationToken cancellationToken) =>
+        RespondCreatedIn(
+            await dispatcher.Send(command with { ContractId = contractId }, cancellationToken), nameof(GetTheory), new { contractId });
+
+    /// <summary>Takes back a topic counted another way; it becomes a debt again if it was missed.</summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="creditId">The credit.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{contractId:guid}/topic-credits/{creditId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> RevokeTopicCredit(Guid contractId, Guid creditId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new RevokeTopicCreditCommand(contractId, creditId), cancellationToken));
+
+    /// <summary>
+    /// Shows what a transfer to another group of the same course would do: the hours that stay counted and the topics
+    /// the new group went through that would become a debt.
+    /// </summary>
+    /// <param name="contractId">The contract.</param>
+    /// <param name="toGroupId">The group to transfer to.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The transfer as it would be.</returns>
+    [HttpGet("{contractId:guid}/transfer-preview")]
+    [ProducesResponseType<TransferPreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> PreviewTransfer(Guid contractId, Guid toGroupId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new PreviewTransferQuery(contractId, toGroupId), cancellationToken));
+
+    /// <summary>
+    /// Transfers the student to another group of the same course: attended topics stay counted, and what the new group
+    /// went through without them becomes a debt.
+    /// </summary>
+    /// <param name="contractId">The contract; it takes the place of the one in the body.</param>
+    /// <param name="command">The group to transfer to.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The transfer as it was made.</returns>
+    [HttpPost("{contractId:guid}/transfer")]
+    [ProducesResponseType<TransferPreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> Transfer(Guid contractId, TransferStudentCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { ContractId = contractId }, cancellationToken));
 }

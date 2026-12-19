@@ -724,4 +724,92 @@ public static class ApplicationErrors
         public static readonly Error ExamRetakeServiceHidden = Error.Conflict(
             "StudentPath.ExamRetakeServiceHidden", "The retake service is hidden; choose an offered one.");
     }
+
+    /// <summary>Errors of theory that need more than one record to check.</summary>
+    public static class Theory
+    {
+        /// <summary>Another classroom of the branch has this name.</summary>
+        public static readonly Error ClassroomNameTaken = Error.Conflict(
+            "Theory.ClassroomNameTaken", "Another classroom of the branch has this name.");
+
+        /// <summary>The classroom already has a lesson at this time.</summary>
+        public static readonly Error ClassroomBusy = Error.Conflict(
+            "Theory.ClassroomBusy", "The classroom already has a lesson at this time.");
+
+        /// <summary>The classroom is in another branch than the group.</summary>
+        public static readonly Error ClassroomOfAnotherBranch = Error.Conflict(
+            "Theory.ClassroomOfAnotherBranch", "The classroom is in another branch than the group.");
+
+        /// <summary>The classroom is not in use.</summary>
+        public static readonly Error ClassroomInactive = Error.Conflict(
+            "Theory.ClassroomInactive", "The classroom is not in use.");
+
+        /// <summary>Some lessons of the plan overlap other lessons.</summary>
+        public static readonly Error PlanHasConflicts = Error.Conflict(
+            "Theory.PlanHasConflicts", "Some lessons of the plan overlap other lessons.");
+
+        /// <summary>Every topic of the course is already covered from this topic on.</summary>
+        public static readonly Error NothingToPlan = Error.Conflict(
+            "Theory.NothingToPlan", "Every topic of the course is already covered from this topic on.");
+
+        /// <summary>The topics of the course have no academic hours yet.</summary>
+        public static readonly Error TopicsNotPlanned = Error.Conflict(
+            "Theory.TopicsNotPlanned", "The topics of the course have no academic hours yet.");
+
+        /// <summary>The school does not allow this way of making up a topic.</summary>
+        public static readonly Error MakeUpNotAllowed = Error.Conflict(
+            "Theory.MakeUpNotAllowed", "The school does not allow this way of making up a topic.");
+
+        /// <summary>The topic has questions: pass its test instead.</summary>
+        public static readonly Error TopicHasQuestions = Error.Conflict(
+            "Theory.TopicHasQuestions", "The topic has questions: pass its test instead.");
+
+        /// <summary>The topic has no questions to test.</summary>
+        public static readonly Error TopicHasNoQuestions = Error.Conflict(
+            "Theory.TopicHasNoQuestions", "The topic has no questions to test.");
+
+        /// <summary>The topic is not missed.</summary>
+        public static readonly Error TopicNotMissed = Error.Conflict(
+            "Theory.TopicNotMissed", "The topic is not missed.");
+
+        /// <summary>The topic is already counted.</summary>
+        public static readonly Error TopicAlreadyCounted = Error.Conflict(
+            "Theory.TopicAlreadyCounted", "The topic is already counted.");
+
+        /// <summary>The student is in no group of the course.</summary>
+        public static readonly Error NoCurrentGroup = Error.Conflict(
+            "Theory.NoCurrentGroup", "The student is in no group of the course.");
+
+        /// <summary>The student is already in this group.</summary>
+        public static readonly Error TransferToSameGroup = Error.Validation(
+            "Theory.TransferToSameGroup", "The student is already in this group.");
+
+        /// <summary>The lesson is of the student's own group.</summary>
+        public static readonly Error OwnGroupLesson = Error.Conflict(
+            "Theory.OwnGroupLesson", "The lesson is of the student's own group.");
+
+        /// <summary>The lesson has already started.</summary>
+        public static readonly Error LessonStarted = Error.Conflict(
+            "Theory.LessonStarted", "The lesson has already started.");
+
+        /// <summary>The lesson has no free seats.</summary>
+        public static readonly Error LessonFull = Error.Conflict(
+            "Theory.LessonFull", "The lesson has no free seats.");
+
+        /// <summary>The materials of the topic are not open yet.</summary>
+        public static readonly Error TopicNotOpen = Error.Forbidden(
+            "Theory.TopicNotOpen", "The materials of the topic are not open yet.");
+
+        /// <summary>The file is not attached to the topic.</summary>
+        public static readonly Error DocumentNotOfTopic = Error.Validation(
+            "Theory.DocumentNotOfTopic", "The file is not attached to the topic.");
+
+        /// <summary>The test is of another student.</summary>
+        public static readonly Error CheckNotOfStudent = Error.NotFound(
+            "Theory.CheckNotOfStudent", "The test is of another student.");
+
+        /// <summary>Only lessons that have not started can be moved with their topics.</summary>
+        public static readonly Error NotLaterLessons = Error.Conflict(
+            "Theory.NotLaterLessons", "Only lessons that have not started can be moved with their topics.");
+    }
 }

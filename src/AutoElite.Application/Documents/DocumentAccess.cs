@@ -7,6 +7,7 @@ internal sealed class DocumentAccess(
     IDocumentRepository documentRepository,
     DocumentOwners owners,
     IUserRepository userRepository,
+    Theory.TopicMaterialAccess materialAccess,
     ICurrentUser currentUser)
 {
     /// <summary>
@@ -22,7 +23,8 @@ internal sealed class DocumentAccess(
             return Result.Failure<Document>(ApplicationErrors.NotFound<Document>());
 
         if (await owners.GetAccessAsync(document.Owner, cancellationToken) >= DocumentAccessLevel.Read
-            || await IsProfilePhotoAsync(document, cancellationToken))
+            || await IsProfilePhotoAsync(document, cancellationToken)
+            || await materialAccess.IsOpenToStudentAsync(document, cancellationToken))
             return document;
 
         return Result.Failure<Document>(ApplicationErrors.NotFound<Document>());

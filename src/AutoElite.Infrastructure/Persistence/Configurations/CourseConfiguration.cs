@@ -18,6 +18,7 @@ internal sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.ComplexProperty(course => course.Price, price => price.MapMoney());
         builder.ComplexProperty(course => course.TheoryPrice, price => price.MapMoney());
 
+        builder.Ignore(course => course.OrderedTopics);
         builder.HasMany(course => course.Topics).WithOne().HasForeignKey(CourseKey).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(course => course.Topics).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
@@ -32,5 +33,9 @@ internal sealed class CourseTopicConfiguration : IEntityTypeConfiguration<Course
         builder.ConfigureChild("course_topics", CourseConfiguration.CourseKey);
         builder.Property(topic => topic.Title).HasMaxLength(CourseTopic.MaxTitleLength);
         builder.Property(topic => topic.Description).HasMaxLength(CourseTopic.MaxDescriptionLength);
+        builder.Ignore(topic => topic.QuestionTopicIds);
+        builder.PrimitiveCollection(topic => topic.TestTopicIds)
+            .HasField("_testTopicIds")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

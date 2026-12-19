@@ -9,9 +9,9 @@ using AutoElite.Application.Settings.GetLeadSettings;
 using AutoElite.Application.Settings.GetSchoolSettings;
 using AutoElite.Application.Settings.GetSignInSettings;
 using AutoElite.Application.Settings.GetWebsite;
+using AutoElite.Application.Settings.PaymentGateway;
 using AutoElite.Application.Settings.UpdateExamSettings;
 using AutoElite.Application.Settings.UpdateLeadSettings;
-using AutoElite.Application.Settings.PaymentGateway;
 using AutoElite.Application.Settings.UpdateMoneySettings;
 using AutoElite.Application.Settings.UpdatePaymentScheduleSettings;
 using AutoElite.Application.Settings.UpdatePracticeSettings;
@@ -21,6 +21,7 @@ using AutoElite.Application.SignatureAgreements;
 using AutoElite.Application.SignatureAgreements.GetDefaultSignatureAgreement;
 using AutoElite.Application.SignatureAgreements.GetSignatureAgreementEditions;
 using AutoElite.Application.SignatureAgreements.PublishSignatureAgreement;
+using AutoElite.Application.Theory;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -262,4 +263,21 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdatePaymentReceipts(UpdatePaymentReceiptsCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command, cancellationToken));
+
+    /// <summary>Reads the section «Theory»: the academic hour, the ways to make up a topic, the materials and online lessons.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The rules of the theory.</returns>
+    [HttpGet("theory")]
+    [ProducesResponseType<TheorySettingsDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetTheory(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetTheorySettingsQuery(), cancellationToken));
+
+    /// <summary>Changes the section «Theory»; lessons already planned keep their hours.</summary>
+    /// <param name="settings">The rules of the theory.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("theory")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> UpdateTheory(TheorySettingsDetails settings, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new UpdateTheorySettingsCommand(settings), cancellationToken));
 }

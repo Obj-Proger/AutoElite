@@ -1,3 +1,4 @@
+using AutoElite.Application.Theory;
 using AutoElite.Application.Exams;
 using AutoElite.Application.Settings;
 using AutoElite.Application.StudentPaths;
@@ -53,6 +54,10 @@ internal sealed class ExamFixture
 
     public FakeStudyGroupRepository Groups { get; } = new();
 
+    public FakeCourseRepository CourseRepository { get; } = new();
+
+    public FakeTheoryLessonRepository Lessons { get; } = new();
+
     public InMemoryRepository<TestTemplate> Templates { get; } = new();
 
     public FakeContractRepository Contracts { get; } = new();
@@ -86,7 +91,13 @@ internal sealed class ExamFixture
     public TestAttempts CreateAttempts(TimeProvider clock) => new(Sessions, new SessionQuestions(Picker), clock);
 
     public StudentPaths.StudentPaths CreatePaths(TimeProvider clock) =>
-        new(PathReader, new SchoolSettingsProvider(Settings), new LocalTimes(Branches, Settings), clock);
+        new(
+            PathReader,
+            CourseRepository,
+            new TheoryBooks(Groups, Lessons, new FakeTopicCreditRepository(), new SchoolSettingsProvider(Settings), clock),
+            new SchoolSettingsProvider(Settings),
+            new LocalTimes(Branches, Settings),
+            clock);
 
     public ExamRetakes CreateRetakes() => new(PathReader, new SchoolSettingsProvider(Settings), Services);
 

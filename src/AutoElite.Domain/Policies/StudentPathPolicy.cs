@@ -146,8 +146,11 @@ public static class StudentPathPolicy
 
 /// <summary>The facts of a student's training that the way to the licence is worked out from.</summary>
 /// <param name="Status">The status of the contract.</param>
-/// <param name="TheoryLessonsPlanned">The theory lessons of the student's group that are not cancelled, held or ahead.</param>
-/// <param name="TheoryLessonsAttended">The theory lessons the student attended.</param>
+/// <param name="TheoryLessonsPlanned">
+/// The academic hours of the curriculum, or, for a course without planned hours, the theory lessons of the student's group
+/// that are not cancelled, held or ahead.
+/// </param>
+/// <param name="TheoryLessonsAttended">The hours that count for the student, or the theory lessons the student attended.</param>
 /// <param name="PracticeHoursDone">The practice hours the student drove.</param>
 /// <param name="PracticeHoursRequired">The practice hours of the course.</param>
 /// <param name="Overdue">What the contract has overdue.</param>

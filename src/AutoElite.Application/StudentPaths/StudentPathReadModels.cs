@@ -36,11 +36,12 @@ public sealed record StudentPathStep(StudentStage Stage, DateOnly? ReachedOn);
 /// <param name="IsAdmitted">Whether the student is admitted, by the conditions or by hand.</param>
 /// <param name="MeetsConditions">Whether every condition the school switched on is met.</param>
 /// <param name="Checks">Each condition the school switched on.</param>
-/// <param name="TheoryLessonsHeld">The group's lessons already held, of those counted.</param>
+/// <param name="TheoryLessonsHeld">The group's lessons already held, of those counted, or the hours due so far.</param>
 /// <param name="PracticeHoursBooked">The hours of driving booked ahead.</param>
 /// <param name="OverdueDays">How many days the oldest overdue part is late.</param>
 /// <param name="OverdueCurrency">The currency of the amount overdue.</param>
 /// <param name="Manual">The admission by hand, if given.</param>
+/// <param name="TheoryInHours">Whether the theory is counted in academic hours rather than in lessons.</param>
 public sealed record AdmissionDetails(
     bool IsAdmitted,
     bool MeetsConditions,
@@ -49,7 +50,8 @@ public sealed record AdmissionDetails(
     decimal PracticeHoursBooked,
     int OverdueDays,
     string OverdueCurrency,
-    ManualAdmissionDetails? Manual);
+    ManualAdmissionDetails? Manual,
+    bool TheoryInHours = false);
 
 /// <summary>An admission by hand.</summary>
 /// <param name="Reason">Why the student was admitted.</param>

@@ -24,6 +24,10 @@ internal sealed class QuestionRepository(AutoEliteDbContext dbContext) : Reposit
                 .Where(question => question.ExternalCode != null && externalCodes.Contains(question.ExternalCode))
                 .ToListAsync(cancellationToken);
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Question>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        await WithOptions().Where(question => ids.Contains(question.Id)).ToListAsync(cancellationToken);
+
     private IQueryable<Question> WithOptions() =>
         Aggregates.Include(question => question.Options.OrderBy(option => option.Position));
 }

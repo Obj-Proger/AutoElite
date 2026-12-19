@@ -1,4 +1,5 @@
 using AutoElite.API.Common;
+using AutoElite.Application.Theory;
 using AutoElite.Application.TheoryLessons;
 using AutoElite.Application.TheoryLessons.CancelTheoryLesson;
 using AutoElite.Application.TheoryLessons.ChangeTheoryLessonInstructor;
@@ -133,4 +134,82 @@ public sealed class TheoryLessonsController(IDispatcher dispatcher) : ApiControl
     public async Task<IActionResult> MarkAttendance(
         Guid lessonId, MarkAttendanceCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { LessonId = lessonId }, cancellationToken));
+
+    /// <summary>Changes by hand the parts of topics a scheduled lesson covers.</summary>
+    /// <param name="lessonId">The lesson; it takes the place of the one in the body.</param>
+    /// <param name="command">The parts, in order.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{lessonId:guid}/topics")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ChangeTopics(Guid lessonId, ChangeLessonTopicsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { LessonId = lessonId }, cancellationToken));
+
+    /// <summary>Changes where a lesson is held: in a classroom of the group's branch, or online with its own video link.</summary>
+    /// <param name="lessonId">The lesson; it takes the place of the one in the body.</param>
+    /// <param name="command">The format, the classroom and the video link.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{lessonId:guid}/setting")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ChangeSetting(Guid lessonId, ChangeLessonSettingCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { LessonId = lessonId }, cancellationToken));
+
+    /// <summary>
+    /// Shows what cancelling or moving a lesson would do to it and to the lessons after it, without saving anything.
+    /// </summary>
+    /// <param name="lessonId">The lesson; it takes the place of the one in the change.</param>
+    /// <param name="change">The change.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The lessons as they were and as they would become.</returns>
+    [HttpPost("{lessonId:guid}/change/preview")]
+    [ProducesResponseType<LessonChangePreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> PreviewChange(Guid lessonId, TheoryLessonChange change, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new PreviewTheoryLessonChangeQuery(change with { LessonId = lessonId }), cancellationToken));
+
+    /// <summary>
+    /// Cancels or moves a lesson, either alone or shifting its topics on to the lessons after it; the students are
+    /// notified.
+    /// </summary>
+    /// <param name="lessonId">The lesson; it takes the place of the one in the change.</param>
+    /// <param name="change">The change.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The lessons as they were and as they became.</returns>
+    [HttpPost("{lessonId:guid}/change")]
+    [ProducesResponseType<LessonChangePreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> Change(Guid lessonId, TheoryLessonChange change, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new ChangeTheoryLessonCommand(change with { LessonId = lessonId }), cancellationToken));
+
+    /// <summary>Adds a student of another group of the course as a guest, to make up the topics of the lesson.</summary>
+    /// <param name="lessonId">The lesson; it takes the place of the one in the body.</param>
+    /// <param name="command">The guest's contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{lessonId:guid}/guests")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> AddGuest(Guid lessonId, AddLessonGuestCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { LessonId = lessonId }, cancellationToken));
+
+    /// <summary>Removes a guest who was not marked yet.</summary>
+    /// <param name="lessonId">The lesson.</param>
+    /// <param name="contractId">The guest's contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{lessonId:guid}/guests/{contractId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> RemoveGuest(Guid lessonId, Guid contractId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new RemoveLessonGuestCommand(lessonId, contractId), cancellationToken));
 }

@@ -130,7 +130,7 @@ public sealed class CoursePersistenceTests(DatabaseFixture database) : IClassFix
 
         details!.Name.Should().Be(course.Name);
         details.PriceCurrency.Should().Be("RUB");
-        details.Topics.Should().Equal(new CourseTopicItem(topicId, 1, "Сигналы светофора", "Регулировщик"));
+        details.Topics.Should().BeEquivalentTo([new CourseTopicItem(topicId, 1, "Сигналы светофора", "Регулировщик", 0, [])]);
         (await queries.GetAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
     }
 }

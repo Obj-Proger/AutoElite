@@ -71,6 +71,16 @@ public static class DependencyInjection
         services.AddScoped<ContractCurators>();
         services.AddScoped<ContractAccess>();
         services.AddScoped<PaymentAccess>();
+        services.AddScoped<Theory.TheoryAccess>();
+        services.AddScoped<Theory.TheoryBooks>();
+        services.AddScoped<Theory.TheoryViews>();
+        services.AddScoped<Theory.TheoryStudents>();
+        services.AddScoped<Theory.TopicMakeUp>();
+        services.AddScoped<Theory.StudentTransfer>();
+        services.AddScoped<Theory.GroupSchedulePlanner>();
+        services.AddScoped<Theory.LessonShifter>();
+        services.AddScoped<Theory.TopicMaterialAccess>();
+        services.AddScoped<Theory.SchoolSettingsProviderAccess>();
         services.AddScoped<ContractPricing>();
         services.AddScoped<PaymentGatewaySettingsProvider>();
         services.AddScoped<OnlinePayments>();

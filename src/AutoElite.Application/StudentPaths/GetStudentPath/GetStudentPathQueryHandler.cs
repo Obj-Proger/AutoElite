@@ -59,7 +59,8 @@ internal sealed class GetStudentPathQueryHandler(
             records.PracticeHoursBooked,
             evaluation.Overdue.Days,
             evaluation.Overdue.Amount.Currency.Code,
-            manual);
+            manual,
+            records.TheoryInHours);
 
         var internalResults = new List<InternalExamAttempt>(records.InternalResults.Count);
         foreach (var group in records.InternalResults.GroupBy(result => result.Kind))

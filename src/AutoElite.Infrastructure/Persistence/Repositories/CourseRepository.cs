@@ -22,7 +22,9 @@ internal sealed class CourseRepository(AutoEliteDbContext dbContext) : Repositor
     public async Task<bool> IsTopicInUseAsync(Guid topicId, CancellationToken cancellationToken = default)
     {
         if (await DbContext.Set<Question>().AnyAsync(question => question.TopicId == topicId, cancellationToken)
-            || await DbContext.Set<TheoryLesson>().AnyAsync(lesson => lesson.TopicId == topicId, cancellationToken))
+            || await DbContext.Set<TheoryLesson>().AnyAsync(lesson => lesson.TopicId == topicId, cancellationToken)
+            || await DbContext.Set<TopicCredit>().AnyAsync(credit => credit.TopicId == topicId, cancellationToken)
+            || await DbContext.Set<TopicCheck>().AnyAsync(check => check.TopicId == topicId, cancellationToken))
             return true;
 
         var topic = topicId.ToString();
@@ -32,6 +34,10 @@ internal sealed class CourseRepository(AutoEliteDbContext dbContext) : Repositor
                     SELECT 1
                     FROM test_templates AS template, jsonb_array_elements(template.blocks) AS block
                     WHERE jsonb_exists(block -> {TestBlocksConverter.TopicIdsProperty}, {topic})
+                ) OR EXISTS (
+                    SELECT 1
+                    FROM theory_lessons AS lesson
+                    WHERE lesson.parts @> jsonb_build_array(jsonb_build_object('TopicId', {topic}))
                 ) AS "Value"
                 """)
             .ToListAsync(cancellationToken);

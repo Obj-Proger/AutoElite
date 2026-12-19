@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace AutoElite.Infrastructure.Persistence.Configurations;
 
-/// <summary>Maps <see cref="StudyGroup"/> with its enrollments, which are loaded and saved with the group.</summary>
+/// <summary>
+/// Maps <see cref="StudyGroup"/> with its enrollments and the topics opened early, which are loaded and saved with the
+/// group, and its schedule template, kept as JSON.
+/// </summary>
 internal sealed class StudyGroupConfiguration : IEntityTypeConfiguration<StudyGroup>
 {
     /// <summary>The foreign key of the enrollments to the group.</summary>
@@ -18,6 +21,11 @@ internal sealed class StudyGroupConfiguration : IEntityTypeConfiguration<StudyGr
         builder.HasOne<User>().WithMany().HasForeignKey(group => group.TheoryInstructorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Branch>().WithMany().HasForeignKey(group => group.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(group => group.StartDate);
+        builder.Property(group => group.VideoLink).HasMaxLength(LessonSetting.MaxVideoLinkLength);
+        builder.ComplexProperty(group => group.Template, template => template.ToJson("template"));
+
+        builder.HasMany(group => group.OpenedTopics).WithOne().HasForeignKey(GroupKey).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(group => group.OpenedTopics).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasMany(group => group.Enrollments).WithOne().HasForeignKey(GroupKey).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(group => group.Enrollments).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -40,5 +48,19 @@ internal sealed class GroupEnrollmentConfiguration : IEntityTypeConfiguration<Gr
             .IsUnique()
             .HasFilter("withdrawn_at_utc IS NULL");
         builder.HasIndex(enrollment => enrollment.ContractId);
+        builder.HasOne<StudyGroup>().WithMany().HasForeignKey(enrollment => enrollment.TransferredFromGroupId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>Maps <see cref="GroupTopicOpening"/>; a topic is opened to a group at most once.</summary>
+internal sealed class GroupTopicOpeningConfiguration : IEntityTypeConfiguration<GroupTopicOpening>
+{
+    /// <inheritdoc />
+    public void Configure(EntityTypeBuilder<GroupTopicOpening> builder)
+    {
+        builder.ConfigureChild("group_topic_openings", StudyGroupConfiguration.GroupKey);
+        builder.HasIndex(StudyGroupConfiguration.GroupKey, nameof(GroupTopicOpening.TopicId)).IsUnique();
+        builder.HasOne<CourseTopic>().WithMany().HasForeignKey(opening => opening.TopicId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<User>().WithMany().HasForeignKey(opening => opening.OpenedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -41,7 +41,10 @@ namespace AutoElite.Application.Documents;
 /// </item>
 /// <item>
 /// <term>Course topic</term>
-/// <description>Administrators manage; theory instructors contribute; everyone signed in reads.</description>
+/// <description>
+/// Administrators manage; theory instructors contribute; managers read; a student reads the file of a material once the
+/// topic is open to them.
+/// </description>
 /// </item>
 /// <item><term>Chat</term><description>Its current members contribute.</description></item>
 /// <item>
@@ -179,7 +182,11 @@ internal sealed class DocumentOwners(
         if (IsAdministrator)
             return DocumentAccessLevel.Manage;
 
-        return currentUser.IsInRole(UserRole.TheoryInstructor) ? DocumentAccessLevel.Contribute : DocumentAccessLevel.Read;
+        if (currentUser.IsInRole(UserRole.TheoryInstructor))
+            return DocumentAccessLevel.Contribute;
+
+        // Students read the file of a material once its topic is open to them (see TopicMaterialAccess), not the topic's.
+        return IsManager ? DocumentAccessLevel.Read : DocumentAccessLevel.None;
     }
 
     private async Task<DocumentAccessLevel> ForChatAsync(Guid chatId, CancellationToken cancellationToken)

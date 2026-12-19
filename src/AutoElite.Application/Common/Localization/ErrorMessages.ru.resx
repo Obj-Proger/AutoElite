@@ -268,6 +268,9 @@
   <data name="Classroom.NameTooLong" xml:space="preserve">
     <value>Название аудитории слишком длинное.</value>
   </data>
+  <data name="Classroom.NotFound" xml:space="preserve">
+    <value>Аудитория не найдена.</value>
+  </data>
   <data name="Contract.AdmissionReasonEmpty" xml:space="preserve">
     <value>Укажите причину ручного допуска.</value>
   </data>
@@ -460,6 +463,9 @@
   <data name="Exam.NotAdmitted" xml:space="preserve">
     <value>Ученик не допущен к внутреннему экзамену — допустить вручную может менеджер.</value>
   </data>
+  <data name="GroupTopicOpening.NotFound" xml:space="preserve">
+    <value>Открытие темы не найдено.</value>
+  </data>
   <data name="IdentityDocument.DivisionCodeTooLong" xml:space="preserve">
     <value>Код подразделения слишком длинный.</value>
   </data>
@@ -504,6 +510,9 @@
   </data>
   <data name="LeadActivity.NotFound" xml:space="preserve">
     <value>Запись журнала лида не найдена.</value>
+  </data>
+  <data name="LessonGuest.NotFound" xml:space="preserve">
+    <value>Гость занятия не найден.</value>
   </data>
   <data name="ListItem.ListNotDefined" xml:space="preserve">
     <value>Указан неизвестный список.</value>
@@ -552,6 +561,9 @@
   </data>
   <data name="NonWorkingDay.NameTooLong" xml:space="preserve">
     <value>Название нерабочих дней слишком длинное.</value>
+  </data>
+  <data name="NonWorkingDay.NotFound" xml:space="preserve">
+    <value>Нерабочий день не найден.</value>
   </data>
   <data name="NonWorkingDay.TooLong" xml:space="preserve">
     <value>Нерабочих дней подряд — не больше 62.</value>
@@ -1945,6 +1957,69 @@
   <data name="TestTemplate.TopicInSeveralBlocks" xml:space="preserve">
     <value>Тема может входить только в один блок.</value>
   </data>
+  <data name="Theory.CheckNotOfStudent" xml:space="preserve">
+    <value>Тест не найден.</value>
+  </data>
+  <data name="Theory.ClassroomBusy" xml:space="preserve">
+    <value>Аудитория в это время занята.</value>
+  </data>
+  <data name="Theory.ClassroomInactive" xml:space="preserve">
+    <value>Аудитория не используется.</value>
+  </data>
+  <data name="Theory.ClassroomNameTaken" xml:space="preserve">
+    <value>В филиале уже есть аудитория с таким названием.</value>
+  </data>
+  <data name="Theory.ClassroomOfAnotherBranch" xml:space="preserve">
+    <value>Аудитория в другом филиале, чем группа.</value>
+  </data>
+  <data name="Theory.DocumentNotOfTopic" xml:space="preserve">
+    <value>Файл не прикреплён к теме.</value>
+  </data>
+  <data name="Theory.LessonFull" xml:space="preserve">
+    <value>На занятии нет свободных мест.</value>
+  </data>
+  <data name="Theory.LessonStarted" xml:space="preserve">
+    <value>Занятие уже началось.</value>
+  </data>
+  <data name="Theory.MakeUpNotAllowed" xml:space="preserve">
+    <value>Школа не разрешает такой способ отработки.</value>
+  </data>
+  <data name="Theory.NoCurrentGroup" xml:space="preserve">
+    <value>Ученик не состоит в группе курса.</value>
+  </data>
+  <data name="Theory.NotLaterLessons" xml:space="preserve">
+    <value>Сдвинуть темы можно только у занятий, которые ещё не начались.</value>
+  </data>
+  <data name="Theory.NothingToPlan" xml:space="preserve">
+    <value>Все темы курса с этой темы уже распределены.</value>
+  </data>
+  <data name="Theory.OwnGroupLesson" xml:space="preserve">
+    <value>Это занятие собственной группы ученика.</value>
+  </data>
+  <data name="Theory.PlanHasConflicts" xml:space="preserve">
+    <value>Часть занятий плана пересекается с другими занятиями.</value>
+  </data>
+  <data name="Theory.TopicAlreadyCounted" xml:space="preserve">
+    <value>Тема уже засчитана.</value>
+  </data>
+  <data name="Theory.TopicHasNoQuestions" xml:space="preserve">
+    <value>По теме нет вопросов для теста.</value>
+  </data>
+  <data name="Theory.TopicHasQuestions" xml:space="preserve">
+    <value>По теме есть вопросы — пройдите тест.</value>
+  </data>
+  <data name="Theory.TopicNotMissed" xml:space="preserve">
+    <value>Тема не пропущена.</value>
+  </data>
+  <data name="Theory.TopicNotOpen" xml:space="preserve">
+    <value>Материалы темы пока закрыты.</value>
+  </data>
+  <data name="Theory.TopicsNotPlanned" xml:space="preserve">
+    <value>У тем курса ещё не указаны академические часы.</value>
+  </data>
+  <data name="Theory.TransferToSameGroup" xml:space="preserve">
+    <value>Ученик уже в этой группе.</value>
+  </data>
   <data name="TheoryLesson.AlreadyGuest" xml:space="preserve">
     <value>Ученик уже записан гостем на это занятие.</value>
   </data>
@@ -2056,6 +2131,9 @@
   <data name="TopicCheck.AlreadySubmitted" xml:space="preserve">
     <value>Ответы теста уже отправлены.</value>
   </data>
+  <data name="TopicCheck.NotFound" xml:space="preserve">
+    <value>Проверка темы не найдена.</value>
+  </data>
   <data name="TopicCheck.QuestionsNotValid" xml:space="preserve">
     <value>В тесте должно быть от 1 до 30 разных вопросов.</value>
   </data>
@@ -2071,6 +2149,9 @@
   <data name="TopicCredit.CourseMismatch" xml:space="preserve">
     <value>Договор на другой курс.</value>
   </data>
+  <data name="TopicCredit.NotFound" xml:space="preserve">
+    <value>Зачёт темы не найден.</value>
+  </data>
   <data name="TopicMaterial.BodyEmpty" xml:space="preserve">
     <value>Напишите текст статьи.</value>
   </data>
@@ -2085,6 +2166,9 @@
   </data>
   <data name="TopicMaterial.MinutesOutOfRange" xml:space="preserve">
     <value>Время материала — от 1 до 600 минут.</value>
+  </data>
+  <data name="TopicMaterial.NotFound" xml:space="preserve">
+    <value>Материал не найден.</value>
   </data>
   <data name="TopicMaterial.TitleEmpty" xml:space="preserve">
     <value>Укажите название материала.</value>

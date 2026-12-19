@@ -48,6 +48,7 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
         // The rules are read as records made of the stored columns.
         builder.Ignore(settings => settings.AdmissionRules);
         builder.Ignore(settings => settings.StateExamRules);
+        builder.Ignore(settings => settings.TheoryRules);
         builder.HasOne<AdditionalService>().WithMany().HasForeignKey(settings => settings.ExamRetakeServiceId).OnDelete(DeleteBehavior.Restrict);
     }
 }

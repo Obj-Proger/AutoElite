@@ -24,4 +24,7 @@ internal sealed class FakeContractRepository : InMemoryRepository<Contract>, ICo
     public Task<IReadOnlyList<Contract>> GetOpenOfStudentAsync(Guid studentId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Contract>>(
             [.. Items.Where(contract => contract.StudentId == studentId && contract.Status != ContractStatus.Terminated)]);
+
+    public Task<IReadOnlyList<Contract>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Contract>>([.. Items.Where(item => ids.Contains(item.Id))]);
 }

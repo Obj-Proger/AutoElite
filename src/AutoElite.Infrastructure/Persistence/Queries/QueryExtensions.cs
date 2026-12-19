@@ -37,11 +37,22 @@ internal static class QueryExtensions
         if (string.IsNullOrWhiteSpace(search))
             return null;
 
-        var escaped = search.Trim()
+        return $"%{ExactPattern(search)}%";
+    }
+
+    /// <summary>
+    /// Builds the pattern that matches exactly the trimmed text, with the LIKE wildcards escaped by
+    /// <see cref="LikeEscape"/>; with ILIKE it compares names without regard to case.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The pattern.</returns>
+    public static string ExactPattern(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        return text.Trim()
             .Replace(LikeEscape, LikeEscape + LikeEscape, StringComparison.Ordinal)
             .Replace("%", LikeEscape + "%", StringComparison.Ordinal)
             .Replace("_", LikeEscape + "_", StringComparison.Ordinal);
-
-        return $"%{escaped}%";
     }
 }

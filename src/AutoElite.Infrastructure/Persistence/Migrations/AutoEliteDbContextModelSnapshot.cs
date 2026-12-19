@@ -394,6 +394,62 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.ToTable("chat_messages", (string)null);
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.Classroom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_classrooms");
+
+                    b.HasIndex("BranchId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_classrooms_branch_id_name");
+
+                    b.ToTable("classrooms", (string)null);
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.Contract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1011,6 +1067,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AcademicHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("academic_hours");
+
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid")
                         .HasColumnName("course_id");
@@ -1023,6 +1083,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
+
+                    b.PrimitiveCollection<Guid[]>("TestTopicIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("test_topic_ids");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -1634,6 +1699,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("study_group_id");
 
+                    b.Property<Guid?>("TransferredFromGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transferred_from_group_id");
+
                     b.Property<DateTime?>("WithdrawnAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("withdrawn_at_utc");
@@ -1647,12 +1716,53 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.HasIndex("StudentId")
                         .HasDatabaseName("ix_group_enrollments_student_id");
 
+                    b.HasIndex("TransferredFromGroupId")
+                        .HasDatabaseName("ix_group_enrollments_transferred_from_group_id");
+
                     b.HasIndex("StudyGroupId", "ContractId")
                         .IsUnique()
                         .HasDatabaseName("ix_group_enrollments_study_group_id_contract_id")
                         .HasFilter("withdrawn_at_utc IS NULL");
 
                     b.ToTable("group_enrollments", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.GroupTopicOpening", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("OpenedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at_utc");
+
+                    b.Property<Guid>("OpenedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("opened_by_user_id");
+
+                    b.Property<Guid>("StudyGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("study_group_id");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("topic_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_group_topic_openings");
+
+                    b.HasIndex("OpenedByUserId")
+                        .HasDatabaseName("ix_group_topic_openings_opened_by_user_id");
+
+                    b.HasIndex("TopicId")
+                        .HasDatabaseName("ix_group_topic_openings_topic_id");
+
+                    b.HasIndex("StudyGroupId", "TopicId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_group_topic_openings_study_group_id_topic_id");
+
+                    b.ToTable("group_topic_openings", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Lead", b =>
@@ -1963,6 +2073,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("contract_id");
 
+                    b.Property<bool>("IsGuest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_guest");
+
                     b.Property<bool>("IsPresent")
                         .HasColumnType("boolean")
                         .HasColumnName("is_present");
@@ -2000,6 +2114,51 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_lesson_attendance_theory_lesson_id_contract_id");
 
                     b.ToTable("lesson_attendance", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.LessonGuest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AddedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at_utc");
+
+                    b.Property<Guid>("AddedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by_user_id");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<Guid>("TheoryLessonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("theory_lesson_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lesson_guests");
+
+                    b.HasIndex("AddedByUserId")
+                        .HasDatabaseName("ix_lesson_guests_added_by_user_id");
+
+                    b.HasIndex("ContractId")
+                        .HasDatabaseName("ix_lesson_guests_contract_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_lesson_guests_student_id");
+
+                    b.HasIndex("TheoryLessonId", "ContractId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lesson_guests_theory_lesson_id_contract_id");
+
+                    b.ToTable("lesson_guests", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.ListItem", b =>
@@ -2070,6 +2229,56 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_list_items_list_sort_order");
 
                     b.ToTable("list_items", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.NonWorkingDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_non_working_days");
+
+                    b.HasIndex("StartDate")
+                        .HasDatabaseName("ix_non_working_days_start_date");
+
+                    b.ToTable("non_working_days", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Notification", b =>
@@ -2907,6 +3116,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AcademicBreakMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("academic_break_minutes");
+
+                    b.Property<int>("AcademicHourMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("academic_hour_minutes");
+
                     b.PrimitiveCollection<string[]>("AcceptedPaymentMethods")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -2986,6 +3203,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("free_exam_retakes");
 
+                    b.Property<bool>("GroupMakeUp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("group_make_up");
+
+                    b.Property<bool>("IndividualMakeUp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("individual_make_up");
+
                     b.Property<string>("LeadDistribution")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -3010,6 +3235,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<int>("LowRatingThreshold")
                         .HasColumnType("integer")
                         .HasColumnName("low_rating_threshold");
+
+                    b.Property<string>("MaterialVisibility")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("material_visibility");
 
                     b.Property<int>("MaxFailedSignIns")
                         .HasColumnType("integer")
@@ -3047,6 +3278,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("notify_curator_of_overdue");
 
+                    b.Property<int>("OnlineJoinLeadMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("online_join_lead_minutes");
+
                     b.Property<int>("PaymentReminderDaysBefore")
                         .HasColumnType("integer")
                         .HasColumnName("payment_reminder_days_before");
@@ -3069,6 +3304,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<bool>("SelfStudyCredit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("self_study_credit");
+
+                    b.Property<int>("SelfStudyPassPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("self_study_pass_percent");
 
                     b.Property<TimeSpan>("SessionIdleLifetime")
                         .HasColumnType("interval")
@@ -3540,6 +3783,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("end_date");
 
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("format");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -3571,6 +3820,30 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TheoryInstructorId")
                         .HasColumnType("uuid")
                         .HasColumnName("theory_instructor_id");
+
+                    b.Property<string>("VideoLink")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("video_link");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Template", "AutoElite.Domain.Entities.StudyGroup.Template#GroupScheduleTemplate", b1 =>
+                        {
+                            b1.Property<int>("AcademicHours");
+
+                            b1.Property<Guid?>("ClassroomId");
+
+                            b1.Property<int>("DayMask");
+
+                            b1.Property<string>("Format")
+                                .IsRequired()
+                                .HasMaxLength(64);
+
+                            b1.Property<TimeOnly>("StartTime");
+
+                            b1
+                                .ToJson("template")
+                                .HasColumnType("jsonb");
+                        });
 
                     b.HasKey("Id")
                         .HasName("pk_study_groups");
@@ -3817,10 +4090,18 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AcademicHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("academic_hours");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("cancellation_reason");
+
+                    b.Property<Guid?>("ClassroomId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("classroom_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -3829,6 +4110,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("format");
 
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid")
@@ -3862,6 +4149,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("topic_id");
 
+                    b.Property<string>("VideoLink")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("video_link");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Time", "AutoElite.Domain.Entities.TheoryLesson.Time#TimeInterval", b1 =>
                         {
                             b1.IsRequired();
@@ -3875,8 +4167,26 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                                 .HasColumnName("start_utc");
                         });
 
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_parts", "AutoElite.Domain.Entities.TheoryLesson._parts#LessonTopicPart", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("FirstHour");
+
+                            b1.Property<int>("LastHour");
+
+                            b1.Property<Guid>("TopicId");
+
+                            b1
+                                .ToJson("parts")
+                                .HasColumnType("jsonb");
+                        });
+
                     b.HasKey("Id")
                         .HasName("pk_theory_lessons");
+
+                    b.HasIndex("ClassroomId")
+                        .HasDatabaseName("ix_theory_lessons_classroom_id");
 
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_theory_lessons_group_id");
@@ -3891,6 +4201,252 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_theory_lessons_topic_id");
 
                     b.ToTable("theory_lessons", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.TopicCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<int?>("CorrectCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("correct_count");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<bool?>("Passed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("passed");
+
+                    b.PrimitiveCollection<Guid[]>("QuestionIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("question_ids");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at_utc");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("topic_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_topic_checks");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_topic_checks_student_id");
+
+                    b.HasIndex("TopicId")
+                        .HasDatabaseName("ix_topic_checks_topic_id");
+
+                    b.HasIndex("ContractId", "TopicId")
+                        .HasDatabaseName("ix_topic_checks_contract_id_topic_id");
+
+                    b.ToTable("topic_checks", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.TopicCredit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CheckId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("check_id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("comment");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("CreditedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("credited_by_user_id");
+
+                    b.Property<DateOnly>("CreditedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("credited_on");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("topic_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_topic_credits");
+
+                    b.HasIndex("CheckId")
+                        .HasDatabaseName("ix_topic_credits_check_id");
+
+                    b.HasIndex("CreditedByUserId")
+                        .HasDatabaseName("ix_topic_credits_credited_by_user_id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_topic_credits_student_id");
+
+                    b.HasIndex("TopicId")
+                        .HasDatabaseName("ix_topic_credits_topic_id");
+
+                    b.HasIndex("ContractId", "TopicId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_topic_credits_contract_id_topic_id");
+
+                    b.ToTable("topic_credits", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.TopicMaterial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .HasMaxLength(100000)
+                        .HasColumnType("character varying(100000)")
+                        .HasColumnName("body");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<int?>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<Guid>("TopicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("topic_id");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_topic_materials");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_topic_materials_course_id");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_topic_materials_document_id");
+
+                    b.HasIndex("TopicId", "Position")
+                        .HasDatabaseName("ix_topic_materials_topic_id_position");
+
+                    b.ToTable("topic_materials", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.TrainingGround", b =>
@@ -4850,6 +5406,16 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_chat_messages_users_sender_id");
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.Classroom", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_classrooms_branches_branch_id");
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.Contract", b =>
                 {
                     b.HasOne("AutoElite.Domain.Entities.Branch", null)
@@ -5121,6 +5687,36 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_group_enrollments_study_group_study_group_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.StudyGroup", null)
+                        .WithMany()
+                        .HasForeignKey("TransferredFromGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_group_enrollments_study_group_transferred_from_group_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.GroupTopicOpening", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OpenedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_topic_openings_user_opened_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.StudyGroup", null)
+                        .WithMany("OpenedTopics")
+                        .HasForeignKey("StudyGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_topic_openings_study_group_study_group_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.CourseTopic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_topic_openings_course_topics_topic_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Lead", b =>
@@ -5241,6 +5837,37 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_lesson_attendance_theory_lesson_theory_lesson_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.LessonGuest", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AddedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_guests_user_added_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_guests_contracts_contract_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_guests_user_student_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.TheoryLesson", null)
+                        .WithMany("Guests")
+                        .HasForeignKey("TheoryLessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_guests_theory_lesson_theory_lesson_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Notification", b =>
@@ -5547,6 +6174,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoElite.Domain.Entities.TheoryLesson", b =>
                 {
+                    b.HasOne("AutoElite.Domain.Entities.Classroom", null)
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_theory_lessons_classrooms_classroom_id");
+
                     b.HasOne("AutoElite.Domain.Entities.StudyGroup", null)
                         .WithMany()
                         .HasForeignKey("GroupId")
@@ -5567,6 +6200,90 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_theory_lessons_course_topics_topic_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.TopicCheck", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_checks_contracts_contract_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_checks_user_student_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.CourseTopic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_checks_course_topics_topic_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.TopicCredit", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.TopicCheck", null)
+                        .WithMany()
+                        .HasForeignKey("CheckId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_topic_credits_topic_checks_check_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_credits_contracts_contract_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreditedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_credits_user_credited_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_credits_user_student_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.CourseTopic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_credits_course_topics_topic_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.TopicMaterial", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_materials_courses_course_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_topic_materials_documents_document_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.CourseTopic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_materials_course_topics_topic_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.TrainingGround", b =>
@@ -5726,6 +6443,8 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AutoElite.Domain.Entities.StudyGroup", b =>
                 {
                     b.Navigation("Enrollments");
+
+                    b.Navigation("OpenedTopics");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.TestSession", b =>
@@ -5736,6 +6455,8 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AutoElite.Domain.Entities.TheoryLesson", b =>
                 {
                     b.Navigation("Attendance");
+
+                    b.Navigation("Guests");
                 });
 #pragma warning restore 612, 618
         }

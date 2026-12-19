@@ -31,4 +31,8 @@ internal sealed class ContractRepository(AutoEliteDbContext dbContext) : Reposit
             .Where(contract => contract.StudentId == studentId && contract.Status != ContractStatus.Terminated)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Contract>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        await Aggregates.Where(contract => ids.Contains(contract.Id)).AsSplitQuery().ToListAsync(cancellationToken);
 }

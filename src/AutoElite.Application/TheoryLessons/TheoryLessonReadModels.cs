@@ -25,6 +25,12 @@ public sealed record TheoryScheduleFilter(
 /// <param name="StartUtc">The start in UTC.</param>
 /// <param name="EndUtc">The end in UTC.</param>
 /// <param name="Status">The lesson status.</param>
+/// <param name="Format">Whether the lesson is held in person or online.</param>
+/// <param name="AcademicHours">The academic hours of the lesson.</param>
+/// <param name="ClassroomName">The classroom of a lesson in person, if chosen.</param>
+/// <param name="TopicTitles">
+/// The titles of every topic the lesson covers, in order, when it covers more than its first one; otherwise empty.
+/// </param>
 public sealed record TheoryLessonItem(
     Guid Id,
     Guid GroupId,
@@ -36,12 +42,20 @@ public sealed record TheoryLessonItem(
     string InstructorName,
     DateTime StartUtc,
     DateTime EndUtc,
-    TheoryLessonStatus Status);
+    TheoryLessonStatus Status,
+    LessonFormat Format = LessonFormat.InPerson,
+    int AcademicHours = 0,
+    string? ClassroomName = null,
+    IReadOnlyList<string>? TopicTitles = null);
 
 /// <summary>A lesson in the schedule of a student, with the student's own attendance.</summary>
 /// <param name="Lesson">The lesson.</param>
 /// <param name="IsPresent">Whether the student attended, or <see langword="null"/> if attendance is not marked yet.</param>
-public sealed record StudentTheoryLessonItem(TheoryLessonItem Lesson, bool? IsPresent);
+/// <param name="IsGuest">Whether the student comes to the lesson of another group as a guest.</param>
+/// <param name="JoinUrl">The video link of an online lesson, given from <paramref name="JoinFromUtc"/> until its end.</param>
+/// <param name="JoinFromUtc">When the student may join an online lesson.</param>
+public sealed record StudentTheoryLessonItem(
+    TheoryLessonItem Lesson, bool? IsPresent, bool IsGuest = false, string? JoinUrl = null, DateTime? JoinFromUtc = null);
 
 /// <summary>The lessons of a group with what is needed to decide who may read them.</summary>
 /// <param name="BranchId">The branch of the group, if any.</param>
@@ -58,6 +72,7 @@ public sealed record GroupTheoryLessons(Guid? BranchId, Guid TheoryInstructorId,
 /// <param name="IsPresent">Whether the student attended, or <see langword="null"/> if not marked yet.</param>
 /// <param name="Comment">The comment of the mark, if any.</param>
 /// <param name="MarkedAtUtc">When the mark was last made, if it was.</param>
+/// <param name="IsGuest">Whether the student comes from another group to make up a topic.</param>
 public sealed record LessonParticipantItem(
     Guid ContractId,
     string ContractNumber,
@@ -66,7 +81,8 @@ public sealed record LessonParticipantItem(
     Guid? StudentPhotoDocumentId,
     bool? IsPresent,
     string? Comment,
-    DateTime? MarkedAtUtc);
+    DateTime? MarkedAtUtc,
+    bool IsGuest = false);
 
 /// <summary>The card of a lesson with its attendance.</summary>
 /// <param name="Id">The identifier of the lesson.</param>
@@ -84,8 +100,15 @@ public sealed record LessonParticipantItem(
 /// <param name="CancellationReason">Why the lesson was cancelled, if it was.</param>
 /// <param name="Participants">
 /// The current members of the group and the students already marked, by student name; together they are the
-/// roster the instructor marks.
+/// roster the instructor marks, with the guests from other groups.
 /// </param>
+/// <param name="Format">Whether the lesson is held in person or online.</param>
+/// <param name="AcademicHours">The academic hours of the lesson.</param>
+/// <param name="ClassroomId">The classroom of a lesson in person, if chosen.</param>
+/// <param name="ClassroomName">The name of the classroom.</param>
+/// <param name="LessonVideoLink">The video link set on the lesson itself, if any.</param>
+/// <param name="VideoLink">The video link of an online lesson: its own, or else its group's.</param>
+/// <param name="Parts">The parts of topics the lesson covers.</param>
 public sealed record TheoryLessonDetails(
     Guid Id,
     Guid GroupId,
@@ -100,4 +123,11 @@ public sealed record TheoryLessonDetails(
     DateTime EndUtc,
     TheoryLessonStatus Status,
     string? CancellationReason,
-    IReadOnlyList<LessonParticipantItem> Participants);
+    IReadOnlyList<LessonParticipantItem> Participants,
+    LessonFormat Format = LessonFormat.InPerson,
+    int AcademicHours = 0,
+    Guid? ClassroomId = null,
+    string? ClassroomName = null,
+    string? LessonVideoLink = null,
+    string? VideoLink = null,
+    IReadOnlyList<Theory.LessonPartItem>? Parts = null);

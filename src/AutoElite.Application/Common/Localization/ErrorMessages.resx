@@ -31,6 +31,9 @@
   <data name="ChatMessage.NotFound" xml:space="preserve">
     <value>Chat message was not found.</value>
   </data>
+  <data name="Classroom.NotFound" xml:space="preserve">
+    <value>Classroom was not found.</value>
+  </data>
   <data name="Contract.NotFound" xml:space="preserve">
     <value>Contract was not found.</value>
   </data>
@@ -70,6 +73,9 @@
   <data name="GroupEnrollment.NotFound" xml:space="preserve">
     <value>Group enrollment was not found.</value>
   </data>
+  <data name="GroupTopicOpening.NotFound" xml:space="preserve">
+    <value>Topic opening was not found.</value>
+  </data>
   <data name="Lead.NotFound" xml:space="preserve">
     <value>Lead was not found.</value>
   </data>
@@ -85,8 +91,14 @@
   <data name="LessonAttendance.NotFound" xml:space="preserve">
     <value>Attendance mark was not found.</value>
   </data>
+  <data name="LessonGuest.NotFound" xml:space="preserve">
+    <value>Lesson guest was not found.</value>
+  </data>
   <data name="ListItem.NotFound" xml:space="preserve">
     <value>The list item was not found.</value>
+  </data>
+  <data name="NonWorkingDay.NotFound" xml:space="preserve">
+    <value>Non-working day was not found.</value>
   </data>
   <data name="Notification.NotFound" xml:space="preserve">
     <value>Notification was not found.</value>
@@ -144,6 +156,15 @@
   </data>
   <data name="TheoryLesson.NotFound" xml:space="preserve">
     <value>Theory lesson was not found.</value>
+  </data>
+  <data name="TopicCheck.NotFound" xml:space="preserve">
+    <value>Topic check was not found.</value>
+  </data>
+  <data name="TopicCredit.NotFound" xml:space="preserve">
+    <value>Topic credit was not found.</value>
+  </data>
+  <data name="TopicMaterial.NotFound" xml:space="preserve">
+    <value>Material was not found.</value>
   </data>
   <data name="TrainingGround.NotFound" xml:space="preserve">
     <value>Training ground was not found.</value>

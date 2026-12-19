@@ -15,4 +15,10 @@ public interface IQuestionRepository : IRepository<Question>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<Question>> GetByExternalCodesAsync(
         IReadOnlyCollection<string> externalCodes, CancellationToken cancellationToken = default);
+
+    /// <summary>Gets questions by their identifiers, with their options; the missing ones are left out.</summary>
+    /// <param name="ids">The identifiers.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The questions found.</returns>
+    Task<IReadOnlyList<Question>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 }

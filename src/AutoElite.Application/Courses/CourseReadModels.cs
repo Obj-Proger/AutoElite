@@ -28,7 +28,17 @@ public sealed record CourseListItem(
 /// <param name="Position">The one-based position in the curriculum.</param>
 /// <param name="Title">The title.</param>
 /// <param name="Description">The description, if any.</param>
-public sealed record CourseTopicItem(Guid Id, int Position, string Title, string? Description);
+/// <param name="AcademicHours">The academic hours the topic takes; 0 while not planned.</param>
+/// <param name="TestTopicIds">The topics its self-study test draws questions from; empty for the topic itself.</param>
+/// <param name="MaterialCount">How many materials the topic has.</param>
+public sealed record CourseTopicItem(
+    Guid Id,
+    int Position,
+    string Title,
+    string? Description,
+    int AcademicHours = 0,
+    IReadOnlyList<Guid>? TestTopicIds = null,
+    int MaterialCount = 0);
 
 /// <summary>A course with its curriculum.</summary>
 /// <param name="Id">The identifier of the course.</param>

@@ -1,4 +1,6 @@
+using AutoElite.Application.Courses;
 using AutoElite.Application.Settings;
+using AutoElite.Application.Theory;
 
 namespace AutoElite.Application.StudentPaths;
 
@@ -7,7 +9,12 @@ namespace AutoElite.Application.StudentPaths;
 /// list of students can filter by it.
 /// </summary>
 internal sealed class StudentPaths(
-    IStudentPathReader reader, SchoolSettingsProvider settingsProvider, LocalTimes localTimes, TimeProvider timeProvider)
+    IStudentPathReader reader,
+    ICourseRepository courseRepository,
+    TheoryBooks theoryBooks,
+    SchoolSettingsProvider settingsProvider,
+    LocalTimes localTimes,
+    TimeProvider timeProvider)
 {
     /// <summary>Works out the way of a contract on the current day of its branch.</summary>
     /// <param name="contract">The contract.</param>
@@ -19,7 +26,7 @@ internal sealed class StudentPaths(
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
         var timeZone = await localTimes.GetTimeZoneAsync(contract.BranchId, cancellationToken);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcNow, timeZone));
-        var records = await reader.ReadAsync(contract, timeZone, utcNow, cancellationToken);
+        var records = await InHoursAsync(contract, await reader.ReadAsync(contract, timeZone, utcNow, cancellationToken), cancellationToken);
         var overdue = contract.OverdueOn(today);
 
         var facts = new StudentPathFacts(
@@ -39,6 +46,28 @@ internal sealed class StudentPaths(
         var path = StudentPathPolicy.Evaluate(facts, settings.AdmissionRules, settings.StateExamRules, today);
 
         return new StudentPathEvaluation(path, records, overdue, settings, today, utcNow);
+    }
+
+    /// <summary>
+    /// Counts the theory in academic hours once every topic of the course has its hours: attended or counted another way,
+    /// of the hours of the curriculum. A course without planned hours keeps counting lessons of the current group.
+    /// </summary>
+    private async Task<StudentPathRecords> InHoursAsync(Contract contract, StudentPathRecords records, CancellationToken cancellationToken)
+    {
+        var course = await courseRepository.GetByIdAsync(contract.CourseId, cancellationToken);
+        if (course is null || course.Topics.Count == 0 || course.Topics.Any(topic => topic.AcademicHours == 0))
+            return records;
+
+        var book = await theoryBooks.LoadAsync(course, [contract.Id], cancellationToken);
+        var progress = book.For(contract.Id).Progress;
+
+        return records with
+        {
+            TheoryLessonsPlanned = progress.PlannedHours,
+            TheoryLessonsAttended = progress.CountedHours,
+            TheoryLessonsHeld = progress.Topics.Sum(topic => Math.Min(topic.Hours, topic.CoveredHours)),
+            TheoryInHours = true,
+        };
     }
 
     /// <summary>

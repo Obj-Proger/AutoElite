@@ -34,6 +34,11 @@ internal sealed class UnitOfWork(AutoEliteDbContext dbContext) : IUnitOfWork
         {
             throw new ConcurrencyConflictException("Another request saved a conflicting record at the same time.", exception);
         }
+        catch (PostgresException exception) when (exception.SqlState is PostgresErrorCodes.ExclusionViolation)
+        {
+            // The overlap constraints of theory lessons are checked at commit, so that a new schedule can replace lessons.
+            throw new ConcurrencyConflictException("Another request saved an overlapping lesson at the same time.", exception);
+        }
     }
 
     private static bool ViolatesUniqueness(DbUpdateException exception) =>

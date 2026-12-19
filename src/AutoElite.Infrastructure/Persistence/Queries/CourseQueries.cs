@@ -52,13 +52,24 @@ internal sealed class CourseQueries(AutoEliteDbContext dbContext) : ICourseQueri
             .Include(found => found.Topics.OrderBy(topic => topic.Position))
             .FirstOrDefaultAsync(found => found.Id == courseId, cancellationToken);
 
-        return course is null
-            ? null
-            : new CourseDetails(
-                course.Id, course.Name, course.Category, course.Price.Amount, course.Price.Currency.Code, course.TheoryHours,
-                course.PracticeHours, course.Description, course.IsActive, course.IsShownOnSite,
-                [.. course.Topics.Select(topic => new CourseTopicItem(topic.Id, topic.Position, topic.Title, topic.Description))],
-                course.TheoryPrice?.Amount);
+        if (course is null)
+            return null;
+
+        var materials = await dbContext.Set<TopicMaterial>().AsNoTracking()
+            .Where(material => material.CourseId == courseId)
+            .GroupBy(material => material.TopicId)
+            .Select(group => new { TopicId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.TopicId, group => group.Count, cancellationToken);
+
+        return new CourseDetails(
+            course.Id, course.Name, course.Category, course.Price.Amount, course.Price.Currency.Code, course.TheoryHours,
+            course.PracticeHours, course.Description, course.IsActive, course.IsShownOnSite,
+            [
+                .. course.Topics.Select(topic => new CourseTopicItem(
+                    topic.Id, topic.Position, topic.Title, topic.Description, topic.AcademicHours, [.. topic.TestTopicIds],
+                    materials.GetValueOrDefault(topic.Id)))
+            ],
+            course.TheoryPrice?.Amount);
     }
 
     /// <inheritdoc />

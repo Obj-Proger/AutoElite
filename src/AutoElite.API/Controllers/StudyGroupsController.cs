@@ -11,6 +11,7 @@ using AutoElite.Application.StudyGroups.GetStudyGroups;
 using AutoElite.Application.StudyGroups.ReactivateStudyGroup;
 using AutoElite.Application.StudyGroups.UpdateStudyGroup;
 using AutoElite.Application.StudyGroups.WithdrawFromStudyGroup;
+using AutoElite.Application.Theory;
 using AutoElite.Application.TheoryLessons;
 using AutoElite.Application.TheoryLessons.GetGroupTheoryLessons;
 using Microsoft.AspNetCore.Mvc;
@@ -154,4 +155,81 @@ public sealed class StudyGroupsController(IDispatcher dispatcher) : ApiControlle
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetExams(Guid groupId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new GetGroupExamsQuery(groupId), cancellationToken));
+
+    /// <summary>
+    /// Reads the theory of a group: the programme by academic hours, the schedule template, the topics open to the
+    /// students, and each member's progress, debt and transfer.
+    /// </summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The theory of the group.</returns>
+    [HttpGet("{groupId:guid}/theory")]
+    [ProducesResponseType<GroupTheoryDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetTheory(Guid groupId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetGroupTheoryQuery(groupId), cancellationToken));
+
+    /// <summary>Changes how the group learns: in person, online with its permanent video link, or by self-study.</summary>
+    /// <param name="groupId">The group; it takes the place of the one in the body.</param>
+    /// <param name="command">The format and the video link.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{groupId:guid}/theory-format")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> SetTheoryFormat(
+        Guid groupId, SetGroupTheoryFormatCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { GroupId = groupId }, cancellationToken));
+
+    /// <summary>Opens the materials of topics to the students of the group ahead of the school's rule.</summary>
+    /// <param name="groupId">The group; it takes the place of the one in the body.</param>
+    /// <param name="command">The topics; none opens every topic.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{groupId:guid}/open-topics")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> OpenTopics(Guid groupId, OpenGroupTopicsCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { GroupId = groupId }, cancellationToken));
+
+    /// <summary>Takes back a topic opened by hand; the school's rule decides again.</summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="topicId">The topic.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpDelete("{groupId:guid}/open-topics/{topicId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> CloseTopic(Guid groupId, Guid topicId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new CloseGroupTopicCommand(groupId, topicId), cancellationToken));
+
+    /// <summary>
+    /// Works out the lessons of a schedule template without saving them: the days, the topics of each lesson, the days
+    /// off skipped and the overlaps with other groups, instructors and classrooms.
+    /// </summary>
+    /// <param name="groupId">The group; it takes the place of the one in the plan.</param>
+    /// <param name="plan">The template.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The lessons that would be scheduled.</returns>
+    [HttpPost("{groupId:guid}/schedule/preview")]
+    [ProducesResponseType<SchedulePreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> PreviewSchedule(Guid groupId, GroupSchedulePlan plan, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new PreviewGroupScheduleQuery(plan with { GroupId = groupId }), cancellationToken));
+
+    /// <summary>
+    /// Schedules the lessons of a template, replacing the group's future lessons that nobody was marked at; refused
+    /// while any lesson overlaps another.
+    /// </summary>
+    /// <param name="groupId">The group; it takes the place of the one in the plan.</param>
+    /// <param name="plan">The template.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The lessons scheduled.</returns>
+    [HttpPost("{groupId:guid}/schedule")]
+    [ProducesResponseType<SchedulePreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ApplySchedule(Guid groupId, GroupSchedulePlan plan, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new ApplyGroupScheduleCommand(plan with { GroupId = groupId }), cancellationToken));
 }

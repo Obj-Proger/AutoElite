@@ -1,3 +1,5 @@
+using AutoElite.Application.Settings;
+using AutoElite.Application.Theory;
 using AutoElite.Application.Documents;
 using AutoElite.Application.StaffTasks;
 using AutoElite.Domain.Entities;
@@ -45,7 +47,17 @@ internal sealed class DocumentFixture
         new(Leads, Contracts, Users, Vehicles, Groups, Lessons, Courses, Chats, Questions, new StaffTaskAccess(Tasks, Users, caller),
             caller);
 
-    public DocumentAccess CreateAccess(FakeCurrentUser caller) => new(Documents, CreateOwners(caller), Users, caller);
+    public FakeTopicMaterialRepository Materials { get; } = new();
+
+    public FakeTopicCreditRepository Credits { get; } = new();
+
+    public FakeSchoolSettingsRepository Settings { get; } = new();
+
+    public TheoryBooks CreateBooks() =>
+        new(Groups, Lessons, Credits, new SchoolSettingsProvider(Settings), TestData.Clock());
+
+    public DocumentAccess CreateAccess(FakeCurrentUser caller) =>
+        new(Documents, CreateOwners(caller), Users, new TopicMaterialAccess(Materials, Contracts, Courses, CreateBooks(), caller), caller);
 
     public static FakeCurrentUser Caller(Guid userId, UserRole role, Guid? branchId = null) =>
         new() { UserId = userId, BranchId = branchId, Roles = new HashSet<UserRole> { role } };

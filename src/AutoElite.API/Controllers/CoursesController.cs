@@ -6,11 +6,13 @@ using AutoElite.Application.Courses.DeactivateCourse;
 using AutoElite.Application.Courses.GetCourse;
 using AutoElite.Application.Courses.GetCourses;
 using AutoElite.Application.Courses.MoveCourseTopic;
+using AutoElite.Application.Courses.PlanCourseTheory;
 using AutoElite.Application.Courses.ReactivateCourse;
 using AutoElite.Application.Courses.RemoveCourseTopic;
 using AutoElite.Application.Courses.ShowCourseOnSite;
 using AutoElite.Application.Courses.UpdateCourse;
 using AutoElite.Application.Courses.UpdateCourseTopic;
+using AutoElite.Application.Theory;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -144,4 +146,60 @@ public sealed class CoursesController(IDispatcher dispatcher) : ApiControllerBas
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> RemoveTopic(Guid courseId, Guid topicId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new RemoveCourseTopicCommand(courseId, topicId), cancellationToken));
+
+    /// <summary>
+    /// Plans a topic: its academic hours, and the topics of the question bank its self-study check draws from.
+    /// </summary>
+    /// <param name="courseId">The course; it takes the place of the one in the body.</param>
+    /// <param name="topicId">The topic; it takes the place of the one in the body.</param>
+    /// <param name="command">The hours and the topics of the bank.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{courseId:guid}/topics/{topicId:guid}/plan")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> PlanTopic(
+        Guid courseId, Guid topicId, PlanCourseTopicCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { CourseId = courseId, TopicId = topicId }, cancellationToken));
+
+    /// <summary>Splits the theory hours of the course evenly among its topics, the first ones taking what is left over.</summary>
+    /// <param name="courseId">The course.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{courseId:guid}/split-theory-hours")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> SplitTheoryHours(Guid courseId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new SplitCourseTheoryHoursCommand(courseId), cancellationToken));
+
+    /// <summary>Reads the materials of a topic in their order.</summary>
+    /// <param name="courseId">The course.</param>
+    /// <param name="topicId">The topic.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The materials.</returns>
+    [HttpGet("{courseId:guid}/topics/{topicId:guid}/materials")]
+    [ProducesResponseType<IReadOnlyList<TopicMaterialItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetTopicMaterials(Guid courseId, Guid topicId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetTopicMaterialsQuery(courseId, topicId), cancellationToken));
+
+    /// <summary>
+    /// Adds a material to a topic, after its others: a file attached to the topic beforehand, a link, a video or an
+    /// article.
+    /// </summary>
+    /// <param name="courseId">The course.</param>
+    /// <param name="topicId">The topic.</param>
+    /// <param name="material">What the material holds.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The identifier of the material.</returns>
+    [HttpPost("{courseId:guid}/topics/{topicId:guid}/materials")]
+    [ProducesResponseType<CreatedResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> AddTopicMaterial(
+        Guid courseId, Guid topicId, TopicMaterialInput material, CancellationToken cancellationToken) =>
+        RespondCreatedIn(
+            await dispatcher.Send(new AddTopicMaterialCommand(courseId, topicId, material), cancellationToken),
+            nameof(GetTopicMaterials),
+            new { courseId, topicId });
 }

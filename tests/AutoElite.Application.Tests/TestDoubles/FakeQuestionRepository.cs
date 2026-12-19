@@ -16,4 +16,7 @@ internal sealed class FakeQuestionRepository : InMemoryRepository<Question>, IQu
             .. Items.Where(question => question.ExternalCode is { } code
                 && externalCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
         ]);
+
+    public Task<IReadOnlyList<Question>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Question>>([.. Items.Where(item => ids.Contains(item.Id))]);
 }

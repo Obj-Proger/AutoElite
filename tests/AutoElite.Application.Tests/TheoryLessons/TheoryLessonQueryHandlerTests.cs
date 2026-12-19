@@ -1,3 +1,4 @@
+using AutoElite.Application.Settings;
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.TheoryLessons;
 using AutoElite.Application.TheoryLessons.GetGroupTheoryLessons;
@@ -142,7 +143,7 @@ public class TheoryLessonQueryHandlerTests
         var lesson = new StudentTheoryLessonItem(Item(), true);
         _queries.StudentLessons.Add(lesson);
 
-        var result = await new GetMyTheoryScheduleQueryHandler(_queries, student)
+        var result = await new GetMyTheoryScheduleQueryHandler(_queries, new SchoolSettingsProvider(new FakeSchoolSettingsRepository()), TestData.Clock(), student)
             .Handle(new GetMyTheoryScheduleQuery(_from, _to), TestContext.Current.CancellationToken);
 
         result.Value.Should().Equal(lesson);
@@ -152,7 +153,9 @@ public class TheoryLessonQueryHandlerTests
     [Fact]
     public async Task GetMySchedule_PeriodLongerThanTheLimit_ReturnsPeriodTooLong()
     {
-        var result = await new GetMyTheoryScheduleQueryHandler(_queries, FakeCurrentUser.SignedIn(UserRole.Student))
+        var result = await new GetMyTheoryScheduleQueryHandler(
+                _queries, new SchoolSettingsProvider(new FakeSchoolSettingsRepository()), TestData.Clock(),
+                FakeCurrentUser.SignedIn(UserRole.Student))
             .Handle(new GetMyTheoryScheduleQuery(_from, _from.AddDays(93)), TestContext.Current.CancellationToken);
 
         result.Error.Should().Be(ApplicationErrors.Schedule.PeriodTooLong);

@@ -100,7 +100,7 @@ public sealed class TheoryLessonPersistenceTests(DatabaseFixture database) : ICl
         var scene = await SceneAsync();
         await SaveAsync(Lesson(scene, Hours(9, 11, day: 2)));
 
-        var save = () => SaveAsync(Lesson(scene, Hours(10, 12, day: 2), Guid.CreateVersion7()));
+        var save = () => SaveAsync(Lesson(scene, Hours(10, 12, day: 2)));
 
         await save.Should().ThrowAsync<ConcurrencyConflictException>();
     }

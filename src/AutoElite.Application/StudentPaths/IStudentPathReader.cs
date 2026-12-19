@@ -50,6 +50,10 @@ public interface IStudentPathReader
 /// <param name="MedicalCertificate">The student's medical certificate, if recorded.</param>
 /// <param name="InternalResults">The results of the internal exam, oldest first.</param>
 /// <param name="StateAttempts">The confirmed attempts at the exam in the traffic police.</param>
+/// <param name="TheoryInHours">
+/// Whether the theory is counted in academic hours of the curriculum, attended or counted another way, rather than in
+/// lessons of the current group.
+/// </param>
 public sealed record StudentPathRecords(
     int TheoryLessonsPlanned,
     int TheoryLessonsAttended,
@@ -59,7 +63,8 @@ public sealed record StudentPathRecords(
     IReadOnlyList<bool> RecentPracticeTests,
     MedicalCertificate? MedicalCertificate,
     IReadOnlyList<InternalExamRecord> InternalResults,
-    IReadOnlyList<StateExamFact> StateAttempts);
+    IReadOnlyList<StateExamFact> StateAttempts,
+    bool TheoryInHours = false);
 
 /// <summary>A result of a part of the internal exam.</summary>
 /// <param name="ExamId">The exam.</param>

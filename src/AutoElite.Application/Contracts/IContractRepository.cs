@@ -23,4 +23,10 @@ public interface IContractRepository : IRepository<Contract>
     /// <param name="studentId">The identifier of the student.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<Contract>> GetOpenOfStudentAsync(Guid studentId, CancellationToken cancellationToken = default);
+
+    /// <summary>Gets contracts by their identifiers; the missing ones are left out.</summary>
+    /// <param name="ids">The identifiers.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The contracts found.</returns>
+    Task<IReadOnlyList<Contract>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
 }
