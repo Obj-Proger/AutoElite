@@ -11,10 +11,14 @@ namespace AutoElite.Application.StudentPaths.StateExam;
 /// <param name="TakenAt">The time, if known.</param>
 /// <param name="Score">Penalty points of driving or mistakes of theory, if known.</param>
 /// <param name="Office">The office of the traffic police, if given.</param>
+/// <param name="AttemptId">
+/// The identifier the client chose for the attempt, so that a report sent again from the queue of the device is answered
+/// with the one already recorded; a new one if <see langword="null"/>.
+/// </param>
 [RequireRoles(UserRole.Administrator, UserRole.Manager, UserRole.Student)]
 public sealed record RecordStateExamAttemptCommand(
-    Guid ContractId, ExamKind Part, StateExamOutcome Outcome, DateOnly TakenOn, TimeOnly? TakenAt, int? Score, string? Office)
-    : ICommand<Guid>
+    Guid ContractId, ExamKind Part, StateExamOutcome Outcome, DateOnly TakenOn, TimeOnly? TakenAt, int? Score, string? Office,
+    Guid? AttemptId = null) : ICommand<Guid>
 {
     /// <summary>Gets what the attempt was.</summary>
     internal StateExamDetails Details => new(Part, Outcome, TakenOn, TakenAt, Score, Office);
@@ -34,6 +38,13 @@ internal sealed class RecordStateExamAttemptCommandHandler(
         if (loadResult.IsFailure)
             return Result.Failure<Guid>(loadResult.Error);
 
+        if (command.AttemptId is { } attemptId && await attemptRepository.GetByIdAsync(attemptId, cancellationToken) is { } recorded)
+        {
+            return recorded.ContractId == command.ContractId
+                ? recorded.Id
+                : Result.Failure<Guid>(ApplicationErrors.StudentPath.AttemptIdTaken);
+        }
+
         var contract = loadResult.Value;
         var byStudent = access.IsStudentOf(contract);
         var evaluation = await paths.EvaluateAsync(contract, cancellationToken);
@@ -41,7 +52,7 @@ internal sealed class RecordStateExamAttemptCommandHandler(
             return Result.Failure<Guid>(ApplicationErrors.StudentPath.ReportsOff);
 
         var attemptResult = StateExamAttempt.Record(
-            contract, command.Details, currentUser.GetRequiredUserId(), byStudent, evaluation.Today, evaluation.UtcNow);
+            contract, command.Details, currentUser.GetRequiredUserId(), byStudent, evaluation.Today, evaluation.UtcNow, command.AttemptId);
         if (attemptResult.IsFailure)
             return Result.Failure<Guid>(attemptResult.Error);
 

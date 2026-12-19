@@ -2119,4 +2119,10 @@
   <data name="SchoolSettings.DescriptionTooLong" xml:space="preserve">
     <value>Описание автошколы слишком длинное.</value>
   </data>
+  <data name="StateExamAttempt.IdEmpty" xml:space="preserve">
+    <value>Идентификатор попытки не может быть пустым.</value>
+  </data>
+  <data name="StudentPath.AttemptIdTaken" xml:space="preserve">
+    <value>Попытка с таким идентификатором уже записана по другому договору.</value>
+  </data>
 </root>

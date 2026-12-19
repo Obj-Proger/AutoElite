@@ -21,6 +21,7 @@ namespace AutoElite.Client.Offline;
 [JsonDerivedType(typeof(MarkLeadContacted), "lead.contacted")]
 [JsonDerivedType(typeof(RemoveLeadContact), "lead.next-contact-remove")]
 [JsonDerivedType(typeof(RegisterContractPayment), "payment.register")]
+[JsonDerivedType(typeof(RecordStateExamAttempt), "state-exam.attempt")]
 public abstract record OfflineAction
 {
     /// <summary>Sends the action to the API.</summary>

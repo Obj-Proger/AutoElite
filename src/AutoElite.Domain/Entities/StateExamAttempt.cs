@@ -87,12 +87,19 @@ public sealed class StateExamAttempt : AuditableEntity
     /// <param name="byStudent">Whether the student reports it.</param>
     /// <param name="today">The current day of the school.</param>
     /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="id">
+    /// The identifier the client chose, so that a report sent again from a queue of the device is not recorded twice; a
+    /// new one if <see langword="null"/>.
+    /// </param>
     /// <returns>The attempt, or a failure if the contract is terminated or a value is not valid.</returns>
     public static Result<StateExamAttempt> Record(
-        Contract contract, StateExamDetails details, Guid recordedBy, bool byStudent, DateOnly today, DateTime utcNow)
+        Contract contract, StateExamDetails details, Guid recordedBy, bool byStudent, DateOnly today, DateTime utcNow, Guid? id = null)
     {
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentNullException.ThrowIfNull(details);
+
+        if (id == Guid.Empty)
+            return Result.Failure<StateExamAttempt>(DomainErrors.StateExamAttempt.IdEmpty);
 
         if (contract.Status == ContractStatus.Terminated)
             return Result.Failure<StateExamAttempt>(DomainErrors.StateExamAttempt.ContractTerminated);
@@ -101,7 +108,7 @@ public sealed class StateExamAttempt : AuditableEntity
         if (userResult.IsFailure)
             return Result.Failure<StateExamAttempt>(userResult.Error);
 
-        var attempt = new StateExamAttempt(Guid.CreateVersion7(), contract.Id, contract.StudentId, recordedBy, byStudent);
+        var attempt = new StateExamAttempt(id ?? Guid.CreateVersion7(), contract.Id, contract.StudentId, recordedBy, byStudent);
         var applied = attempt.Apply(details, today);
         if (applied.IsFailure)
             return Result.Failure<StateExamAttempt>(applied.Error);

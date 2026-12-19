@@ -1448,6 +1448,10 @@ public static class DomainErrors
     /// <summary>Errors related to the <see cref="Entities.StateExamAttempt"/> aggregate.</summary>
     public static class StateExamAttempt
     {
+        /// <summary>The identifier the client chose for the attempt is empty.</summary>
+        public static readonly Error IdEmpty = new(
+            "StateExamAttempt.IdEmpty", "Attempt identifier cannot be empty.", ErrorType.Validation);
+
         /// <summary>The contract was terminated.</summary>
         public static readonly Error ContractTerminated = new(
             "StateExamAttempt.ContractTerminated", "An attempt cannot be recorded on a terminated contract.", ErrorType.Conflict);

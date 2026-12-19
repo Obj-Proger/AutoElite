@@ -110,6 +110,39 @@ public sealed class StudentPathControllerTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task ReportSentAgainUnderTheSameIdentifier_IsRecordedOnce()
+    {
+        using var admin = await api.SignedInClientAsync(UserRole.Administrator);
+        var (student, studentUser) = await api.SignInAsync(UserRole.Student);
+        using var studentClient = student;
+        var (_, contractId) = await DrawUpAsync(admin, studentUser.UserId);
+        var (other, otherUser) = await api.SignInAsync(UserRole.Student);
+        using var otherClient = other;
+        var (_, otherContractId) = await DrawUpAsync(admin, otherUser.UserId);
+        var attemptId = Guid.CreateVersion7();
+        var report = new
+        {
+            AttemptId = attemptId,
+            Part = ExamKind.Theory,
+            Outcome = StateExamOutcome.Planned,
+            TakenOn = Today.AddDays(9),
+            TakenAt = "09:30:00"
+        };
+
+        using var first = await student.SendJsonAsync(HttpMethod.Post, $"/api/v1/contracts/{contractId}/state-exam-attempts", report);
+        using var again = await student.SendJsonAsync(HttpMethod.Post, $"/api/v1/contracts/{contractId}/state-exam-attempts", report);
+        using var elsewhere = await admin.SendJsonAsync(
+            HttpMethod.Post, $"/api/v1/contracts/{otherContractId}/state-exam-attempts", report);
+        var path = await admin.GetJsonAsync($"/api/v1/contracts/{contractId}/path");
+
+        (await first.ReadJsonAsync()).GetGuid().Should().Be(attemptId);
+        (await again.ReadJsonAsync()).GetGuid().Should().Be(attemptId);
+        elsewhere.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        path.GetProperty("stateExam").GetProperty("attempts").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("id").GetGuid().Should().Be(attemptId);
+    }
+
+    [Fact]
     public async Task Manager_RecordsTheMedicalCertificate_AndTheCertificateWaitsForTheInternalExam()
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);

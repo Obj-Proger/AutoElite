@@ -79,6 +79,16 @@ public class StateExamAttemptTests
     }
 
     [Fact]
+    public void Record_UnderTheIdentifierOfTheClient_KeepsIt_EmptyOneFails()
+    {
+        var id = Guid.CreateVersion7();
+
+        StateExamAttempt.Record(NewContract(), Details(), ManagerId, false, Today, Now, id).Value.Id.Should().Be(id);
+        StateExamAttempt.Record(NewContract(), Details(), ManagerId, false, Today, Now, Guid.Empty)
+            .Error.Should().Be(DomainErrors.StateExamAttempt.IdEmpty);
+    }
+
+    [Fact]
     public void Record_TerminatedContract_Fails()
     {
         var contract = NewContract();

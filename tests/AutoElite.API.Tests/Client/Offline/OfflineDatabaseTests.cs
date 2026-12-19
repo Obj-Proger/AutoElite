@@ -79,6 +79,14 @@ public sealed class OfflineDatabaseTests : IDisposable
         var removal = new RemoveLeadContact(Guid.NewGuid());
         var payment = new RegisterContractPayment(
             Guid.NewGuid(), Guid.NewGuid(), 21120.50m, AutoElite.Client.Api.Models.PaymentMethod.Cash, "Обучение, 2 часть", IsReceived: true, "1042");
+        var stateExam = new RecordStateExamAttempt(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            AutoElite.Client.Api.Models.ExamKind.Practice,
+            AutoElite.Client.Api.Models.StateExamOutcome.Planned,
+            new DateOnly(2027, 2, 8),
+            new TimeOnly(9, 0),
+            Office: "МРЭО № 3");
         using (var database = new OfflineDatabase(_path, _secrets))
         {
             var queue = new OfflineQueue(database, TimeProvider.System);
@@ -93,13 +101,14 @@ public sealed class OfflineDatabaseTests : IDisposable
             await queue.EnqueueAsync(contacted, CancellationToken);
             await queue.EnqueueAsync(removal, CancellationToken);
             await queue.EnqueueAsync(payment, CancellationToken);
+            await queue.EnqueueAsync(stateExam, CancellationToken);
         }
 
         using var restarted = new OfflineDatabase(_path, _secrets);
         var pending = await new OfflineQueue(restarted, TimeProvider.System).ListAsync(CancellationToken);
 
         pending.Select(action => action.Action).Should()
-            .Equal(booking, cancellation, noShow, completion, attendance, message, rating, contact, contacted, removal, payment);
+            .Equal(booking, cancellation, noShow, completion, attendance, message, rating, contact, contacted, removal, payment, stateExam);
     }
 
     [Fact]

@@ -716,6 +716,10 @@ public static class ApplicationErrors
         public static readonly Error ReportConfirmed = Error.Conflict(
             "StudentPath.ReportConfirmed", "The attempt is confirmed; ask your manager to change it.");
 
+        /// <summary>An attempt of another contract already has the identifier the client chose.</summary>
+        public static readonly Error AttemptIdTaken = Error.Conflict(
+            "StudentPath.AttemptIdTaken", "Another attempt already has this identifier.");
+
         /// <summary>The service chosen for paid retakes is hidden.</summary>
         public static readonly Error ExamRetakeServiceHidden = Error.Conflict(
             "StudentPath.ExamRetakeServiceHidden", "The retake service is hidden; choose an offered one.");

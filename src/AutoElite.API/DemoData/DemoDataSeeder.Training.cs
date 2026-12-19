@@ -317,9 +317,11 @@ internal sealed partial class DemoDataSeeder
         timeline.At(practiceAt.AddMinutes(100), async () =>
         {
             var path = await WaitForInternalExamAsync(school, "student5", cancellationToken);
-            await SendAsync(
-                school.Manager,
-                new IssueCertificateCommand(school.Contracts["student5"], path.Rules.SuggestedCertificateNumber ?? "000124", school.Today),
+            await RetryOnConflictAsync(
+                () => SendAsync(
+                    school.Manager,
+                    new IssueCertificateCommand(school.Contracts["student5"], path.Rules.SuggestedCertificateNumber ?? "000124", school.Today),
+                    cancellationToken),
                 cancellationToken);
         });
         timeline.At(practiceAt.AddMinutes(110), () => SendAsync(
@@ -356,6 +358,26 @@ internal sealed partial class DemoDataSeeder
                 throw new InvalidOperationException($"The internal exam of {login} did not count as passed in time.");
 
             await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+        }
+    }
+
+    // Sends a command again while the outbox, recording the results of the exam in the background, changes the same
+    // contract at the same moment.
+    private static async Task RetryOnConflictAsync(Func<Task> send, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await send();
+
+                return;
+            }
+            catch (InvalidOperationException exception)
+                when (attempt < 10 && exception.Message.Contains("Concurrency.Conflict", StringComparison.Ordinal))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+            }
         }
     }
 
