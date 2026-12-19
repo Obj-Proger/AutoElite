@@ -13,7 +13,9 @@ namespace AutoElite.Mobile.Pages;
 /// the next weeks, then each contract with what was paid and what is owed, the progress of the training and the
 /// payments, read from the API or, without a network, from the device. The manager writes to the student, calls them,
 /// moves a driving lesson to another slot or cancels it, records a payment towards a contract and confirms a payment
-/// whose money has come; the curator of the student also opens the office chat, which stays with the student when they
+/// whose money has come; on the way of the student to the licence they admit the student by hand, record an attempt at
+/// the exam in the traffic police or confirm one the student reported, record the medical certificate and issue the
+/// certificate of the training; the curator of the student also opens the office chat, which stays with the student when they
 /// are handed over. These need the network.
 /// </summary>
 public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
@@ -22,6 +24,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
     public const string StudentParameter = "student";
 
     private readonly StudentDirectory _directory;
+    private readonly StudentPathBook _paths;
     private readonly Chats _chats;
     private readonly TimeProvider _timeProvider;
     private readonly UserSession _session;
@@ -32,12 +35,15 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
 
     /// <summary>Initializes a new instance of the <see cref="ManagedStudentViewModel"/> class.</summary>
     /// <param name="directory">The students of the school.</param>
+    /// <param name="paths">The ways of the students to the licence.</param>
     /// <param name="chats">The chats, to write to the student.</param>
     /// <param name="session">The user, whose permissions decide whether the lessons can be moved or cancelled.</param>
     /// <param name="timeProvider">The clock.</param>
-    public ManagedStudentViewModel(StudentDirectory directory, Chats chats, UserSession session, TimeProvider timeProvider)
+    public ManagedStudentViewModel(
+        StudentDirectory directory, StudentPathBook paths, Chats chats, UserSession session, TimeProvider timeProvider)
     {
         _directory = directory;
+        _paths = paths;
         _session = session;
         _chats = chats;
         _timeProvider = timeProvider;
@@ -113,6 +119,23 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
 
     /// <summary>Gets a value indicating whether the student has driving lessons ahead.</summary>
     public bool HasLessons => Lessons.Count > 0;
+
+    /// <summary>
+    /// Gets the way of the student to the licence on their current contract with the actions on it, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public StudentPathEntry? Path
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasPath));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the way of the student shows.</summary>
+    public bool HasPath => Path is not null;
 
     /// <summary>Gets the contracts of the student, the newest first.</summary>
     public IReadOnlyList<ManagedContractEntry> ContractEntries
@@ -205,6 +228,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             }
 
             ContractEntries = entries;
+            savedAt = await ReadPathAsync(student, savedAt);
             await ShowCuratorAsync(student);
             savedAt = await ReadLessonsAsync(savedAt);
             Notice = savedAt is { } saved
@@ -213,6 +237,153 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
             EmptyText = entries.Count == 0 ? AppTexts.Get("Contracts.Empty") : null;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            Notice = ProblemTexts.Of(exception);
+        }
+    }
+
+    // The way of the active contract, else of the latest one not terminated; without it the card shows the rest.
+    private async Task<DateTimeOffset?> ReadPathAsync(StudentCard student, DateTimeOffset? savedAt)
+    {
+        var contracts = (student.Contracts ?? []).Select(item => item?.Contract).OfType<ContractDetails>().ToList();
+        var contract = contracts.FirstOrDefault(item => item.Status == ContractStatus.Active)
+            ?? contracts.FirstOrDefault(item => item.Status != ContractStatus.Terminated);
+        if (contract is not { Id: { } contractId })
+        {
+            Path = null;
+
+            return savedAt;
+        }
+
+        try
+        {
+            var read = await _paths.ReadAsync(contractId, CancellationToken.None);
+            var path = read.Value;
+            var today = DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
+            var part = path.StateExam?.Progress?.Theory?.PassedOn is null ? ExamKind.Theory : ExamKind.Practice;
+            Path = StudentPathEntry.Of(
+                path,
+                isStudent: false,
+                today,
+                new PathActions
+                {
+                    Report = new Command(async () => await Routes.OpenAsync(
+                        Routes.StateExamReport,
+                        new Dictionary<string, object>
+                        {
+                            [StateExamReportViewModel.AttemptParameter] = new StateExamReportRequest(contractId, IsStudent: false, part)
+                        })),
+                    Admit = new Command(async () => await AdmitAsync(contractId, path)),
+                    Revoke = new Command(async () => await RevokeAdmissionAsync(contractId)),
+                    Confirm = ConfirmAttemptAsync,
+                    Medical = new Command(async () => await Routes.OpenAsync(
+                        Routes.MedicalCertificate,
+                        new Dictionary<string, object> { [MedicalCertificateViewModel.CertificateParameter] = MedicalOf(path) })),
+                    Certificate = new Command(async () => await IssueCertificateAsync(contractId, path, today))
+                });
+
+            return read.IsFromCache && (savedAt is null || read.SavedAt < savedAt) ? read.SavedAt : savedAt;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            Path = null;
+
+            return savedAt;
+        }
+    }
+
+    private MedicalCertificateRequest MedicalOf(StudentPathDetails path) => path.MedicalCertificate is { } certificate
+        ? new MedicalCertificateRequest(
+            _studentId,
+            Name,
+            certificate.Number,
+            certificate.Categories,
+            PathTexts.DayOf(certificate.IssuedOn),
+            PathTexts.DayOf(certificate.ValidUntil),
+            certificate.DocumentId)
+        : new MedicalCertificateRequest(_studentId, Name);
+
+    // The manager admits the student by hand, though conditions are not met, with the reason kept beside the admission.
+    private async Task AdmitAsync(Guid contractId, StudentPathDetails path)
+    {
+        var unmet = (path.Admission?.Checks ?? []).OfType<AdmissionCheck>().Where(check => check.Met != true)
+            .Select(check => check.Criterion switch
+            {
+                AdmissionCriterion.Theory => AppTexts.Get("Admit.Theory"),
+                AdmissionCriterion.PracticeHours => AppTexts.Get("Admit.Driving"),
+                AdmissionCriterion.Payments => AppTexts.Get("Admit.Payments"),
+                AdmissionCriterion.PracticeTests => AppTexts.Get("Admit.Tests"),
+                _ => AppTexts.Get("Admit.Medical")
+            });
+        var reason = await Shell.Current.DisplayPromptAsync(
+            AppTexts.Get("Admit.Title"),
+            AppTexts.Format("Admit.Prompt", string.Join(", ", unmet)),
+            AppTexts.Get("Admit.Confirm"),
+            AppTexts.Get("Common.Cancel"),
+            AppTexts.Get("Admit.ReasonHint"),
+            maxLength: 500);
+        if (reason is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            Notice = AppTexts.Get("Admit.MissingReason");
+
+            return;
+        }
+
+        await RunAsync(() => _paths.AdmitAsync(contractId, reason.Trim(), CancellationToken.None));
+    }
+
+    private async Task RevokeAdmissionAsync(Guid contractId)
+    {
+        var isConfirmed = await Shell.Current.DisplayAlertAsync(
+            AppTexts.Get("Admit.RevokeTitle"),
+            AppTexts.Get("Admit.RevokeText"),
+            AppTexts.Get("Admit.Revoke"),
+            AppTexts.Get("Common.Cancel"));
+        if (isConfirmed)
+            await RunAsync(() => _paths.RevokeAdmissionAsync(contractId, CancellationToken.None));
+    }
+
+    private Task ConfirmAttemptAsync(Guid attemptId) =>
+        RunAsync(() => _paths.ConfirmAttemptAsync(attemptId, CancellationToken.None));
+
+    // The certificate of the training, under the next number of the school unless the manager types another, issued today.
+    private async Task IssueCertificateAsync(Guid contractId, StudentPathDetails path, DateOnly today)
+    {
+        var number = await Shell.Current.DisplayPromptAsync(
+            AppTexts.Get("Certificate.Title"),
+            path.Rules?.ContractCompletion == ContractCompletionMode.Manual
+                ? AppTexts.Get("Certificate.HintManual")
+                : AppTexts.Get("Certificate.HintCompletes"),
+            AppTexts.Get("Certificate.Issue"),
+            AppTexts.Get("Common.Cancel"),
+            AppTexts.Get("Certificate.Number"),
+            maxLength: 50,
+            initialValue: path.Rules?.SuggestedCertificateNumber ?? string.Empty);
+        if (number is null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(number))
+        {
+            Notice = AppTexts.Get("Certificate.MissingNumber");
+
+            return;
+        }
+
+        await RunAsync(() => _paths.IssueCertificateAsync(contractId, number.Trim(), today, CancellationToken.None));
+    }
+
+    // An action on the way that needs the network; the card is read again after it, or says why it failed.
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

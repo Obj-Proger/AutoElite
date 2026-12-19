@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    x:Class="AutoElite.Mobile.Pages.StudentPathView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:StudentPathEntry">
+
+    <!--
+        The way of a student as cards: the stage on a pill with how far along the way it is and what stands now; while the
+        internal exam is ahead, the admission with the conditions of the school, met or not, and the admission by hand for
+        the staff; the attempts at the exam in the traffic police with their outcomes, an attempt the student reported
+        waiting for the school, and the button to report or record one; then the medical certificate and the certificate
+        of the training with their state and, for the staff, what to do with them.
+    -->
+    <VerticalStackLayout Spacing="12">
+        <Border Style="{StaticResource Card}">
+            <VerticalStackLayout Spacing="10">
+                <Label Style="{StaticResource Title}" Text="{Binding Title}" />
+                <controls:StatusPill Text="{Binding Stage}" Tone="{Binding StageTone}" HorizontalOptions="Start" />
+                <ProgressBar Progress="{Binding Progress}" />
+                <Label Style="{StaticResource Secondary}" Text="{Binding Summary}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Style="{StaticResource Card}" IsVisible="{Binding ShowsAdmission}">
+            <VerticalStackLayout Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label Style="{StaticResource Title}" Text="{l:Text Admission.Title}" VerticalOptions="Center" />
+                    <controls:StatusPill
+                        Grid.Column="1"
+                        Text="{Binding AdmissionBadge}"
+                        Tone="{Binding AdmissionTone}"
+                        VerticalOptions="Center" />
+                </Grid>
+                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding Checks}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:PathCheckEntry">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,10">
+                                <controls:AppIcon Name="{Binding Icon}" Size="18" Color="{DynamicResource Success}" VerticalOptions="Center">
+                                    <controls:AppIcon.Triggers>
+                                        <DataTrigger TargetType="controls:AppIcon" Binding="{Binding IsMet}" Value="False">
+                                            <Setter Property="Color" Value="{DynamicResource Danger}" />
+                                        </DataTrigger>
+                                    </controls:AppIcon.Triggers>
+                                </controls:AppIcon>
+                                <Label Grid.Column="1" Style="{StaticResource BodyLarge}" Text="{Binding Label}" VerticalOptions="Center" />
+                                <Label
+                                    Grid.Column="2"
+                                    Style="{StaticResource Secondary}"
+                                    Text="{Binding Value}"
+                                    VerticalOptions="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Label Style="{StaticResource Caption}" Text="{Binding ManualAdmission}" IsVisible="{Binding HasManualAdmission}" />
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{Binding AdmitText}"
+                    Command="{Binding AdmitCommand}"
+                    IsVisible="{Binding CanAdmit}"
+                    HorizontalOptions="Start" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Style="{StaticResource Card}" IsVisible="{Binding ShowsStateExam}">
+            <VerticalStackLayout Spacing="10">
+                <Label Style="{StaticResource Title}" Text="{l:Text StateExam.Title}" />
+                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding Attempts}" IsVisible="{Binding HasAttempts}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:PathAttemptEntry">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" Padding="0,10">
+                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                    <Label Style="{StaticResource BodyLarge}" Text="{Binding Title}" />
+                                    <Label Style="{StaticResource Caption}" Text="{Binding Subtitle}" />
+                                    <Label
+                                        Style="{StaticResource Caption}"
+                                        TextColor="{DynamicResource Warning}"
+                                        Text="{Binding Note}"
+                                        IsVisible="{Binding HasNote}" />
+                                </VerticalStackLayout>
+                                <controls:StatusPill
+                                    Grid.Column="1"
+                                    Text="{Binding Outcome}"
+                                    Tone="{Binding OutcomeTone}"
+                                    VerticalOptions="Center" />
+                                <Button
+                                    Grid.Row="1"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Text="{l:Text StateExam.Confirm}"
+                                    Command="{Binding ConfirmCommand}"
+                                    IsVisible="{Binding CanConfirm}"
+                                    HorizontalOptions="Start"
+                                    Margin="0,8,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Label Style="{StaticResource Secondary}" Text="{Binding StateExamNote}" IsVisible="{Binding HasStateExamNote}" />
+                <Button
+                    Text="{Binding ReportText}"
+                    Command="{Binding ReportCommand}"
+                    IsVisible="{Binding CanReport}"
+                    HorizontalOptions="Start" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <VerticalStackLayout Spacing="0">
+                <Label Style="{StaticResource Title}" Text="{l:Text PathDocument.Title}" Margin="0,0,0,4" />
+                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding Documents}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:PathDocumentEntry">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,10">
+                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                    <Label Style="{StaticResource BodyLarge}" Text="{Binding Title}" />
+                                    <Label Style="{StaticResource Caption}" Text="{Binding Subtitle}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                    <controls:StatusPill
+                                        Text="{Binding Status}"
+                                        Tone="{Binding StatusTone}"
+                                        IsVisible="{Binding HasStatus}"
+                                        HorizontalOptions="End" />
+                                    <Button
+                                        Style="{StaticResource LinkButton}"
+                                        Text="{Binding ActionText}"
+                                        Command="{Binding Command}"
+                                        IsVisible="{Binding HasAction}"
+                                        HorizontalOptions="End" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </Border>
+    </VerticalStackLayout>
+</ContentView>

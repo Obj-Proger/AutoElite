@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.MedicalCertificatePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:MedicalCertificateViewModel"
+    Title="{l:Text Medical.Title}">
+
+    <!--
+        The student over the fields: the number and the categories of the certificate, the day it was issued and the last
+        day it is valid side by side, then the button; the scan is attached on the site.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,8,20,32" MaximumWidthRequest="560" Spacing="14">
+            <Label Style="{StaticResource Overline}" TextColor="{DynamicResource TextMuted}" Text="{Binding Student}" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Medical.Number}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Number}" MaxLength="50" />
+                    </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Medical.Categories}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Categories}" MaxLength="50" Placeholder="{l:Text Medical.CategoriesHint}" />
+                    </Border>
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Medical.IssuedOn}" />
+                        <Label Grid.Column="1" Style="{StaticResource Caption}" Text="{l:Text Medical.ValidUntil}" />
+                        <Border Grid.Row="1" Style="{StaticResource Field}">
+                            <DatePicker Date="{Binding IssuedOn}" Format="d MMM yyyy" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}">
+                            <DatePicker Date="{Binding ValidUntil}" Format="d MMM yyyy" />
+                        </Border>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+            <Label Style="{StaticResource Caption}" Text="{l:Text Medical.ScanOnSite}" />
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
+            <Button Text="{l:Text Medical.Save}" Command="{Binding SaveCommand}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

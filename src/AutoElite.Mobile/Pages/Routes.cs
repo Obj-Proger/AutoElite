@@ -107,6 +107,17 @@ internal static class Routes
     public const string Payment = "payment";
 
     /// <summary>
+    /// An attempt at the exam in the traffic police, reported by the student or recorded by a manager, opened over the
+    /// studies or the card of the student with a <see cref="StateExamReportRequest"/>.
+    /// </summary>
+    public const string StateExamReport = "state-exam-report";
+
+    /// <summary>
+    /// The medical certificate of a student, opened over the card of the student with a <see cref="MedicalCertificateRequest"/>.
+    /// </summary>
+    public const string MedicalCertificate = "medical-certificate";
+
+    /// <summary>
     /// How an online payment of a student went, opened over the contracts with a <see cref="PaymentResultRequest"/>.
     /// </summary>
     public const string PaymentResult = "payment-result";

@@ -11,7 +11,8 @@
 
     <!--
         The student for a manager: the avatar, name and contacts with writing and calling, the curator, with the office
-        chat for the curator themselves, the driving lessons ahead, which are moved or cancelled from their rows, then
+        chat for the curator themselves, the way to the licence with the admission, the exam in the traffic police, the
+        documents and the actions on them, the driving lessons ahead, which are moved or cancelled from their rows, then
         each contract on a highlighted card with its money first: what is overdue, the parts of the payment schedule,
         recording a payment and reminding the customer while it is active; then its progress and its payments; a
         payment that waits for its money has a button to confirm it.
@@ -45,6 +46,10 @@
 
                 <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
                 <controls:EmptyState Icon="wallet" Text="{Binding EmptyText}" HidesWithoutText="True" />
+
+                <Grid IsVisible="{Binding HasPath}">
+                    <pages:StudentPathView BindingContext="{Binding Path}" />
+                </Grid>
 
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding HasLessons}">
                     <Label Style="{StaticResource Title}" Text="{l:Text Today.Ahead}" />

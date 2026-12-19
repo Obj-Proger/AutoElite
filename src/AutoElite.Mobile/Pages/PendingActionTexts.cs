@@ -25,6 +25,7 @@ internal static class PendingActionTexts
             MarkLeadContacted => AppTexts.Get("Action.LeadContacted"),
             RemoveLeadContact => AppTexts.Get("Action.LeadContactRemoved"),
             RegisterContractPayment => AppTexts.Get("Action.Payment"),
+            RecordStateExamAttempt => AppTexts.Get("Action.StateExam"),
             _ => AppTexts.Get("Action.Other")
         };
         var why = action.RejectedWithStatusCode switch

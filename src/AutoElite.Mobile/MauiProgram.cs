@@ -81,6 +81,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<StaffTasks>();
         builder.Services.AddSingleton<StudentDocuments>();
         builder.Services.AddSingleton<StudentContracts>();
+        builder.Services.AddSingleton<StudentPathBook>();
         builder.Services.AddSingleton<StudentDirectory>();
         builder.Services.AddSingleton<LeadBook>();
         builder.Services.AddSingleton<OfficeMoney>();
@@ -180,6 +181,10 @@ public static class MauiProgram
         builder.Services.AddTransient<ManagedStudentViewModel>();
         builder.Services.AddTransient<PaymentPage>();
         builder.Services.AddTransient<PaymentViewModel>();
+        builder.Services.AddTransient<StateExamReportPage>();
+        builder.Services.AddTransient<StateExamReportViewModel>();
+        builder.Services.AddTransient<MedicalCertificatePage>();
+        builder.Services.AddTransient<MedicalCertificateViewModel>();
         builder.Services.AddTransient<PaymentResultPage>();
         builder.Services.AddTransient<PaymentResultViewModel>();
         builder.Services.AddTransient<LeadsPage>();
