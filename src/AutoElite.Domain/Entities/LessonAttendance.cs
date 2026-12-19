@@ -24,6 +24,9 @@ public sealed class LessonAttendance : BaseEntity
     /// <summary>Gets the UTC time the mark was made or last corrected.</summary>
     public DateTime MarkedAtUtc { get; private set; }
 
+    /// <summary>Gets a value indicating whether the student came as a guest from another group, to make up the topics.</summary>
+    public bool IsGuest { get; private set; }
+
     private LessonAttendance(Guid id, Guid contractId, Guid studentId) : base(id)
     {
         ContractId = contractId;
@@ -51,9 +54,9 @@ public sealed class LessonAttendance : BaseEntity
 
     /// <summary>Creates a mark from values already checked by <see cref="Validate"/>.</summary>
     internal static LessonAttendance Create(
-        Guid contractId, Guid studentId, bool isPresent, string? comment, Guid markedByUserId, DateTime utcNow)
+        Guid contractId, Guid studentId, bool isPresent, string? comment, Guid markedByUserId, DateTime utcNow, bool isGuest = false)
     {
-        var mark = new LessonAttendance(Guid.CreateVersion7(), contractId, studentId);
+        var mark = new LessonAttendance(Guid.CreateVersion7(), contractId, studentId) { IsGuest = isGuest };
         mark.Correct(isPresent, comment, markedByUserId, utcNow);
 
         return mark;

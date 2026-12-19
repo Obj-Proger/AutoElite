@@ -15,8 +15,29 @@ public sealed class CourseTopic : BaseEntity
     /// <summary>Gets the description of the topic, if any.</summary>
     public string? Description { get; private set; }
 
+    /// <summary>The most academic hours of one topic.</summary>
+    public const int MaxAcademicHours = 200;
+
+    /// <summary>The most topics the test of a topic may draw its questions from.</summary>
+    public const int MaxTestTopics = 20;
+
+    // Not read-only, so that the persistence layer can load the stored identifiers into it.
+    private List<Guid> _testTopicIds = [];
+
     /// <summary>Gets the one-based position of the topic in the curriculum.</summary>
     public int Position { get; private set; }
+
+    /// <summary>Gets the academic hours planned for the topic; 0 until the school plans them.</summary>
+    public int AcademicHours { get; private set; }
+
+    /// <summary>
+    /// Gets the topics of the course whose questions make up the test of this topic for students who study it on their own;
+    /// empty to use the questions of this topic.
+    /// </summary>
+    public IReadOnlyList<Guid> TestTopicIds => _testTopicIds.AsReadOnly();
+
+    /// <summary>Gets the topics whose questions make up the test of this topic.</summary>
+    public IReadOnlyList<Guid> QuestionTopicIds => _testTopicIds.Count == 0 ? [Id] : TestTopicIds;
 
     private CourseTopic(Guid id, string title, string? description, int position) : base(id)
     {
@@ -57,4 +78,14 @@ public sealed class CourseTopic : BaseEntity
 
     /// <summary>Sets the position; the course keeps positions contiguous.</summary>
     internal void MoveTo(int position) => Position = position;
+
+    /// <summary>Sets the planned hours and the topics of the test.</summary>
+    internal void Plan(int academicHours, IReadOnlyCollection<Guid> testTopicIds)
+    {
+        AcademicHours = academicHours;
+        _testTopicIds = [.. testTopicIds];
+    }
+
+    /// <summary>Sets the planned hours.</summary>
+    internal void PlanHours(int academicHours) => AcademicHours = academicHours;
 }

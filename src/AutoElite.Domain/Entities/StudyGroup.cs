@@ -1,5 +1,6 @@
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
+using AutoElite.Domain.ValueObjects;
 
 namespace AutoElite.Domain.Entities;
 
@@ -27,6 +28,8 @@ public sealed class StudyGroup : AuditableEntity
     public const int MaxNameLength = 200;
 
     private readonly List<GroupEnrollment> _enrollments = [];
+
+    private readonly List<GroupTopicOpening> _openedTopics = [];
 
     /// <summary>Gets the group name.</summary>
     public string Name { get; private set; } = null!;
@@ -57,6 +60,18 @@ public sealed class StudyGroup : AuditableEntity
 
     /// <summary>Gets all enrollments, current and withdrawn, in the order they were made.</summary>
     public IReadOnlyList<GroupEnrollment> Enrollments => _enrollments.AsReadOnly();
+
+    /// <summary>Gets how the group learns the theory.</summary>
+    public GroupFormat Format { get; private set; } = GroupFormat.InPerson;
+
+    /// <summary>Gets the lasting link of the video call of the group's online lessons, if any.</summary>
+    public string? VideoLink { get; private set; }
+
+    /// <summary>Gets how the group meets, once its schedule was laid out by it.</summary>
+    public GroupScheduleTemplate? Template { get; private set; }
+
+    /// <summary>Gets the topics whose materials the instructor opened to the students early.</summary>
+    public IReadOnlyList<GroupTopicOpening> OpenedTopics => _openedTopics.AsReadOnly();
 
     /// <summary>Gets the number of current members.</summary>
     public int CurrentMemberCount => _enrollments.Count(enrollment => enrollment.IsCurrent);
@@ -123,7 +138,14 @@ public sealed class StudyGroup : AuditableEntity
     /// The enrollment, or a failure if the group is inactive or full, the contract is not active or is for another
     /// course, or the contract is already a current member.
     /// </returns>
-    public Result<GroupEnrollment> Enroll(Contract contract, DateTime utcNow)
+    public Result<GroupEnrollment> Enroll(Contract contract, DateTime utcNow) => Enroll(contract, utcNow, transferredFromGroupId: null);
+
+    /// <summary>Adds a student to the group, as <see cref="Enroll(Contract, DateTime)"/>, possibly moved from another group.</summary>
+    /// <param name="contract">The student's contract; it must be active and on the group's course.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="transferredFromGroupId">The group the student was moved from, if any.</param>
+    /// <returns>The new enrollment, or the first validation failure.</returns>
+    public Result<GroupEnrollment> Enroll(Contract contract, DateTime utcNow, Guid? transferredFromGroupId)
     {
         if (!IsActive)
             return Result.Failure<GroupEnrollment>(DomainErrors.StudyGroup.CannotModifyInactive);
@@ -140,7 +162,7 @@ public sealed class StudyGroup : AuditableEntity
         if (CurrentMemberCount >= Capacity)
             return Result.Failure<GroupEnrollment>(DomainErrors.StudyGroup.GroupFull);
 
-        var enrollment = GroupEnrollment.Create(contract.Id, contract.StudentId, utcNow);
+        var enrollment = GroupEnrollment.Create(contract.Id, contract.StudentId, utcNow, transferredFromGroupId);
         _enrollments.Add(enrollment);
         RaiseDomainEvent(new StudentEnrolledDomainEvent(Id, contract.Id, contract.StudentId, utcNow));
 
@@ -163,6 +185,86 @@ public sealed class StudyGroup : AuditableEntity
 
         return Result.Success();
     }
+
+    /// <summary>Sets how the group learns the theory and the link of its video call.</summary>
+    /// <param name="format">How the group learns.</param>
+    /// <param name="videoLink">The lasting link of the video call, if any.</param>
+    /// <returns>A failure if the group is inactive or a value is not valid.</returns>
+    public Result SetTheoryFormat(GroupFormat format, string? videoLink)
+    {
+        if (!IsActive)
+            return Result.Failure(DomainErrors.StudyGroup.CannotModifyInactive);
+
+        var formatResult = Guard.DefinedEnum(format, DomainErrors.StudyGroup.FormatNotDefined);
+        if (formatResult.IsFailure)
+            return Result.Failure(formatResult.Error);
+
+        var linkResult = LessonSetting.ValidateLink(videoLink);
+        if (linkResult.IsFailure)
+            return Result.Failure(linkResult.Error);
+
+        Format = format;
+        VideoLink = linkResult.Value;
+
+        return Result.Success();
+    }
+
+    /// <summary>Keeps how the group meets, once its schedule is laid out by it.</summary>
+    /// <param name="template">The template.</param>
+    /// <returns>A failure if the group is inactive.</returns>
+    public Result SetTemplate(GroupScheduleTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+
+        if (!IsActive)
+            return Result.Failure(DomainErrors.StudyGroup.CannotModifyInactive);
+
+        Template = template;
+
+        return Result.Success();
+    }
+
+    /// <summary>Opens the materials of topics to the students of the group before the school's rules would.</summary>
+    /// <param name="course">The group's course.</param>
+    /// <param name="topicIds">Topics of the course; topics already open are skipped.</param>
+    /// <param name="userId">Who opens them.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the course is not the group's or a topic is not the course's.</returns>
+    public Result OpenTopics(Course course, IReadOnlyCollection<Guid> topicIds, Guid userId, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(course);
+        ArgumentNullException.ThrowIfNull(topicIds);
+
+        if (course.Id != CourseId)
+            return Result.Failure(DomainErrors.TheoryLesson.CourseMismatch);
+
+        if (topicIds.Any(id => course.Topics.All(topic => topic.Id != id)))
+            return Result.Failure(DomainErrors.Course.TopicNotFound);
+
+        foreach (var topicId in topicIds.Distinct().Where(id => !IsOpened(id)))
+            _openedTopics.Add(GroupTopicOpening.Create(topicId, userId, utcNow));
+
+        return Result.Success();
+    }
+
+    /// <summary>Takes back an early opening of a topic; the school's rules still apply.</summary>
+    /// <param name="topicId">The topic.</param>
+    /// <returns>A failure if the topic was not opened early.</returns>
+    public Result CloseTopic(Guid topicId)
+    {
+        var opening = _openedTopics.Find(item => item.TopicId == topicId);
+        if (opening is null)
+            return Result.Failure(DomainErrors.StudyGroup.TopicNotOpened);
+
+        _openedTopics.Remove(opening);
+
+        return Result.Success();
+    }
+
+    /// <summary>Tells whether the instructor opened a topic early.</summary>
+    /// <param name="topicId">The topic.</param>
+    /// <returns><see langword="true"/> if the topic was opened early.</returns>
+    public bool IsOpened(Guid topicId) => _openedTopics.Exists(item => item.TopicId == topicId);
 
     /// <summary>Deactivates the group when training has finished or the group is cancelled.</summary>
     /// <returns>A failure if the group is already inactive.</returns>

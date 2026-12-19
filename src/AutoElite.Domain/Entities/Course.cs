@@ -69,6 +69,12 @@ public sealed class Course : AuditableEntity
     /// <summary>Gets the curriculum topics ordered by position.</summary>
     public IReadOnlyList<CourseTopic> Topics => _topics.AsReadOnly();
 
+    /// <summary>Gets the academic hours planned for all the topics.</summary>
+    public int PlannedTopicHours => _topics.Sum(topic => topic.AcademicHours);
+
+    /// <summary>Gets the topics in the order of the curriculum.</summary>
+    public IReadOnlyList<CourseTopic> OrderedTopics => [.. _topics.OrderBy(topic => topic.Position)];
+
     private Course(Guid id, CourseDetails details) : base(id)
     {
         Apply(details);
@@ -257,6 +263,57 @@ public sealed class Course : AuditableEntity
 
         _topics.Remove(topic);
         Renumber();
+
+        return Result.Success();
+    }
+
+    /// <summary>Plans the academic hours of a topic and the topics its test draws questions from.</summary>
+    /// <param name="topicId">The topic.</param>
+    /// <param name="academicHours">The academic hours of the topic, from 0 to <see cref="CourseTopic.MaxAcademicHours"/>.</param>
+    /// <param name="testTopicIds">The topics of this course for the test; empty for the questions of the topic itself.</param>
+    /// <returns>A failure if the course is inactive, the topic is not the course's or a value is not valid.</returns>
+    public Result PlanTopic(Guid topicId, int academicHours, IReadOnlyCollection<Guid> testTopicIds)
+    {
+        ArgumentNullException.ThrowIfNull(testTopicIds);
+
+        if (!IsActive)
+            return Result.Failure(DomainErrors.Course.CannotModifyInactive);
+
+        var topic = FindTopic(topicId);
+        if (topic is null)
+            return Result.Failure(DomainErrors.Course.TopicNotFound);
+
+        if (academicHours is < 0 or > CourseTopic.MaxAcademicHours)
+            return Result.Failure(DomainErrors.CourseTopic.AcademicHoursOutOfRange);
+
+        if (testTopicIds.Count > CourseTopic.MaxTestTopics || testTopicIds.Distinct().Count() != testTopicIds.Count)
+            return Result.Failure(DomainErrors.CourseTopic.TestTopicsNotValid);
+
+        if (testTopicIds.Any(id => FindTopic(id) is null))
+            return Result.Failure(DomainErrors.Course.TopicNotFound);
+
+        topic.Plan(academicHours, testTopicIds);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Splits the theory hours of the course evenly among its topics, the first topics taking the hours left over; for
+    /// topics planned before the school had academic hours.
+    /// </summary>
+    /// <returns>A failure if the course is inactive or has no topics or no theory hours.</returns>
+    public Result SplitTheoryHours()
+    {
+        if (!IsActive)
+            return Result.Failure(DomainErrors.Course.CannotModifyInactive);
+
+        if (_topics.Count == 0 || TheoryHours == 0)
+            return Result.Failure(DomainErrors.Course.NothingToSplit);
+
+        var share = TheoryHours / _topics.Count;
+        var extra = TheoryHours % _topics.Count;
+        foreach (var (topic, index) in OrderedTopics.Select((topic, index) => (topic, index)))
+            topic.PlanHours(Math.Min(CourseTopic.MaxAcademicHours, share + (index < extra ? 1 : 0)));
 
         return Result.Success();
     }

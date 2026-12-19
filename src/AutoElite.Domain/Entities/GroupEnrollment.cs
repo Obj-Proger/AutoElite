@@ -18,6 +18,9 @@ public sealed class GroupEnrollment : BaseEntity
     /// <summary>Gets the UTC time the student left the group, or <see langword="null"/> while still a member.</summary>
     public DateTime? WithdrawnAtUtc { get; private set; }
 
+    /// <summary>Gets the group the student was moved from to this one, if they were.</summary>
+    public Guid? TransferredFromGroupId { get; private set; }
+
     /// <summary>Gets a value indicating whether the student is currently a member of the group.</summary>
     public bool IsCurrent => WithdrawnAtUtc is null;
 
@@ -34,8 +37,8 @@ public sealed class GroupEnrollment : BaseEntity
     }
 
     /// <summary>Creates an enrollment. The group checks the rules before calling this.</summary>
-    internal static GroupEnrollment Create(Guid contractId, Guid studentId, DateTime utcNow) =>
-        new(Guid.CreateVersion7(), contractId, studentId, utcNow);
+    internal static GroupEnrollment Create(Guid contractId, Guid studentId, DateTime utcNow, Guid? transferredFromGroupId = null) =>
+        new(Guid.CreateVersion7(), contractId, studentId, utcNow) { TransferredFromGroupId = transferredFromGroupId };
 
     /// <summary>Marks the enrollment as ended.</summary>
     internal void Withdraw(DateTime utcNow) => WithdrawnAtUtc = utcNow;

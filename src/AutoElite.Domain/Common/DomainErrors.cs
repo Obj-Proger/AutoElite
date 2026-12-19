@@ -433,6 +433,10 @@ public static class DomainErrors
         /// <summary>The theory price is in another currency, not positive, or not below the price.</summary>
         public static readonly Error TheoryPriceOutOfRange = new(
             "Course.TheoryPriceOutOfRange", "The theory price must be in the course currency, greater than zero and less than the course price.", ErrorType.Validation);
+
+        /// <summary>The course has no topics or no theory hours to split.</summary>
+        public static readonly Error NothingToSplit = new(
+            "Course.NothingToSplit", "The course has no topics or no theory hours to split.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to <see cref="Entities.CourseTopic"/>.</summary>
@@ -446,6 +450,14 @@ public static class DomainErrors
 
         /// <summary>The topic description exceeds the maximum allowed length.</summary>
         public static readonly Error DescriptionTooLong = new("CourseTopic.DescriptionTooLong", "Topic description exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The academic hours of a topic must be from 0 to 200.</summary>
+        public static readonly Error AcademicHoursOutOfRange = new(
+            "CourseTopic.AcademicHoursOutOfRange", "The academic hours of a topic must be from 0 to 200.", ErrorType.Validation);
+
+        /// <summary>The topics of the test must be distinct and at most 20.</summary>
+        public static readonly Error TestTopicsNotValid = new(
+            "CourseTopic.TestTopicsNotValid", "The topics of the test must be distinct and at most 20.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.Currency"/> validation.</summary>
@@ -1390,6 +1402,10 @@ public static class DomainErrors
         /// <summary>A rule of the exam in the traffic police is out of range.</summary>
         public static readonly Error StateExamRulesOutOfRange = new(
             "SchoolSettings.StateExamRulesOutOfRange", "A rule of the traffic police exam is out of range.", ErrorType.Validation);
+
+        /// <summary>A rule of the theory is out of range.</summary>
+        public static readonly Error TheoryRulesOutOfRange = new(
+            "SchoolSettings.TheoryRulesOutOfRange", "A rule of the theory is out of range.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>
@@ -1535,6 +1551,22 @@ public static class DomainErrors
 
         /// <summary>The operation modifies an inactive group, which is not allowed.</summary>
         public static readonly Error CannotModifyInactive = new("StudyGroup.CannotModifyInactive", "An inactive group cannot be modified. Reactivate the group first.", ErrorType.Conflict);
+
+        /// <summary>Choose at least one day of the week.</summary>
+        public static readonly Error TemplateDaysEmpty = new(
+            "StudyGroup.TemplateDaysEmpty", "Choose at least one day of the week.", ErrorType.Validation);
+
+        /// <summary>A lesson must have from 1 to 6 academic hours.</summary>
+        public static readonly Error TemplateHoursOutOfRange = new(
+            "StudyGroup.TemplateHoursOutOfRange", "A lesson must have from 1 to 6 academic hours.", ErrorType.Validation);
+
+        /// <summary>The format of the group is not valid.</summary>
+        public static readonly Error FormatNotDefined = new(
+            "StudyGroup.FormatNotDefined", "The format of the group is not valid.", ErrorType.Validation);
+
+        /// <summary>The topic was not opened early.</summary>
+        public static readonly Error TopicNotOpened = new(
+            "StudyGroup.TopicNotOpened", "The topic was not opened early.", ErrorType.NotFound);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.TestBlock"/> validation.</summary>
@@ -1717,6 +1749,66 @@ public static class DomainErrors
 
         /// <summary>The contract is not a current member of the lesson's group.</summary>
         public static readonly Error NotGroupMember = new("TheoryLesson.NotGroupMember", "The student is not a member of the group.", ErrorType.Conflict);
+
+        /// <summary>Topic ID cannot be an empty GUID.</summary>
+        public static readonly Error TopicIdEmpty = new(
+            "TheoryLesson.TopicIdEmpty", "Topic ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The hours of a topic in a lesson must start from 1 and not go backwards.</summary>
+        public static readonly Error PartHoursNotValid = new(
+            "TheoryLesson.PartHoursNotValid", "The hours of a topic in a lesson must start from 1 and not go backwards.", ErrorType.Validation);
+
+        /// <summary>A lesson must cover at least one topic.</summary>
+        public static readonly Error PartsEmpty = new(
+            "TheoryLesson.PartsEmpty", "A lesson must cover at least one topic.", ErrorType.Validation);
+
+        /// <summary>The hours go beyond the academic hours of the topic.</summary>
+        public static readonly Error PartBeyondTopic = new(
+            "TheoryLesson.PartBeyondTopic", "The hours go beyond the academic hours of the topic.", ErrorType.Validation);
+
+        /// <summary>The same hour of a topic is twice in the lesson.</summary>
+        public static readonly Error PartsOverlap = new(
+            "TheoryLesson.PartsOverlap", "The same hour of a topic is twice in the lesson.", ErrorType.Validation);
+
+        /// <summary>A lesson may cover at most 10 academic hours.</summary>
+        public static readonly Error TooManyHours = new(
+            "TheoryLesson.TooManyHours", "A lesson may cover at most 10 academic hours.", ErrorType.Validation);
+
+        /// <summary>The format of the lesson is not valid.</summary>
+        public static readonly Error FormatNotDefined = new(
+            "TheoryLesson.FormatNotDefined", "The format of the lesson is not valid.", ErrorType.Validation);
+
+        /// <summary>Classroom ID cannot be an empty GUID.</summary>
+        public static readonly Error ClassroomIdEmpty = new(
+            "TheoryLesson.ClassroomIdEmpty", "Classroom ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The link of the video call must be a web address.</summary>
+        public static readonly Error VideoLinkNotValid = new(
+            "TheoryLesson.VideoLinkNotValid", "The link of the video call must be a web address.", ErrorType.Validation);
+
+        /// <summary>A guest must study the same course.</summary>
+        public static readonly Error GuestCourseMismatch = new(
+            "TheoryLesson.GuestCourseMismatch", "A guest must study the same course.", ErrorType.Validation);
+
+        /// <summary>A guest must have an active contract.</summary>
+        public static readonly Error GuestContractNotActive = new(
+            "TheoryLesson.GuestContractNotActive", "A guest must have an active contract.", ErrorType.Conflict);
+
+        /// <summary>The student is a member of this group.</summary>
+        public static readonly Error GuestIsMember = new(
+            "TheoryLesson.GuestIsMember", "The student is a member of this group.", ErrorType.Conflict);
+
+        /// <summary>The student is already a guest of the lesson.</summary>
+        public static readonly Error AlreadyGuest = new(
+            "TheoryLesson.AlreadyGuest", "The student is already a guest of the lesson.", ErrorType.Conflict);
+
+        /// <summary>The student is not a guest of the lesson.</summary>
+        public static readonly Error NotGuest = new(
+            "TheoryLesson.NotGuest", "The student is not a guest of the lesson.", ErrorType.NotFound);
+
+        /// <summary>The guest was marked present and cannot be removed.</summary>
+        public static readonly Error GuestAttended = new(
+            "TheoryLesson.GuestAttended", "The guest was marked present and cannot be removed.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.TimeInterval"/> validation.</summary>
@@ -1855,5 +1947,109 @@ public static class DomainErrors
 
         /// <summary>The operation modifies an inactive vehicle, which is not allowed.</summary>
         public static readonly Error CannotModifyInactive = new("Vehicle.CannotModifyInactive", "An inactive vehicle cannot be modified. Reactivate it first.", ErrorType.Conflict);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.Classroom"/>.</summary>
+    public static class Classroom
+    {
+        /// <summary>Branch ID cannot be an empty GUID.</summary>
+        public static readonly Error BranchIdEmpty = new(
+            "Classroom.BranchIdEmpty", "Branch ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The name of a classroom is required.</summary>
+        public static readonly Error NameEmpty = new(
+            "Classroom.NameEmpty", "The name of a classroom is required.", ErrorType.Validation);
+
+        /// <summary>The name of a classroom is too long.</summary>
+        public static readonly Error NameTooLong = new(
+            "Classroom.NameTooLong", "The name of a classroom is too long.", ErrorType.Validation);
+
+        /// <summary>A classroom must seat from 1 to 500 students.</summary>
+        public static readonly Error CapacityOutOfRange = new(
+            "Classroom.CapacityOutOfRange", "A classroom must seat from 1 to 500 students.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.NonWorkingDay"/>.</summary>
+    public static class NonWorkingDay
+    {
+        /// <summary>The last day is before the first.</summary>
+        public static readonly Error EndBeforeStart = new(
+            "NonWorkingDay.EndBeforeStart", "The last day is before the first.", ErrorType.Validation);
+
+        /// <summary>Days off may not last more than 62 days.</summary>
+        public static readonly Error TooLong = new(
+            "NonWorkingDay.TooLong", "Days off may not last more than 62 days.", ErrorType.Validation);
+
+        /// <summary>The name of the days off is too long.</summary>
+        public static readonly Error NameTooLong = new(
+            "NonWorkingDay.NameTooLong", "The name of the days off is too long.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.TopicMaterial"/>.</summary>
+    public static class TopicMaterial
+    {
+        /// <summary>The kind of the material is not valid.</summary>
+        public static readonly Error KindNotDefined = new(
+            "TopicMaterial.KindNotDefined", "The kind of the material is not valid.", ErrorType.Validation);
+
+        /// <summary>The title of a material is required.</summary>
+        public static readonly Error TitleEmpty = new(
+            "TopicMaterial.TitleEmpty", "The title of a material is required.", ErrorType.Validation);
+
+        /// <summary>The title of a material is too long.</summary>
+        public static readonly Error TitleTooLong = new(
+            "TopicMaterial.TitleTooLong", "The title of a material is too long.", ErrorType.Validation);
+
+        /// <summary>The time of a material must be from 1 to 600 minutes.</summary>
+        public static readonly Error MinutesOutOfRange = new(
+            "TopicMaterial.MinutesOutOfRange", "The time of a material must be from 1 to 600 minutes.", ErrorType.Validation);
+
+        /// <summary>A file material needs its file.</summary>
+        public static readonly Error DocumentRequired = new(
+            "TopicMaterial.DocumentRequired", "A file material needs its file.", ErrorType.Validation);
+
+        /// <summary>The link must be a web address starting with http or https.</summary>
+        public static readonly Error UrlNotValid = new(
+            "TopicMaterial.UrlNotValid", "The link must be a web address starting with http or https.", ErrorType.Validation);
+
+        /// <summary>The text of an article is required.</summary>
+        public static readonly Error BodyEmpty = new(
+            "TopicMaterial.BodyEmpty", "The text of an article is required.", ErrorType.Validation);
+
+        /// <summary>The text of an article is too long.</summary>
+        public static readonly Error BodyTooLong = new(
+            "TopicMaterial.BodyTooLong", "The text of an article is too long.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.TopicCredit"/>.</summary>
+    public static class TopicCredit
+    {
+        /// <summary>The comment is too long.</summary>
+        public static readonly Error CommentTooLong = new(
+            "TopicCredit.CommentTooLong", "The comment is too long.", ErrorType.Validation);
+
+        /// <summary>The check of the topic is not passed.</summary>
+        public static readonly Error CheckNotPassed = new(
+            "TopicCredit.CheckNotPassed", "The check of the topic is not passed.", ErrorType.Conflict);
+
+        /// <summary>The contract is for a different course.</summary>
+        public static readonly Error CourseMismatch = new(
+            "TopicCredit.CourseMismatch", "The contract is for a different course.", ErrorType.Validation);
+
+        /// <summary>The contract is not active.</summary>
+        public static readonly Error ContractNotActive = new(
+            "TopicCredit.ContractNotActive", "The contract is not active.", ErrorType.Conflict);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.TopicCheck"/>.</summary>
+    public static class TopicCheck
+    {
+        /// <summary>A check needs from 1 to 30 distinct questions.</summary>
+        public static readonly Error QuestionsNotValid = new(
+            "TopicCheck.QuestionsNotValid", "A check needs from 1 to 30 distinct questions.", ErrorType.Validation);
+
+        /// <summary>The answers of the check were already sent.</summary>
+        public static readonly Error AlreadySubmitted = new(
+            "TopicCheck.AlreadySubmitted", "The answers of the check were already sent.", ErrorType.Conflict);
     }
 }

@@ -256,6 +256,18 @@
   <data name="ChatMessage.TooManyAttachments" xml:space="preserve">
     <value>В сообщении может быть не больше 10 вложений.</value>
   </data>
+  <data name="Classroom.BranchIdEmpty" xml:space="preserve">
+    <value>Не указан филиал аудитории.</value>
+  </data>
+  <data name="Classroom.CapacityOutOfRange" xml:space="preserve">
+    <value>Мест в аудитории — от 1 до 500.</value>
+  </data>
+  <data name="Classroom.NameEmpty" xml:space="preserve">
+    <value>Укажите название аудитории.</value>
+  </data>
+  <data name="Classroom.NameTooLong" xml:space="preserve">
+    <value>Название аудитории слишком длинное.</value>
+  </data>
   <data name="Contract.AdmissionReasonEmpty" xml:space="preserve">
     <value>Укажите причину ручного допуска.</value>
   </data>
@@ -400,8 +412,17 @@
   <data name="ContractServiceLine.NotFound" xml:space="preserve">
     <value>Услуга в договоре не найдена.</value>
   </data>
+  <data name="Course.NothingToSplit" xml:space="preserve">
+    <value>У курса нет тем или часов теории, делить нечего.</value>
+  </data>
   <data name="Course.TheoryPriceOutOfRange" xml:space="preserve">
     <value>Цена теории — в валюте курса, больше нуля и меньше цены курса.</value>
+  </data>
+  <data name="CourseTopic.AcademicHoursOutOfRange" xml:space="preserve">
+    <value>Ак. часов темы — от 0 до 200.</value>
+  </data>
+  <data name="CourseTopic.TestTopicsNotValid" xml:space="preserve">
+    <value>Тем для теста — не больше 20, без повторов.</value>
   </data>
   <data name="Discount.AmountNotPositive" xml:space="preserve">
     <value>Сумма скидки должна быть больше нуля.</value>
@@ -525,6 +546,15 @@
   </data>
   <data name="MedicalCertificate.ValidityOutOfRange" xml:space="preserve">
     <value>Справка должна действовать после даты выдачи и не дольше 10 лет.</value>
+  </data>
+  <data name="NonWorkingDay.EndBeforeStart" xml:space="preserve">
+    <value>Последний день раньше первого.</value>
+  </data>
+  <data name="NonWorkingDay.NameTooLong" xml:space="preserve">
+    <value>Название нерабочих дней слишком длинное.</value>
+  </data>
+  <data name="NonWorkingDay.TooLong" xml:space="preserve">
+    <value>Нерабочих дней подряд — не больше 62.</value>
   </data>
   <data name="Payment.AmountOverDebt" xml:space="preserve">
     <value>Сумма должна быть больше нуля и не больше долга.</value>
@@ -1570,6 +1600,9 @@
   <data name="SchoolSettings.StateExamRulesOutOfRange" xml:space="preserve">
     <value>Правило экзамена в ГИБДД вне допустимых пределов.</value>
   </data>
+  <data name="SchoolSettings.TheoryRulesOutOfRange" xml:space="preserve">
+    <value>Правило теории вне допустимых значений.</value>
+  </data>
   <data name="SchoolSettings.TimeZoneEmpty" xml:space="preserve">
     <value>Часовой пояс не может быть пустым.</value>
   </data>
@@ -1744,6 +1777,9 @@
   <data name="StudyGroup.EndNotAfterStart" xml:space="preserve">
     <value>Дата окончания должна быть позже даты начала.</value>
   </data>
+  <data name="StudyGroup.FormatNotDefined" xml:space="preserve">
+    <value>Неизвестный формат группы.</value>
+  </data>
   <data name="StudyGroup.GroupFull" xml:space="preserve">
     <value>В группе нет свободных мест.</value>
   </data>
@@ -1767,6 +1803,15 @@
   </data>
   <data name="StudyGroup.NotFound" xml:space="preserve">
     <value>Учебная группа не найдена.</value>
+  </data>
+  <data name="StudyGroup.TemplateDaysEmpty" xml:space="preserve">
+    <value>Выберите хотя бы один день недели.</value>
+  </data>
+  <data name="StudyGroup.TemplateHoursOutOfRange" xml:space="preserve">
+    <value>В занятии — от 1 до 6 ак. часов.</value>
+  </data>
+  <data name="StudyGroup.TopicNotOpened" xml:space="preserve">
+    <value>Тема не была открыта заранее.</value>
   </data>
   <data name="TestBlock.DuplicateTopic" xml:space="preserve">
     <value>Каждую тему можно указать только один раз.</value>
@@ -1900,6 +1945,9 @@
   <data name="TestTemplate.TopicInSeveralBlocks" xml:space="preserve">
     <value>Тема может входить только в один блок.</value>
   </data>
+  <data name="TheoryLesson.AlreadyGuest" xml:space="preserve">
+    <value>Ученик уже записан гостем на это занятие.</value>
+  </data>
   <data name="TheoryLesson.AttendanceAlreadyMarked" xml:space="preserve">
     <value>На занятии уже отмечена посещаемость.</value>
   </data>
@@ -1908,6 +1956,9 @@
   </data>
   <data name="TheoryLesson.CancellationReasonTooLong" xml:space="preserve">
     <value>Причина отмены превышает допустимую длину.</value>
+  </data>
+  <data name="TheoryLesson.ClassroomIdEmpty" xml:space="preserve">
+    <value>Не указана аудитория.</value>
   </data>
   <data name="TheoryLesson.CourseMismatch" xml:space="preserve">
     <value>Курс не относится к этой группе.</value>
@@ -1918,11 +1969,26 @@
   <data name="TheoryLesson.DurationTooLong" xml:space="preserve">
     <value>Занятие не может длиться дольше 8 часов.</value>
   </data>
+  <data name="TheoryLesson.FormatNotDefined" xml:space="preserve">
+    <value>Неизвестный формат занятия.</value>
+  </data>
   <data name="TheoryLesson.GroupInactive" xml:space="preserve">
     <value>Нельзя назначить занятия деактивированной группе.</value>
   </data>
   <data name="TheoryLesson.GroupMismatch" xml:space="preserve">
     <value>Группа не относится к этому занятию.</value>
+  </data>
+  <data name="TheoryLesson.GuestAttended" xml:space="preserve">
+    <value>Гость уже отмечен присутствующим — убрать нельзя.</value>
+  </data>
+  <data name="TheoryLesson.GuestContractNotActive" xml:space="preserve">
+    <value>У гостя должен быть действующий договор.</value>
+  </data>
+  <data name="TheoryLesson.GuestCourseMismatch" xml:space="preserve">
+    <value>Гость должен учиться на том же курсе.</value>
+  </data>
+  <data name="TheoryLesson.GuestIsMember" xml:space="preserve">
+    <value>Ученик и так в этой группе.</value>
   </data>
   <data name="TheoryLesson.InstructorIdEmpty" xml:space="preserve">
     <value>Идентификатор преподавателя не может быть пустым.</value>
@@ -1939,11 +2005,26 @@
   <data name="TheoryLesson.NotGroupMember" xml:space="preserve">
     <value>Студент не состоит в группе.</value>
   </data>
+  <data name="TheoryLesson.NotGuest" xml:space="preserve">
+    <value>Ученик не записан гостем на это занятие.</value>
+  </data>
   <data name="TheoryLesson.NotScheduled" xml:space="preserve">
     <value>Изменить или отменить можно только запланированное занятие.</value>
   </data>
   <data name="TheoryLesson.NotStarted" xml:space="preserve">
     <value>Занятие ещё не началось.</value>
+  </data>
+  <data name="TheoryLesson.PartBeyondTopic" xml:space="preserve">
+    <value>Часы выходят за ак. часы темы.</value>
+  </data>
+  <data name="TheoryLesson.PartHoursNotValid" xml:space="preserve">
+    <value>Часы темы в занятии указаны неверно.</value>
+  </data>
+  <data name="TheoryLesson.PartsEmpty" xml:space="preserve">
+    <value>Укажите хотя бы одну тему занятия.</value>
+  </data>
+  <data name="TheoryLesson.PartsOverlap" xml:space="preserve">
+    <value>Один и тот же час темы указан в занятии дважды.</value>
   </data>
   <data name="TheoryLesson.StartInPast" xml:space="preserve">
     <value>Занятие должно начинаться в будущем.</value>
@@ -1954,14 +2035,65 @@
   <data name="TheoryLesson.TimeConflict" xml:space="preserve">
     <value>У группы или преподавателя уже есть занятие в это время.</value>
   </data>
+  <data name="TheoryLesson.TooManyHours" xml:space="preserve">
+    <value>В занятии — не больше 10 ак. часов.</value>
+  </data>
+  <data name="TheoryLesson.TopicIdEmpty" xml:space="preserve">
+    <value>Не указана тема занятия.</value>
+  </data>
   <data name="TheoryLesson.TopicNotInCourse" xml:space="preserve">
     <value>Тема не входит в курс группы.</value>
+  </data>
+  <data name="TheoryLesson.VideoLinkNotValid" xml:space="preserve">
+    <value>Ссылка на видеосвязь должна быть веб-адресом.</value>
   </data>
   <data name="TimeInterval.EndNotAfterStart" xml:space="preserve">
     <value>Окончание должно быть позже начала.</value>
   </data>
   <data name="TimeInterval.NotUtc" xml:space="preserve">
     <value>Начало и окончание должны быть указаны в UTC.</value>
+  </data>
+  <data name="TopicCheck.AlreadySubmitted" xml:space="preserve">
+    <value>Ответы теста уже отправлены.</value>
+  </data>
+  <data name="TopicCheck.QuestionsNotValid" xml:space="preserve">
+    <value>В тесте должно быть от 1 до 30 разных вопросов.</value>
+  </data>
+  <data name="TopicCredit.CheckNotPassed" xml:space="preserve">
+    <value>Тест по теме не сдан.</value>
+  </data>
+  <data name="TopicCredit.CommentTooLong" xml:space="preserve">
+    <value>Комментарий слишком длинный.</value>
+  </data>
+  <data name="TopicCredit.ContractNotActive" xml:space="preserve">
+    <value>Договор не действует.</value>
+  </data>
+  <data name="TopicCredit.CourseMismatch" xml:space="preserve">
+    <value>Договор на другой курс.</value>
+  </data>
+  <data name="TopicMaterial.BodyEmpty" xml:space="preserve">
+    <value>Напишите текст статьи.</value>
+  </data>
+  <data name="TopicMaterial.BodyTooLong" xml:space="preserve">
+    <value>Текст статьи слишком длинный.</value>
+  </data>
+  <data name="TopicMaterial.DocumentRequired" xml:space="preserve">
+    <value>Прикрепите файл материала.</value>
+  </data>
+  <data name="TopicMaterial.KindNotDefined" xml:space="preserve">
+    <value>Неизвестный вид материала.</value>
+  </data>
+  <data name="TopicMaterial.MinutesOutOfRange" xml:space="preserve">
+    <value>Время материала — от 1 до 600 минут.</value>
+  </data>
+  <data name="TopicMaterial.TitleEmpty" xml:space="preserve">
+    <value>Укажите название материала.</value>
+  </data>
+  <data name="TopicMaterial.TitleTooLong" xml:space="preserve">
+    <value>Название материала слишком длинное.</value>
+  </data>
+  <data name="TopicMaterial.UrlNotValid" xml:space="preserve">
+    <value>Ссылка должна быть адресом, начинающимся с http или https.</value>
   </data>
   <data name="TrainingGround.AlreadyActive" xml:space="preserve">
     <value>Площадка уже активна.</value>
