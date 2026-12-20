@@ -1,0 +1,186 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Transfers a student to another group of the same course. Before it is made, it shows what keeps counting and which
+    topics become a debt: those the new group went through while the old one had not reached them yet.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["StaffTheory.TransferTitle"]" OnClose="CloseAsync">
+    <div class="form">
+        <span class="label">@L["StaffTheory.Student"]</span>
+        <p><strong>@StudentName · @Group.Name</strong></p>
+
+        <label class="label" for="transfer-group">@string.Format(CultureInfo.CurrentCulture, L["StaffTheory.NewGroup"], CourseName)</label>
+        @if (_groups is null)
+        {
+            <p class="caption">@L["Layout.Loading"]</p>
+        }
+        else if (_groups.Count == 0)
+        {
+            <p class="secondary">@L["StaffTheory.NoGroups"]</p>
+        }
+        else
+        {
+            <select id="transfer-group" class="field" value="@(_toGroupId?.ToString() ?? string.Empty)" @onchange="ChooseAsync">
+                <option value="">@L["StaffTheory.ChooseGroup"]</option>
+                @foreach (var group in _groups)
+                {
+                    <option value="@group.Id">@GroupText(group)</option>
+                }
+            </select>
+        }
+
+        @if (_preview is { } preview)
+        {
+            <p class="note ok"><Icon Name="check" Class="small" /> @string.Format(CultureInfo.CurrentCulture, L["StaffTheory.Keeps"], L.Hours(preview.CountedHours ?? 0), L.Hours(preview.PlannedHours ?? 0))</p>
+            @if (preview.NewDebt is { Count: > 0 } debt)
+            {
+                <p class="note warning">
+                    <Icon Name="triangle-alert" Class="small" />
+                    @string.Format(CultureInfo.CurrentCulture, L["StaffTheory.NewDebt"], DebtText(debt), ToName, Group.Name)
+                </p>
+            }
+            <p class="caption">@(preview.NewDebt is { Count: > 0 } ? L["StaffTheory.TransferHint"] : $"{L["StaffTheory.NoNewDebt"]} {L["StaffTheory.TransferHint"]}")</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@(_isBusy || _preview is null)" @onclick="TransferAsync">
+                <Icon Name="arrow-right-left" Class="small" /> @L["StaffTheory.Transfer"]
+            </button>
+        </div>
+    </div>
+</Dialog>
+
+@code {
+    private bool _wasOpen;
+    private List<StudyGroupListItem>? _groups;
+    private Guid? _toGroupId;
+    private TransferPreview? _preview;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the student's contract.</summary>
+    [Parameter]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets the student's name.</summary>
+    [Parameter]
+    public string? StudentName { get; set; }
+
+    /// <summary>Gets or sets the group the student is in now.</summary>
+    [Parameter, EditorRequired]
+    public ProgrammeGroupItem Group { get; set; } = default!;
+
+    /// <summary>Gets or sets the course, whose groups the student may move to.</summary>
+    [Parameter]
+    public Guid? CourseId { get; set; }
+
+    /// <summary>Gets or sets the name of the course.</summary>
+    [Parameter]
+    public string? CourseName { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the student is transferred.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private string? ToName => _groups?.FirstOrDefault(group => group.Id == _toGroupId)?.Name;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen == _wasOpen)
+            return;
+
+        _wasOpen = IsOpen;
+        if (!IsOpen)
+            return;
+
+        _toGroupId = null;
+        _preview = null;
+        _failure = null;
+        _groups = null;
+        try
+        {
+            var page = await CreateApi().Api.V1.StudyGroups.GetAsync(request =>
+            {
+                request.QueryParameters.CourseId = CourseId;
+                request.QueryParameters.IsActive = true;
+                request.QueryParameters.PageSize = 100;
+            });
+            _groups = [.. (page?.Items ?? []).Where(group => group.Id != Group.GroupId).OrderBy(group => group.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _groups = [];
+            _failure = exception;
+        }
+    }
+
+    private async Task ChooseAsync(ChangeEventArgs change)
+    {
+        _toGroupId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+        _preview = null;
+        _failure = null;
+        if (_toGroupId is not { } toGroupId)
+            return;
+
+        try
+        {
+            _preview = await CreateApi().Api.V1.Contracts[ContractId].TransferPreview.GetAsync(request => request.QueryParameters.ToGroupId = toGroupId);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task TransferAsync()
+    {
+        if (_toGroupId is not { } toGroupId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[ContractId].Transfer.PostAsync(new TransferStudentCommand { ContractId = ContractId, ToGroupId = toGroupId });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string GroupText(StudyGroupListItem group)
+    {
+        var parts = new List<string> { group.Name ?? string.Empty };
+        if (!string.IsNullOrWhiteSpace(group.BranchName))
+            parts.Add(group.BranchName);
+
+        parts.Add(string.Format(CultureInfo.CurrentCulture, L["Programme.Places"], group.CurrentMemberCount ?? 0, group.Capacity ?? 0));
+
+        return string.Join(" · ", parts);
+    }
+
+    private string DebtText(IEnumerable<TransferDebtItem> debt) =>
+        string.Join(", ", debt.Select(item => $"«{item.Title}» ({L.Hours(item.MissedHours ?? 0)})"));
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

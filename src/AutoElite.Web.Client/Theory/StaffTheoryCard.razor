@@ -1,0 +1,213 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The theory of a student on their card: their group and how many of the academic hours of the programme count for
+    them, the groups they were in before, the topics they owe with «Make up» for each, the topics counted another way,
+    and «Transfer» to another group of the course.
+*@
+@if (_theory is { } theory)
+{
+    <section class="card">
+        <div class="card-heading">
+            <h2 class="title">@L["MyTheory.Title"]</h2>
+            @if (theory.MissedHours is > 0 and var debt)
+            {
+                <span class="badge warning">@string.Format(CultureInfo.CurrentCulture, L["StaffTheory.Debt"], L.Hours(debt))</span>
+            }
+        </div>
+
+        @if (theory.Group is { } group)
+        {
+            <div class="meter">
+                <div class="meter-top">
+                    <span>@string.Format(CultureInfo.CurrentCulture, L["StaffTheory.Group"], group.Name, Day(group.EnrolledAtUtc))</span>
+                    <span class="nowrap"><strong>@(theory.CountedHours ?? 0)</strong> <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StaffTheory.OfHeld"], L.Hours(theory.PlannedHours ?? 0))</span></span>
+                </div>
+                <span class="bar" aria-hidden="true"><span style="width: @Share%"></span></span>
+                <span class="caption">@GroupText</span>
+            </div>
+        }
+        else
+        {
+            <p class="secondary">@L["StaffTheory.NoGroup"]</p>
+        }
+
+        @if (Missed.Count > 0 || Credits.Count > 0)
+        {
+            <ul class="plain-list way-list">
+                @foreach (var topic in Missed)
+                {
+                    var owed = topic;
+                    <li class="way-row">
+                        <span class="icon-box danger"><Icon Name="circle-x" Class="small" /></span>
+                        <span class="line-main">
+                            <span class="cell-text">@owed.Title</span>
+                            <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["StaffTheory.Missed"], L.Hours(owed.MissedHours ?? 0))</span>
+                        </span>
+                        <button class="link-button" type="button" @onclick="() => _crediting = owed">@L["StaffTheory.MakeUp"]</button>
+                    </li>
+                }
+                @foreach (var credit in Credits)
+                {
+                    var counted = credit;
+                    <li class="way-row">
+                        <span class="icon-box success"><Icon Name="check" Class="small" /></span>
+                        <span class="line-main">
+                            <span class="cell-text">@counted.TopicTitle</span>
+                            <span class="caption">@CreditText(counted)</span>
+                        </span>
+                        <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="() => RevokeAsync(counted)">@L["StaffTheory.Revoke"]</button>
+                    </li>
+                }
+            </ul>
+        }
+        <Problems Failure="_failure" />
+
+        @if (theory.Group is not null && IsActive)
+        {
+            <Allowed To="Permission.ManageStudyGroups">
+                <div class="fact-actions">
+                    <button class="link-button" type="button" @onclick="() => _isTransferring = true"><Icon Name="arrow-right-left" Class="small" /> @L["StaffTheory.Transfer"]</button>
+                </div>
+            </Allowed>
+        }
+    </section>
+
+    <CreditTopicDialog Topic="_crediting" ContractId="ContractId" StudentName="@StudentName" OnClose="() => _crediting = null" OnSaved="SavedAsync" />
+    @if (theory.Group is { } current)
+    {
+        <TransferDialog IsOpen="_isTransferring" ContractId="ContractId" StudentName="@StudentName" Group="current" CourseId="theory.CourseId"
+                        CourseName="@theory.CourseName" OnClose="() => _isTransferring = false" OnSaved="TransferredAsync" />
+    }
+}
+
+@code {
+    private StudentTheoryDetails? _theory;
+    private Guid _shown;
+    private ProgrammeTopicItem? _crediting;
+    private bool _isTransferring;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the student's contract.</summary>
+    [Parameter, EditorRequired]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets the student's name, for the dialogs.</summary>
+    [Parameter]
+    public string? StudentName { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the contract is active, so that the student may be transferred.</summary>
+    [Parameter]
+    public bool IsActive { get; set; }
+
+    /// <summary>Gets or sets what is told once the theory is read: whether the card is shown.</summary>
+    [Parameter]
+    public EventCallback<bool> OnRead { get; set; }
+
+    /// <summary>Gets or sets what is told once the theory of the student changes.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private int Covered => (_theory?.Topics ?? []).Sum(topic => topic.CoveredHours ?? 0);
+
+    private int Share => _theory?.PlannedHours is not > 0 ? 0 : Math.Clamp((int)Math.Round(100d * (_theory.CountedHours ?? 0) / _theory.PlannedHours.Value), 0, 100);
+
+    private string GroupText => string.Join(
+        "; ",
+        Earlier.Select(item => string.Format(CultureInfo.CurrentCulture, L["StaffTheory.Before"], Day(item.WithdrawnAtUtc), item.Name))
+            .Prepend(string.Format(CultureInfo.CurrentCulture, L["MyTheory.GroupHeld"], L.Hours(Covered))));
+
+    private List<ProgrammeTopicItem> Missed => [.. (_theory?.Topics ?? []).Where(topic => topic.State == TopicState.Missed)];
+
+    private List<TopicCreditItem> Credits => [.. (_theory?.Credits ?? []).OrderBy(credit => credit.CreditedOn?.DateTime)];
+
+    private List<ProgrammeGroupItem> Earlier => [.. (_theory?.Groups ?? []).Where(group => group.WithdrawnAtUtc is not null && group.GroupId != _theory?.Group?.GroupId)];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ContractId == _shown)
+            return;
+
+        _shown = ContractId;
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _theory = await CreateApi().Api.V1.Contracts[ContractId].Theory.GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // A course without theory, or a contract outside the user's reach, leaves the card out.
+            _theory = null;
+        }
+
+        await OnRead.InvokeAsync(_theory is not null);
+    }
+
+    private async Task SavedAsync()
+    {
+        _crediting = null;
+        await ReadAsync();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task TransferredAsync()
+    {
+        _isTransferring = false;
+        await ReadAsync();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task RevokeAsync(TopicCreditItem credit)
+    {
+        if (credit.Id is not { } creditId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[ContractId].TopicCredits[creditId].DeleteAsync();
+            await ReadAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string Day(DateTimeOffset? moment) => moment is { } value
+        ? TheoryTexts.Day(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(value, Time.LocalTimeZone).DateTime), DateOnly.FromDateTime(Time.GetLocalNow().DateTime))
+        : string.Empty;
+
+    private string CreditText(TopicCreditItem credit)
+    {
+        var today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        var parts = new List<string> { L.CreditName(credit.Kind) };
+        if (TheoryTexts.DayOf(credit.CreditedOn) is { } day)
+            parts.Add(TheoryTexts.Day(day, today));
+
+        if (!string.IsNullOrWhiteSpace(credit.CreditedByName))
+            parts.Add(credit.CreditedByName);
+
+        if (!string.IsNullOrWhiteSpace(credit.Comment))
+            parts.Add(credit.Comment);
+
+        return string.Join(" · ", parts);
+    }
+}

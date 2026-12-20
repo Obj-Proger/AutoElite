@@ -1,0 +1,135 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A day off of the school, or several in a row, such as the winter holidays: the first day, the last one if it is not
+    the same, and what it is. The wizard of a schedule skips these days; a day off is removed here when it is not one.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Day is null ? L["TheorySettings.NewDay"] : L["TheorySettings.EditDay"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="day-start">@L["TheorySettings.DayStart"]</label>
+                <InputDate id="day-start" class="field" @bind-Value="_draft.Start" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="day-end">@L["TheorySettings.DayEnd"]</label>
+                <InputDate id="day-end" class="field" @bind-Value="_draft.End" />
+            </div>
+        </div>
+        <label class="label" for="day-name">@L["TheorySettings.DayName"]</label>
+        <InputText id="day-name" class="field" autocomplete="off" placeholder="@L["TheorySettings.DayNameHint"]" @bind-Value="_draft.Name" />
+        <p class="caption">@L["TheorySettings.DayHint"]</p>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Day?.Id is { } dayId)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="() => RemoveAsync(dayId)">
+                    @L["TheorySettings.RemoveDay"]
+                </button>
+            }
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Day is null ? L["Pricing.Add"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private bool _wasOpen;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the day off to change, or <see langword="null"/> to add one.</summary>
+    [Parameter]
+    public NonWorkingDayItem? Day { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the day off is saved or removed.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _missing = null;
+            _failure = null;
+            _draft.Start = TheoryTexts.DayOf(Day?.StartDate) ?? DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+            _draft.End = Day is null || TheoryTexts.DayOf(Day.EndDate) == TheoryTexts.DayOf(Day.StartDate) ? null : TheoryTexts.DayOf(Day.EndDate);
+            _draft.Name = Day?.Name ?? string.Empty;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = _draft.Start is null ? L["TheorySettings.MissingDay"].Value
+            : _draft.End is { } end && end < _draft.Start ? L["TheorySettings.WrongDays"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        var start = TheoryTexts.DateOf(_draft.Start!.Value);
+        var last = TheoryTexts.DateOf(_draft.End ?? _draft.Start.Value);
+        var name = string.IsNullOrWhiteSpace(_draft.Name) ? null : _draft.Name.Trim();
+        await RunAsync(async days =>
+        {
+            if (Day?.Id is { } dayId)
+                await days[dayId].PutAsync(new UpdateNonWorkingDayCommand { DayId = dayId, StartDate = start, EndDate = last, Name = name });
+            else
+                await days.PostAsync(new CreateNonWorkingDayCommand { StartDate = start, EndDate = last, Name = name });
+        });
+    }
+
+    private Task RemoveAsync(Guid dayId) => RunAsync(days => days[dayId].DeleteAsync());
+
+    private async Task RunAsync(Func<AutoElite.Client.Api.Api.V1.NonWorkingDays.NonWorkingDaysRequestBuilder, Task> action)
+    {
+        _isBusy = true;
+        try
+        {
+            await action(CreateApi().Api.V1.NonWorkingDays);
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The day off as the form holds it.
+    private sealed class Draft
+    {
+        public DateOnly? Start { get; set; }
+
+        public DateOnly? End { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+    }
+}

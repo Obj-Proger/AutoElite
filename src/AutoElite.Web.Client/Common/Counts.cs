@@ -97,6 +97,54 @@ public static class Counts
         }, count);
     }
 
+    /// <summary>Gives a number of materials of a topic, such as "3 materials".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Materials(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.MaterialOne"],
+            Form.Few => L["Count.MaterialFew"],
+            _ => L["Count.MaterialMany"]
+        }, count);
+    }
+
+    /// <summary>Gives a number of lessons, such as "45 lessons".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Lessons(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.LessonOne"],
+            Form.Few => L["Count.LessonFew"],
+            _ => L["Count.LessonMany"]
+        }, count);
+    }
+
+    /// <summary>Gives a number of topics, such as "2 topics".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Topics(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.TopicOne"],
+            Form.Few => L["Count.TopicFew"],
+            _ => L["Count.TopicMany"]
+        }, count);
+    }
+
     /// <summary>Gives a number of open leads, such as "3 open leads".</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="count">The number.</param>

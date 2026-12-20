@@ -2,16 +2,18 @@
 @using System.Security.Claims
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
+@implements IDisposable
 @inject Func<AutoEliteApiClient> CreateApi
 @inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    One theory lesson in a dialog: its topic, its group and who gives it, and who of the group came. Its instructor, or
-    the responsible instructor of its group, marks who came once it has started, and moves or cancels it while nobody is
-    marked yet; the staff of the office see how it stands, and a lesson that is over but not yet marked says so.
+    One theory lesson in a dialog: the parts of topics it covers, its group, who gives it and where, and who of the group
+    came, guests from other groups among them. Its instructor marks who came once it has started. The instructor and the
+    office change its topics and its place while nobody is marked, move or cancel it with the topics of the following
+    lessons shifting if asked, and add students of other groups as guests to make up what they missed.
 *@
-<Dialog IsOpen="LessonId is not null" Title="@Title" OnClose="CloseAsync">
+<Dialog IsOpen="LessonId is not null" Title="@Title" Class="@(_step is Step.Cancel or Step.Move or Step.Topics ? "wide" : null)" OnClose="CloseAsync">
     @if (_hasFailed)
     {
         <p class="error" role="alert">@L["Schedule.LessonFailed"]</p>
@@ -31,7 +33,13 @@
                         {
                             var contractId = participant.ContractId ?? Guid.Empty;
                             <li class="line-item">
-                                <span class="line-main">@participant.StudentName</span>
+                                <span class="line-main">
+                                    @participant.StudentName
+                                    @if (participant.IsGuest == true)
+                                    {
+                                        <span class="badge muted">@L["Lesson.Guest"]</span>
+                                    }
+                                </span>
                                 <span class="segments compact" role="group" aria-label="@participant.StudentName">
                                     <button type="button" aria-pressed="@(MarkOf(contractId) == true ? "true" : "false")"
                                             @onclick="() => _marks[contractId] = true">@L["Schedule.Present"]</button>
@@ -53,9 +61,140 @@
                     </div>
                 </div>
                 break;
-            case Step.Reschedule:
-                <EditForm class="form" Model="_moment" OnSubmit="RescheduleAsync">
-                    <MomentFields Draft="_moment" HasEnd="true" IdPrefix="lesson" />
+
+            case Step.Topics:
+                <div class="form">
+                    <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Lesson.TopicsHint"], L.Hours(lesson.AcademicHours ?? 0), L.Hours(_parts.Sum(part => Math.Max(0, part.Last - part.First + 1))))</p>
+                    @for (var index = 0; index < _parts.Count; index++)
+                    {
+                        var part = _parts[index];
+                        <div class="part-row">
+                            <select class="field" aria-label="@L["Lesson.Topic"]" value="@part.TopicId" @onchange="change => SetPartTopic(part, change)">
+                                @foreach (var topic in Topics)
+                                {
+                                    <option value="@topic.TopicId">@topic.Position. @topic.Title</option>
+                                }
+                            </select>
+                            <input class="field number" type="number" min="1" max="@HoursOf(part.TopicId)" aria-label="@L["Lesson.FirstHour"]"
+                                   value="@part.First" @onchange="change => part.First = Number(change, part.First)" />
+                            <span class="secondary">–</span>
+                            <input class="field number" type="number" min="1" max="@HoursOf(part.TopicId)" aria-label="@L["Lesson.LastHour"]"
+                                   value="@part.Last" @onchange="change => part.Last = Number(change, part.Last)" />
+                            <span class="caption nowrap">@string.Format(CultureInfo.CurrentCulture, L["Lesson.OfHours"], HoursOf(part.TopicId))</span>
+                            <button class="icon-button compact" type="button" aria-label="@L["Lesson.RemovePart"]" title="@L["Lesson.RemovePart"]"
+                                    disabled="@(_parts.Count == 1)" @onclick="() => _parts.Remove(part)">
+                                <Icon Name="trash" />
+                            </button>
+                        </div>
+                    }
+                    <button class="link-button start" type="button" @onclick="AddPart"><Icon Name="plus" Class="small" /> @L["Lesson.AddPart"]</button>
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="SaveTopicsAsync">@L["LeadCard.Save"]</button>
+                    </div>
+                </div>
+                break;
+
+            case Step.Place:
+                <div class="form">
+                    <span class="label" id="lesson-format">@L["Wizard.Format"]</span>
+                    <div class="segments stretch" role="group" aria-labelledby="lesson-format">
+                        @foreach (var format in _formats)
+                        {
+                            var value = format;
+                            <button type="button" aria-pressed="@(value == _format ? "true" : "false")" @onclick="() => _format = value">@L.FormatName(value)</button>
+                        }
+                    </div>
+                    @if (_format == LessonFormat.InPerson)
+                    {
+                        <label class="label" for="lesson-room">@L["Wizard.Classroom"]</label>
+                        <select id="lesson-room" class="field" value="@(_classroomId?.ToString() ?? string.Empty)" @onchange="SetClassroom">
+                            <option value="">@L["Wizard.NoClassroom"]</option>
+                            @foreach (var room in _classrooms)
+                            {
+                                <option value="@room.Id">@string.Format(CultureInfo.CurrentCulture, L["Wizard.Room"], room.Name, room.Capacity)</option>
+                            }
+                        </select>
+                        @if (_classrooms.Count == 0)
+                        {
+                            <p class="caption">@L["Wizard.NoClassrooms"]</p>
+                        }
+                    }
+                    else
+                    {
+                        <label class="label" for="lesson-link">@L["Lesson.OwnLink"]</label>
+                        <input id="lesson-link" type="url" class="field" autocomplete="off" placeholder="@(GroupLink ?? "https://telemost.yandex.ru/j/…")"
+                               value="@_link" @onchange="change => _link = change.Value as string ?? string.Empty" />
+                        <p class="caption">@(GroupLink is null ? L["Lesson.NoGroupLink"] : L["Lesson.OwnLinkHint"])</p>
+                    }
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="SavePlaceAsync">@L["LeadCard.Save"]</button>
+                    </div>
+                </div>
+                break;
+
+            case Step.Move:
+                <div class="form">
+                    <div class="form-grid thirds">
+                        <div class="form-cell">
+                            <label class="label" for="move-day">@L["Lesson.Date"]</label>
+                            <input id="move-day" class="field" type="date" value="@(_moveDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" @onchange="SetMoveDay" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="move-start">@L["Wizard.Start"]</label>
+                            <input id="move-start" class="field" type="time" value="@(_moveStart?.ToString("HH:mm", CultureInfo.InvariantCulture))" @onchange="SetMoveStart" />
+                        </div>
+                        <div class="form-cell">
+                            <label class="label" for="move-end">@L["Lesson.End"]</label>
+                            <input id="move-end" class="field" type="time" value="@(_moveEnd?.ToString("HH:mm", CultureInfo.InvariantCulture))" @onchange="SetMoveEnd" />
+                        </div>
+                    </div>
+
+                    <span class="label" id="move-shift">@L["Lesson.OtherLessons"]</span>
+                    <div class="segments" role="group" aria-labelledby="move-shift">
+                        <button type="button" aria-pressed="@(!_shift ? "true" : "false")" @onclick="() => SetShift(false)">@L["Lesson.OnlyThis"]</button>
+                        <button type="button" aria-pressed="@(_shift ? "true" : "false")" @onclick="() => SetShift(true)">@L["Lesson.ShiftTail"]</button>
+                    </div>
+
+                    @if (_change is { } moved && MovedStart is { } newStart && MovedEnd is { } newEnd)
+                    {
+                        @if (moved.Conflicts is { Count: > 0 } conflicts)
+                        {
+                            @foreach (var conflict in conflicts)
+                            {
+                                <p class="note danger"><Icon Name="circle-x" Class="small" /> @L.Conflict(conflict, Time)</p>
+                            }
+                        }
+                        else
+                        {
+                            <p class="note ok"><Icon Name="check" Class="small" /> @FreeText(lesson, newStart, newEnd)</p>
+                        }
+                        @if (!_shift && NextLesson(lesson) is { } next && newStart > next.StartUtc)
+                        {
+                            <p class="note warning">
+                                <Icon Name="triangle-alert" Class="small" />
+                                <span>
+                                    @string.Format(CultureInfo.CurrentCulture, L["Lesson.OutOfOrder"], TheoryTexts.Lesson(next.StartUtc ?? default, next.EndUtc ?? default, Time))
+                                    <button class="link-button" type="button" @onclick="() => SetShift(true)">@L["Lesson.ShiftTail"]</button>
+                                </span>
+                            </p>
+                        }
+                        @if (_shift)
+                        {
+                            <ChangeRows Rows="ShiftRows(lesson, moved)" />
+                        }
+                        else
+                        {
+                            <p class="note programme-note">@string.Format(CultureInfo.CurrentCulture, L["Lesson.MoveAlone"], L.Parts(lesson.Parts))</p>
+                        }
+                    }
+                    else if (_isPreviewing)
+                    {
+                        <p class="caption">@L["Layout.Loading"]</p>
+                    }
                     @if (_missing is not null)
                     {
                         <p class="error" role="alert">@_missing</p>
@@ -63,33 +202,114 @@
                     <Problems Failure="_failure" />
                     <div class="dialog-actions">
                         <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
-                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.Reschedule"]</button>
+                        <button class="button" type="button" disabled="@(!CanSendChange)" @onclick="ChangeAsync">@L["Schedule.Reschedule"]</button>
                     </div>
-                </EditForm>
+                </div>
                 break;
+
             case Step.Cancel:
-                <EditForm class="form" Model="_moment" OnSubmit="CancelAsync">
-                    <p>@L["Schedule.CancelLessonText"]</p>
+                <div class="form">
                     <label class="label" for="lesson-reason">@L["StudentCard.Reason"]</label>
-                    <InputTextArea id="lesson-reason" class="field area" rows="3" maxlength="1000" @bind-Value="_reason" />
+                    <input id="lesson-reason" class="field" maxlength="1000" placeholder="@L["Lesson.ReasonExample"]"
+                           value="@_reason" @oninput="change => _reason = change.Value as string ?? string.Empty" />
+
+                    <span class="label" id="cancel-shift">@L["Lesson.TopicsOfThis"]</span>
+                    <div class="segments" role="group" aria-labelledby="cancel-shift">
+                        <button type="button" aria-pressed="@(_shift ? "true" : "false")" @onclick="() => SetShift(true)">@L["Lesson.ShiftTail"]</button>
+                        <button type="button" aria-pressed="@(!_shift ? "true" : "false")" @onclick="() => SetShift(false)">@L["Lesson.OnlyThis"]</button>
+                    </div>
+
+                    @if (_change is { } cancelled)
+                    {
+                        @if (_shift)
+                        {
+                            <ChangeRows Rows="CancelRows(lesson, cancelled)" />
+                            @if (cancelled.Conflicts is { Count: > 0 } || (cancelled.Added ?? []).Any(added => added.Conflicts is { Count: > 0 }))
+                            {
+                                @foreach (var conflict in (cancelled.Added ?? []).SelectMany(added => added.Conflicts ?? []))
+                                {
+                                    <p class="note danger"><Icon Name="circle-x" Class="small" /> @L.Conflict(conflict, Time)</p>
+                                }
+                            }
+                            <p class="note programme-note">@CancelNote(cancelled)</p>
+                        }
+                        else
+                        {
+                            <p class="note programme-note">@L["Lesson.CancelAlone"]</p>
+                        }
+                    }
+                    else if (_isPreviewing)
+                    {
+                        <p class="caption">@L["Layout.Loading"]</p>
+                    }
                     @if (_missing is not null)
                     {
                         <p class="error" role="alert">@_missing</p>
                     }
                     <Problems Failure="_failure" />
                     <div class="dialog-actions">
-                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
-                        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CancelLesson"]</button>
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["Lesson.KeepLesson"]</button>
+                        <button class="button" type="button" disabled="@(!CanSendChange)" @onclick="ChangeAsync">
+                            @(_shift ? L["Lesson.CancelAndShift"] : L["Schedule.CancelLesson"])
+                        </button>
                     </div>
-                </EditForm>
+                </div>
                 break;
+
+            case Step.Guest:
+                <div class="form">
+                    <input class="field" type="search" placeholder="@L["Lesson.FindStudent"]" aria-label="@L["Lesson.FindStudent"]"
+                           value="@_search" @oninput="change => _search = change.Value as string ?? string.Empty" />
+                    @if (_candidates is null)
+                    {
+                        <p class="caption">@L["Layout.Loading"]</p>
+                    }
+                    else if (_candidates.Count == 0)
+                    {
+                        <p class="caption">@L["Lesson.NoCandidates"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list candidate-list">
+                            @foreach (var candidate in Candidates)
+                            {
+                                <li class="line-item">
+                                    <span class="line-main">
+                                        <span class="cell-text">@candidate.StudentName</span>
+                                        <span class="caption">@CandidateText(candidate)</span>
+                                    </span>
+                                    <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="() => AddGuestAsync(candidate)">@L["Lesson.Add"]</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <p class="note programme-note">@L["Lesson.GuestHint"]</p>
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["Classrooms.Done"]</button>
+                    </div>
+                </div>
+                break;
+
             default:
                 <dl class="facts">
                     <dt>@L["Payments.Status"]</dt>
                     <dd><span class="badge @Tone(lesson.Status)">@L.LessonStatusName(lesson.Status)</span></dd>
 
-                    <dt>@L["Schedule.Topic"]</dt>
-                    <dd>@lesson.TopicTitle</dd>
+                    <dt>@L["Lesson.Topics"]</dt>
+                    <dd>
+                        @if (lesson.Parts is { Count: > 0 } parts)
+                        {
+                            @foreach (var part in parts)
+                            {
+                                <span class="fact-line">@L.Part(part)</span>
+                            }
+                        }
+                        else
+                        {
+                            @lesson.TopicTitle
+                        }
+                    </dd>
 
                     <dt>@L["Schedule.Group"]</dt>
                     <dd><a href="groups/@lesson.GroupId">@lesson.GroupName</a></dd>
@@ -97,12 +317,40 @@
                     <dt>@L["Groups.Instructor"]</dt>
                     <dd>@lesson.InstructorName</dd>
 
+                    <dt>@L["Lesson.Where"]</dt>
+                    <dd>
+                        @if (lesson.Format == LessonFormat.Online)
+                        {
+                            @L.FormatName(LessonFormat.Online)
+                            @if (!string.IsNullOrWhiteSpace(lesson.VideoLink))
+                            {
+                                <span> · </span><a href="@lesson.VideoLink" target="_blank" rel="noopener noreferrer">@LinkText(lesson.VideoLink)</a>
+                            }
+                            else
+                            {
+                                <span class="secondary"> · @L["Lesson.NoLink"]</span>
+                            }
+                        }
+                        else
+                        {
+                            @(lesson.ClassroomName ?? L["Lesson.NoClassroom"].Value)
+                        }
+                    </dd>
+
                     @if (!string.IsNullOrWhiteSpace(lesson.CancellationReason))
                     {
                         <dt>@L["StudentCard.Reason"]</dt>
                         <dd><span class="prose">@lesson.CancellationReason</span></dd>
                     }
                 </dl>
+
+                @if (CanEdit(lesson))
+                {
+                    <div class="fact-actions">
+                        <button class="link-button" type="button" @onclick="() => Go(Step.Topics)"><Icon Name="align-left" Class="small" /> @L["Lesson.ChangeTopics"]</button>
+                        <button class="link-button" type="button" @onclick="() => Go(Step.Place)"><Icon Name="door-open" Class="small" /> @L["Lesson.ChangePlace"]</button>
+                    </div>
+                }
 
                 @if (lesson.Status != TheoryLessonStatus.Cancelled)
                 {
@@ -124,24 +372,39 @@
                                     {
                                         @participant.StudentName
                                     }
+                                    @if (participant.IsGuest == true)
+                                    {
+                                        <span class="badge muted">@L["Lesson.Guest"]</span>
+                                    }
                                     @if (!string.IsNullOrWhiteSpace(participant.Comment))
                                     {
                                         <span class="caption"> · @participant.Comment</span>
                                     }
                                 </span>
+                                @if (participant.IsGuest == true && participant.IsPresent != true && CanRun(lesson))
+                                {
+                                    <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="() => RemoveGuestAsync(participant)">@L["Lesson.RemoveGuest"]</button>
+                                }
                                 <span class="badge @(participant.IsPresent switch { true => "success", false => "danger", _ => "muted" })">
                                     @(participant.IsPresent switch { true => L["Schedule.Present"], false => L["Schedule.Absent"], _ => L["Schedule.Unmarked"] })
                                 </span>
                             </li>
                         }
                     </ul>
+                    @if (CanRun(lesson))
+                    {
+                        <div class="fact-actions">
+                            <button class="link-button" type="button" @onclick="() => Go(Step.Guest)"><Icon Name="plus" Class="small" /> @L["Lesson.AddGuest"]</button>
+                        </div>
+                    }
                 }
+                <Problems Failure="_failure" />
 
                 <div class="dialog-actions">
-                    @if (CanChange(lesson))
+                    @if (CanEdit(lesson))
                     {
                         <span class="dialog-aside">
-                            <button class="link-button" type="button" @onclick="() => Go(Step.Reschedule)">@L["Schedule.Reschedule"]</button>
+                            <button class="link-button" type="button" @onclick="() => Go(Step.Move)">@L["Schedule.Reschedule"]</button>
                             <button class="link-button danger" type="button" @onclick="() => Go(Step.Cancel)">@L["Schedule.CancelLesson"]</button>
                         </span>
                     }
@@ -151,6 +414,11 @@
                         <button class="button" type="button" @onclick="() => Go(Step.Attendance)">
                             @(Present(lesson) + Absent(lesson) == 0 ? L["Schedule.MarkAttendance"] : L["Schedule.ChangeMarks"])
                         </button>
+                    }
+                    else if (lesson.Format == LessonFormat.Online && !string.IsNullOrWhiteSpace(lesson.VideoLink) && lesson.Status == TheoryLessonStatus.Scheduled && CanManage)
+                    {
+                        <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                        <a class="button" href="@lesson.VideoLink" target="_blank" rel="noopener noreferrer"><Icon Name="video" Class="small" /> @L["Lesson.Join"]</a>
                     }
                     else
                     {
@@ -163,26 +431,46 @@
 </Dialog>
 
 @code {
-    private readonly MomentDraft _moment = new();
+    private static readonly LessonFormat[] _formats = [LessonFormat.InPerson, LessonFormat.Online];
+
     private readonly Dictionary<Guid, bool?> _marks = [];
+    private readonly List<PartDraft> _parts = [];
     private TheoryLessonDetails? _lesson;
+    private GroupTheoryDetails? _group;
+    private List<ClassroomItem> _classrooms = [];
+    private List<GuestCandidateItem>? _candidates;
+    private LessonChangePreview? _change;
+    private CancellationTokenSource? _pending;
     private Guid? _shown;
     private Guid? _userId;
     private bool _isTheoryInstructor;
     private bool _isStaff;
+    private bool _isOffice;
     private string _reason = string.Empty;
+    private string _search = string.Empty;
+    private string _link = string.Empty;
+    private LessonFormat _format;
+    private Guid? _classroomId;
+    private DateOnly? _moveDay;
+    private TimeOnly? _moveStart;
+    private TimeOnly? _moveEnd;
+    private bool _shift;
     private string? _missing;
     private Step _step;
     private bool _hasFailed;
     private bool _isBusy;
+    private bool _isPreviewing;
     private Exception? _failure;
 
     private enum Step
     {
         None,
         Attendance,
-        Reschedule,
-        Cancel
+        Topics,
+        Place,
+        Move,
+        Cancel,
+        Guest
     }
 
     /// <summary>Gets or sets the lesson shown, or <see langword="null"/> while the dialog is closed.</summary>
@@ -193,7 +481,7 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    /// <summary>Gets or sets what is told once the lesson is changed: marked, moved or cancelled.</summary>
+    /// <summary>Gets or sets what is told once the lesson is changed: marked, moved, cancelled or given a guest.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
@@ -201,24 +489,48 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    // The students of the group, by name.
+    // The students of the group by name, then the guests.
     private List<LessonParticipantItem> Participants => (_lesson?.Participants ?? [])
-        .OrderBy(participant => participant.StudentName, StringComparer.CurrentCulture)
+        .OrderBy(participant => participant.IsGuest == true)
+        .ThenBy(participant => participant.StudentName, StringComparer.CurrentCulture)
         .ToList();
 
     // The instructor who gives the lesson and the responsible instructor of its group act on it.
     private bool CanManage => _isTheoryInstructor && _userId is { } id && _lesson is { } lesson
         && (lesson.InstructorId == id || lesson.ResponsibleInstructorId == id);
 
+    private List<GroupTopicItem> Topics => [.. (_group?.Topics ?? []).OrderBy(topic => topic.Position)];
+
+    private string? GroupLink => string.IsNullOrWhiteSpace(_group?.VideoLink) ? null : _group.VideoLink;
+
+    private DateTimeOffset? MovedStart => _moveDay is { } day && _moveStart is { } start ? At(day, start) : null;
+
+    private DateTimeOffset? MovedEnd => _moveDay is { } day && _moveEnd is { } end ? At(day, end) : null;
+
+    private bool CanSendChange => !_isBusy && !_isPreviewing && _change is { HasConflicts: false }
+        && (_step != Step.Move || MovedStart is not null && MovedEnd is not null);
+
+    private IEnumerable<GuestCandidateItem> Candidates => (_candidates ?? [])
+        .Where(candidate => string.IsNullOrWhiteSpace(_search)
+            || (candidate.StudentName ?? string.Empty).Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || (candidate.GroupName ?? string.Empty).Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
     private string Title => _step switch
     {
         Step.Attendance => L["Schedule.MarkAttendance"],
-        Step.Reschedule => L["Schedule.RescheduleLessonTitle"],
-        Step.Cancel => L["Schedule.CancelLessonTitle"],
+        Step.Topics => L["Lesson.TopicsTitle"],
+        Step.Place => L["Lesson.PlaceTitle"],
+        Step.Move => string.Format(CultureInfo.CurrentCulture, L["Lesson.MoveTitle"], LessonDay),
+        Step.Cancel => string.Format(CultureInfo.CurrentCulture, L["Lesson.CancelTitle"], LessonDay),
+        Step.Guest => L["Lesson.AddGuest"],
         _ => _lesson is { StartUtc: { } start, EndUtc: { } end }
-            ? string.Format(CultureInfo.CurrentCulture, L["Schedule.TheoryTitle"], When(start, end))
+            ? TheoryTexts.Lesson(start, end, Time) + (_lesson.Format == LessonFormat.Online ? $" · {L.FormatName(LessonFormat.Online).ToLower(CultureInfo.CurrentCulture)}" : string.Empty)
             : L["Schedule.KindTheory"]
     };
+
+    private string LessonDay => _lesson?.StartUtc is { } start
+        ? TheoryTexts.WeekDay(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, Time.LocalTimeZone).DateTime))
+        : string.Empty;
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
@@ -227,6 +539,7 @@
         _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
         _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
         _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+        _isOffice = user.IsInRole(WebRoles.Administrator) || (user.IsInRole(WebRoles.Manager) && user.Holds(Permission.ManageStudyGroups));
     }
 
     /// <inheritdoc />
@@ -237,6 +550,8 @@
 
         _shown = LessonId;
         _lesson = null;
+        _group = null;
+        _classrooms = [];
         Go(Step.None);
         await ReadAsync();
     }
@@ -249,21 +564,36 @@
 
         try
         {
-            _lesson = await CreateApi().Api.V1.TheoryLessons[id].GetAsync();
+            var api = CreateApi();
+            _lesson = await api.Api.V1.TheoryLessons[id].GetAsync();
+            if (_lesson is { GroupId: { } groupId } lesson && CanRun(lesson))
+            {
+                _group = await api.Api.V1.StudyGroups[groupId].Theory.GetAsync();
+                var branchId = lesson.BranchId ?? _group?.BranchId;
+                _classrooms = [
+                    .. (await api.Api.V1.Classrooms.GetAsync(request => request.QueryParameters.BranchId = branchId) ?? [])
+                        .Where(room => room.IsActive != false || room.Id == lesson.ClassroomId)
+                        .OrderBy(room => room.Name, StringComparer.CurrentCulture)
+                ];
+            }
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            _hasFailed = true;
+            _hasFailed = _lesson is null;
         }
     }
 
     // Opens a step of the dialog with its form filled from the lesson as it stands.
     private void Go(Step step)
     {
+        _pending?.Cancel();
         _step = step;
         _missing = null;
         _failure = null;
         _reason = string.Empty;
+        _search = string.Empty;
+        _change = null;
+        _isPreviewing = false;
         _marks.Clear();
         foreach (var participant in _lesson?.Participants ?? [])
         {
@@ -271,7 +601,33 @@
                 _marks[contractId] = participant.IsPresent;
         }
 
-        _moment.Fill(_lesson?.StartUtc, _lesson?.EndUtc, Time.LocalTimeZone);
+        _parts.Clear();
+        foreach (var part in _lesson?.Parts ?? [])
+            _parts.Add(new PartDraft { TopicId = part.TopicId ?? Guid.Empty, First = part.FirstHour ?? 1, Last = part.LastHour ?? 1 });
+
+        _format = _lesson?.Format ?? LessonFormat.InPerson;
+        _classroomId = _lesson?.ClassroomId;
+        _link = _lesson?.LessonVideoLink ?? string.Empty;
+
+        var zone = Time.LocalTimeZone;
+        _moveDay = _lesson?.StartUtc is { } start ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, zone).DateTime) : null;
+        _moveStart = _lesson?.StartUtc is { } from ? TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(from, zone).DateTime) : null;
+        _moveEnd = _lesson?.EndUtc is { } end ? TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, zone).DateTime) : null;
+
+        // A cancelled lesson's topics move on by default; a moved one takes its topics along.
+        _shift = step == Step.Cancel;
+        switch (step)
+        {
+            case Step.Cancel:
+                _ = PreviewAsync();
+                break;
+            case Step.Move:
+                _change = null;
+                break;
+            case Step.Guest:
+                _ = ReadCandidatesAsync();
+                break;
+        }
     }
 
     private bool? MarkOf(Guid contractId) => _marks.TryGetValue(contractId, out var mark) ? mark : null;
@@ -300,29 +656,254 @@
         return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Attendance.PutAsync(new MarkAttendanceCommand { LessonId = id, Marks = marks }));
     }
 
-    private Task RescheduleAsync()
+    private int HoursOf(Guid topicId) => Topics.FirstOrDefault(topic => topic.TopicId == topicId)?.Hours ?? 1;
+
+    private static int Number(ChangeEventArgs change, int current) =>
+        int.TryParse(change.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : current;
+
+    private void SetPartTopic(PartDraft part, ChangeEventArgs change)
     {
-        var zone = Time.LocalTimeZone;
-        _missing = MomentFields.Check(L, _moment, hasEnd: true, zone);
-        if (_missing is not null)
-            return Task.CompletedTask;
+        if (!Guid.TryParse(change.Value as string, out var topicId))
+            return;
 
-        var start = _moment.StartIn(zone);
-        var end = _moment.EndIn(zone);
-
-        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Time.PutAsync(
-            new RescheduleTheoryLessonCommand { LessonId = id, StartUtc = start, EndUtc = end }));
+        part.TopicId = topicId;
+        part.First = Math.Min(part.First, HoursOf(topicId));
+        part.Last = Math.Clamp(part.Last, part.First, HoursOf(topicId));
     }
 
-    private Task CancelAsync()
+    // A new part takes the hours that follow the last part, in its topic or in the next one.
+    private void AddPart()
     {
-        _missing = string.IsNullOrWhiteSpace(_reason) ? L["StudentCard.MissingReason"].Value : null;
-        if (_missing is not null)
+        var topics = Topics;
+        if (topics.Count == 0)
+            return;
+
+        var last = _parts.LastOrDefault();
+        var topic = topics.FirstOrDefault(item => item.TopicId == last?.TopicId);
+        if (last is null || topic is null)
+        {
+            _parts.Add(new PartDraft { TopicId = topics[0].TopicId ?? Guid.Empty, First = 1, Last = 1 });
+            return;
+        }
+
+        if (last.Last < (topic.Hours ?? 0))
+        {
+            _parts.Add(new PartDraft { TopicId = last.TopicId, First = last.Last + 1, Last = last.Last + 1 });
+            return;
+        }
+
+        var next = topics.SkipWhile(item => item.TopicId != topic.TopicId).Skip(1).FirstOrDefault() ?? topics[0];
+        _parts.Add(new PartDraft { TopicId = next.TopicId ?? Guid.Empty, First = 1, Last = 1 });
+    }
+
+    private Task SaveTopicsAsync()
+    {
+        var parts = _parts.Select(part => new LessonPartInput { TopicId = part.TopicId, FirstHour = part.First, LastHour = part.Last }).ToList();
+
+        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Topics.PutAsync(new ChangeLessonTopicsCommand { LessonId = id, Parts = parts }));
+    }
+
+    private void SetClassroom(ChangeEventArgs change) => _classroomId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+
+    private Task SavePlaceAsync()
+    {
+        var command = new ChangeLessonSettingCommand
+        {
+            Format = _format,
+            ClassroomId = _format == LessonFormat.InPerson ? _classroomId : null,
+            VideoLink = _format == LessonFormat.Online && !string.IsNullOrWhiteSpace(_link) ? _link.Trim() : null
+        };
+
+        return RunAsync(id =>
+        {
+            command.LessonId = id;
+
+            return CreateApi().Api.V1.TheoryLessons[id].Setting.PutAsync(command);
+        });
+    }
+
+    private Task SetMoveDay(ChangeEventArgs change)
+    {
+        _moveDay = DateOnly.TryParse(change.Value as string, CultureInfo.InvariantCulture, out var day) ? day : null;
+
+        return PreviewSoonAsync();
+    }
+
+    // A new start keeps the length of the lesson.
+    private Task SetMoveStart(ChangeEventArgs change)
+    {
+        if (TimeOnly.TryParse(change.Value as string, CultureInfo.InvariantCulture, out var start))
+        {
+            if (_moveStart is { } before && _moveEnd is { } end)
+                _moveEnd = start.Add(end - before);
+
+            _moveStart = start;
+        }
+
+        return PreviewSoonAsync();
+    }
+
+    private Task SetMoveEnd(ChangeEventArgs change)
+    {
+        _moveEnd = TimeOnly.TryParse(change.Value as string, CultureInfo.InvariantCulture, out var end) ? end : null;
+
+        return PreviewSoonAsync();
+    }
+
+    private Task SetShift(bool shift)
+    {
+        _shift = shift;
+
+        return PreviewSoonAsync();
+    }
+
+    // A change is previewed once the user pauses, so that several quick ones send one request.
+    private async Task PreviewSoonAsync()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+        var pending = _pending = new CancellationTokenSource();
+        _isPreviewing = true;
+        try
+        {
+            await Task.Delay(250, pending.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await PreviewAsync(pending.Token);
+    }
+
+    private TheoryLessonChange? Change()
+    {
+        if (LessonId is not { } id)
+            return null;
+
+        if (_step == Step.Cancel)
+            return new TheoryLessonChange { LessonId = id, Kind = LessonChangeKind.Cancel, ShiftTopics = _shift, Reason = _reason.Trim() };
+
+        return MovedStart is { } start && MovedEnd is { } end && end > start
+            ? new TheoryLessonChange { LessonId = id, Kind = LessonChangeKind.Move, ShiftTopics = _shift, NewStartUtc = start, NewEndUtc = end }
+            : null;
+    }
+
+    private async Task PreviewAsync(CancellationToken cancellationToken = default)
+    {
+        var change = Change();
+        if (change is null || LessonId is not { } id)
+        {
+            _change = null;
+            _isPreviewing = false;
+            StateHasChanged();
+            return;
+        }
+
+        _isPreviewing = true;
+        _failure = null;
+        try
+        {
+            var preview = await CreateApi().Api.V1.TheoryLessons[id].Change.Preview.PostAsync(change, cancellationToken: cancellationToken);
+            if (!cancellationToken.IsCancellationRequested)
+                _change = preview;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _change = null;
+            _failure = exception;
+        }
+
+        _isPreviewing = false;
+        StateHasChanged();
+    }
+
+    private Task ChangeAsync()
+    {
+        if (_step == Step.Cancel && string.IsNullOrWhiteSpace(_reason))
+        {
+            _missing = L["StudentCard.MissingReason"].Value;
             return Task.CompletedTask;
+        }
 
-        var reason = _reason.Trim();
+        var change = Change();
+        if (change is null)
+        {
+            _missing = L["Schedule.MissingTime"].Value;
+            return Task.CompletedTask;
+        }
 
-        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Cancel.PostAsync(new CancelTheoryLessonCommand { LessonId = id, Reason = reason }));
+        return RunAsync(id => CreateApi().Api.V1.TheoryLessons[id].Change.PostAsync(change));
+    }
+
+    private async Task ReadCandidatesAsync()
+    {
+        _candidates = null;
+        if (LessonId is not { } id)
+            return;
+
+        try
+        {
+            _candidates = [.. await CreateApi().Api.V1.TheoryLessons[id].GuestCandidates.GetAsync() ?? []];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _candidates = [];
+            _failure = exception;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task AddGuestAsync(GuestCandidateItem candidate)
+    {
+        if (LessonId is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.TheoryLessons[id].Guests.PostAsync(new AddLessonGuestCommand { LessonId = id, ContractId = candidate.ContractId });
+            _candidates?.Remove(candidate);
+            _lesson = await CreateApi().Api.V1.TheoryLessons[id].GetAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RemoveGuestAsync(LessonParticipantItem guest)
+    {
+        if (LessonId is not { } id || guest.ContractId is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.TheoryLessons[id].Guests[contractId].DeleteAsync();
+            _lesson = await CreateApi().Api.V1.TheoryLessons[id].GetAsync();
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     // Sends a change of the lesson; once it is done the lesson is read again and the page is told.
@@ -350,19 +931,107 @@
         }
     }
 
+    private DateTimeOffset At(DateOnly day, TimeOnly time)
+    {
+        var local = day.ToDateTime(time);
+
+        return new DateTimeOffset(local, Time.LocalTimeZone.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    // The next lesson of the group that is still to be held, after this one.
+    private GroupLessonItem? NextLesson(TheoryLessonDetails lesson) => (_group?.Lessons ?? [])
+        .Where(item => item.LessonId != lesson.Id && item.Status == TheoryLessonStatus.Scheduled && item.StartUtc > lesson.StartUtc)
+        .OrderBy(item => item.StartUtc)
+        .FirstOrDefault();
+
+    private string FreeText(TheoryLessonDetails lesson, DateTimeOffset start, DateTimeOffset end)
+    {
+        var when = TheoryTexts.Lesson(start, end, Time);
+
+        return lesson.Format == LessonFormat.InPerson && !string.IsNullOrWhiteSpace(lesson.ClassroomName)
+            ? string.Format(CultureInfo.CurrentCulture, L["Lesson.BothFree"], lesson.ClassroomName, lesson.InstructorName, when)
+            : string.Format(CultureInfo.CurrentCulture, L["Lesson.InstructorFree"], lesson.InstructorName, when);
+    }
+
+    // The lessons as they were and as they become when this one is cancelled and its topics move on.
+    private List<ChangeRow> CancelRows(TheoryLessonDetails lesson, LessonChangePreview preview)
+    {
+        var rows = new List<ChangeRow>
+        {
+            new(Row(lesson.StartUtc, lesson.EndUtc, lesson.Parts), null, IsStruck: true)
+        };
+        rows.AddRange(ShiftedRows(preview));
+
+        return rows;
+    }
+
+    private List<ChangeRow> ShiftRows(TheoryLessonDetails lesson, LessonChangePreview preview)
+    {
+        var rows = ShiftedRows(preview);
+        if (rows.Count == 0 && MovedStart is { } start && MovedEnd is { } end)
+            rows.Add(new ChangeRow(Row(lesson.StartUtc, lesson.EndUtc, lesson.Parts), Row(start, end, lesson.Parts)));
+
+        return rows;
+    }
+
+    private List<ChangeRow> ShiftedRows(LessonChangePreview preview)
+    {
+        var rows = (preview.Shifted ?? [])
+            .Select(item =>
+            {
+                var before = _group?.Lessons?.FirstOrDefault(lesson => lesson.LessonId == item.LessonId);
+
+                return new ChangeRow(
+                    Row(before?.StartUtc ?? item.StartUtc, before?.EndUtc ?? item.EndUtc, item.Before),
+                    Row(item.StartUtc, item.EndUtc, item.After));
+            })
+            .ToList();
+        rows.AddRange((preview.Added ?? []).Select(added => new ChangeRow(
+            null,
+            new LessonLine(
+                "+ " + TheoryTexts.Lesson(added.StartUtc ?? default, added.EndUtc ?? default, Time),
+                $"{L.Parts(added.Parts)} · {L["Lesson.AddedByTemplate"]}"),
+            IsAdded: true)));
+
+        return rows;
+    }
+
+    private LessonLine Row(DateTimeOffset? start, DateTimeOffset? end, IEnumerable<LessonPartItem>? parts) =>
+        new(start is { } from && end is { } to ? TheoryTexts.Lesson(from, to, Time) : string.Empty, L.Parts(parts));
+
+    private string CancelNote(LessonChangePreview preview)
+    {
+        var changed = (preview.Shifted ?? []).Count;
+        var note = string.Format(CultureInfo.CurrentCulture, L["Lesson.ShiftNote"], L.Lessons(changed));
+        if (preview.Added is { Count: > 0 } added)
+            note += " " + string.Format(CultureInfo.CurrentCulture, L["Lesson.AddedNote"], string.Join(", ", added.Select(item => TheoryTexts.Lesson(item.StartUtc ?? default, item.EndUtc ?? default, Time))));
+
+        if (preview.LeftHours is > 0 and var left)
+            note += " " + string.Format(CultureInfo.CurrentCulture, L["Lesson.LeftNote"], L.Hours(left));
+
+        return note;
+    }
+
+    private string CandidateText(GuestCandidateItem candidate) => candidate.MissedTopics is { Count: > 0 } missed
+        ? string.Format(CultureInfo.CurrentCulture, L["Lesson.CandidateMissed"], candidate.GroupName, string.Join(", ", missed))
+        : string.Format(CultureInfo.CurrentCulture, L["Lesson.CandidateGroup"], candidate.GroupName);
+
     private static int Present(TheoryLessonDetails lesson) => lesson.Participants?.Count(participant => participant.IsPresent == true) ?? 0;
 
     private static int Absent(TheoryLessonDetails lesson) => lesson.Participants?.Count(participant => participant.IsPresent == false) ?? 0;
 
     private bool HasStarted(TheoryLessonDetails lesson) => lesson.StartUtc is { } start && start <= Time.GetUtcNow();
 
-    // Who came is marked once the lesson has started, and changed later, unless it was cancelled.
+    // The instructor of the lesson and the office run it: they change it and add guests.
+    private bool CanRun(TheoryLessonDetails lesson) => _isOffice || CanManage;
+
+    // Who came is marked by its instructor once the lesson has started, and changed later, unless it was cancelled.
     private bool CanMark(TheoryLessonDetails lesson) =>
         CanManage && lesson.Status != TheoryLessonStatus.Cancelled && HasStarted(lesson) && Participants.Count > 0;
 
-    // A lesson is moved or cancelled while it is planned and nobody is marked yet.
-    private bool CanChange(TheoryLessonDetails lesson) =>
-        CanManage && lesson.Status == TheoryLessonStatus.Scheduled && Present(lesson) + Absent(lesson) == 0;
+    // A lesson is changed, moved or cancelled while it is planned and nobody is marked yet.
+    private bool CanEdit(TheoryLessonDetails lesson) =>
+        CanRun(lesson) && lesson.Status == TheoryLessonStatus.Scheduled && Present(lesson) + Absent(lesson) == 0;
 
     // A lesson that is over with students still unmarked waits for its instructor to mark who came.
     private bool IsUnmarked(TheoryLessonDetails lesson) =>
@@ -377,13 +1046,24 @@
         _ => string.Empty
     };
 
-    private string When(DateTimeOffset start, DateTimeOffset end)
-    {
-        var zone = Time.LocalTimeZone;
-        var from = TimeZoneInfo.ConvertTime(start, zone).DateTime;
-
-        return $"{from.ToString("d MMM", CultureInfo.CurrentCulture)}, {ScheduleTexts.Hours(from, TimeZoneInfo.ConvertTime(end, zone).DateTime)}";
-    }
+    private static string LinkText(string link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out var uri) ? uri.Host + uri.PathAndQuery.TrimEnd('/') : link;
 
     private Task CloseAsync() => OnClose.InvokeAsync();
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+    }
+
+    private sealed class PartDraft
+    {
+        public Guid TopicId { get; set; }
+
+        public int First { get; set; }
+
+        public int Last { get; set; }
+    }
 }

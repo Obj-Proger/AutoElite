@@ -1,0 +1,339 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The theory: how long an academic hour and the break after it last, how early the students see the button that joins
+    an online lesson, the school's own days off that the wizard of a schedule skips, the ways a missed topic is made up
+    and when the materials of a topic open to the students. The days off are saved one by one; the rest with the bar.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["SettingsSection.Theory"]</h2>
+        <p>@L["TheorySettings.Lead"]</p>
+    </div>
+    @if (_draft is not null && _draft != Draft.Standard)
+    {
+        <button class="link-button" type="button" @onclick="PutStandard">@L["Settings.Standard"]</button>
+    }
+</div>
+
+@if (_draft is null || _saved is null)
+{
+    @if (_loadFailure is not null)
+    {
+        <Problems Failure="_loadFailure" />
+    }
+    else
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+}
+else
+{
+    <section class="card">
+        <h3>@L["TheorySettings.TimeTitle"]</h3>
+        <SettingRule Name="@L["TheorySettings.AcademicHour"]" For="theory-hour" Hint="@L["TheorySettings.AcademicHourHint"]"
+                     Was="@WasOf(_saved.HourMinutes != _draft.HourMinutes, L.Minutes(_saved.HourMinutes))">
+            <input id="theory-hour" class="field number" type="number" min="30" max="90" @bind="_draft.HourMinutes" @bind:event="oninput" />
+            <span class="unit">@L["TheorySettings.MinutesUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["TheorySettings.Break"]" For="theory-break" Hint="@L["TheorySettings.BreakHint"]"
+                     Was="@WasOf(_saved.BreakMinutes != _draft.BreakMinutes, L.Minutes(_saved.BreakMinutes))">
+            <input id="theory-break" class="field number" type="number" min="0" max="30" @bind="_draft.BreakMinutes" @bind:event="oninput" />
+            <span class="unit">@L["TheorySettings.MinutesUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["TheorySettings.JoinLead"]" For="theory-join" Hint="@L["TheorySettings.JoinLeadHint"]"
+                     Was="@WasOf(_saved.JoinLeadMinutes != _draft.JoinLeadMinutes, L.Minutes(_saved.JoinLeadMinutes))">
+            <input id="theory-join" class="field number" type="number" min="0" max="60" @bind="_draft.JoinLeadMinutes" @bind:event="oninput" />
+            <span class="unit">@L["TheorySettings.MinutesUnit"]</span>
+        </SettingRule>
+        <p class="caption">@Example</p>
+        @if (!_draft.TimesValid)
+        {
+            <p class="error" role="alert">@L["TheorySettings.TimeRange"]</p>
+        }
+    </section>
+
+    <section class="card">
+        <div class="card-heading">
+            <h3>@L["TheorySettings.DaysOffTitle"]</h3>
+            <button class="button secondary small" type="button" @onclick="() => EditDay(null)">
+                <Icon Name="plus" Class="small" />
+                @L["TheorySettings.AddDay"]
+            </button>
+        </div>
+        @if (_days is null)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+        else if (_days.Count == 0)
+        {
+            <p class="secondary">@L["TheorySettings.NoDaysOff"]</p>
+        }
+        else
+        {
+            <div class="chips">
+                @foreach (var day in _days)
+                {
+                    var current = day;
+                    <button class="chip" type="button" title="@L["TheorySettings.EditDay"]" @onclick="() => EditDay(current)">
+                        <span>@DaysText(current)</span>
+                        @if (!string.IsNullOrWhiteSpace(current.Name))
+                        {
+                            <span class="secondary">@current.Name</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+        <p class="caption">@L["TheorySettings.DaysOffHint"]</p>
+    </section>
+
+    <section class="card">
+        <h3>@L["TheorySettings.MakeUpTitle"]</h3>
+        <SettingRule Name="@L["TheorySettings.SelfStudy"]" Hint="@L["TheorySettings.SelfStudyHint"]"
+                     Was="@WasOf(_saved.SelfStudy != _draft.SelfStudy || _saved.PassPercent != _draft.PassPercent, SelfStudyText(_saved))">
+            @if (_draft.SelfStudy)
+            {
+                <input class="field number" type="number" min="1" max="100" aria-label="@L["TheorySettings.PassPercent"]" @bind="_draft.PassPercent" @bind:event="oninput" />
+                <span class="unit">%</span>
+            }
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["TheorySettings.SelfStudy"]" @bind="_draft.SelfStudy" />
+        </SettingRule>
+        <SettingRule Name="@L["TheorySettings.GroupMakeUp"]" Hint="@L["TheorySettings.GroupMakeUpHint"]"
+                     Was="@WasOf(_saved.GroupMakeUp != _draft.GroupMakeUp, OnOff(_saved.GroupMakeUp))">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["TheorySettings.GroupMakeUp"]" @bind="_draft.GroupMakeUp" />
+        </SettingRule>
+        <SettingRule Name="@L["TheorySettings.Individual"]" Hint="@L["TheorySettings.IndividualHint"]"
+                     Was="@WasOf(_saved.Individual != _draft.Individual, OnOff(_saved.Individual))">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["TheorySettings.Individual"]" @bind="_draft.Individual" />
+        </SettingRule>
+        <SettingRule Name="@L["TheorySettings.NoMakeUp"]" Hint="@L["TheorySettings.NoMakeUpHint"]">
+            <input class="switch" type="checkbox" role="switch" aria-label="@L["TheorySettings.NoMakeUp"]"
+                   checked="@_draft.NoMakeUp" @onchange="SwitchNoMakeUp" />
+        </SettingRule>
+        @if (_draft.PassPercent is < 1 or > 100)
+        {
+            <p class="error" role="alert">@L["TheorySettings.PassRange"]</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["TheorySettings.VisibilityTitle"]</h3>
+        <SettingRule Name="@L["TheorySettings.Visibility"]" Stack="true"
+                     Was="@WasOf(_saved.Visibility != _draft.Visibility, L.VisibilityName(_saved.Visibility))">
+            <div class="segments" role="group" aria-label="@L["TheorySettings.Visibility"]">
+                @foreach (var choice in _visibilities)
+                {
+                    var value = choice;
+                    <button type="button" aria-pressed="@(value == _draft.Visibility ? "true" : "false")" @onclick="() => _draft.Visibility = value">
+                        @L.VisibilityName(value)
+                    </button>
+                }
+            </div>
+        </SettingRule>
+        <p class="caption">@L["TheorySettings.VisibilityHint"]</p>
+    </section>
+
+    <Problems Failure="_failure" />
+    <SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="_draft.IsValid" OnCancel="Cancel" OnSave="SaveAsync" />
+}
+
+<NonWorkingDayDialog IsOpen="_isEditingDay" Day="_day" OnClose="() => _isEditingDay = false" OnSaved="DaySavedAsync" />
+
+@code {
+    private static readonly MaterialVisibility[] _visibilities = [MaterialVisibility.All, MaterialVisibility.AfterLesson, MaterialVisibility.ByInstructor];
+
+    private Draft? _saved;
+    private Draft? _draft;
+    private List<NonWorkingDayItem>? _days;
+    private NonWorkingDayItem? _day;
+    private bool _isEditingDay;
+    private bool _isBusy;
+    private Exception? _loadFailure;
+    private Exception? _failure;
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    private int Changes => _draft is null || _saved is null ? 0 : _draft.ChangesFrom(_saved);
+
+    // A lesson of two academic hours from nine, as the times set make it.
+    private string Example
+    {
+        get
+        {
+            var start = new TimeOnly(9, 0);
+            var end = start.AddMinutes(2 * Math.Max(_draft!.HourMinutes, 0) + Math.Max(_draft.BreakMinutes, 0));
+
+            return string.Format(CultureInfo.CurrentCulture, L["TheorySettings.Example"], $"{end:HH:mm}");
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var settings = await CreateApi().Api.V1.Settings.Theory.GetAsync();
+            _saved = Draft.From(settings!);
+            _draft = _saved with { };
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _loadFailure = exception;
+        }
+
+        await ReadDaysAsync();
+    }
+
+    private async Task ReadDaysAsync()
+    {
+        try
+        {
+            // The days that are still ahead, and those that started a month ago, so that a break that goes on is listed.
+            var days = await CreateApi().Api.V1.NonWorkingDays.GetAsync(request => request.QueryParameters.From = TheoryTexts.DateOf(Today.AddMonths(-1)));
+            _days = [.. (days ?? []).OrderBy(day => TheoryTexts.DayOf(day.StartDate))];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _days = [];
+            _loadFailure ??= exception;
+        }
+    }
+
+    private string DaysText(NonWorkingDayItem day)
+    {
+        var start = TheoryTexts.DayOf(day.StartDate) ?? Today;
+        var end = TheoryTexts.DayOf(day.EndDate) ?? start;
+
+        return end == start ? TheoryTexts.Day(start, Today) : $"{TheoryTexts.Day(start, Today)} – {TheoryTexts.Day(end, Today)}";
+    }
+
+    private static string? WasOf(bool changed, string was) => changed ? was : null;
+
+    private string OnOff(bool on) => on ? L["ExamSettings.On"] : L["ExamSettings.Off"];
+
+    private string SelfStudyText(Draft draft) =>
+        draft.SelfStudy ? string.Create(CultureInfo.CurrentCulture, $"{draft.PassPercent} %") : L["ExamSettings.Off"];
+
+    private void SwitchNoMakeUp(ChangeEventArgs change)
+    {
+        if (change.Value is true)
+            _draft = _draft! with { SelfStudy = false, GroupMakeUp = false, Individual = false };
+        else
+            _draft = _draft! with { SelfStudy = true };
+    }
+
+    private void EditDay(NonWorkingDayItem? day)
+    {
+        _day = day;
+        _isEditingDay = true;
+    }
+
+    private async Task DaySavedAsync()
+    {
+        _isEditingDay = false;
+        await ReadDaysAsync();
+    }
+
+    private void PutStandard() => _draft = Draft.Standard;
+
+    private void Cancel()
+    {
+        _draft = _saved! with { };
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Settings.Theory.PutAsync(_draft!.ToDetails());
+            _saved = _draft with { };
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The theory settings as the controls hold them.
+    private sealed record Draft
+    {
+        // The values of a school that has changed nothing, the same as the API's defaults.
+        public static Draft Standard => new()
+        {
+            HourMinutes = 45,
+            BreakMinutes = 10,
+            JoinLeadMinutes = 15,
+            SelfStudy = true,
+            PassPercent = 80,
+            GroupMakeUp = true,
+            Individual = true,
+            Visibility = MaterialVisibility.AfterLesson
+        };
+
+        public int HourMinutes { get; set; }
+
+        public int BreakMinutes { get; set; }
+
+        public int JoinLeadMinutes { get; set; }
+
+        public bool SelfStudy { get; set; }
+
+        public int PassPercent { get; set; }
+
+        public bool GroupMakeUp { get; set; }
+
+        public bool Individual { get; set; }
+
+        public MaterialVisibility Visibility { get; set; }
+
+        public bool NoMakeUp => !SelfStudy && !GroupMakeUp && !Individual;
+
+        public bool TimesValid => HourMinutes is >= 30 and <= 90 && BreakMinutes is >= 0 and <= 30 && JoinLeadMinutes is >= 0 and <= 60;
+
+        public bool IsValid => TimesValid && PassPercent is >= 1 and <= 100;
+
+        public static Draft From(TheorySettingsDetails settings) => new()
+        {
+            HourMinutes = settings.AcademicHourMinutes ?? 45,
+            BreakMinutes = settings.BreakMinutes ?? 10,
+            JoinLeadMinutes = settings.JoinLeadMinutes ?? 15,
+            SelfStudy = settings.SelfStudyCredit ?? false,
+            PassPercent = settings.SelfStudyPassPercent ?? 80,
+            GroupMakeUp = settings.GroupMakeUp ?? false,
+            Individual = settings.IndividualMakeUp ?? false,
+            Visibility = settings.MaterialVisibility ?? MaterialVisibility.AfterLesson
+        };
+
+        public int ChangesFrom(Draft saved) =>
+            (HourMinutes != saved.HourMinutes ? 1 : 0) + (BreakMinutes != saved.BreakMinutes ? 1 : 0)
+            + (JoinLeadMinutes != saved.JoinLeadMinutes ? 1 : 0)
+            + (SelfStudy != saved.SelfStudy || PassPercent != saved.PassPercent ? 1 : 0)
+            + (GroupMakeUp != saved.GroupMakeUp ? 1 : 0) + (Individual != saved.Individual ? 1 : 0)
+            + (Visibility != saved.Visibility ? 1 : 0);
+
+        public TheorySettingsDetails ToDetails() => new()
+        {
+            AcademicHourMinutes = HourMinutes,
+            BreakMinutes = BreakMinutes,
+            JoinLeadMinutes = JoinLeadMinutes,
+            SelfStudyCredit = SelfStudy,
+            SelfStudyPassPercent = PassPercent,
+            GroupMakeUp = GroupMakeUp,
+            IndividualMakeUp = Individual,
+            MaterialVisibility = Visibility
+        };
+    }
+}

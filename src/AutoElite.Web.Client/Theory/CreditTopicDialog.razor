@@ -1,0 +1,110 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Counts a topic a student missed as made up with the instructor: on which day, with a comment. A topic made up with
+    another group counts by itself once the student is marked present there.
+*@
+<Dialog IsOpen="Topic is not null" Title="@L["StaffTheory.CreditTitle"]" OnClose="CloseAsync">
+    <div class="form">
+        <span class="label">@L["StaffTheory.StudentTopic"]</span>
+        <p><strong>@StudentName · @Topic?.Title (@L.Hours(Topic?.MissedHours ?? 0))</strong></p>
+
+        <label class="label" for="credit-day">@L["Lesson.Date"]</label>
+        <input id="credit-day" class="field" type="date" value="@_day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+               max="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="SetDay" />
+
+        <label class="label" for="credit-comment">@L["StaffTheory.Comment"]</label>
+        <input id="credit-comment" class="field" maxlength="500" placeholder="@L["StaffTheory.CommentExample"]"
+               value="@_comment" @oninput="change => _comment = change.Value as string ?? string.Empty" />
+
+        <p class="note programme-note">@L["StaffTheory.CreditHint"]</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="SaveAsync">@L["StaffTheory.Credit"]</button>
+        </div>
+    </div>
+</Dialog>
+
+@code {
+    private ProgrammeTopicItem? _opened;
+    private DateOnly _day;
+    private string _comment = string.Empty;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the topic to count, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public ProgrammeTopicItem? Topic { get; set; }
+
+    /// <summary>Gets or sets the student's contract.</summary>
+    [Parameter]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets the student's name.</summary>
+    [Parameter]
+    public string? StudentName { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the topic is counted.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Topic, _opened))
+            return;
+
+        _opened = Topic;
+        _day = Today;
+        _comment = string.Empty;
+        _failure = null;
+    }
+
+    private void SetDay(ChangeEventArgs change)
+    {
+        if (DateOnly.TryParse(change.Value as string, CultureInfo.InvariantCulture, out var day))
+            _day = day;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Topic?.TopicId is not { } topicId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Contracts[ContractId].TopicCredits.PostAsync(new CreditTopicCommand
+            {
+                ContractId = ContractId,
+                TopicId = topicId,
+                CreditedOn = TheoryTexts.DateOf(_day),
+                Comment = string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim()
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

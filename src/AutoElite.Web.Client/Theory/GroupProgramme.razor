@@ -1,0 +1,182 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The programme of a group, topic by topic: its academic hours as blocks, green for those held, gold for those in the
+    schedule and red for those nowhere, and whether the students see the materials of the topic. The instructor or the
+    office opens a topic before its lesson, one at a time or all at once, and closes again one opened by hand.
+*@
+<section class="card">
+    <div class="card-heading">
+        <h2 class="title">
+            <Icon Name="book-open" Class="small" />
+            @L["Programme.Title"]
+        </h2>
+        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Programme.Summary"], Theory.HeldHours ?? 0, Theory.ScheduledHours ?? 0, Theory.UnscheduledHours ?? 0, Theory.PlannedHours ?? 0)</span>
+    </div>
+
+    @if (Theory.TopicsPlanned != true)
+    {
+        <p class="note warning">@L["Programme.NotPlanned"]</p>
+    }
+    else
+    {
+        <div class="hours-bar" role="img" aria-label="@L["Programme.Bar"]">
+            <span class="held" style="width: @Share(Theory.HeldHours)"></span>
+            <span class="scheduled" style="width: @Share(Theory.ScheduledHours)"></span>
+            <span class="unscheduled" style="width: @Share(Theory.UnscheduledHours)"></span>
+        </div>
+        <div class="hours-legend caption">
+            <span><i class="held"></i>@L["Programme.Held"]</span>
+            <span><i class="scheduled"></i>@L["Programme.Scheduled"]</span>
+            <span><i class="unscheduled"></i>@L["Programme.Unscheduled"]</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="table programme-table">
+                <thead>
+                    <tr>
+                        <th>@L["Programme.Topic"]</th>
+                        <th class="number">@L["Programme.Hours"]</th>
+                        <th data-priority="medium">@L["Programme.HoursBlocks"]</th>
+                        <th>@L["Programme.Visible"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var topic in Topics)
+                    {
+                        var current = topic;
+                        <tr>
+                            <td>
+                                <span class="cell-text">
+                                    <span>@current.Title</span>
+                                    @if (current.UnscheduledHours is > 0)
+                                    {
+                                        <span><span class="badge danger">@string.Format(CultureInfo.CurrentCulture, L["Programme.TopicUnscheduled"], current.UnscheduledHours)</span></span>
+                                    }
+                                </span>
+                            </td>
+                            <td class="number">@current.Hours</td>
+                            <td data-priority="medium">
+                                <span class="hour-blocks" aria-hidden="true">
+                                    @for (var hour = 1; hour <= (current.Hours ?? 0); hour++)
+                                    {
+                                        <i class="@BlockOf(current, hour)"></i>
+                                    }
+                                </span>
+                                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Programme.TopicHours"], current.HeldHours ?? 0, current.ScheduledHours ?? 0)</span>
+                            </td>
+                            <td>
+                                @if (current.VisibleToStudents == true)
+                                {
+                                    <span class="badge @(current.OpenedEarly == true ? "accent" : "success")">
+                                        <Icon Name="lock-open" Class="small" />
+                                        @(current.OpenedEarly == true ? L["Programme.OpenedByHand"] : L["Programme.Open"])
+                                    </span>
+                                    @if (CanEdit && current.OpenedEarly == true)
+                                    {
+                                        <button class="link-button small" type="button" disabled="@_isBusy" @onclick="() => CloseAsync(current)">@L["Programme.Close"]</button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge muted">
+                                        <Icon Name="lock" Class="small" />
+                                        @ClosedText
+                                    </span>
+                                    @if (CanEdit)
+                                    {
+                                        <button class="link-button small" type="button" disabled="@_isBusy" @onclick="() => OpenAsync([current])">@L["Programme.OpenTopic"]</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="note programme-note">
+            @L["Programme.AccessNote"] <strong>@L.VisibilityName(Theory.MaterialVisibility)</strong>.
+            @if (CanEdit && Topics.Any(topic => topic.VisibleToStudents != true))
+            {
+                <button class="link-button" type="button" disabled="@_isBusy" @onclick="() => OpenAsync(Topics.Where(topic => topic.VisibleToStudents != true))">
+                    @L["Programme.OpenAll"]
+                </button>
+            }
+            @if (Theory.UnscheduledHours is > 0 && CanEdit)
+            {
+                <span>@string.Format(CultureInfo.CurrentCulture, L["Programme.UnscheduledNote"], Theory.UnscheduledHours)</span>
+                <a class="link-button" href="groups/@Theory.GroupId/schedule">@L["Programme.Schedule"]</a>
+            }
+        </div>
+    }
+    <Problems Failure="_failure" />
+</section>
+
+@code {
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the theory of the group.</summary>
+    [Parameter, EditorRequired]
+    public GroupTheoryDetails Theory { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether the user opens the topics to the students.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    /// <summary>Gets or sets what is told once a topic is opened or closed.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private List<GroupTopicItem> Topics => [.. (Theory.Topics ?? []).OrderBy(topic => topic.Position)];
+
+    private string ClosedText => Theory.MaterialVisibility == MaterialVisibility.ByInstructor ? L["Programme.ClosedByInstructor"] : L["Programme.AfterLesson"];
+
+    private string Share(int? hours)
+    {
+        var total = Math.Max(Theory.PlannedHours ?? 0, 1);
+
+        return string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp(100d * (hours ?? 0) / total, 0, 100):0.##}%");
+    }
+
+    // The hours of a topic are held first, then scheduled, then left out.
+    private static string BlockOf(GroupTopicItem topic, int hour) =>
+        hour <= (topic.HeldHours ?? 0) ? "held"
+        : hour <= (topic.HeldHours ?? 0) + (topic.ScheduledHours ?? 0) ? "scheduled"
+        : "unscheduled";
+
+    private Task OpenAsync(IEnumerable<GroupTopicItem> topics)
+    {
+        var ids = topics.Select(topic => topic.TopicId).ToList();
+
+        return RunAsync(() => CreateApi().Api.V1.StudyGroups[Theory.GroupId!.Value].OpenTopics.PostAsync(
+            new OpenGroupTopicsCommand { GroupId = Theory.GroupId, TopicIds = ids }));
+    }
+
+    private Task CloseAsync(GroupTopicItem topic) =>
+        RunAsync(() => CreateApi().Api.V1.StudyGroups[Theory.GroupId!.Value].OpenTopics[topic.TopicId!.Value].DeleteAsync());
+
+    private async Task RunAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change();
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

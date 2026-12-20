@@ -1,0 +1,100 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    How a group learns the theory: in a classroom, online by a lasting link of a video call, or on its own from the
+    materials. A lesson may have a link of its own; the students see «Join» shortly before an online lesson.
+*@
+<Dialog IsOpen="Theory is not null" Title="@L["GroupFormat.Title"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <span class="label" id="group-format">@L["GroupFormat.Format"]</span>
+        <div class="segments" role="group" aria-labelledby="group-format">
+            @foreach (var format in _formats)
+            {
+                var value = format;
+                <button type="button" aria-pressed="@(value == _format ? "true" : "false")" @onclick="() => _format = value">@L.FormatName(value)</button>
+            }
+        </div>
+
+        <label class="label" for="group-link">@L["GroupFormat.Link"]</label>
+        <InputText id="group-link" type="url" class="field" autocomplete="off" placeholder="https://telemost.yandex.ru/j/…" @bind-Value="_link" />
+        <p class="caption">@(_format == GroupFormat.SelfStudy ? L["GroupFormat.SelfStudyHint"] : L["GroupFormat.LinkHint"])</p>
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private static readonly GroupFormat[] _formats = [GroupFormat.InPerson, GroupFormat.Online, GroupFormat.SelfStudy];
+
+    private GroupTheoryDetails? _opened;
+    private GroupFormat _format;
+    private string _link = string.Empty;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the theory of the group to change, or <see langword="null"/> to close.</summary>
+    [Parameter]
+    public GroupTheoryDetails? Theory { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the format is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Theory is not null && !ReferenceEquals(_opened, Theory))
+        {
+            _format = Theory.Format ?? GroupFormat.InPerson;
+            _link = Theory.VideoLink ?? string.Empty;
+            _missing = null;
+            _failure = null;
+        }
+
+        _opened = Theory;
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SaveAsync()
+    {
+        var link = string.IsNullOrWhiteSpace(_link) ? null : _link.Trim();
+        _missing = link is not null && !Uri.TryCreate(link, UriKind.Absolute, out _) ? L["Material.MissingUrl"].Value
+            : _format == GroupFormat.Online && link is null ? L["GroupFormat.MissingLink"].Value
+            : null;
+        if (_missing is not null || Theory?.GroupId is not { } groupId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.StudyGroups[groupId].TheoryFormat.PutAsync(new SetGroupTheoryFormatCommand { GroupId = groupId, Format = _format, VideoLink = link });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

@@ -18,15 +18,6 @@
             <span class="badge @(IsActive ? "success" : "muted")">@(IsActive ? L["Courses.Active"] : L["Courses.Closed"])</span>
         }
     </TitleExtra>
-    <ChildContent>
-        @if (IsActive)
-        {
-            <button class="button" type="button" @onclick="() => OpenTopic(null)">
-                <Icon Name="plus" Class="small" />
-                @L["Courses.AddTopic"]
-            </button>
-        }
-    </ChildContent>
 </PageHeader>
 
 <section class="page">
@@ -43,57 +34,195 @@
         <div class="record">
             <div class="record-main">
                 <section class="card">
-                    <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["Courses.ProgrammeTitle"], Topics.Count)</h2>
+                    <div class="card-heading">
+                        <h2 class="title">
+                            <Icon Name="file-text" Class="small" />
+                            @L["Courses.TopicsAndHours"]
+                        </h2>
+                        @if (IsActive)
+                        {
+                            <button class="button secondary small" type="button" @onclick="() => OpenTopic(null)">
+                                <Icon Name="plus" Class="small" />
+                                @L["Courses.AddTopicShort"]
+                            </button>
+                        }
+                    </div>
                     @if (Topics.Count == 0)
                     {
                         <p class="secondary">@L["Courses.NoTopics"]</p>
                     }
                     else
                     {
-                        <ol class="plain-list topics">
+                        <div class="hours-summary">
+                            <span class="secondary">@L["Courses.Distributed"]</span>
+                            <strong>@string.Format(CultureInfo.CurrentCulture, L["Courses.HoursOf"], PlannedHours, CourseHours)</strong>
+                            @if (PlannedHours == CourseHours)
+                            {
+                                <span class="badge success"><Icon Name="check" Class="small" /> @L["Courses.HoursMatch"]</span>
+                            }
+                            else if (PlannedHours < CourseHours)
+                            {
+                                <span class="badge warning">@string.Format(CultureInfo.CurrentCulture, L["Courses.HoursShort"], CourseHours - PlannedHours)</span>
+                            }
+                            else
+                            {
+                                <span class="badge warning">@string.Format(CultureInfo.CurrentCulture, L["Courses.HoursOver"], PlannedHours - CourseHours)</span>
+                            }
+                        </div>
+                        <ol class="plain-list topic-hours">
                             @foreach (var topic in Topics)
                             {
-                                <li class="line-item">
-                                    <span class="topic-number caption">@topic.Position</span>
+                                var current = topic;
+                                <li class="topic-hour-row @(current.Id == SelectedId ? "selected" : null)">
                                     @if (IsActive)
                                     {
-                                        <button class="row-button line-main cell-text" type="button" @onclick="() => OpenTopic(topic)">
-                                            <span class="cell-title">@topic.Title</span>
-                                            @if (!string.IsNullOrWhiteSpace(topic.Description))
-                                            {
-                                                <span class="caption">@topic.Description</span>
-                                            }
-                                        </button>
                                         <span class="topic-moves">
                                             <button class="icon-button compact" type="button" title="@L["Courses.MoveUp"]" aria-label="@L["Courses.MoveUp"]"
-                                                    disabled="@(_isBusy || topic.Position <= 1)" @onclick="() => MoveAsync(topic, -1)">
+                                                    disabled="@(_isBusy || current.Position <= 1)" @onclick="() => MoveAsync(current, -1)">
                                                 <Icon Name="chevron-down" Class="small flip" />
                                             </button>
                                             <button class="icon-button compact" type="button" title="@L["Courses.MoveDown"]" aria-label="@L["Courses.MoveDown"]"
-                                                    disabled="@(_isBusy || topic.Position >= Topics.Count)" @onclick="() => MoveAsync(topic, 1)">
+                                                    disabled="@(_isBusy || current.Position >= Topics.Count)" @onclick="() => MoveAsync(current, 1)">
                                                 <Icon Name="chevron-down" Class="small" />
                                             </button>
                                         </span>
                                     }
-                                    else
-                                    {
-                                        <span class="line-main cell-text">
-                                            <span class="cell-title">@topic.Title</span>
-                                            @if (!string.IsNullOrWhiteSpace(topic.Description))
-                                            {
-                                                <span class="caption">@topic.Description</span>
-                                            }
-                                        </span>
-                                    }
+                                    <span class="topic-number caption">@current.Position</span>
+                                    <button class="row-button line-main cell-text" type="button" @onclick="() => SelectAsync(current)">
+                                        <span class="cell-title">@current.Title</span>
+                                        <span class="caption">@MaterialsText(current.MaterialCount ?? 0)</span>
+                                    </button>
+                                    <input class="field number hours-box" type="number" min="0" max="200" disabled="@(!IsActive || _isBusy)"
+                                           aria-label="@string.Format(CultureInfo.CurrentCulture, L["Courses.TopicHours"], current.Title)"
+                                           value="@(current.AcademicHours ?? 0)" @onchange="change => PlanHoursAsync(current, change)" />
                                 </li>
                             }
                         </ol>
+                        @if (IsActive && PlannedHours != CourseHours && CourseHours > 0)
+                        {
+                            <div class="note">
+                                @L["Courses.SplitNote"]
+                                <button class="link-button" type="button" disabled="@_isBusy" @onclick="SplitAsync">
+                                    @string.Format(CultureInfo.CurrentCulture, L["Courses.Split"], CourseHours)
+                                </button>
+                            </div>
+                        }
                     }
                     <Problems Failure="_moveFailure" />
                 </section>
             </div>
 
             <aside class="record-side">
+                @if (Selected is { } selected)
+                {
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["Courses.TopicTitle"], selected.Position, selected.Title)</h2>
+                            @if (IsActive)
+                            {
+                                <button class="button small" type="button" @onclick="() => OpenMaterial(null)">
+                                    <Icon Name="plus" Class="small" />
+                                    @L["Courses.AddMaterial"]
+                                </button>
+                            }
+                        </div>
+                        <dl class="facts">
+                            <dt>@L["Courses.AcademicHours"]</dt>
+                            <dd>@(selected.AcademicHours ?? 0)</dd>
+                            @if (!string.IsNullOrWhiteSpace(selected.Description))
+                            {
+                                <dt>@L["Courses.Description"]</dt>
+                                <dd>@selected.Description</dd>
+                            }
+                        </dl>
+                        @if (IsActive)
+                        {
+                            <div class="fact-actions">
+                                <button class="link-button" type="button" @onclick="() => OpenTopic(selected)">@L["Courses.EditTopic"]</button>
+                            </div>
+                        }
+
+                        <h3 class="section-label">@L["Courses.Materials"] <span class="secondary">· @L["Courses.MaterialsOrder"]</span></h3>
+                        @if (_materials is null)
+                        {
+                            <p class="secondary">@L["Layout.Loading"]</p>
+                        }
+                        else if (_materials.Count == 0)
+                        {
+                            <p class="secondary">@L["Courses.NoMaterials"]</p>
+                        }
+                        else
+                        {
+                            <ul class="plain-list">
+                                @foreach (var material in _materials)
+                                {
+                                    var item = material;
+                                    <li class="line-item material-row">
+                                        <span class="icon-box @(item.Kind == MaterialKind.Video ? "accent" : null)"><Icon Name="@TheoryTexts.KindIcon(item.Kind)" Class="small" /></span>
+                                        <span class="line-main cell-text">
+                                            <span class="cell-title">@item.Title</span>
+                                            <span class="caption">@L.MaterialCaption(item)</span>
+                                        </span>
+                                        @if (IsActive)
+                                        {
+                                            <span class="topic-moves">
+                                                <button class="icon-button compact" type="button" aria-label="@L["Courses.MoveUp"]"
+                                                        disabled="@(_isBusy || item.Position <= 1)" @onclick="() => MoveMaterialAsync(item, -1)">
+                                                    <Icon Name="chevron-down" Class="small flip" />
+                                                </button>
+                                                <button class="icon-button compact" type="button" aria-label="@L["Courses.MoveDown"]"
+                                                        disabled="@(_isBusy || item.Position >= _materials.Count)" @onclick="() => MoveMaterialAsync(item, 1)">
+                                                    <Icon Name="chevron-down" Class="small" />
+                                                </button>
+                                                <button class="icon-button compact" type="button" aria-label="@L["Classrooms.Edit"]" @onclick="() => OpenMaterial(item)">
+                                                    <Icon Name="pencil" Class="small" />
+                                                </button>
+                                            </span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        <h3 class="section-label">@L["Courses.SelfStudyTest"]</h3>
+                        <div class="test-topics">
+                            <span class="icon-box"><Icon Name="clipboard-check" Class="small" /></span>
+                            <div class="cell-text">
+                                <span>@L["Courses.TestFrom"]</span>
+                                <div class="chips">
+                                    @foreach (var source in TestTopics(selected))
+                                    {
+                                        var sourceTopic = source;
+                                        <span class="chip @(sourceTopic.Id == selected.Id ? "on" : null)">
+                                            @sourceTopic.Title
+                                            @if (IsActive && sourceTopic.Id != selected.Id)
+                                            {
+                                                <button class="icon-button compact" type="button" aria-label="@L["Courses.RemoveTestTopic"]"
+                                                        disabled="@_isBusy" @onclick="() => SetTestTopicsAsync(selected, TestIds(selected).Where(id => id != sourceTopic.Id))">
+                                                    <Icon Name="x" Class="small" />
+                                                </button>
+                                            }
+                                        </span>
+                                    }
+                                    @if (IsActive)
+                                    {
+                                        <select class="field chip-select" aria-label="@L["Courses.AddTestTopic"]" value="" disabled="@_isBusy"
+                                                @onchange="change => AddTestTopicAsync(selected, change)">
+                                            <option value="">+ @L["Courses.AddTestTopic"]</option>
+                                            @foreach (var other in Topics.Where(other => !TestTopics(selected).Any(chosen => chosen.Id == other.Id)))
+                                            {
+                                                <option value="@other.Id">@other.Position. @other.Title</option>
+                                            }
+                                        </select>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Courses.PassNote"], _passPercent)</p>
+                        <Problems Failure="_topicFailure" />
+                    </section>
+                }
+
                 <section class="card">
                     <h2 class="title">@L["Courses.About"]</h2>
                     <dl class="facts">
@@ -148,6 +277,12 @@
 
 <TopicDialog IsOpen="_editing == Editing.Topic" CourseId="CourseId" Topic="_topic" OnClose="Stop" OnSaved="SavedAsync" />
 
+@if (SelectedId is { } materialTopicId)
+{
+    <MaterialDialog IsOpen="_editing == Editing.Material" CourseId="CourseId" TopicId="materialTopicId" Material="_material"
+                    OnClose="Stop" OnSaved="MaterialSavedAsync" />
+}
+
 <Dialog IsOpen="_editing is Editing.Close or Editing.Reopen" Title="@(_editing == Editing.Close ? L["Courses.CloseTitle"] : L["Courses.ReopenTitle"])" OnClose="Stop">
     <p>@(_editing == Editing.Close ? L["Courses.CloseText"] : L["Courses.ReopenText"])</p>
     <Problems Failure="_failure" />
@@ -162,6 +297,11 @@
 @code {
     private CourseDetails? _course;
     private CourseTopicItem? _topic;
+    private Guid? _selectedId;
+    private List<TopicMaterialItem>? _materials;
+    private TopicMaterialItem? _material;
+    private int _passPercent = 80;
+    private Exception? _topicFailure;
     private Editing _editing;
     private bool _hasFailed;
     private bool _isBusy;
@@ -175,7 +315,8 @@
         Course,
         Topic,
         Close,
-        Reopen
+        Reopen,
+        Material
     }
 
     /// <summary>Gets or sets the course shown.</summary>
@@ -186,11 +327,178 @@
 
     private List<CourseTopicItem> Topics => (_course?.Topics ?? []).OrderBy(topic => topic.Position).ToList();
 
+    private int PlannedHours => Topics.Sum(topic => topic.AcademicHours ?? 0);
+
+    private int CourseHours => _course?.TheoryHours ?? 0;
+
+    // The topic open on the right: the one chosen, else the first of the programme.
+    private Guid? SelectedId => Topics.Any(topic => topic.Id == _selectedId) ? _selectedId : Topics.FirstOrDefault()?.Id;
+
+    private CourseTopicItem? Selected => Topics.FirstOrDefault(topic => topic.Id == SelectedId);
+
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
         _course = null;
+        _selectedId = null;
         await ReadAsync();
+        await ReadMaterialsAsync();
+        try
+        {
+            _passPercent = (await CreateApi().Api.V1.Settings.Theory.GetAsync())?.SelfStudyPassPercent ?? _passPercent;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The standard share stands in the note.
+        }
+    }
+
+    private async Task ReadMaterialsAsync()
+    {
+        _materials = null;
+        if (SelectedId is not { } topicId)
+            return;
+
+        try
+        {
+            _materials = [.. (await CreateApi().Api.V1.Courses[CourseId].Topics[topicId].Materials.GetAsync() ?? []).OrderBy(material => material.Position)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _materials = [];
+            _topicFailure = exception;
+        }
+    }
+
+    private async Task SelectAsync(CourseTopicItem topic)
+    {
+        if (topic.Id == SelectedId)
+            return;
+
+        _selectedId = topic.Id;
+        _topicFailure = null;
+        await ReadMaterialsAsync();
+    }
+
+    private string MaterialsText(int count) => count == 0 ? L["Courses.NoMaterialsShort"] : L.Materials(count);
+
+    private static List<Guid> TestIds(CourseTopicItem topic) => [.. (topic.TestTopicIds ?? []).OfType<Guid>()];
+
+    // The topics the test of a topic draws its questions from: the topic itself while none is chosen.
+    private List<CourseTopicItem> TestTopics(CourseTopicItem topic)
+    {
+        var ids = TestIds(topic);
+
+        return ids.Count == 0 ? [topic] : [.. Topics.Where(other => ids.Contains(other.Id ?? Guid.Empty))];
+    }
+
+    private Task PlanHoursAsync(CourseTopicItem topic, ChangeEventArgs change) =>
+        int.TryParse(change.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var hours) && hours >= 0
+            ? PlanAsync(topic, hours, TestIds(topic))
+            : Task.CompletedTask;
+
+    private Task AddTestTopicAsync(CourseTopicItem topic, ChangeEventArgs change)
+    {
+        if (!Guid.TryParse(change.Value as string, out var added))
+            return Task.CompletedTask;
+
+        // The topic itself stays among the sources once another is added, as it was the only one before.
+        var ids = TestIds(topic);
+        if (ids.Count == 0 && topic.Id is { } own)
+            ids.Add(own);
+
+        return SetTestTopicsAsync(topic, ids.Append(added));
+    }
+
+    private Task SetTestTopicsAsync(CourseTopicItem topic, IEnumerable<Guid> ids)
+    {
+        var chosen = ids.Distinct().ToList();
+
+        // Only the topic itself is the same as none chosen.
+        return PlanAsync(topic, topic.AcademicHours ?? 0, chosen.Count == 1 && chosen[0] == topic.Id ? [] : chosen);
+    }
+
+    private async Task PlanAsync(CourseTopicItem topic, int hours, IReadOnlyList<Guid> testTopicIds)
+    {
+        if (topic.Id is not { } topicId)
+            return;
+
+        _isBusy = true;
+        _topicFailure = null;
+        _moveFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.Courses[CourseId].Topics[topicId].Plan.PutAsync(new PlanCourseTopicCommand
+            {
+                CourseId = CourseId,
+                TopicId = topicId,
+                AcademicHours = hours,
+                TestTopicIds = [.. testTopicIds.Cast<Guid?>()]
+            });
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _moveFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SplitAsync()
+    {
+        _isBusy = true;
+        _moveFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.Courses[CourseId].SplitTheoryHours.PostAsync();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _moveFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void OpenMaterial(TopicMaterialItem? material)
+    {
+        _material = material;
+        _editing = Editing.Material;
+    }
+
+    private async Task MaterialSavedAsync()
+    {
+        Stop();
+        await ReadAsync();
+        await ReadMaterialsAsync();
+    }
+
+    private async Task MoveMaterialAsync(TopicMaterialItem material, int step)
+    {
+        if (material.Id is not { } materialId || material.Position is not { } position)
+            return;
+
+        _isBusy = true;
+        _topicFailure = null;
+        try
+        {
+            await CreateApi().Api.V1.TopicMaterials[materialId].Position.PutAsync(new MoveTopicMaterialCommand { MaterialId = materialId, Position = position + step });
+            await ReadMaterialsAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _topicFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async Task ReadAsync()
@@ -216,6 +524,7 @@
     {
         _editing = Editing.None;
         _topic = null;
+        _material = null;
         _failure = null;
     }
 

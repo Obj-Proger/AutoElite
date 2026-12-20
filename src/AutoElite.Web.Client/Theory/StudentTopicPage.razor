@@ -1,0 +1,552 @@
+@page "/learning/{ContractId:guid}/topics/{TopicId:guid}"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.JSInterop
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IJSRuntime JS
+@inject Photos Pictures
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A topic of the student's programme: its materials once they are open, the student's lessons on it, and, for a topic
+    the student missed, the ways to make it up the school allows: on one's own with the materials and a test, with
+    another group as a guest, or with the instructor. A self-study group studies every topic this way.
+*@
+<PageHeader Title="@(_topic?.Topic?.Title ?? L["MyTheory.Topic"])" ParentTitle="@L["Learning.Title"]" ParentHref="@BackHref">
+    <TitleExtra>
+        @if (_topic?.Topic is { } state)
+        {
+            <span class="badge @StateTone(state.State)">@StateName(state)</span>
+        }
+    </TitleExtra>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["MyTheory.TopicFailed"]</p>
+    }
+    else if (_topic?.Topic is not { } topic)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                @if (_check is { } check)
+                {
+                    <section class="card" id="topic-check">
+                        <div class="card-heading">
+                            <h2 class="title"><Icon Name="clipboard-check" /> @L["MyTheory.TestTitle"]</h2>
+                            <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["MyTheory.TestNeed"], Needed(check), Questions.Count)</span>
+                        </div>
+                        <ol class="plain-list check-questions">
+                            @foreach (var question in Questions)
+                            {
+                                var current = question;
+                                <li class="check-question">
+                                    <span class="label">@string.Format(CultureInfo.CurrentCulture, L["Test.Number"], Questions.IndexOf(current) + 1)</span>
+                                    @if (current.QuestionId is { } id && _pictures.TryGetValue(id, out var picture) && picture is not null)
+                                    {
+                                        <img class="question-image" src="@picture" alt="@L["Practice.Picture"]" />
+                                    }
+                                    <p class="question-text">@current.Text</p>
+                                    <div class="options" role="group" aria-label="@L["Practice.Options"]">
+                                        @foreach (var option in current.Options ?? [])
+                                        {
+                                            var chosen = option;
+                                            <button type="button" class="option" aria-pressed="@(IsChosen(current, chosen) ? "true" : "false")"
+                                                    @onclick="() => Choose(current, chosen)">@chosen.Text</button>
+                                        }
+                                    </div>
+                                </li>
+                            }
+                        </ol>
+                        <Problems Failure="_failure" />
+                        <div class="dialog-actions">
+                            <span class="caption dialog-aside">@string.Format(CultureInfo.CurrentCulture, L["MyTheory.Answered"], _answers.Count, Questions.Count)</span>
+                            <button class="button secondary" type="button" @onclick="() => _check = null">@L["LeadCard.Cancel"]</button>
+                            <button class="button" type="button" disabled="@(_isBusy || _answers.Count < Questions.Count)" @onclick="SubmitAsync">@L["MyTheory.Submit"]</button>
+                        </div>
+                    </section>
+                }
+                else
+                {
+                    @if (_result is { } result)
+                    {
+                        <p class="note @(result.Passed == true ? "ok" : "danger")" role="status">
+                            <Icon Name="@(result.Passed == true ? "check" : "circle-x")" Class="small" />
+                            @(result.Passed == true
+                                ? string.Format(CultureInfo.CurrentCulture, L["MyTheory.Passed"], result.CorrectCount, result.QuestionCount)
+                                : string.Format(CultureInfo.CurrentCulture, L["MyTheory.Failed"], result.CorrectCount, result.QuestionCount))
+                        </p>
+                    }
+
+                    @if (topic.State == TopicState.Missed)
+                    {
+                        <section class="card">
+                            <div class="card-heading">
+                                <h2 class="title">@L["MyTheory.MakeUpTitle"]</h2>
+                            </div>
+                            @if (HasWays)
+                            {
+                                <p class="secondary">@L["MyTheory.MakeUpHint"]</p>
+                                <ul class="plain-list way-list">
+                                    @if (_topic.MakeUp?.SelfStudy == true)
+                                    {
+                                        <li class="way-row">
+                                            <span class="icon-box accent"><Icon Name="book-open" Class="small" /></span>
+                                            <span class="line-main">
+                                                <span class="cell-text">@L["MyTheory.WaySelf"]</span>
+                                                <span class="caption">@SelfStudyText</span>
+                                            </span>
+                                            @if (_topic.CanSelfStudy == true)
+                                            {
+                                                @if (_topic.QuestionCount is > 0)
+                                                {
+                                                    <button class="button small" type="button" disabled="@_isBusy" @onclick="StartAsync">@L["MyTheory.Start"]</button>
+                                                }
+                                                else
+                                                {
+                                                    <button class="button small" type="button" disabled="@_isBusy" @onclick="MarkStudiedAsync">@L["MyTheory.MarkStudied"]</button>
+                                                }
+                                            }
+                                        </li>
+                                    }
+                                    @if (_topic.MakeUp?.Group == true)
+                                    {
+                                        @if (_topic.GuestLessons is { Count: > 0 } options)
+                                        {
+                                            @foreach (var option in options)
+                                            {
+                                                var guest = option;
+                                                <li class="way-row">
+                                                    <span class="icon-box"><Icon Name="users" Class="small" /></span>
+                                                    <span class="line-main">
+                                                        <span class="cell-text">@L["MyTheory.WayGroup"]</span>
+                                                        <span class="caption">@GuestText(guest)</span>
+                                                    </span>
+                                                    @if (guest.Registered == true)
+                                                    {
+                                                        <span class="badge success">@L["MyTheory.SignedUp"]</span>
+                                                        <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="() => LeaveAsync(guest)">@L["MyTheory.GiveUp"]</button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button class="button secondary small" type="button" disabled="@(_isBusy || guest.FreeSeats is <= 0)" @onclick="() => JoinAsync(guest)">@L["MyTheory.SignUp"]</button>
+                                                    }
+                                                </li>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <li class="way-row">
+                                                <span class="icon-box"><Icon Name="users" Class="small" /></span>
+                                                <span class="line-main">
+                                                    <span class="cell-text">@L["MyTheory.WayGroup"]</span>
+                                                    <span class="caption">@L["MyTheory.NoGuestLessons"]</span>
+                                                </span>
+                                            </li>
+                                        }
+                                    }
+                                    @if (_topic.MakeUp?.Individual == true)
+                                    {
+                                        <li class="way-row">
+                                            <span class="icon-box"><Icon Name="message-circle" Class="small" /></span>
+                                            <span class="line-main">
+                                                <span class="cell-text">@L["MyTheory.WayIndividual"]</span>
+                                                <span class="caption">@L["MyTheory.WayIndividualHint"]</span>
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p class="secondary">@L["MyTheory.NoWays"]</p>
+                            }
+                            <Problems Failure="_failure" />
+                        </section>
+                    }
+
+                    <section class="card">
+                        <h2 class="title">@L["MyTheory.MaterialsTitle"]</h2>
+                        @if (!string.IsNullOrWhiteSpace(_topic.Description))
+                        {
+                            <p class="prose">@_topic.Description</p>
+                        }
+                        @if (Materials.Count == 0)
+                        {
+                            <p class="secondary">@(topic.MaterialsOpen == true ? L["MyTheory.NoMaterials"] : L["MyTheory.MaterialsLater"])</p>
+                        }
+                        @foreach (var material in Materials)
+                        {
+                            var item = material;
+                            <article class="my-material">
+                                @switch (item.Kind)
+                                {
+                                    case MaterialKind.Video when !string.IsNullOrWhiteSpace(item.EmbedUrl):
+                                        <div class="video-frame">
+                                            <iframe src="@item.EmbedUrl" title="@item.Title" loading="lazy" allowfullscreen
+                                                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
+                                        </div>
+                                        <span class="caption">@item.Title · @L.MaterialCaption(item)</span>
+                                        break;
+                                    case MaterialKind.Article:
+                                        <div class="material-row">
+                                            <span class="icon-box"><Icon Name="@TheoryTexts.KindIcon(item.Kind)" Class="small" /></span>
+                                            <span class="line-main">
+                                                <span class="cell-text">@item.Title</span>
+                                                <span class="caption">@L.MaterialCaption(item)</span>
+                                            </span>
+                                            <button class="link-button" type="button" @onclick="() => Toggle(item)">
+                                                @(_read.Contains(item.Id ?? Guid.Empty) ? L["MyTheory.Collapse"] : L["MyTheory.Read"])
+                                            </button>
+                                        </div>
+                                        @if (_read.Contains(item.Id ?? Guid.Empty))
+                                        {
+                                            <div class="article-body">@ArticleText.Render(item.Body)</div>
+                                        }
+                                        break;
+                                    case MaterialKind.File:
+                                        <div class="material-row">
+                                            <span class="icon-box"><Icon Name="@TheoryTexts.KindIcon(item.Kind)" Class="small" /></span>
+                                            <span class="line-main">
+                                                <span class="cell-text">@item.Title</span>
+                                                <span class="caption">@L.MaterialCaption(item)</span>
+                                            </span>
+                                            <button class="link-button" type="button" disabled="@_isBusy" @onclick="() => DownloadAsync(item)">@L["MyTheory.Download"]</button>
+                                        </div>
+                                        break;
+                                    default:
+                                        <div class="material-row">
+                                            <span class="icon-box"><Icon Name="@TheoryTexts.KindIcon(item.Kind)" Class="small" /></span>
+                                            <span class="line-main">
+                                                <span class="cell-text">@item.Title</span>
+                                                <span class="caption">@L.MaterialCaption(item)</span>
+                                            </span>
+                                            <a class="link-button" href="@item.Url" target="_blank" rel="noopener noreferrer">@L["MyTheory.OpenLink"]</a>
+                                        </div>
+                                        break;
+                                }
+                            </article>
+                        }
+                        @if (_topic.CanSelfStudy == true && _topic.QuestionCount is > 0)
+                        {
+                            <div class="material-row test-row">
+                                <span class="icon-box accent"><Icon Name="clipboard-check" Class="small" /></span>
+                                <span class="line-main">
+                                    <span class="cell-text">@L["MyTheory.TestTitle"]</span>
+                                    <span class="caption">@TestText</span>
+                                </span>
+                                <button class="button small" type="button" disabled="@_isBusy" @onclick="StartAsync">@L["MyTheory.TakeTest"]</button>
+                            </div>
+                        }
+                    </section>
+                }
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["MyTheory.AboutTopic"]</h2>
+                    <dl class="facts">
+                        <dt>@L["MyTheory.Volume"]</dt>
+                        <dd>@L.Hours(topic.Hours ?? 0)</dd>
+
+                        <dt>@L["MyTheory.AttendedLabel"]</dt>
+                        <dd>@string.Format(CultureInfo.CurrentCulture, L["MyTheory.HoursOf"], topic.AttendedHours ?? 0, topic.Hours ?? 0)</dd>
+
+                        @if (topic.Credit is { } credit)
+                        {
+                            <dt>@L["MyTheory.CountedBadge"]</dt>
+                            <dd>@L.CreditName(credit)</dd>
+                        }
+                        @if (_topic.LastCheck is { SubmittedAtUtc: not null } last)
+                        {
+                            <dt>@L["MyTheory.LastTest"]</dt>
+                            <dd>@string.Format(CultureInfo.CurrentCulture, L["MyTheory.LastTestResult"], last.CorrectCount, last.QuestionCount)</dd>
+                        }
+                    </dl>
+                </section>
+
+                @if (_topic.Lessons is { Count: > 0 } lessons)
+                {
+                    <section class="card">
+                        <h2 class="title">@L["MyTheory.Lessons"]</h2>
+                        <ul class="plain-list">
+                            @foreach (var lesson in lessons.OrderBy(item => item.StartUtc))
+                            {
+                                <li class="line-item">
+                                    <span class="line-main">
+                                        <span class="cell-text">@TheoryTexts.Lesson(lesson.StartUtc ?? default, lesson.EndUtc ?? default, Time)</span>
+                                        <span class="caption">@LessonText(lesson)</span>
+                                    </span>
+                                    @if (lesson.IsPresent is { } present)
+                                    {
+                                        <span class="badge @(present ? "success" : "danger")">@(present ? L["Schedule.Present"] : L["Schedule.Absent"])</span>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(lesson.JoinUrl))
+                                    {
+                                        <a class="button small" href="@lesson.JoinUrl" target="_blank" rel="noopener noreferrer">@L["Lesson.Join"]</a>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private readonly Dictionary<Guid, Guid> _answers = [];
+    private readonly Dictionary<Guid, string?> _pictures = [];
+    private readonly HashSet<Guid> _read = [];
+    private StudentTopicDetails? _topic;
+    private TopicCheckDetails? _check;
+    private TopicCheckResult? _result;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the student's contract.</summary>
+    [Parameter]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets the topic.</summary>
+    [Parameter]
+    public Guid TopicId { get; set; }
+
+    private string BackHref => $"learning?contract={ContractId}";
+
+    private List<TopicMaterialItem> Materials => [.. (_topic?.Materials ?? []).OrderBy(material => material.Position)];
+
+    private List<TopicCheckQuestion> Questions => _check?.Questions ?? [];
+
+    private bool HasWays => _topic?.MakeUp is { } ways && (ways.SelfStudy == true || ways.Group == true || ways.Individual == true);
+
+    private int PassPercent => _topic?.MakeUp?.PassPercent ?? 80;
+
+    private string TestText
+    {
+        get
+        {
+            var count = _topic?.QuestionCount ?? 0;
+            var text = string.Format(CultureInfo.CurrentCulture, L["MyTheory.TestCaption"], count, (int)Math.Ceiling(count * PassPercent / 100d));
+
+            return _topic?.LastCheck is { SubmittedAtUtc: not null, Passed: false } last
+                ? $"{text} · {string.Format(CultureInfo.CurrentCulture, L["MyTheory.LastTestResult"], last.CorrectCount, last.QuestionCount)}"
+                : text;
+        }
+    }
+
+    private string SelfStudyText
+    {
+        get
+        {
+            var materials = L.Materials(Materials.Count);
+            var count = _topic?.QuestionCount ?? 0;
+            var needed = (int)Math.Ceiling(count * PassPercent / 100d);
+
+            return (Materials.Count, count) switch
+            {
+                (0, > 0) => string.Format(CultureInfo.CurrentCulture, L["MyTheory.WaySelfTestOnly"], count, needed),
+                (_, > 0) => string.Format(CultureInfo.CurrentCulture, L["MyTheory.WaySelfHint"], materials, count, needed),
+                _ => string.Format(CultureInfo.CurrentCulture, L["MyTheory.WaySelfNoTest"], materials)
+            };
+        }
+    }
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => ReadAsync();
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            _topic = await CreateApi().Api.V1.Me.Theory[ContractId].Topics[TopicId].GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        _result = null;
+        try
+        {
+            _check = await CreateApi().Api.V1.Me.Theory[ContractId].Topics[TopicId].Check.PostAsync();
+            _answers.Clear();
+            _pictures.Clear();
+            foreach (var question in Questions)
+            {
+                if (question.QuestionId is { } id && question.ImageDocumentId is { } picture)
+                    _pictures[id] = await Pictures.AddressOfAsync(picture);
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private bool IsChosen(TopicCheckQuestion question, SessionOptionItem option) =>
+        question.QuestionId is { } id && _answers.TryGetValue(id, out var chosen) && chosen == option.OptionId;
+
+    private void Choose(TopicCheckQuestion question, SessionOptionItem option)
+    {
+        if (question.QuestionId is { } id && option.OptionId is { } optionId)
+            _answers[id] = optionId;
+    }
+
+    private int Needed(TopicCheckDetails check) => (int)Math.Ceiling(Questions.Count * (check.PassPercent ?? PassPercent) / 100d);
+
+    private async Task SubmitAsync()
+    {
+        if (_check?.CheckId is not { } checkId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var command = new SubmitTopicCheckCommand
+            {
+                CheckId = checkId,
+                Answers = [.. _answers.Select(answer => new TopicCheckAnswer { QuestionId = answer.Key, OptionId = answer.Value })]
+            };
+            _result = await CreateApi().Api.V1.Me.Theory.Checks[checkId].PostAsync(command);
+            _check = null;
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task MarkStudiedAsync() => RunAsync(() => CreateApi().Api.V1.Me.Theory[ContractId].Topics[TopicId].Studied.PostAsync());
+
+    private Task JoinAsync(GuestLessonOption option) => option.Lesson?.LessonId is { } lessonId
+        ? RunAsync(() => CreateApi().Api.V1.Me.Theory[ContractId].GuestLessons[lessonId].PostAsync())
+        : Task.CompletedTask;
+
+    private Task LeaveAsync(GuestLessonOption option) => option.Lesson?.LessonId is { } lessonId
+        ? RunAsync(() => CreateApi().Api.V1.Me.Theory[ContractId].GuestLessons[lessonId].DeleteAsync())
+        : Task.CompletedTask;
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void Toggle(TopicMaterialItem material)
+    {
+        var id = material.Id ?? Guid.Empty;
+        if (!_read.Remove(id))
+            _read.Add(id);
+    }
+
+    private async Task DownloadAsync(TopicMaterialItem material)
+    {
+        if (material.DocumentId is not { } documentId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await using var stream = await CreateApi().Api.V1.Documents[documentId].GetAsync();
+            if (stream is null)
+                return;
+
+            using var reference = new DotNetStreamReference(stream, leaveOpen: true);
+            await JS.InvokeVoidAsync("autoElitePage.saveFile", material.FileName ?? material.Title, "application/octet-stream", reference);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string GuestText(GuestLessonOption option)
+    {
+        if (option.Lesson is not { } lesson)
+            return string.Empty;
+
+        var parts = new List<string>
+        {
+            lesson.GroupName ?? string.Empty,
+            TheoryTexts.Lesson(lesson.StartUtc ?? default, lesson.EndUtc ?? default, Time),
+            lesson.Format == LessonFormat.Online ? L.FormatName(LessonFormat.Online) : lesson.ClassroomName ?? string.Empty,
+            string.Format(CultureInfo.CurrentCulture, L["MyTheory.FreeSeats"], option.FreeSeats ?? 0)
+        };
+
+        return string.Join(" · ", parts.Where(part => part.Length > 0));
+    }
+
+    private string LessonText(ProgrammeLessonItem lesson)
+    {
+        var parts = new List<string> { L.Parts(lesson.Parts) };
+        if (lesson.IsGuest == true)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["MyTheory.AsGuest"], lesson.GroupName));
+
+        if (lesson.Status == TheoryLessonStatus.Cancelled)
+            parts.Add(L["Lesson.CancelledShort"]);
+
+        return string.Join(" · ", parts);
+    }
+
+    private static string StateTone(TopicState? state) => state switch
+    {
+        TopicState.Attended or TopicState.Credited => "success",
+        TopicState.Missed => "danger",
+        TopicState.InProgress => "accent",
+        _ => "muted"
+    };
+
+    private string StateName(ProgrammeTopicItem topic) => topic.State switch
+    {
+        TopicState.Attended => L["MyTheory.StateAttended"],
+        TopicState.Credited => L["MyTheory.CountedBadge"],
+        TopicState.Missed => L["MyTheory.Missed"],
+        TopicState.InProgress => L["MyTheory.InProgress"],
+        _ => L["MyTheory.Ahead"]
+    };
+}

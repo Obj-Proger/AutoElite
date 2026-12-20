@@ -88,7 +88,11 @@
                                            OnAdmit="() => _pathDialog = PathDialog.Admit" OnRevoke="RevokeAdmissionAsync" />
                         }
                     }
-                    <TrainingCard Current="_current" Contract="_contract" />
+                    @if (_contract.Id is { } theoryContract)
+                    {
+                        <StaffTheoryCard ContractId="theoryContract" StudentName="@FullName" IsActive="IsActive" OnRead="shown => _hasTheory = shown" OnChanged="LoadAsync" />
+                    }
+                    <TrainingCard Current="_current" Contract="_contract" ShowTheory="!_hasTheory" />
                     <ExamsCard Exams="_current.Exams" Attempts="_path?.InternalExam?.Results" FreeRetakes="_path?.Rules?.FreeExamRetakes ?? 0" />
                     @if (_path is not null && ShowsStateExam)
                     {
@@ -435,6 +439,7 @@
     private readonly Draft _draft = new();
     private StudentCard? _card;
     private StudentCardContract? _current;
+    private bool _hasTheory;
     private ContractDetails? _contract;
     private ContractMoneyDetails? _money;
     private MoneyDialog _moneyDialog;

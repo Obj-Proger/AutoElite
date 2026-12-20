@@ -1,0 +1,130 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The theory of a student: how many of the academic hours of the programme count for them, with the debt, and
+    the programme topic by topic, each with where the student stands on it and whether its materials are open. A topic
+    opens its page with the materials and, when it was missed, the ways to make it up the school allows.
+*@
+<section class="card">
+    <div class="card-heading">
+        <h2 class="title"><Icon Name="book-open" /> @Heading</h2>
+        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["MyTheory.Counted"], Theory.CountedHours ?? 0, L.Hours(Theory.PlannedHours ?? 0))</span>
+    </div>
+    <div class="meter">
+        <span class="bar" aria-hidden="true"><span style="width: @Share%"></span></span>
+        <span class="caption">@SummaryText</span>
+    </div>
+    <ul class="plain-list my-topics">
+        @foreach (var topic in Theory.Topics ?? [])
+        {
+            <li>
+                <a class="row-button my-topic" href="learning/@ContractId/topics/@topic.TopicId">
+                    <span class="icon-box @Tone(topic)"><Icon Name="@IconOf(topic)" Class="small" /></span>
+                    <span class="line-main">
+                        <span class="cell-text">@topic.Title</span>
+                        <span class="caption">@CaptionOf(topic)</span>
+                    </span>
+                    @switch (topic.State)
+                    {
+                        case TopicState.Missed:
+                            <span class="badge danger">@L["MyTheory.NotCounted"]</span>
+                            break;
+                        case TopicState.Credited:
+                            <span class="badge success">@L["MyTheory.CountedBadge"]</span>
+                            break;
+                        default:
+                            @if (topic.MaterialsOpen == true && topic.MaterialCount is > 0 && topic.State != TopicState.Attended)
+                            {
+                                <span class="link-text">@L["MyTheory.Materials"]</span>
+                            }
+                            break;
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    /// <summary>Gets or sets the student's theory.</summary>
+    [Parameter, EditorRequired]
+    public StudentTheoryDetails Theory { get; set; } = default!;
+
+    /// <summary>Gets or sets the contract the theory is of.</summary>
+    [Parameter, EditorRequired]
+    public Guid ContractId { get; set; }
+
+    private string Heading => Theory.Group?.Name is { } name
+        ? string.Format(CultureInfo.CurrentCulture, L["MyTheory.TitleGroup"], name)
+        : L["MyTheory.Title"];
+
+    // The hours the student's groups went through while the student was due at them.
+    private int Covered => (Theory.Topics ?? []).Sum(topic => topic.CoveredHours ?? 0);
+
+    private int Attended => (Theory.Topics ?? []).Sum(topic => topic.AttendedHours ?? 0);
+
+    private int Share => Theory.PlannedHours is not > 0 ? 0 : Math.Clamp((int)Math.Round(100d * (Theory.CountedHours ?? 0) / Theory.PlannedHours.Value), 0, 100);
+
+    private string SummaryText
+    {
+        get
+        {
+            var parts = new List<string>
+            {
+                string.Format(CultureInfo.CurrentCulture, L["MyTheory.GroupHeld"], L.Hours(Covered)),
+                string.Format(CultureInfo.CurrentCulture, L["MyTheory.Attended"], Attended)
+            };
+            var separately = (Theory.CountedHours ?? 0) - Attended;
+            if (separately > 0)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["MyTheory.Separately"], separately));
+
+            var missed = (Theory.Topics ?? []).Where(topic => topic.State == TopicState.Missed).Select(topic => $"«{topic.Title}»").ToList();
+            if (Theory.MissedHours is > 0 and var debt)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, L["MyTheory.Debt"], L.Hours(debt), string.Join(", ", missed)));
+
+            if (Theory.Group?.Format == GroupFormat.SelfStudy)
+                parts.Add(L["MyTheory.SelfStudyGroup"]);
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private static string Tone(ProgrammeTopicItem topic) => topic.State switch
+    {
+        TopicState.Attended or TopicState.Credited => "success",
+        TopicState.Missed => "danger",
+        TopicState.InProgress => "accent",
+        _ => topic.MaterialsOpen == true ? "accent" : string.Empty
+    };
+
+    private static string IconOf(ProgrammeTopicItem topic) => topic.State switch
+    {
+        TopicState.Attended => "check",
+        TopicState.Credited => "book-open",
+        TopicState.Missed => "circle-x",
+        _ => topic.MaterialsOpen == true ? "lock-open" : "lock"
+    };
+
+    private string CaptionOf(ProgrammeTopicItem topic)
+    {
+        var hours = L.Hours(topic.Hours ?? 0);
+        var state = topic.State switch
+        {
+            TopicState.Attended => L["MyTheory.StateAttended"].Value,
+            TopicState.Credited => string.Format(CultureInfo.CurrentCulture, L["MyTheory.StateCredited"], L.CreditName(topic.Credit)),
+            TopicState.Missed => string.Format(CultureInfo.CurrentCulture, L["MyTheory.StateMissed"], L.Hours(topic.MissedHours ?? 0)),
+            TopicState.InProgress => string.Format(CultureInfo.CurrentCulture, L["MyTheory.StateInProgress"], topic.AttendedHours ?? 0, topic.Hours ?? 0),
+            _ => topic.NextLessonUtc is { } next
+                ? string.Format(CultureInfo.CurrentCulture, L["MyTheory.StateFrom"], TheoryTexts.WeekDay(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(next, Time.LocalTimeZone).DateTime)))
+                : null
+        };
+        var materials = topic.State is TopicState.Ahead or TopicState.InProgress && topic.MaterialCount is > 0
+            ? topic.MaterialsOpen == true ? L["MyTheory.MaterialsOpen"].Value : L["MyTheory.MaterialsClosed"].Value
+            : null;
+
+        return string.Join(" · ", new[] { hours, state, materials }.Where(part => !string.IsNullOrEmpty(part)));
+    }
+}

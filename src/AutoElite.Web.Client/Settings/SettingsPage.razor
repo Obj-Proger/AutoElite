@@ -47,6 +47,9 @@
                     case SettingsSection.Money:
                         <MoneySettings Settings="_settings" OnSaved="ReadAsync" />
                         break;
+                    case SettingsSection.Theory:
+                        <TheorySettings />
+                        break;
                     case SettingsSection.Practice:
                         <PracticeSettings Settings="_settings" OnSaved="ReadAsync" />
                         break;

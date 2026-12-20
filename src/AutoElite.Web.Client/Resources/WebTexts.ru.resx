@@ -235,6 +235,9 @@
   <data name="AccountMenu.Open" xml:space="preserve">
     <value>Открыть меню учётной записи</value>
   </data>
+  <data name="Admission.AcademicHours" xml:space="preserve">
+    <value>{0} из {1} ак. ч</value>
+  </data>
   <data name="Admission.Admit" xml:space="preserve">
     <value>Допустить вручную</value>
   </data>
@@ -264,6 +267,9 @@
   </data>
   <data name="Admission.HoursBooked" xml:space="preserve">
     <value>запланировано {0} ч</value>
+  </data>
+  <data name="Admission.HoursHeld" xml:space="preserve">
+    <value>проведено пока {0} ак. ч</value>
   </data>
   <data name="Admission.HoursLeft" xml:space="preserve">
     <value>осталось {0} ч</value>
@@ -709,6 +715,57 @@
   <data name="Certificate.Title" xml:space="preserve">
     <value>Выдать свидетельство</value>
   </data>
+  <data name="Classrooms.Add" xml:space="preserve">
+    <value>Аудитория</value>
+  </data>
+  <data name="Classrooms.Done" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Classrooms.Edit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="Classrooms.Empty" xml:space="preserve">
+    <value>У филиала пока нет аудиторий.</value>
+  </data>
+  <data name="Classrooms.Free" xml:space="preserve">
+    <value>свободна</value>
+  </data>
+  <data name="Classrooms.Hidden" xml:space="preserve">
+    <value>скрыта</value>
+  </data>
+  <data name="Classrooms.Hide" xml:space="preserve">
+    <value>Скрыть</value>
+  </data>
+  <data name="Classrooms.Hint" xml:space="preserve">
+    <value>Аудитории у каждого филиала свои. Аудиторию, в которой есть будущие занятия, нельзя удалить — только скрыть. В группе и в занятии аудитория выбирается из филиала группы.</value>
+  </data>
+  <data name="Classrooms.MissingName" xml:space="preserve">
+    <value>Введите название аудитории.</value>
+  </data>
+  <data name="Classrooms.Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Classrooms.NameHint" xml:space="preserve">
+    <value>Ауд. 1</value>
+  </data>
+  <data name="Classrooms.None" xml:space="preserve">
+    <value>Нет аудиторий</value>
+  </data>
+  <data name="Classrooms.Seats" xml:space="preserve">
+    <value>Мест</value>
+  </data>
+  <data name="Classrooms.Show" xml:space="preserve">
+    <value>Вернуть</value>
+  </data>
+  <data name="Classrooms.Title" xml:space="preserve">
+    <value>Аудитории</value>
+  </data>
+  <data name="Classrooms.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="Classrooms.WrongSeats" xml:space="preserve">
+    <value>В аудитории от 1 до 500 мест.</value>
+  </data>
   <data name="Contract.Active" xml:space="preserve">
     <value>Учится</value>
   </data>
@@ -874,6 +931,24 @@
   <data name="Count.LeadWordOne" xml:space="preserve">
     <value>заявка</value>
   </data>
+  <data name="Count.LessonFew" xml:space="preserve">
+    <value>{0} занятия</value>
+  </data>
+  <data name="Count.LessonMany" xml:space="preserve">
+    <value>{0} занятий</value>
+  </data>
+  <data name="Count.LessonOne" xml:space="preserve">
+    <value>{0} занятие</value>
+  </data>
+  <data name="Count.MaterialFew" xml:space="preserve">
+    <value>{0} материала</value>
+  </data>
+  <data name="Count.MaterialMany" xml:space="preserve">
+    <value>{0} материалов</value>
+  </data>
+  <data name="Count.MaterialOne" xml:space="preserve">
+    <value>{0} материал</value>
+  </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} минуты</value>
   </data>
@@ -937,6 +1012,15 @@
   <data name="Count.StudentOne" xml:space="preserve">
     <value>{0} ученик</value>
   </data>
+  <data name="Count.TopicFew" xml:space="preserve">
+    <value>{0} темы</value>
+  </data>
+  <data name="Count.TopicMany" xml:space="preserve">
+    <value>{0} тем</value>
+  </data>
+  <data name="Count.TopicOne" xml:space="preserve">
+    <value>{0} тема</value>
+  </data>
   <data name="Count.YearFew" xml:space="preserve">
     <value>{0} года</value>
   </data>
@@ -949,11 +1033,20 @@
   <data name="Courses.About" xml:space="preserve">
     <value>О курсе</value>
   </data>
+  <data name="Courses.AcademicHours" xml:space="preserve">
+    <value>Ак. часов</value>
+  </data>
   <data name="Courses.Active" xml:space="preserve">
     <value>В продаже</value>
   </data>
-  <data name="Courses.AddTopic" xml:space="preserve">
-    <value>Добавить тему</value>
+  <data name="Courses.AddMaterial" xml:space="preserve">
+    <value>Материал</value>
+  </data>
+  <data name="Courses.AddTestTopic" xml:space="preserve">
+    <value>тема</value>
+  </data>
+  <data name="Courses.AddTopicShort" xml:space="preserve">
+    <value>Тема</value>
   </data>
   <data name="Courses.AddTopicSubmit" xml:space="preserve">
     <value>Добавить</value>
@@ -1012,8 +1105,14 @@
   <data name="Courses.DescriptionHint" xml:space="preserve">
     <value>Что даёт курс и кому подходит</value>
   </data>
+  <data name="Courses.Distributed" xml:space="preserve">
+    <value>Распределено</value>
+  </data>
   <data name="Courses.EditTitle" xml:space="preserve">
     <value>Курс</value>
+  </data>
+  <data name="Courses.EditTopic" xml:space="preserve">
+    <value>Изменить тему</value>
   </data>
   <data name="Courses.EditTopicTitle" xml:space="preserve">
     <value>Тема</value>
@@ -1030,8 +1129,26 @@
   <data name="Courses.HideFromSite" xml:space="preserve">
     <value>Убрать с сайта</value>
   </data>
+  <data name="Courses.HoursMatch" xml:space="preserve">
+    <value>сходится с курсом</value>
+  </data>
+  <data name="Courses.HoursOf" xml:space="preserve">
+    <value>{0} из {1} ак. ч</value>
+  </data>
+  <data name="Courses.HoursOver" xml:space="preserve">
+    <value>лишние {0} ак. ч</value>
+  </data>
   <data name="Courses.HoursRange" xml:space="preserve">
     <value>Часы — от 0 до 1000.</value>
+  </data>
+  <data name="Courses.HoursShort" xml:space="preserve">
+    <value>не хватает {0} ак. ч</value>
+  </data>
+  <data name="Courses.Materials" xml:space="preserve">
+    <value>Материалы</value>
+  </data>
+  <data name="Courses.MaterialsOrder" xml:space="preserve">
+    <value>в этом порядке видит ученик</value>
   </data>
   <data name="Courses.MissingCategory" xml:space="preserve">
     <value>Выберите категорию прав.</value>
@@ -1066,6 +1183,12 @@
   <data name="Courses.NoHours" xml:space="preserve">
     <value>В курсе должны быть часы теории, вождения или и то и другое.</value>
   </data>
+  <data name="Courses.NoMaterials" xml:space="preserve">
+    <value>Материалов пока нет — добавьте видео, статью, файл или ссылку.</value>
+  </data>
+  <data name="Courses.NoMaterialsShort" xml:space="preserve">
+    <value>без материалов</value>
+  </data>
   <data name="Courses.NoTopics" xml:space="preserve">
     <value>В программе пока нет тем.</value>
   </data>
@@ -1075,14 +1198,17 @@
   <data name="Courses.OnSite" xml:space="preserve">
     <value>На сайте</value>
   </data>
+  <data name="Courses.PassNote" xml:space="preserve">
+    <value>Засчитано, если верно не меньше {0} % — порог в настройках «Теория».</value>
+  </data>
   <data name="Courses.PracticeHours" xml:space="preserve">
     <value>Вождение, ч</value>
   </data>
   <data name="Courses.Price" xml:space="preserve">
     <value>Цена</value>
   </data>
-  <data name="Courses.ProgrammeTitle" xml:space="preserve">
-    <value>Программа · {0}</value>
+  <data name="Courses.RemoveTestTopic" xml:space="preserve">
+    <value>Убрать тему из теста</value>
   </data>
   <data name="Courses.RemoveTopic" xml:space="preserve">
     <value>Убрать тему</value>
@@ -1099,11 +1225,20 @@
   <data name="Courses.ReopenTitle" xml:space="preserve">
     <value>Вернуть курс в продажу?</value>
   </data>
+  <data name="Courses.SelfStudyTest" xml:space="preserve">
+    <value>Тест для самостоятельного изучения</value>
+  </data>
   <data name="Courses.ShowOnSite" xml:space="preserve">
     <value>Показывать на сайте</value>
   </data>
   <data name="Courses.Shown" xml:space="preserve">
     <value>Показывается</value>
+  </data>
+  <data name="Courses.Split" xml:space="preserve">
+    <value>Разделить {0} ч поровну</value>
+  </data>
+  <data name="Courses.SplitNote" xml:space="preserve">
+    <value>Часы тем не сходятся с курсом.</value>
   </data>
   <data name="Courses.StateActive" xml:space="preserve">
     <value>В продаже</value>
@@ -1111,8 +1246,11 @@
   <data name="Courses.StateClosed" xml:space="preserve">
     <value>Сняты с продажи</value>
   </data>
+  <data name="Courses.TestFrom" xml:space="preserve">
+    <value>10 вопросов из тем</value>
+  </data>
   <data name="Courses.TheoryHours" xml:space="preserve">
-    <value>Теория, ч</value>
+    <value>Теория, ак. ч</value>
   </data>
   <data name="Courses.TheoryPrice" xml:space="preserve">
     <value>Цена теории</value>
@@ -1129,11 +1267,17 @@
   <data name="Courses.TopicDescriptionHint" xml:space="preserve">
     <value>Что разбирают на занятии по теме</value>
   </data>
+  <data name="Courses.TopicHours" xml:space="preserve">
+    <value>Ак. часов темы «{0}»</value>
+  </data>
   <data name="Courses.TopicTitle" xml:space="preserve">
-    <value>Название</value>
+    <value>Тема {0}. {1}</value>
   </data>
   <data name="Courses.Topics" xml:space="preserve">
     <value>Тем</value>
+  </data>
+  <data name="Courses.TopicsAndHours" xml:space="preserve">
+    <value>Темы и часы</value>
   </data>
   <data name="Curator.Assign" xml:space="preserve">
     <value>Назначить</value>
@@ -1543,6 +1687,24 @@
   <data name="Grounds.Title" xml:space="preserve">
     <value>Площадки</value>
   </data>
+  <data name="GroupFormat.Format" xml:space="preserve">
+    <value>Как учится группа</value>
+  </data>
+  <data name="GroupFormat.Link" xml:space="preserve">
+    <value>Постоянная ссылка видеосвязи</value>
+  </data>
+  <data name="GroupFormat.LinkHint" xml:space="preserve">
+    <value>Яндекс Телемост, Zoom, VK Звонки или любая другая — ученики открывают её из «Подключиться».</value>
+  </data>
+  <data name="GroupFormat.MissingLink" xml:space="preserve">
+    <value>Онлайн-группе нужна ссылка видеосвязи.</value>
+  </data>
+  <data name="GroupFormat.SelfStudyHint" xml:space="preserve">
+    <value>Группа «самостоятельно» видит все темы сразу и проходит тесты; ссылка нужна для консультаций.</value>
+  </data>
+  <data name="GroupFormat.Title" xml:space="preserve">
+    <value>Формат и видеосвязь</value>
+  </data>
   <data name="Groups.About" xml:space="preserve">
     <value>О группе</value>
   </data>
@@ -1618,20 +1780,11 @@
   <data name="Groups.Instructor" xml:space="preserve">
     <value>Преподаватель</value>
   </data>
-  <data name="Groups.Lessons" xml:space="preserve">
-    <value>Занятия по теории</value>
-  </data>
-  <data name="Groups.LessonsHeld" xml:space="preserve">
-    <value>Проведено {0} из {1}</value>
-  </data>
   <data name="Groups.Members" xml:space="preserve">
     <value>Ученики</value>
   </data>
   <data name="Groups.MembersOf" xml:space="preserve">
     <value>{0} из {1}</value>
-  </data>
-  <data name="Groups.MembersTitle" xml:space="preserve">
-    <value>Ученики: {0} из {1}</value>
   </data>
   <data name="Groups.MissingBranch" xml:space="preserve">
     <value>Выберите филиал.</value>
@@ -2176,6 +2329,159 @@
   <data name="Learning.ToPay" xml:space="preserve">
     <value>К оплате {0}</value>
   </data>
+  <data name="Lesson.Add" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Lesson.AddGuest" xml:space="preserve">
+    <value>Добавить гостя</value>
+  </data>
+  <data name="Lesson.AddPart" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Lesson.AddedByTemplate" xml:space="preserve">
+    <value>новое занятие по шаблону</value>
+  </data>
+  <data name="Lesson.AddedNote" xml:space="preserve">
+    <value>В конце добавится {0}.</value>
+  </data>
+  <data name="Lesson.Becomes" xml:space="preserve">
+    <value>Станет</value>
+  </data>
+  <data name="Lesson.BothFree" xml:space="preserve">
+    <value>{0} и {1} свободны: {2}</value>
+  </data>
+  <data name="Lesson.CancelAlone" xml:space="preserve">
+    <value>Темы этого занятия останутся непройденными — их можно поставить в другие занятия вручную.</value>
+  </data>
+  <data name="Lesson.CancelAndShift" xml:space="preserve">
+    <value>Отменить и сдвинуть</value>
+  </data>
+  <data name="Lesson.CancelTitle" xml:space="preserve">
+    <value>Отменить занятие {0}</value>
+  </data>
+  <data name="Lesson.CancelledShort" xml:space="preserve">
+    <value>отменено</value>
+  </data>
+  <data name="Lesson.CandidateGroup" xml:space="preserve">
+    <value>{0}</value>
+  </data>
+  <data name="Lesson.CandidateMissed" xml:space="preserve">
+    <value>{0} · пропустил(а): {1}</value>
+  </data>
+  <data name="Lesson.ChangePlace" xml:space="preserve">
+    <value>Место и формат</value>
+  </data>
+  <data name="Lesson.ChangeTopics" xml:space="preserve">
+    <value>Темы</value>
+  </data>
+  <data name="Lesson.Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="Lesson.End" xml:space="preserve">
+    <value>Конец</value>
+  </data>
+  <data name="Lesson.FindStudent" xml:space="preserve">
+    <value>Найти ученика или группу</value>
+  </data>
+  <data name="Lesson.FirstHour" xml:space="preserve">
+    <value>Первый час</value>
+  </data>
+  <data name="Lesson.Guest" xml:space="preserve">
+    <value>гость</value>
+  </data>
+  <data name="Lesson.GuestHint" xml:space="preserve">
+    <value>Тема засчитается гостю сама, когда преподаватель отметит его на занятии.</value>
+  </data>
+  <data name="Lesson.InstructorFree" xml:space="preserve">
+    <value>{0} свободен: {1}</value>
+  </data>
+  <data name="Lesson.Join" xml:space="preserve">
+    <value>Подключиться</value>
+  </data>
+  <data name="Lesson.KeepLesson" xml:space="preserve">
+    <value>Не отменять</value>
+  </data>
+  <data name="Lesson.LastHour" xml:space="preserve">
+    <value>Последний час</value>
+  </data>
+  <data name="Lesson.LeftNote" xml:space="preserve">
+    <value>{0} не поместились: у группы нет шаблона, добавьте занятие вручную.</value>
+  </data>
+  <data name="Lesson.MoveAlone" xml:space="preserve">
+    <value>Темы занятия переедут вместе с ним: {0}.</value>
+  </data>
+  <data name="Lesson.MoveTitle" xml:space="preserve">
+    <value>Перенести занятие {0}</value>
+  </data>
+  <data name="Lesson.NoCandidates" xml:space="preserve">
+    <value>Учеников других групп курса, которых можно позвать, нет.</value>
+  </data>
+  <data name="Lesson.NoClassroom" xml:space="preserve">
+    <value>Без аудитории</value>
+  </data>
+  <data name="Lesson.NoGroupLink" xml:space="preserve">
+    <value>Пусто — у группы тоже нет ссылки, ученики не увидят «Подключиться».</value>
+  </data>
+  <data name="Lesson.NoLink" xml:space="preserve">
+    <value>нет ссылки</value>
+  </data>
+  <data name="Lesson.OfHours" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="Lesson.OnlyThis" xml:space="preserve">
+    <value>Только это занятие</value>
+  </data>
+  <data name="Lesson.OtherLessons" xml:space="preserve">
+    <value>Остальные занятия</value>
+  </data>
+  <data name="Lesson.OutOfOrder" xml:space="preserve">
+    <value>Новая дата позже следующего занятия ({0}) — темы пойдут не по порядку.</value>
+  </data>
+  <data name="Lesson.OwnLink" xml:space="preserve">
+    <value>Ссылка этого занятия</value>
+  </data>
+  <data name="Lesson.OwnLinkHint" xml:space="preserve">
+    <value>Пусто — ссылка группы.</value>
+  </data>
+  <data name="Lesson.PlaceTitle" xml:space="preserve">
+    <value>Где проходит занятие</value>
+  </data>
+  <data name="Lesson.ReasonExample" xml:space="preserve">
+    <value>Например: болезнь преподавателя</value>
+  </data>
+  <data name="Lesson.RemoveGuest" xml:space="preserve">
+    <value>Убрать</value>
+  </data>
+  <data name="Lesson.RemovePart" xml:space="preserve">
+    <value>Убрать тему</value>
+  </data>
+  <data name="Lesson.ShiftNote" xml:space="preserve">
+    <value>Темы переходят на следующие занятия: изменятся {0}.</value>
+  </data>
+  <data name="Lesson.ShiftTail" xml:space="preserve">
+    <value>Сдвинуть хвост</value>
+  </data>
+  <data name="Lesson.Topic" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Lesson.Topics" xml:space="preserve">
+    <value>Темы</value>
+  </data>
+  <data name="Lesson.TopicsHint" xml:space="preserve">
+    <value>В занятии {0}, темы занимают {1}.</value>
+  </data>
+  <data name="Lesson.TopicsOfThis" xml:space="preserve">
+    <value>Темы этого занятия</value>
+  </data>
+  <data name="Lesson.TopicsTitle" xml:space="preserve">
+    <value>Темы занятия</value>
+  </data>
+  <data name="Lesson.Was" xml:space="preserve">
+    <value>Было</value>
+  </data>
+  <data name="Lesson.Where" xml:space="preserve">
+    <value>Где</value>
+  </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
@@ -2253,6 +2559,108 @@
   </data>
   <data name="Lists.Used" xml:space="preserve">
     <value>Заявок</value>
+  </data>
+  <data name="Material.Article" xml:space="preserve">
+    <value>Статья</value>
+  </data>
+  <data name="Material.Body" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="Material.BodyHint" xml:space="preserve">
+    <value>**жирный**, *курсив*, строка с «## » — заголовок, с «- » — пункт списка.</value>
+  </data>
+  <data name="Material.Bold" xml:space="preserve">
+    <value>Жирный</value>
+  </data>
+  <data name="Material.EditTitle" xml:space="preserve">
+    <value>Материал</value>
+  </data>
+  <data name="Material.File" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="Material.FileKept" xml:space="preserve">
+    <value>Остаётся файл «{0}», пока не выбран другой.</value>
+  </data>
+  <data name="Material.FileLabel" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="Material.FileTooLarge" xml:space="preserve">
+    <value>Файл больше 50 МБ.</value>
+  </data>
+  <data name="Material.Format" xml:space="preserve">
+    <value>Оформление</value>
+  </data>
+  <data name="Material.Heading" xml:space="preserve">
+    <value>Заголовок</value>
+  </data>
+  <data name="Material.Italic" xml:space="preserve">
+    <value>Курсив</value>
+  </data>
+  <data name="Material.Kilobytes" xml:space="preserve">
+    <value>{0} КБ</value>
+  </data>
+  <data name="Material.Kind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="Material.Link" xml:space="preserve">
+    <value>Ссылка</value>
+  </data>
+  <data name="Material.List" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="Material.ListShort" xml:space="preserve">
+    <value>список</value>
+  </data>
+  <data name="Material.Megabytes" xml:space="preserve">
+    <value>{0} МБ</value>
+  </data>
+  <data name="Material.Minutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="Material.MissingBody" xml:space="preserve">
+    <value>Напишите текст статьи.</value>
+  </data>
+  <data name="Material.MissingFile" xml:space="preserve">
+    <value>Выберите файл.</value>
+  </data>
+  <data name="Material.MissingTitle" xml:space="preserve">
+    <value>Введите название.</value>
+  </data>
+  <data name="Material.MissingUrl" xml:space="preserve">
+    <value>Введите ссылку, начиная с https://.</value>
+  </data>
+  <data name="Material.NewTitle" xml:space="preserve">
+    <value>Материал</value>
+  </data>
+  <data name="Material.ReadMinutes" xml:space="preserve">
+    <value>Время чтения, мин</value>
+  </data>
+  <data name="Material.ReadingMinutes" xml:space="preserve">
+    <value>{0} мин чтения</value>
+  </data>
+  <data name="Material.Remove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Material.Text" xml:space="preserve">
+    <value>текст</value>
+  </data>
+  <data name="Material.Title" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Material.Url" xml:space="preserve">
+    <value>Ссылка</value>
+  </data>
+  <data name="Material.Video" xml:space="preserve">
+    <value>Видео</value>
+  </data>
+  <data name="Material.VideoHint" xml:space="preserve">
+    <value>YouTube, RuTube и VK Видео встраиваются в страницу; другие ссылки открываются отдельно.</value>
+  </data>
+  <data name="Material.VideoMinutes" xml:space="preserve">
+    <value>Длительность, мин</value>
+  </data>
+  <data name="Material.VideoUrl" xml:space="preserve">
+    <value>Ссылка на видео</value>
   </data>
   <data name="Medical.Categories" xml:space="preserve">
     <value>Категории</value>
@@ -2506,6 +2914,9 @@
   <data name="MySchedule.ExaminerComment" xml:space="preserve">
     <value>Комментарий экзаменатора</value>
   </data>
+  <data name="MySchedule.JoinFrom" xml:space="preserve">
+    <value>Кнопка «Подключиться» появится в {0}</value>
+  </data>
   <data name="MySchedule.Keep" xml:space="preserve">
     <value>Не отменять</value>
   </data>
@@ -2574,6 +2985,201 @@
   </data>
   <data name="MySchedule.YourRating" xml:space="preserve">
     <value>Ваша оценка</value>
+  </data>
+  <data name="MyTheory.AboutTopic" xml:space="preserve">
+    <value>О теме</value>
+  </data>
+  <data name="MyTheory.Ahead" xml:space="preserve">
+    <value>Впереди</value>
+  </data>
+  <data name="MyTheory.Answered" xml:space="preserve">
+    <value>Отвечено {0} из {1}</value>
+  </data>
+  <data name="MyTheory.AsGuest" xml:space="preserve">
+    <value>гостем в {0}</value>
+  </data>
+  <data name="MyTheory.Attended" xml:space="preserve">
+    <value>Посещено {0}</value>
+  </data>
+  <data name="MyTheory.AttendedLabel" xml:space="preserve">
+    <value>Посещено</value>
+  </data>
+  <data name="MyTheory.Collapse" xml:space="preserve">
+    <value>Свернуть</value>
+  </data>
+  <data name="MyTheory.Counted" xml:space="preserve">
+    <value>засчитано {0} из {1}</value>
+  </data>
+  <data name="MyTheory.CountedBadge" xml:space="preserve">
+    <value>Засчитано</value>
+  </data>
+  <data name="MyTheory.Debt" xml:space="preserve">
+    <value>долг {0}: {1}</value>
+  </data>
+  <data name="MyTheory.Download" xml:space="preserve">
+    <value>Скачать</value>
+  </data>
+  <data name="MyTheory.Failed" xml:space="preserve">
+    <value>Не сдано: {0} из {1}. Изучите материалы и попробуйте ещё раз.</value>
+  </data>
+  <data name="MyTheory.FreeSeats" xml:space="preserve">
+    <value>свободно мест: {0}</value>
+  </data>
+  <data name="MyTheory.GiveUp" xml:space="preserve">
+    <value>Отказаться</value>
+  </data>
+  <data name="MyTheory.GroupHeld" xml:space="preserve">
+    <value>Группа прошла {0}</value>
+  </data>
+  <data name="MyTheory.HoursOf" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="MyTheory.InProgress" xml:space="preserve">
+    <value>Идёт</value>
+  </data>
+  <data name="MyTheory.JoinIn" xml:space="preserve">
+    <value>Онлайн-занятие через {0} мин</value>
+  </data>
+  <data name="MyTheory.JoinNow" xml:space="preserve">
+    <value>Онлайн-занятие идёт</value>
+  </data>
+  <data name="MyTheory.LastTest" xml:space="preserve">
+    <value>Тест</value>
+  </data>
+  <data name="MyTheory.LastTestResult" xml:space="preserve">
+    <value>последняя попытка: {0} из {1}</value>
+  </data>
+  <data name="MyTheory.Lessons" xml:space="preserve">
+    <value>Занятия по теме</value>
+  </data>
+  <data name="MyTheory.MakeUpHint" xml:space="preserve">
+    <value>Чтобы засчитать тему, выберите способ — их включила школа:</value>
+  </data>
+  <data name="MyTheory.MakeUpTitle" xml:space="preserve">
+    <value>Отработать тему</value>
+  </data>
+  <data name="MyTheory.MarkStudied" xml:space="preserve">
+    <value>Изучено</value>
+  </data>
+  <data name="MyTheory.Materials" xml:space="preserve">
+    <value>Материалы</value>
+  </data>
+  <data name="MyTheory.MaterialsClosed" xml:space="preserve">
+    <value>материалы закрыты</value>
+  </data>
+  <data name="MyTheory.MaterialsLater" xml:space="preserve">
+    <value>Материалы откроются, как настроила школа: после занятия по теме или когда их откроет преподаватель.</value>
+  </data>
+  <data name="MyTheory.MaterialsOpen" xml:space="preserve">
+    <value>материалы открыты</value>
+  </data>
+  <data name="MyTheory.MaterialsTitle" xml:space="preserve">
+    <value>Материалы темы</value>
+  </data>
+  <data name="MyTheory.Missed" xml:space="preserve">
+    <value>Пропущено</value>
+  </data>
+  <data name="MyTheory.NoGuestLessons" xml:space="preserve">
+    <value>Занятий других групп по этой теме в расписании пока нет.</value>
+  </data>
+  <data name="MyTheory.NoMaterials" xml:space="preserve">
+    <value>У темы пока нет материалов.</value>
+  </data>
+  <data name="MyTheory.NoWays" xml:space="preserve">
+    <value>Школа не требует отрабатывать пропущенные темы.</value>
+  </data>
+  <data name="MyTheory.NotCounted" xml:space="preserve">
+    <value>Не засчитано</value>
+  </data>
+  <data name="MyTheory.OpenLink" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="MyTheory.Passed" xml:space="preserve">
+    <value>Сдано: {0} из {1}. Тема засчитана.</value>
+  </data>
+  <data name="MyTheory.Read" xml:space="preserve">
+    <value>Читать</value>
+  </data>
+  <data name="MyTheory.SelfStudyGroup" xml:space="preserve">
+    <value>группа учится самостоятельно</value>
+  </data>
+  <data name="MyTheory.Separately" xml:space="preserve">
+    <value>засчитано отдельно {0}</value>
+  </data>
+  <data name="MyTheory.SignUp" xml:space="preserve">
+    <value>Записаться</value>
+  </data>
+  <data name="MyTheory.SignedUp" xml:space="preserve">
+    <value>Вы записаны</value>
+  </data>
+  <data name="MyTheory.Start" xml:space="preserve">
+    <value>Начать</value>
+  </data>
+  <data name="MyTheory.StateAttended" xml:space="preserve">
+    <value>посещено</value>
+  </data>
+  <data name="MyTheory.StateCredited" xml:space="preserve">
+    <value>засчитано: {0}</value>
+  </data>
+  <data name="MyTheory.StateFrom" xml:space="preserve">
+    <value>с {0}</value>
+  </data>
+  <data name="MyTheory.StateInProgress" xml:space="preserve">
+    <value>идёт: {0} из {1}</value>
+  </data>
+  <data name="MyTheory.StateMissed" xml:space="preserve">
+    <value>пропущено {0}</value>
+  </data>
+  <data name="MyTheory.Submit" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="MyTheory.TakeTest" xml:space="preserve">
+    <value>Пройти тест</value>
+  </data>
+  <data name="MyTheory.TestCaption" xml:space="preserve">
+    <value>{0} вопросов · нужно {1} верных</value>
+  </data>
+  <data name="MyTheory.TestNeed" xml:space="preserve">
+    <value>нужно {0} верных из {1}</value>
+  </data>
+  <data name="MyTheory.TestTitle" xml:space="preserve">
+    <value>Тест по теме</value>
+  </data>
+  <data name="MyTheory.Title" xml:space="preserve">
+    <value>Теория</value>
+  </data>
+  <data name="MyTheory.TitleGroup" xml:space="preserve">
+    <value>Теория · группа {0}</value>
+  </data>
+  <data name="MyTheory.Topic" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="MyTheory.TopicFailed" xml:space="preserve">
+    <value>Не удалось загрузить тему.</value>
+  </data>
+  <data name="MyTheory.Volume" xml:space="preserve">
+    <value>Объём</value>
+  </data>
+  <data name="MyTheory.WayGroup" xml:space="preserve">
+    <value>Прийти с другой группой</value>
+  </data>
+  <data name="MyTheory.WayIndividual" xml:space="preserve">
+    <value>Индивидуально с преподавателем</value>
+  </data>
+  <data name="MyTheory.WayIndividualHint" xml:space="preserve">
+    <value>договоритесь с преподавателем на занятии или в чате приложения — он отметит тему засчитанной</value>
+  </data>
+  <data name="MyTheory.WaySelf" xml:space="preserve">
+    <value>Изучить самостоятельно</value>
+  </data>
+  <data name="MyTheory.WaySelfHint" xml:space="preserve">
+    <value>{0} и тест: {1} вопросов, нужно {2} верных</value>
+  </data>
+  <data name="MyTheory.WaySelfNoTest" xml:space="preserve">
+    <value>{0}, затем отметьте тему изученной</value>
+  </data>
+  <data name="MyTheory.WaySelfTestOnly" xml:space="preserve">
+    <value>Тест: {0} вопросов, нужно {1} верных</value>
   </data>
   <data name="NewContract.Invite" xml:space="preserve">
     <value>Пригласить ученика</value>
@@ -4081,6 +4687,135 @@
   <data name="Problems.Unreachable" xml:space="preserve">
     <value>Сервер недоступен. Проверьте подключение и попробуйте ещё раз.</value>
   </data>
+  <data name="Programme.AccessNote" xml:space="preserve">
+    <value>Доступ к материалам — как настроено в школе:</value>
+  </data>
+  <data name="Programme.AfterLesson" xml:space="preserve">
+    <value>после занятия</value>
+  </data>
+  <data name="Programme.All" xml:space="preserve">
+    <value>Все {0}</value>
+  </data>
+  <data name="Programme.AllLessons" xml:space="preserve">
+    <value>Все занятия</value>
+  </data>
+  <data name="Programme.Bar" xml:space="preserve">
+    <value>Часы: проведено, в расписании, не в расписании</value>
+  </data>
+  <data name="Programme.CancelledLesson" xml:space="preserve">
+    <value>отменено · темы сдвинуты</value>
+  </data>
+  <data name="Programme.Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="Programme.ClosedByInstructor" xml:space="preserve">
+    <value>когда откроют</value>
+  </data>
+  <data name="Programme.Counted" xml:space="preserve">
+    <value>засчитано {0} из {1} проведённых ак. ч</value>
+  </data>
+  <data name="Programme.Credited" xml:space="preserve">
+    <value>засчитано отдельно: {0}</value>
+  </data>
+  <data name="Programme.Debt" xml:space="preserve">
+    <value>Долг {0}</value>
+  </data>
+  <data name="Programme.FromGroup" xml:space="preserve">
+    <value>из {0} с {1}</value>
+  </data>
+  <data name="Programme.GroupSchedule" xml:space="preserve">
+    <value>Расписание группы</value>
+  </data>
+  <data name="Programme.Guest" xml:space="preserve">
+    <value>Гость</value>
+  </data>
+  <data name="Programme.GuestLine" xml:space="preserve">
+    <value>гость {0} · {1}</value>
+  </data>
+  <data name="Programme.Held" xml:space="preserve">
+    <value>проведено</value>
+  </data>
+  <data name="Programme.Hours" xml:space="preserve">
+    <value>Ак. ч</value>
+  </data>
+  <data name="Programme.HoursBlocks" xml:space="preserve">
+    <value>Часы</value>
+  </data>
+  <data name="Programme.NextLessons" xml:space="preserve">
+    <value>Ближайшие занятия</value>
+  </data>
+  <data name="Programme.NoLink" xml:space="preserve">
+    <value>Ссылки нет</value>
+  </data>
+  <data name="Programme.NotPlanned" xml:space="preserve">
+    <value>У тем курса ещё нет академических часов — программу группы не посчитать. Задайте часы на странице курса.</value>
+  </data>
+  <data name="Programme.Open" xml:space="preserve">
+    <value>открыто</value>
+  </data>
+  <data name="Programme.OpenAll" xml:space="preserve">
+    <value>Открыть все</value>
+  </data>
+  <data name="Programme.OpenTopic" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="Programme.OpenedByHand" xml:space="preserve">
+    <value>открыто вручную</value>
+  </data>
+  <data name="Programme.Part" xml:space="preserve">
+    <value>{0} · {1}–{2} из {3}</value>
+  </data>
+  <data name="Programme.PartOne" xml:space="preserve">
+    <value>{0} · {1} из {2}</value>
+  </data>
+  <data name="Programme.Places" xml:space="preserve">
+    <value>{0} из {1} мест</value>
+  </data>
+  <data name="Programme.Schedule" xml:space="preserve">
+    <value>Запланировать</value>
+  </data>
+  <data name="Programme.Scheduled" xml:space="preserve">
+    <value>в расписании</value>
+  </data>
+  <data name="Programme.Students" xml:space="preserve">
+    <value>Ученики</value>
+  </data>
+  <data name="Programme.Summary" xml:space="preserve">
+    <value>проведено {0} · в расписании {1} · не в расписании {2} из {3} ак. ч</value>
+  </data>
+  <data name="Programme.Template" xml:space="preserve">
+    <value>Неделя</value>
+  </data>
+  <data name="Programme.Title" xml:space="preserve">
+    <value>Программа</value>
+  </data>
+  <data name="Programme.Topic" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Programme.TopicHours" xml:space="preserve">
+    <value>проведено {0} · в расписании {1}</value>
+  </data>
+  <data name="Programme.TopicUnscheduled" xml:space="preserve">
+    <value>{0} ч не в расписании</value>
+  </data>
+  <data name="Programme.Unscheduled" xml:space="preserve">
+    <value>не в расписании</value>
+  </data>
+  <data name="Programme.UnscheduledNote" xml:space="preserve">
+    <value>{0} ак. ч не попали в расписание.</value>
+  </data>
+  <data name="Programme.Upcoming" xml:space="preserve">
+    <value>Только ближайшие</value>
+  </data>
+  <data name="Programme.VideoHint" xml:space="preserve">
+    <value>Формат: {0}. Постоянная ссылка группы, у отдельного занятия может быть своя. Ученикам кнопка «Подключиться» — незадолго до начала.</value>
+  </data>
+  <data name="Programme.VideoTitle" xml:space="preserve">
+    <value>Видеосвязь</value>
+  </data>
+  <data name="Programme.Visible" xml:space="preserve">
+    <value>Ученикам видно</value>
+  </data>
   <data name="Provider.Stripe" xml:space="preserve">
     <value>Stripe</value>
   </data>
@@ -4357,12 +5092,6 @@
   <data name="Schedule.CancelLesson" xml:space="preserve">
     <value>Отменить занятие</value>
   </data>
-  <data name="Schedule.CancelLessonText" xml:space="preserve">
-    <value>Ученики группы увидят, что занятие отменено, и причину.</value>
-  </data>
-  <data name="Schedule.CancelLessonTitle" xml:space="preserve">
-    <value>Отменить занятие</value>
-  </data>
   <data name="Schedule.CancelledBookings" xml:space="preserve">
     <value>Отменённые записи</value>
   </data>
@@ -4584,9 +5313,6 @@
   </data>
   <data name="Schedule.RescheduleExamTitle" xml:space="preserve">
     <value>Перенести экзамен</value>
-  </data>
-  <data name="Schedule.RescheduleLessonTitle" xml:space="preserve">
-    <value>Перенести занятие</value>
   </data>
   <data name="Schedule.Result" xml:space="preserve">
     <value>Результат</value>
@@ -5035,6 +5761,9 @@
   <data name="SettingsSection.Site" xml:space="preserve">
     <value>Сайт и политика</value>
   </data>
+  <data name="SettingsSection.Theory" xml:space="preserve">
+    <value>Теория</value>
+  </data>
   <data name="SignIn.Access" xml:space="preserve">
     <value>Учётную запись создаёт автошкола. Если приглашения нет, напишите или позвоните менеджеру.</value>
   </data>
@@ -5214,6 +5943,78 @@
   </data>
   <data name="Skill.VehicleControl" xml:space="preserve">
     <value>Управление машиной</value>
+  </data>
+  <data name="StaffTheory.Before" xml:space="preserve">
+    <value>до {0} — группа {1}</value>
+  </data>
+  <data name="StaffTheory.ChooseGroup" xml:space="preserve">
+    <value>Выберите группу</value>
+  </data>
+  <data name="StaffTheory.Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="StaffTheory.CommentExample" xml:space="preserve">
+    <value>Например: разобрали на консультации</value>
+  </data>
+  <data name="StaffTheory.Credit" xml:space="preserve">
+    <value>Засчитать</value>
+  </data>
+  <data name="StaffTheory.CreditHint" xml:space="preserve">
+    <value>С другой группой отработка засчитывается сама, когда преподаватель отметит гостя на занятии той же темы.</value>
+  </data>
+  <data name="StaffTheory.CreditTitle" xml:space="preserve">
+    <value>Отметить отработку</value>
+  </data>
+  <data name="StaffTheory.Debt" xml:space="preserve">
+    <value>Долг {0}</value>
+  </data>
+  <data name="StaffTheory.Group" xml:space="preserve">
+    <value>Группа {0} · с {1}</value>
+  </data>
+  <data name="StaffTheory.Keeps" xml:space="preserve">
+    <value>Сохраняется засчитанное: {0} из {1}</value>
+  </data>
+  <data name="StaffTheory.MakeUp" xml:space="preserve">
+    <value>Отработать</value>
+  </data>
+  <data name="StaffTheory.Missed" xml:space="preserve">
+    <value>{0} · пройдена группой без ученика</value>
+  </data>
+  <data name="StaffTheory.NewDebt" xml:space="preserve">
+    <value>Долг по программе: {0} — {1} уже прошла, а {2} ещё не дошла.</value>
+  </data>
+  <data name="StaffTheory.NewGroup" xml:space="preserve">
+    <value>Новая группа · курс «{0}»</value>
+  </data>
+  <data name="StaffTheory.NoGroup" xml:space="preserve">
+    <value>Ученик не в группе.</value>
+  </data>
+  <data name="StaffTheory.NoGroups" xml:space="preserve">
+    <value>Других действующих групп у курса нет.</value>
+  </data>
+  <data name="StaffTheory.NoNewDebt" xml:space="preserve">
+    <value>Перевод не добавит долга.</value>
+  </data>
+  <data name="StaffTheory.OfHeld" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="StaffTheory.Revoke" xml:space="preserve">
+    <value>Отменить</value>
+  </data>
+  <data name="StaffTheory.Student" xml:space="preserve">
+    <value>Ученик</value>
+  </data>
+  <data name="StaffTheory.StudentTopic" xml:space="preserve">
+    <value>Ученик и тема</value>
+  </data>
+  <data name="StaffTheory.Transfer" xml:space="preserve">
+    <value>Перевести</value>
+  </data>
+  <data name="StaffTheory.TransferHint" xml:space="preserve">
+    <value>Темы, которые новая группа пройдёт позже, ученик пройдёт вместе с ней.</value>
+  </data>
+  <data name="StaffTheory.TransferTitle" xml:space="preserve">
+    <value>Перевести в другую группу</value>
   </data>
   <data name="StateExam.AttemptTitle" xml:space="preserve">
     <value>{0} · {1}-я попытка</value>
@@ -5764,6 +6565,33 @@
   <data name="Theme.Title" xml:space="preserve">
     <value>Тема</value>
   </data>
+  <data name="Theory.CreditIndividual" xml:space="preserve">
+    <value>Индивидуально</value>
+  </data>
+  <data name="Theory.CreditSelfStudy" xml:space="preserve">
+    <value>Самостоятельно</value>
+  </data>
+  <data name="Theory.Hours" xml:space="preserve">
+    <value>{0} ак. ч</value>
+  </data>
+  <data name="Theory.InPerson" xml:space="preserve">
+    <value>Очно</value>
+  </data>
+  <data name="Theory.Online" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Theory.SelfStudy" xml:space="preserve">
+    <value>Самостоятельно</value>
+  </data>
+  <data name="Theory.VisibleAfterLesson" xml:space="preserve">
+    <value>После занятия по теме</value>
+  </data>
+  <data name="Theory.VisibleAll" xml:space="preserve">
+    <value>Все сразу</value>
+  </data>
+  <data name="Theory.VisibleByInstructor" xml:space="preserve">
+    <value>Когда откроет преподаватель</value>
+  </data>
   <data name="TheoryLessonStatus.Cancelled" xml:space="preserve">
     <value>Отменено</value>
   </data>
@@ -5772,6 +6600,123 @@
   </data>
   <data name="TheoryLessonStatus.Scheduled" xml:space="preserve">
     <value>Запланировано</value>
+  </data>
+  <data name="TheorySettings.AcademicHour" xml:space="preserve">
+    <value>Академический час</value>
+  </data>
+  <data name="TheorySettings.AcademicHourHint" xml:space="preserve">
+    <value>В этих часах планируются темы курса</value>
+  </data>
+  <data name="TheorySettings.AddDay" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="TheorySettings.Break" xml:space="preserve">
+    <value>Перерыв между ак. часами</value>
+  </data>
+  <data name="TheorySettings.BreakHint" xml:space="preserve">
+    <value>Не входит в часы темы</value>
+  </data>
+  <data name="TheorySettings.DayEnd" xml:space="preserve">
+    <value>Последний день, если их несколько</value>
+  </data>
+  <data name="TheorySettings.DayHint" xml:space="preserve">
+    <value>Уже запланированные на эти дни занятия остаются; новые мастер не ставит.</value>
+  </data>
+  <data name="TheorySettings.DayName" xml:space="preserve">
+    <value>Что это</value>
+  </data>
+  <data name="TheorySettings.DayNameHint" xml:space="preserve">
+    <value>Каникулы, перенесённый выходной</value>
+  </data>
+  <data name="TheorySettings.DayStart" xml:space="preserve">
+    <value>Первый день</value>
+  </data>
+  <data name="TheorySettings.DaysOffHint" xml:space="preserve">
+    <value>Только ваш список — мастер расписания пропускает эти дни. Государственные праздники сами не добавляются.</value>
+  </data>
+  <data name="TheorySettings.DaysOffTitle" xml:space="preserve">
+    <value>Нерабочие дни</value>
+  </data>
+  <data name="TheorySettings.EditDay" xml:space="preserve">
+    <value>Нерабочий день</value>
+  </data>
+  <data name="TheorySettings.Example" xml:space="preserve">
+    <value>Занятие на 2 ак. часа с 9:00 заканчивается в {0}</value>
+  </data>
+  <data name="TheorySettings.GroupMakeUp" xml:space="preserve">
+    <value>С другой группой</value>
+  </data>
+  <data name="TheorySettings.GroupMakeUpHint" xml:space="preserve">
+    <value>Гость на занятии той же темы — засчитывается само</value>
+  </data>
+  <data name="TheorySettings.Individual" xml:space="preserve">
+    <value>Индивидуально</value>
+  </data>
+  <data name="TheorySettings.IndividualHint" xml:space="preserve">
+    <value>Преподаватель отмечает «отработано» с датой</value>
+  </data>
+  <data name="TheorySettings.JoinLead" xml:space="preserve">
+    <value>«Подключиться» появляется за</value>
+  </data>
+  <data name="TheorySettings.JoinLeadHint" xml:space="preserve">
+    <value>До начала онлайн-занятия</value>
+  </data>
+  <data name="TheorySettings.Lead" xml:space="preserve">
+    <value>Длительность ак. часа и перерыва, свой список нерабочих дней, способы засчитать пропуск и что видят ученики.</value>
+  </data>
+  <data name="TheorySettings.MakeUpTitle" xml:space="preserve">
+    <value>Пропущенная тема засчитывается</value>
+  </data>
+  <data name="TheorySettings.MinutesUnit" xml:space="preserve">
+    <value>мин</value>
+  </data>
+  <data name="TheorySettings.MissingDay" xml:space="preserve">
+    <value>Выберите первый день.</value>
+  </data>
+  <data name="TheorySettings.NewDay" xml:space="preserve">
+    <value>Нерабочий день</value>
+  </data>
+  <data name="TheorySettings.NoDaysOff" xml:space="preserve">
+    <value>Впереди нерабочих дней нет.</value>
+  </data>
+  <data name="TheorySettings.NoMakeUp" xml:space="preserve">
+    <value>Не требовать</value>
+  </data>
+  <data name="TheorySettings.NoMakeUpHint" xml:space="preserve">
+    <value>Пропуск остаётся пропуском; в процент теории идёт только посещённое</value>
+  </data>
+  <data name="TheorySettings.PassPercent" xml:space="preserve">
+    <value>Порог верных ответов</value>
+  </data>
+  <data name="TheorySettings.PassRange" xml:space="preserve">
+    <value>Порог верных ответов — от 1 до 100 %.</value>
+  </data>
+  <data name="TheorySettings.RemoveDay" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="TheorySettings.SelfStudy" xml:space="preserve">
+    <value>Самостоятельно: материалы и тест</value>
+  </data>
+  <data name="TheorySettings.SelfStudyHint" xml:space="preserve">
+    <value>Порог верных ответов теста</value>
+  </data>
+  <data name="TheorySettings.TimeRange" xml:space="preserve">
+    <value>Академический час — от 30 до 90 минут, перерыв — до 30, подключение — до 60 минут.</value>
+  </data>
+  <data name="TheorySettings.TimeTitle" xml:space="preserve">
+    <value>Время занятий</value>
+  </data>
+  <data name="TheorySettings.Visibility" xml:space="preserve">
+    <value>Когда открываются материалы темы</value>
+  </data>
+  <data name="TheorySettings.VisibilityHint" xml:space="preserve">
+    <value>Преподаватель всегда может открыть тему раньше. Группа «самостоятельно» видит все темы сразу, в порядке курса.</value>
+  </data>
+  <data name="TheorySettings.VisibilityTitle" xml:space="preserve">
+    <value>Материалы видны ученикам</value>
+  </data>
+  <data name="TheorySettings.WrongDays" xml:space="preserve">
+    <value>Последний день не может быть раньше первого.</value>
   </data>
   <data name="TwoFactor.AlreadyOn" xml:space="preserve">
     <value>Вход по коду в вашей учётной записи уже включён.</value>
@@ -6183,6 +7128,132 @@
   </data>
   <data name="Vehicles.YearRange" xml:space="preserve">
     <value>Укажите год выпуска — от 1950 до следующего года.</value>
+  </data>
+  <data name="Wizard.AcademicHours" xml:space="preserve">
+    <value>Ак. часов</value>
+  </data>
+  <data name="Wizard.Capacity" xml:space="preserve">
+    <value>учеников {0}, мест {1}</value>
+  </data>
+  <data name="Wizard.ChooseDays" xml:space="preserve">
+    <value>Выберите дни недели.</value>
+  </data>
+  <data name="Wizard.Classroom" xml:space="preserve">
+    <value>Аудитория</value>
+  </data>
+  <data name="Wizard.ClassroomBusy" xml:space="preserve">
+    <value>Аудитория занята группой {0} {1} — выберите другую или время</value>
+  </data>
+  <data name="Wizard.Conflicts" xml:space="preserve">
+    <value>пересечений: {0}</value>
+  </data>
+  <data name="Wizard.Counting" xml:space="preserve">
+    <value>считаю…</value>
+  </data>
+  <data name="Wizard.Create" xml:space="preserve">
+    <value>Создать {0}</value>
+  </data>
+  <data name="Wizard.CreateNone" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="Wizard.Days" xml:space="preserve">
+    <value>Дни недели</value>
+  </data>
+  <data name="Wizard.DaysOffWhere" xml:space="preserve">
+    <value>Список — в настройках «Теория».</value>
+  </data>
+  <data name="Wizard.EditLater" xml:space="preserve">
+    <value>Темы любого занятия можно поправить после создания.</value>
+  </data>
+  <data name="Wizard.Fewer" xml:space="preserve">
+    <value>Меньше часов</value>
+  </data>
+  <data name="Wizard.FirstDay" xml:space="preserve">
+    <value>Первое занятие</value>
+  </data>
+  <data name="Wizard.FirstNotCovered" xml:space="preserve">
+    <value>С первой ещё не пройденной темы</value>
+  </data>
+  <data name="Wizard.Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Wizard.FromTopic" xml:space="preserve">
+    <value>С какой темы</value>
+  </data>
+  <data name="Wizard.Group" xml:space="preserve">
+    <value>Группа {0}</value>
+  </data>
+  <data name="Wizard.GroupBusy" xml:space="preserve">
+    <value>У группы уже есть занятие {0}</value>
+  </data>
+  <data name="Wizard.Hours" xml:space="preserve">
+    <value>Академических часов</value>
+  </data>
+  <data name="Wizard.InstructorBusy" xml:space="preserve">
+    <value>Преподаватель ведёт группу {0} {1}</value>
+  </data>
+  <data name="Wizard.Kept" xml:space="preserve">
+    <value>Остаются как есть {0} на {1}: проведённые, с отметками или до первого дня.</value>
+  </data>
+  <data name="Wizard.LessonsCount" xml:space="preserve">
+    <value>Занятий</value>
+  </data>
+  <data name="Wizard.Live" xml:space="preserve">
+    <value>меняется сразу при правке шаблона</value>
+  </data>
+  <data name="Wizard.MoreHours" xml:space="preserve">
+    <value>Больше часов</value>
+  </data>
+  <data name="Wizard.NoClassroom" xml:space="preserve">
+    <value>Без аудитории</value>
+  </data>
+  <data name="Wizard.NoClassrooms" xml:space="preserve">
+    <value>У филиала нет аудиторий — добавьте их в филиалах.</value>
+  </data>
+  <data name="Wizard.NoLink" xml:space="preserve">
+    <value>У группы пока нет ссылки видеосвязи — задайте её на странице группы до первого занятия.</value>
+  </data>
+  <data name="Wizard.NoSkippedDays" xml:space="preserve">
+    <value>Нерабочие дни школы на эти занятия не выпадают.</value>
+  </data>
+  <data name="Wizard.Nothing" xml:space="preserve">
+    <value>Все темы уже покрыты оставшимися занятиями.</value>
+  </data>
+  <data name="Wizard.Of" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="Wizard.Period" xml:space="preserve">
+    <value>Период</value>
+  </data>
+  <data name="Wizard.Preview" xml:space="preserve">
+    <value>Предпросмотр</value>
+  </data>
+  <data name="Wizard.Replaced" xml:space="preserve">
+    <value>заменит {0}</value>
+  </data>
+  <data name="Wizard.Rest" xml:space="preserve">
+    <value>… ещё {0}, до {1}</value>
+  </data>
+  <data name="Wizard.Room" xml:space="preserve">
+    <value>{0} · {1} мест</value>
+  </data>
+  <data name="Wizard.SkippedDays" xml:space="preserve">
+    <value>Нерабочие дни школы пропускаются:</value>
+  </data>
+  <data name="Wizard.Span" xml:space="preserve">
+    <value>{0} · {1} × {2} мин и перерывов: {3} по {4} мин</value>
+  </data>
+  <data name="Wizard.SpanOne" xml:space="preserve">
+    <value>{0} · один ак. час, {1} мин</value>
+  </data>
+  <data name="Wizard.Start" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="Wizard.Template" xml:space="preserve">
+    <value>Шаблон</value>
+  </data>
+  <data name="Wizard.Title" xml:space="preserve">
+    <value>Расписание группы</value>
   </data>
   <data name="Zone.All" xml:space="preserve">
     <value>Все</value>

@@ -15,6 +15,9 @@ public enum SettingsSection
     /// <summary>The currency and the ways the school takes money.</summary>
     Money,
 
+    /// <summary>The theory: the academic hour, the days off, how a missed topic is made up and when the materials open.</summary>
+    Theory,
+
     /// <summary>The rules of the driving lessons: cancellations, reminders and ratings.</summary>
     Practice,
 

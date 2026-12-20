@@ -153,14 +153,17 @@
         }
     }
 
+    // The theory counts in academic hours once the course plans its topics by them.
+    private bool InHours => Path.Admission?.TheoryInHours == true;
+
     private Row RowOf(AdmissionCheck check) => check.Criterion switch
     {
         AdmissionCriterion.Theory => new Row(
             check.Met,
             IsStudent ? L["Admission.TheoryStudent"] : string.Format(CultureInfo.CurrentCulture, L["Admission.Theory"], Settings?.Admission?.TheoryPercent ?? 100),
-            string.Format(CultureInfo.CurrentCulture, L["Admission.Lessons"], Whole(check.Actual), Whole(check.Required)),
+            string.Format(CultureInfo.CurrentCulture, InHours ? L["Admission.AcademicHours"] : L["Admission.Lessons"], Whole(check.Actual), Whole(check.Required)),
             check.Met == true || Path.Admission?.TheoryLessonsHeld is not { } held ? null
-                : string.Format(CultureInfo.CurrentCulture, L["Admission.LessonsHeld"], held),
+                : string.Format(CultureInfo.CurrentCulture, InHours ? L["Admission.HoursHeld"] : L["Admission.LessonsHeld"], held),
             null),
         AdmissionCriterion.PracticeHours => new Row(
             check.Met,

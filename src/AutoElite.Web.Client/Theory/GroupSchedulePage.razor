@@ -1,0 +1,537 @@
+@page "/groups/{GroupId:guid}/schedule"
+@attribute [Authorize(Roles = WebRoles.StaffAndTheory)]
+@implements IDisposable
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The schedule of a group on one page: the template on the left, the lessons it makes on the right, changed as soon
+    as the template is. The topics are laid out by academic hours in a row, so that one topic may take several lessons
+    and one lesson several short topics; the days off of the school are skipped and named, and a lesson that takes the
+    classroom or the instructor of another group says so in its row. Nothing is created before «Create»; the lessons
+    of the group that are held, marked or before the first day stay as they are, the others are replaced.
+*@
+<PageHeader Title="@L["Wizard.Title"]" ParentTitle="@ParentTitle" ParentHref="@($"groups/{GroupId}")">
+    <a class="button secondary" href="groups/@GroupId">@L["LeadCard.Cancel"]</a>
+    <button class="button" type="button" disabled="@(!CanApply)" @onclick="ApplyAsync">
+        <Icon Name="check" Class="small" />
+        @CreateText
+    </button>
+</PageHeader>
+
+<section class="page">
+    @if (_loadFailure is not null)
+    {
+        <Problems Failure="_loadFailure" />
+    }
+    else if (_group is null || _theory is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="wizard">
+            <section class="card wizard-template">
+                <h2 class="title">
+                    <Icon Name="calendar" Class="small" />
+                    @L["Wizard.Template"]
+                </h2>
+
+                <span class="label" id="wizard-days">@L["Wizard.Days"]</span>
+                <div class="day-chips" role="group" aria-labelledby="wizard-days">
+                    @foreach (var day in _week)
+                    {
+                        var value = day;
+                        <button class="day-chip" type="button" aria-pressed="@(_days.Contains(value) ? "true" : "false")" @onclick="() => ToggleDay(value)">
+                            @CultureInfo.CurrentCulture.DateTimeFormat.GetShortestDayName(value)
+                        </button>
+                    }
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="wizard-start">@L["Wizard.Start"]</label>
+                        <input id="wizard-start" class="field" type="time" value="@_start.ToString("HH:mm", CultureInfo.InvariantCulture)" @onchange="SetStart" />
+                    </div>
+                    <div class="form-cell">
+                        <span class="label" id="wizard-hours">@L["Wizard.Hours"]</span>
+                        <div class="stepper" role="group" aria-labelledby="wizard-hours">
+                            <button class="icon-button compact" type="button" aria-label="@L["Wizard.Fewer"]" disabled="@(_hours <= 1)" @onclick="() => SetHours(_hours - 1)">
+                                <Icon Name="minus" Class="small" />
+                            </button>
+                            <span class="stepper-value">@_hours</span>
+                            <button class="icon-button compact" type="button" aria-label="@L["Wizard.MoreHours"]" disabled="@(_hours >= MaxHours)" @onclick="() => SetHours(_hours + 1)">
+                                <Icon Name="plus" Class="small" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                @if (SpanText is { } span)
+                {
+                    <p class="note ok"><Icon Name="clock" Class="small" /> @span</p>
+                }
+
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="wizard-first">@L["Wizard.FirstDay"]</label>
+                        <input id="wizard-first" class="field" type="date" value="@_firstDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="SetFirstDay" />
+                    </div>
+                    <div class="form-cell">
+                        <span class="label" id="wizard-format">@L["Wizard.Format"]</span>
+                        <div class="segments stretch" role="group" aria-labelledby="wizard-format">
+                            @foreach (var format in _formats)
+                            {
+                                var value = format;
+                                <button type="button" aria-pressed="@(value == _format ? "true" : "false")" @onclick="() => SetFormat(value)">@L.FormatName(value)</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (_format == LessonFormat.InPerson)
+                {
+                    <label class="label" for="wizard-room">@L["Wizard.Classroom"]</label>
+                    <select id="wizard-room" class="field" value="@(_classroomId?.ToString() ?? string.Empty)" @onchange="SetClassroom">
+                        <option value="">@L["Wizard.NoClassroom"]</option>
+                        @foreach (var room in _classrooms)
+                        {
+                            <option value="@room.Id">@string.Format(CultureInfo.CurrentCulture, L["Wizard.Room"], room.Name, room.Capacity)</option>
+                        }
+                    </select>
+                    @if (_classrooms.Count == 0)
+                    {
+                        <p class="caption">@L["Wizard.NoClassrooms"]</p>
+                    }
+                }
+                else if (string.IsNullOrWhiteSpace(_theory.VideoLink))
+                {
+                    <p class="note warning">@L["Wizard.NoLink"]</p>
+                }
+
+                <dl class="facts">
+                    <dt>@L["Groups.Instructor"]</dt>
+                    <dd>@_group.TheoryInstructorName</dd>
+                </dl>
+
+                <label class="label" for="wizard-topic">@L["Wizard.FromTopic"]</label>
+                <select id="wizard-topic" class="field" value="@(_fromTopicId?.ToString() ?? string.Empty)" @onchange="SetTopic">
+                    <option value="">@L["Wizard.FirstNotCovered"]</option>
+                    @foreach (var topic in (_theory.Topics ?? []).OrderBy(topic => topic.Position))
+                    {
+                        <option value="@topic.TopicId">@topic.Position. @topic.Title</option>
+                    }
+                </select>
+
+                <div class="note programme-note">
+                    <span>
+                        @if (SkippedDays.Count > 0)
+                        {
+                            @L["Wizard.SkippedDays"]@(" ")<strong>@string.Join(", ", SkippedDays.Select(SkippedText))</strong>@(". ")
+                        }
+                        else
+                        {
+                            @L["Wizard.NoSkippedDays"]@(" ")
+                        }
+                        @L["Wizard.DaysOffWhere"]
+                    </span>
+                </div>
+            </section>
+
+            <div class="wizard-result">
+                <section class="card wizard-summary">
+                    <div>
+                        <span class="caption">@L["Wizard.LessonsCount"]</span>
+                        <strong class="big-number">@(_preview?.Lessons?.Count ?? 0)</strong>
+                    </div>
+                    <div>
+                        <span class="caption">@L["Wizard.AcademicHours"]</span>
+                        <strong class="big-number">@CoveredHours <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Wizard.Of"], _preview?.PlannedHours ?? _theory.PlannedHours ?? 0)</span></strong>
+                    </div>
+                    <div>
+                        <span class="caption">@L["Wizard.Period"]</span>
+                        <strong class="big-number">@PeriodText</strong>
+                    </div>
+                    <div class="wizard-badges">
+                        @if (ConflictCount > 0)
+                        {
+                            <span class="badge warning"><Icon Name="triangle-alert" Class="small" /> @string.Format(CultureInfo.CurrentCulture, L["Wizard.Conflicts"], ConflictCount)</span>
+                        }
+                        @if (_preview?.CapacityExceeded == true)
+                        {
+                            <span class="badge warning">@string.Format(CultureInfo.CurrentCulture, L["Wizard.Capacity"], _preview.StudentCount, _preview.ClassroomCapacity)</span>
+                        }
+                        @if (_preview?.ReplacedLessons is > 0)
+                        {
+                            <span class="badge muted">@string.Format(CultureInfo.CurrentCulture, L["Wizard.Replaced"], L.Lessons(_preview.ReplacedLessons.Value))</span>
+                        }
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@L["Wizard.Preview"]</h2>
+                        <span class="caption">@(_isLoading ? L["Wizard.Counting"] : L["Wizard.Live"])</span>
+                    </div>
+                    <Problems Failure="_failure" />
+                    @if (_preview?.KeptLessons is > 0)
+                    {
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Wizard.Kept"], L.Lessons(_preview.KeptLessons.Value), L.Hours(_preview.CoveredHours ?? 0))</p>
+                    }
+                    @if (_preview is null)
+                    {
+                        <p class="secondary">@(_days.Count == 0 ? L["Wizard.ChooseDays"] : L["Layout.Loading"])</p>
+                    }
+                    else if (Planned.Count == 0)
+                    {
+                        <p class="secondary">@L["Wizard.Nothing"]</p>
+                    }
+                    else
+                    {
+                        <ol class="plain-list planned-list">
+                            @foreach (var (lesson, index) in Shown)
+                            {
+                                <li class="planned-row">
+                                    <span class="planned-number">@(index + 1)</span>
+                                    <span class="cell-text">
+                                        <span><strong>@DayText(lesson)</strong> <span class="secondary">@PlaceText(lesson)</span></span>
+                                        @foreach (var part in lesson.Parts ?? [])
+                                        {
+                                            <span class="secondary">@PartText(part)</span>
+                                        }
+                                        @foreach (var conflict in lesson.Conflicts ?? [])
+                                        {
+                                            <span class="note warning"><Icon Name="triangle-alert" Class="small" /> @ConflictText(conflict)</span>
+                                        }
+                                    </span>
+                                </li>
+                            }
+                        </ol>
+                        @if (!_showAll && Planned.Count > ShownCount)
+                        {
+                            <button class="link-button centered" type="button" @onclick="() => _showAll = true">
+                                @string.Format(CultureInfo.CurrentCulture, L["Wizard.Rest"], L.Lessons(Planned.Count - ShownCount), DayText(Planned[^1]))
+                            </button>
+                        }
+                        <p class="caption">@L["Wizard.EditLater"]</p>
+                    }
+                </section>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    private const int MaxHours = 6;
+    private const int ShownCount = 12;
+    private static readonly DayOfWeek[] _week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+    private static readonly LessonFormat[] _formats = [LessonFormat.InPerson, LessonFormat.Online];
+
+    private readonly HashSet<DayOfWeek> _days = [];
+    private StudyGroupDetails? _group;
+    private GroupTheoryDetails? _theory;
+    private TheorySettingsDetails? _settings;
+    private List<ClassroomItem> _classrooms = [];
+    private SchedulePreview? _preview;
+    private TimeOnly _start = new(18, 30);
+    private int _hours = 3;
+    private DateOnly _firstDay;
+    private LessonFormat _format = LessonFormat.InPerson;
+    private Guid? _classroomId;
+    private Guid? _fromTopicId;
+    private CancellationTokenSource? _pending;
+    private bool _isLoading;
+    private bool _isApplying;
+    private bool _showAll;
+    private Exception? _loadFailure;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the group whose schedule is laid out.</summary>
+    [Parameter]
+    public Guid GroupId { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    private string ParentTitle => _group is null
+        ? L["Groups.Title"]
+        : string.Join(" · ", string.Format(CultureInfo.CurrentCulture, L["Wizard.Group"], _group.Name), _group.CourseName, L.Students(_group.Enrollments?.Count(member => member.WithdrawnAtUtc is null) ?? 0));
+
+    private List<SkippedDayItem> SkippedDays => _preview?.SkippedDays ?? [];
+
+    private List<PlannedLessonItem> Planned => _preview?.Lessons ?? [];
+
+    private IEnumerable<(PlannedLessonItem Lesson, int Index)> Shown =>
+        Planned.Select((lesson, index) => (lesson, index)).Take(_showAll ? Planned.Count : ShownCount);
+
+    private string CreateText => Planned.Count > 0
+        ? string.Format(CultureInfo.CurrentCulture, L["Wizard.Create"], L.Lessons(Planned.Count))
+        : L["Wizard.CreateNone"];
+
+    private int ConflictCount => Planned.Count(lesson => lesson.Conflicts is { Count: > 0 });
+
+    private int CoveredHours => (_preview?.LaidHours ?? 0) + (_preview?.CoveredHours ?? 0);
+
+    private bool CanApply => !_isApplying && !_isLoading && _preview is { HasConflicts: false, Lessons.Count: > 0 };
+
+    private string PeriodText => Planned.Count == 0
+        ? "—"
+        : $"{TheoryTexts.Day(DayOf(Planned[0]), Today)} – {TheoryTexts.Day(DayOf(Planned[^1]), Today)}";
+
+    // The time of a lesson by the template, with its academic hours and the breaks between them.
+    private string? SpanText
+    {
+        get
+        {
+            if (_settings?.AcademicHourMinutes is not { } hour || _settings.BreakMinutes is not { } pause)
+                return null;
+
+            var end = _start.AddMinutes((_hours * hour) + ((_hours - 1) * pause));
+            var span = $"{_start:HH:mm}–{end:HH:mm}";
+
+            return _hours == 1
+                ? string.Format(CultureInfo.CurrentCulture, L["Wizard.SpanOne"], span, hour)
+                : string.Format(CultureInfo.CurrentCulture, L["Wizard.Span"], span, _hours, hour, _hours - 1, pause);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _firstDay = Today.AddDays(1);
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var group = api.StudyGroups[GroupId].GetAsync();
+            var theory = api.StudyGroups[GroupId].Theory.GetAsync();
+            _group = await group;
+            _theory = await theory;
+            if (_group?.BranchId is { } branchId)
+                _classrooms = [.. (await api.Classrooms.GetAsync(request => request.QueryParameters.BranchId = branchId) ?? []).Where(room => room.IsActive != false).OrderBy(room => room.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _loadFailure = exception;
+            return;
+        }
+
+        try
+        {
+            _settings = await CreateApi().Api.V1.Settings.Theory.GetAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The time of a lesson is then seen in the preview alone.
+        }
+
+        StartFromTemplate();
+        await PreviewAsync();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+    }
+
+    // The template of the group, if it has one, else the days and the classroom it is most likely to take.
+    private void StartFromTemplate()
+    {
+        if (_theory?.Template is { } template)
+        {
+            foreach (var day in (template.Days ?? []).OfType<DayOfWeekObject>())
+                _days.Add((DayOfWeek)(int)day);
+
+            if (template.StartTime is { } start)
+                _start = new TimeOnly(start.Hour, start.Minute);
+
+            _hours = Math.Clamp(template.AcademicHours ?? _hours, 1, MaxHours);
+            _format = template.Format ?? _format;
+            _classroomId = template.ClassroomId;
+        }
+        else
+        {
+            _days.UnionWith([DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday]);
+            _format = _theory?.Format == GroupFormat.Online ? LessonFormat.Online : LessonFormat.InPerson;
+            _classroomId = _classrooms.FirstOrDefault(room => room.Capacity >= (_theory?.Members?.Count(member => member.IsGuest != true) ?? 0))?.Id
+                ?? _classrooms.FirstOrDefault()?.Id;
+        }
+
+        // The wizard lays out what is ahead, from the first day not yet past.
+        var next = _theory?.Lessons?.Where(lesson => lesson.Status == TheoryLessonStatus.Scheduled && lesson.StartUtc > Time.GetUtcNow())
+            .Select(lesson => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(lesson.StartUtc!.Value, Time.LocalTimeZone).DateTime))
+            .DefaultIfEmpty(_firstDay)
+            .Min() ?? _firstDay;
+        _firstDay = next < _firstDay ? _firstDay : next;
+    }
+
+    private Task ToggleDay(DayOfWeek day)
+    {
+        if (!_days.Remove(day))
+            _days.Add(day);
+
+        return ChangedAsync();
+    }
+
+    private Task SetStart(ChangeEventArgs change)
+    {
+        if (TimeOnly.TryParse(change.Value as string, CultureInfo.InvariantCulture, out var start))
+            _start = start;
+
+        return ChangedAsync();
+    }
+
+    private Task SetHours(int hours)
+    {
+        _hours = Math.Clamp(hours, 1, MaxHours);
+
+        return ChangedAsync();
+    }
+
+    private Task SetFirstDay(ChangeEventArgs change)
+    {
+        if (DateOnly.TryParse(change.Value as string, CultureInfo.InvariantCulture, out var day))
+            _firstDay = day;
+
+        return ChangedAsync();
+    }
+
+    private Task SetFormat(LessonFormat format)
+    {
+        _format = format;
+
+        return ChangedAsync();
+    }
+
+    private Task SetClassroom(ChangeEventArgs change)
+    {
+        _classroomId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+
+        return ChangedAsync();
+    }
+
+    private Task SetTopic(ChangeEventArgs change)
+    {
+        _fromTopicId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+
+        return ChangedAsync();
+    }
+
+    // A change is counted once the user pauses, so that several quick ones send one request.
+    private async Task ChangedAsync()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+        var pending = _pending = new CancellationTokenSource();
+        _isLoading = true;
+        try
+        {
+            await Task.Delay(250, pending.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await PreviewAsync(pending.Token);
+    }
+
+    private GroupSchedulePlan Plan() => new()
+    {
+        GroupId = GroupId,
+        Days = [.. _week.Where(_days.Contains).Select(day => (DayOfWeekObject?)(DayOfWeekObject)(int)day)],
+        StartTime = new Time(_start.Hour, _start.Minute, 0),
+        AcademicHours = _hours,
+        Format = _format,
+        ClassroomId = _format == LessonFormat.InPerson ? _classroomId : null,
+        FirstDay = TheoryTexts.DateOf(_firstDay),
+        FromTopicId = _fromTopicId
+    };
+
+    private async Task PreviewAsync(CancellationToken cancellationToken = default)
+    {
+        if (_days.Count == 0)
+        {
+            _preview = null;
+            _isLoading = false;
+            return;
+        }
+
+        _isLoading = true;
+        _failure = null;
+        try
+        {
+            var preview = await CreateApi().Api.V1.StudyGroups[GroupId].Schedule.Preview.PostAsync(Plan(), cancellationToken: cancellationToken);
+            if (!cancellationToken.IsCancellationRequested)
+                _preview = preview;
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer change is being counted.
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+            _preview = null;
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested)
+                _isLoading = false;
+        }
+    }
+
+    private async Task ApplyAsync()
+    {
+        _isApplying = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.StudyGroups[GroupId].Schedule.PostAsync(Plan());
+            Navigation.NavigateTo($"groups/{GroupId}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isApplying = false;
+        }
+    }
+
+    private static DateOnly DayOf(PlannedLessonItem lesson) => TheoryTexts.DayOf(lesson.Date) ?? default;
+
+    private string DayText(PlannedLessonItem lesson) => TheoryTexts.WeekDay(DayOf(lesson));
+
+    private string PlaceText(PlannedLessonItem lesson)
+    {
+        var span = TheoryTexts.Span(lesson.StartUtc ?? default, lesson.EndUtc ?? default, Time);
+        var place = _format == LessonFormat.Online ? L["Theory.Online"].Value : _classrooms.FirstOrDefault(room => room.Id == _classroomId)?.Name;
+
+        return string.IsNullOrWhiteSpace(place) ? span : $"{span} · {place}";
+    }
+
+    private string PartText(LessonPartItem part)
+    {
+        var hours = part.LastHour - part.FirstHour + 1;
+
+        return part.FirstHour == 1 && part.LastHour == part.TopicHours
+            ? $"{part.Title} · {L.Hours(hours ?? 0)}"
+            : L.Part(part);
+    }
+
+    private string ConflictText(ScheduleConflict conflict) => L.Conflict(conflict, Time);
+
+    private string SkippedText(SkippedDayItem day)
+    {
+        var date = TheoryTexts.Day(TheoryTexts.DayOf(day.Date) ?? default, Today);
+
+        return string.IsNullOrWhiteSpace(day.Name) ? date : $"{date} ({day.Name})";
+    }
+}

@@ -8,6 +8,7 @@
 @inject NavigationManager Navigation
 @inject TimeProvider Time
 @inject IStringLocalizer<WebTexts> L
+@implements IDisposable
 
 @*
     The training of the signed-in student, one contract at a time: how theory, driving and tests go and the exams on
@@ -58,6 +59,8 @@
             <p class="note @warning.Tone" role="status">@warning.Text</p>
         }
 
+        <JoinBanner Lessons="_theory?.Lessons" />
+
         <div class="record">
             <div class="record-main">
                 @if (_path is not null)
@@ -69,7 +72,11 @@
                                        OnPay="@(_money?.CanPayOnline == true ? EventCallback.Factory.Create(this, () => _isPaying = true) : default)" />
                     }
                 }
-                <TrainingCard Current="_current" Contract="_contract" />
+                @if (_theory is { Topics.Count: > 0 } && _contract.Id is { } theoryContract)
+                {
+                    <StudentProgramme Theory="_theory" ContractId="theoryContract" />
+                }
+                <TrainingCard Current="_current" Contract="_contract" ShowTheory="_theory is not { Topics.Count: > 0 }" />
                 <ExamsCard Exams="_current.Exams" Attempts="_path?.InternalExam?.Results" FreeRetakes="_path?.Rules?.FreeExamRetakes ?? 0" />
                 @if (_path is not null)
                 {
@@ -231,6 +238,8 @@
     private DateOnly _today;
     private bool _allPayments;
     private bool _hasFailed;
+    private StudentTheoryDetails? _theory;
+    private PeriodicTimer? _clock;
 
     /// <summary>Gets or sets the contract shown; the active one by default.</summary>
     [SupplyParameterFromQuery(Name = "contract")]
@@ -304,6 +313,7 @@
                 : [];
             _money = await MoneyAsync();
             await ReadPathAsync();
+            await ReadTheoryAsync();
             _isPaying = Pay is "1" or "true" && _money?.CanPayOnline == true && _contract?.DebtAmount is > 0;
             _curator = await CuratorAsync();
         }
@@ -341,6 +351,52 @@
             _path = null;
         }
     }
+
+    // The theory of the contract; a failure only leaves its cards out.
+    private async Task ReadTheoryAsync()
+    {
+        try
+        {
+            _theory = _contract?.Id is { } contractId ? await CreateApi().Api.V1.Me.Theory[contractId].GetAsync() : null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _theory = null;
+        }
+
+        StartClock();
+    }
+
+    // While an online lesson is near, the theory is read each minute, so that «Join» shows up in time.
+    private void StartClock()
+    {
+        var soon = Time.GetUtcNow().AddHours(2);
+        var near = (_theory?.Lessons ?? []).Any(lesson =>
+            lesson.Format == LessonFormat.Online && lesson.StartUtc < soon && lesson.EndUtc > Time.GetUtcNow());
+        if (!near || _clock is not null)
+            return;
+
+        _clock = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        _ = TickAsync(_clock);
+    }
+
+    private async Task TickAsync(PeriodicTimer clock)
+    {
+        try
+        {
+            while (await clock.WaitForNextTickAsync())
+            {
+                await ReadTheoryAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _clock?.Dispose();
 
     private void OpenAttempt(StateExamAttemptItem? attempt)
     {

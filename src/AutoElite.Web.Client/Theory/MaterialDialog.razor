@@ -1,0 +1,252 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A material of a topic, added or changed: a file uploaded among the documents of the topic, a link, a video (YouTube,
+    RuTube and VK Video play in the page, other links open apart) or an article written here. A video and an article
+    may say how many minutes they take. The students see the materials in their order once the topic opens to them.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Material is null ? L["Material.NewTitle"] : L["Material.EditTitle"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <span class="label" id="material-kind">@L["Material.Kind"]</span>
+        <div class="segments" role="group" aria-labelledby="material-kind">
+            @foreach (var kind in _kinds)
+            {
+                var value = kind;
+                <button type="button" aria-pressed="@(value == _draft.Kind ? "true" : "false")" @onclick="() => _draft.Kind = value">
+                    <Icon Name="@TheoryTexts.KindIcon(value)" Class="small" />
+                    @L.KindName(value)
+                </button>
+            }
+        </div>
+
+        <label class="label" for="material-title">@L["Material.Title"]</label>
+        <InputText id="material-title" class="field" autocomplete="off" @bind-Value="_draft.Title" />
+
+        @switch (_draft.Kind)
+        {
+            case MaterialKind.File:
+                <label class="label" for="material-file">@L["Material.FileLabel"]</label>
+                <InputFile id="material-file" class="field" OnChange="ChooseFile" />
+                @if (_file is null && _draft.DocumentId is not null)
+                {
+                    <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Material.FileKept"], Material?.FileName)</p>
+                }
+                break;
+            case MaterialKind.Article:
+                <label class="label" for="material-body">@L["Material.Body"]</label>
+                <div class="editor-tools" role="toolbar" aria-label="@L["Material.Format"]">
+                    <button class="button secondary small" type="button" title="@L["Material.Bold"]" @onclick='() => Insert("**", "**")'><b>Ж</b></button>
+                    <button class="button secondary small" type="button" title="@L["Material.Italic"]" @onclick='() => Insert("*", "*")'><i>К</i></button>
+                    <button class="button secondary small" type="button" title="@L["Material.Heading"]" @onclick='() => Insert("\n## ", string.Empty)'>H2</button>
+                    <button class="button secondary small" type="button" title="@L["Material.List"]" @onclick='() => Insert("\n- ", string.Empty)'>• @L["Material.ListShort"]</button>
+                </div>
+                <InputTextArea id="material-body" class="field article-field" rows="10" @bind-Value="_draft.Body" />
+                <p class="caption">@L["Material.BodyHint"]</p>
+                break;
+            default:
+                <label class="label" for="material-url">@(_draft.Kind == MaterialKind.Video ? L["Material.VideoUrl"] : L["Material.Url"])</label>
+                <InputText id="material-url" type="url" class="field" autocomplete="off" placeholder="https://" @bind-Value="_draft.Url" />
+                @if (_draft.Kind == MaterialKind.Video)
+                {
+                    @if (Material?.EmbedUrl is { } embed && _draft.Url == Material.Url)
+                    {
+                        <div class="video-frame">
+                            <iframe src="@embed" title="@_draft.Title" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+                        </div>
+                    }
+                    <p class="caption">@L["Material.VideoHint"]</p>
+                }
+                break;
+        }
+
+        @if (_draft.Kind is MaterialKind.Video or MaterialKind.Article)
+        {
+            <label class="label" for="material-minutes">@(_draft.Kind == MaterialKind.Video ? L["Material.VideoMinutes"] : L["Material.ReadMinutes"])</label>
+            <InputNumber id="material-minutes" class="field number" min="1" max="600" @bind-Value="_draft.Minutes" />
+        }
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Material?.Id is { } materialId)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="() => RemoveAsync(materialId)">
+                    @L["Material.Remove"]
+                </button>
+            }
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Material is null ? L["Pricing.Add"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private const long MaxFileBytes = 50 * 1024 * 1024;
+    private static readonly MaterialKind[] _kinds = [MaterialKind.File, MaterialKind.Link, MaterialKind.Video, MaterialKind.Article];
+
+    private readonly Draft _draft = new();
+    private IBrowserFile? _file;
+    private bool _wasOpen;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the course of the topic.</summary>
+    [Parameter, EditorRequired]
+    public Guid CourseId { get; set; }
+
+    /// <summary>Gets or sets the topic the material belongs to.</summary>
+    [Parameter, EditorRequired]
+    public Guid TopicId { get; set; }
+
+    /// <summary>Gets or sets the material to change, or <see langword="null"/> to add one.</summary>
+    [Parameter]
+    public TopicMaterialItem? Material { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the material is saved or removed.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _missing = null;
+            _failure = null;
+            _file = null;
+            _draft.Kind = Material?.Kind ?? MaterialKind.Video;
+            _draft.Title = Material?.Title ?? string.Empty;
+            _draft.Url = Material?.Url ?? string.Empty;
+            _draft.Body = Material?.Body ?? string.Empty;
+            _draft.Minutes = Material?.Minutes;
+            _draft.DocumentId = Material?.DocumentId;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private void ChooseFile(InputFileChangeEventArgs args)
+    {
+        _file = args.File;
+        _missing = _file.Size > MaxFileBytes ? L["Material.FileTooLarge"].Value : null;
+        if (string.IsNullOrWhiteSpace(_draft.Title))
+            _draft.Title = Path.GetFileNameWithoutExtension(_file.Name);
+    }
+
+    private void Insert(string before, string after) => _draft.Body = string.Concat(_draft.Body.TrimEnd(), before, L["Material.Text"].Value, after);
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = string.IsNullOrWhiteSpace(_draft.Title) ? L["Material.MissingTitle"].Value
+            : _draft.Kind == MaterialKind.File && _file is null && _draft.DocumentId is null ? L["Material.MissingFile"].Value
+            : _draft.Kind is MaterialKind.Link or MaterialKind.Video && !Uri.TryCreate(_draft.Url.Trim(), UriKind.Absolute, out _) ? L["Material.MissingUrl"].Value
+            : _draft.Kind == MaterialKind.Article && string.IsNullOrWhiteSpace(_draft.Body) ? L["Material.MissingBody"].Value
+            : _file is not null && _file.Size > MaxFileBytes ? L["Material.FileTooLarge"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            var documentId = _draft.Kind == MaterialKind.File && _file is not null ? await UploadAsync(_file) : _draft.DocumentId;
+            var input = new TopicMaterialInput
+            {
+                Kind = _draft.Kind,
+                Title = _draft.Title.Trim(),
+                Url = _draft.Kind is MaterialKind.Link or MaterialKind.Video ? _draft.Url.Trim() : null,
+                Body = _draft.Kind == MaterialKind.Article ? _draft.Body : null,
+                DocumentId = _draft.Kind == MaterialKind.File ? documentId : null,
+                Minutes = _draft.Kind is MaterialKind.Video or MaterialKind.Article ? _draft.Minutes : null
+            };
+            var api = CreateApi().Api.V1;
+            if (Material?.Id is { } materialId)
+                await api.TopicMaterials[materialId].PutAsync(input);
+            else
+                await api.Courses[CourseId].Topics[TopicId].Materials.PostAsync(input);
+
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task RemoveAsync(Guid materialId)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.TopicMaterials[materialId].DeleteAsync();
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The file goes among the documents of the topic, and the material refers to it.
+    private async Task<Guid?> UploadAsync(IBrowserFile file)
+    {
+        using var content = new MemoryStream();
+        await using (var stream = file.OpenReadStream(MaxFileBytes))
+        {
+            await stream.CopyToAsync(content);
+        }
+
+        content.Position = 0;
+        var form = new MultipartBody();
+        form.AddOrReplacePart("file", string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType, content, file.Name);
+        form.AddOrReplacePart("ownerKind", "text/plain", nameof(EntityKind.CourseTopic));
+        form.AddOrReplacePart("ownerId", "text/plain", TopicId.ToString("D", CultureInfo.InvariantCulture));
+        form.AddOrReplacePart("description", "text/plain", _draft.Title.Trim());
+
+        return (await CreateApi().AttachDocumentAsync(form)).Id;
+    }
+
+    // The material as the form holds it.
+    private sealed class Draft
+    {
+        public MaterialKind Kind { get; set; }
+
+        public string Title { get; set; } = string.Empty;
+
+        public string Url { get; set; } = string.Empty;
+
+        public string Body { get; set; } = string.Empty;
+
+        public int? Minutes { get; set; }
+
+        public Guid? DocumentId { get; set; }
+    }
+}

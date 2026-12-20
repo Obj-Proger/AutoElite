@@ -26,17 +26,20 @@
         @if (CanPlan)
         {
             <button class="button secondary" type="button" @onclick="() => _editing = Editing.PlanExam">@L["Schedule.NewExam"]</button>
-            <button class="button" type="button" @onclick="() => _editing = Editing.PlanLesson">
-                <Icon Name="plus" Class="small" />
-                @L["Schedule.NewLesson"]
-            </button>
         }
-        else if (_canManage && IsActive && FreePlaces > 0)
+        @if (_canManage && IsActive && FreePlaces > 0)
         {
-            <button class="button" type="button" @onclick="() => _editing = Editing.Enroll">
+            <button class="button secondary" type="button" @onclick="() => _editing = Editing.Enroll">
                 <Icon Name="plus" Class="small" />
                 @L["Groups.Enroll"]
             </button>
+        }
+        @if (CanTheory && IsActive)
+        {
+            <a class="button" href="groups/@GroupId/schedule">
+                <Icon Name="calendar" Class="small" />
+                @L["Programme.GroupSchedule"]
+            </a>
         }
     </ChildContent>
 </PageHeader>
@@ -54,93 +57,10 @@
     {
         <div class="record">
             <div class="record-main">
-                <section class="card">
-                    <h2 class="title">@string.Format(CultureInfo.CurrentCulture, L["Groups.MembersTitle"], Members.Count, _group.Capacity ?? 0)</h2>
-                    @if (Members.Count == 0)
-                    {
-                        <p class="secondary">@L["Groups.NoMembers"]</p>
-                    }
-                    else
-                    {
-                        <ul class="plain-list">
-                            @foreach (var member in Members)
-                            {
-                                <li class="line-item">
-                                    <span class="line-main cell-text">
-                                        @if (_isStaff)
-                                        {
-                                            <a class="cell-title" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
-                                        }
-                                        else
-                                        {
-                                            <span class="cell-title">@member.StudentName</span>
-                                        }
-                                        <span class="caption">@MemberLine(member)</span>
-                                    </span>
-                                    @if (_canManage)
-                                    {
-                                        <button class="link-button danger" type="button" @onclick="() => Withdraw(member)">@L["Groups.Withdraw"]</button>
-                                    }
-                                </li>
-                            }
-                        </ul>
-                    }
-                    @if (IsActive && FreePlaces == 0)
-                    {
-                        <p class="caption">@L["Groups.Full"]</p>
-                    }
-                    @if (Former.Count > 0)
-                    {
-                        <h3 class="label">@L["Groups.Former"]</h3>
-                        <ul class="plain-list">
-                            @foreach (var member in Former)
-                            {
-                                <li class="line-item">
-                                    @if (_isStaff)
-                                    {
-                                        <a class="line-main" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
-                                    }
-                                    else
-                                    {
-                                        <span class="line-main">@member.StudentName</span>
-                                    }
-                                    <span class="caption nowrap">@string.Format(CultureInfo.CurrentCulture, L["Groups.WithdrawnOn"], DayOf(member.WithdrawnAtUtc))</span>
-                                </li>
-                            }
-                        </ul>
-                    }
-                </section>
-
-                <section class="card">
-                    <h2 class="title">@L["Groups.Lessons"]</h2>
-                    @if (_lessons is null)
-                    {
-                        <p class="secondary">@L["Layout.Loading"]</p>
-                    }
-                    else if (_lessons.Count == 0)
-                    {
-                        <p class="secondary">@L["Groups.NoLessons"]</p>
-                    }
-                    else
-                    {
-                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Groups.LessonsHeld"], _lessons.Count(lesson => lesson.Status == TheoryLessonStatus.Completed), _lessons.Count(lesson => lesson.Status != TheoryLessonStatus.Cancelled))</p>
-                        <ul class="plain-list">
-                            @foreach (var lesson in _lessons)
-                            {
-                                <li>
-                                    <button class="row-button line-item" type="button" @onclick="() => _openLesson = lesson.Id">
-                                        <span class="caption nowrap">@WhenOf(lesson.StartUtc)</span>
-                                        <span class="line-main">@lesson.TopicTitle</span>
-                                        @if (lesson.Status != TheoryLessonStatus.Scheduled)
-                                        {
-                                            <span class="badge @(lesson.Status == TheoryLessonStatus.Completed ? "success" : "muted")">@L.LessonStatusName(lesson.Status)</span>
-                                        }
-                                    </button>
-                                </li>
-                            }
-                        </ul>
-                    }
-                </section>
+                @if (_theory is not null)
+                {
+                    <GroupProgramme Theory="_theory" CanEdit="CanTheory && IsActive" OnChanged="ReadAsync" />
+                }
 
                 <section class="card">
                     <h2 class="title">@L["StudentCard.Exams"]</h2>
@@ -179,6 +99,164 @@
 
             <aside class="record-side">
                 <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@(_allLessons ? L["Programme.AllLessons"] : L["Programme.NextLessons"])</h2>
+                        @if (GroupLessons.Count > 0)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _allLessons = !_allLessons">
+                                @(_allLessons ? L["Programme.Upcoming"] : string.Format(CultureInfo.CurrentCulture, L["Programme.All"], GroupLessons.Count))
+                            </button>
+                        }
+                    </div>
+                    @if (_theory is null)
+                    {
+                        <p class="secondary">@L["Layout.Loading"]</p>
+                    }
+                    else if (ShownLessons.Count == 0)
+                    {
+                        <p class="secondary">@L["Groups.NoLessons"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list lesson-list">
+                            @foreach (var lesson in ShownLessons)
+                            {
+                                var current = lesson;
+                                <li>
+                                    <button class="row-button lesson-row" type="button" @onclick="() => _openLesson = current.LessonId">
+                                        <span class="icon-box @(current.Status == TheoryLessonStatus.Completed ? "success" : current.Status == TheoryLessonStatus.Cancelled ? null : "accent")">
+                                            <Icon Name="@LessonIcon(current)" Class="small" />
+                                        </span>
+                                        <span class="cell-text @(current.Status == TheoryLessonStatus.Cancelled ? "strike" : null)">
+                                            <span><strong>@LessonDay(current)</strong> <span class="secondary">@LessonPlace(current)</span></span>
+                                            <span class="caption">@LessonTopics(current)</span>
+                                        </span>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (CanPlan)
+                    {
+                        <button class="link-button" type="button" @onclick="() => _editing = Editing.PlanLesson">
+                            <Icon Name="plus" Class="small" />
+                            @L["Schedule.NewLesson"]
+                        </button>
+                    }
+                </section>
+
+                @if (_theory is not null)
+                {
+                    <section class="card">
+                        <h2 class="title">
+                            <Icon Name="video" Class="small" />
+                            @L["Programme.VideoTitle"]
+                        </h2>
+                        <div class="link-box">
+                            <Icon Name="link" Class="small" />
+                            @if (string.IsNullOrWhiteSpace(_theory.VideoLink))
+                            {
+                                <span class="line-main secondary">@L["Programme.NoLink"]</span>
+                            }
+                            else
+                            {
+                                <a class="line-main truncate" href="@_theory.VideoLink" target="_blank" rel="noopener">@LinkText(_theory.VideoLink)</a>
+                            }
+                            @if (CanTheory && IsActive)
+                            {
+                                <button class="link-button" type="button" @onclick="() => _formatOf = _theory">@L["LeadCard.Change"]</button>
+                            }
+                        </div>
+                        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Programme.VideoHint"], L.FormatName(_theory.Format))</p>
+                    </section>
+                }
+
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@L["Programme.Students"]</h2>
+                        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Programme.Places"], Members.Count, _group.Capacity ?? 0)</span>
+                    </div>
+                    @if (Members.Count == 0 && Guests.Count == 0)
+                    {
+                        <p class="secondary">@L["Groups.NoMembers"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var member in Members)
+                            {
+                                var theory = TheoryOf(member.ContractId);
+                                <li class="line-item member-row">
+                                    <span class="line-main cell-text">
+                                        <span>
+                                            @if (_isStaff)
+                                            {
+                                                <a class="cell-title" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                            }
+                                            else
+                                            {
+                                                <span class="cell-title">@member.StudentName</span>
+                                            }
+                                            @if (theory?.TransferredFromGroupName is { } from)
+                                            {
+                                                <span class="badge accent">@string.Format(CultureInfo.CurrentCulture, L["Programme.FromGroup"], from, DayOf(theory.EnrolledAtUtc))</span>
+                                            }
+                                        </span>
+                                        <span class="caption">@MemberTheoryLine(member, theory)</span>
+                                        @if (_canManage)
+                                        {
+                                            <span><button class="link-button danger small" type="button" @onclick="() => Withdraw(member)">@L["Groups.Withdraw"]</button></span>
+                                        }
+                                    </span>
+                                    @if (theory?.DebtTopics is > 0)
+                                    {
+                                        <span class="badge warning">@string.Format(CultureInfo.CurrentCulture, L["Programme.Debt"], L.Topics(theory.DebtTopics.Value))</span>
+                                    }
+                                    else if (theory is not null && (_theory?.HeldHours ?? 0) > 0)
+                                    {
+                                        <span class="badge success">@Percent(theory)</span>
+                                    }
+                                </li>
+                            }
+                            @foreach (var guest in Guests)
+                            {
+                                <li class="line-item member-row">
+                                    <span class="line-main cell-text">
+                                        <span class="cell-title">@guest.StudentName</span>
+                                        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Programme.GuestLine"], DayOf(guest.EnrolledAtUtc), guest.GuestTopics)</span>
+                                    </span>
+                                    <span class="badge muted">@L["Programme.Guest"]</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (IsActive && FreePlaces == 0)
+                    {
+                        <p class="caption">@L["Groups.Full"]</p>
+                    }
+                    @if (Former.Count > 0)
+                    {
+                        <h3 class="section-label">@L["Groups.Former"]</h3>
+                        <ul class="plain-list">
+                            @foreach (var member in Former)
+                            {
+                                <li class="line-item">
+                                    @if (_isStaff)
+                                    {
+                                        <a class="line-main" href="students/@member.StudentId?contract=@member.ContractId">@member.StudentName</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="line-main">@member.StudentName</span>
+                                    }
+                                    <span class="caption nowrap">@string.Format(CultureInfo.CurrentCulture, L["Groups.WithdrawnOn"], DayOf(member.WithdrawnAtUtc))</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section class="card">
                     <h2 class="title">@L["Groups.About"]</h2>
                     <dl class="facts">
                         <dt>@L["Conversion.Course"]</dt>
@@ -197,6 +275,11 @@
                         {
                             <dt>@L["NewLead.Branch"]</dt>
                             <dd>@_group.BranchName</dd>
+                        }
+                        @if (TemplateText is { } template)
+                        {
+                            <dt>@L["Programme.Template"]</dt>
+                            <dd>@template</dd>
                         }
                     </dl>
                     @if (_canManage)
@@ -249,10 +332,13 @@
 <ExamDialog ExamId="_openExam" OnClose="() => _openExam = null" OnChanged="ReadAsync" />
 <LessonPlanDialog IsOpen="_editing == Editing.PlanLesson" GroupId="GroupId" OnClose="Stop" OnSaved="PlannedLessonAsync" />
 <ExamPlanDialog IsOpen="_editing == Editing.PlanExam" GroupId="GroupId" OnClose="Stop" OnSaved="PlannedExamAsync" />
+<GroupFormatDialog Theory="_formatOf" OnClose="() => _formatOf = null" OnSaved="FormatSavedAsync" />
 
 @code {
     private StudyGroupDetails? _group;
-    private List<TheoryLessonItem>? _lessons;
+    private GroupTheoryDetails? _theory;
+    private GroupTheoryDetails? _formatOf;
+    private bool _allLessons;
     private List<ExamItem>? _exams;
     private StudyGroupMemberItem? _leaving;
     private ContractListItem? _contract;
@@ -295,6 +381,32 @@
 
     // The theory instructor of an active group plans its lessons and exams.
     private bool CanPlan => IsActive && _userId is { } id && _group?.TheoryInstructorId == id;
+
+    // The office and the theory instructor of the group plan its schedule, open its topics and set its video link.
+    private bool CanTheory => _canManage || CanPlan;
+
+    private List<GroupLessonItem> GroupLessons => [.. (_theory?.Lessons ?? []).OrderBy(lesson => lesson.StartUtc)];
+
+    // The lessons ahead, cancelled ones among them so that the shift of the topics is seen, or all of them.
+    private List<GroupLessonItem> ShownLessons => _allLessons
+        ? GroupLessons
+        : [.. GroupLessons.Where(lesson => lesson.EndUtc >= Time.GetUtcNow()).Take(5)];
+
+    private List<GroupMemberItem> Guests => [.. (_theory?.Members ?? []).Where(member => member.IsGuest == true)];
+
+    private string? TemplateText
+    {
+        get
+        {
+            if (_theory?.Template is not { Days.Count: > 0 } template || template.StartTime is not { } start)
+                return null;
+
+            var days = string.Join(", ", template.Days.OfType<DayOfWeekObject>().Select(day => CultureInfo.CurrentCulture.DateTimeFormat.GetShortestDayName((DayOfWeek)(int)day)));
+            var from = new TimeOnly(start.Hour, start.Minute);
+
+            return string.Create(CultureInfo.CurrentCulture, $"{days} · {from:HH:mm} · {L.Hours(template.AcademicHours ?? 0)}");
+        }
+    }
 
     // The students of the group now, and those withdrawn from it, the latest first.
     private List<StudyGroupMemberItem> Members => (_group?.Enrollments ?? [])
@@ -345,7 +457,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _group = null;
-        _lessons = null;
+        _theory = null;
         _exams = null;
         await ReadAsync();
     }
@@ -357,10 +469,10 @@
         {
             var group = CreateApi().Api.V1.StudyGroups[GroupId];
             var details = group.GetAsync();
-            var lessons = group.TheoryLessons.GetAsync();
+            var theory = group.Theory.GetAsync();
             var exams = group.Exams.GetAsync();
             _group = await details;
-            _lessons = await lessons ?? [];
+            _theory = await theory;
             _exams = (await exams ?? []).OrderBy(exam => exam.ScheduledAtUtc).ToList();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
@@ -473,6 +585,59 @@
 
         return day.ToString(day.Year == _today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture);
     }
+
+    private async Task FormatSavedAsync()
+    {
+        _formatOf = null;
+        await ReadAsync();
+    }
+
+    private GroupMemberItem? TheoryOf(Guid? contractId) =>
+        _theory?.Members?.FirstOrDefault(member => member.ContractId == contractId && member.IsGuest != true);
+
+    private string Percent(GroupMemberItem theory) =>
+        string.Create(CultureInfo.CurrentCulture, $"{100 * (theory.CountedHours ?? 0) / Math.Max(_theory?.HeldHours ?? 1, 1)}%");
+
+    private string MemberTheoryLine(StudyGroupMemberItem member, GroupMemberItem? theory)
+    {
+        if (theory is null)
+            return MemberLine(member);
+
+        var counted = string.Format(CultureInfo.CurrentCulture, L["Programme.Counted"], theory.CountedHours ?? 0, _theory?.HeldHours ?? 0);
+
+        return theory.CreditedTopics is > 0
+            ? string.Join(" · ", counted, string.Format(CultureInfo.CurrentCulture, L["Programme.Credited"], L.Topics(theory.CreditedTopics.Value)))
+            : counted;
+    }
+
+    private static string LessonIcon(GroupLessonItem lesson) =>
+        lesson.Status == TheoryLessonStatus.Cancelled ? "calendar-x" : lesson.Format == LessonFormat.Online ? "video" : "users";
+
+    private string LessonDay(GroupLessonItem lesson)
+    {
+        var start = TimeZoneInfo.ConvertTime(lesson.StartUtc ?? default, Time.LocalTimeZone);
+
+        return TheoryTexts.WeekDay(DateOnly.FromDateTime(start.DateTime));
+    }
+
+    private string LessonPlace(GroupLessonItem lesson)
+    {
+        var span = TheoryTexts.Span(lesson.StartUtc ?? default, lesson.EndUtc ?? default, Time);
+        var place = lesson.Format == LessonFormat.Online ? L["Theory.Online"].Value : lesson.ClassroomName;
+
+        return string.IsNullOrWhiteSpace(place) ? span : $"{span} · {place}";
+    }
+
+    private string LessonTopics(GroupLessonItem lesson)
+    {
+        if (lesson.Status == TheoryLessonStatus.Cancelled)
+            return L["Programme.CancelledLesson"];
+
+        return string.Join("; ", (lesson.Parts ?? []).Select(L.Part));
+    }
+
+    private static string LinkText(string link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out var uri) ? uri.Host + uri.PathAndQuery.TrimEnd('/') : link;
 
     private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
 }

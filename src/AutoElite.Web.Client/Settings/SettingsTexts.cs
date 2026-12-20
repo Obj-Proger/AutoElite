@@ -45,6 +45,7 @@ public static class SettingsTexts
         SettingsSection.Site => L["SettingsSection.Site"],
         SettingsSection.Leads => L["SettingsSection.Leads"],
         SettingsSection.Money => L["SettingsSection.Money"],
+        SettingsSection.Theory => L["SettingsSection.Theory"],
         SettingsSection.Practice => L["SettingsSection.Practice"],
         SettingsSection.Exams => L["SettingsSection.Exams"],
         SettingsSection.Lists => L["SettingsSection.Lists"],

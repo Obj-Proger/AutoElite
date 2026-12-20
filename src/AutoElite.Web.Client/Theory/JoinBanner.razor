@@ -1,0 +1,55 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The online lesson a student may join now: shortly before it starts and while it goes on, with the button that opens
+    the video call.
+*@
+@if (Lesson is { } lesson)
+{
+    <section class="join-banner" role="status">
+        <span class="icon-box accent"><Icon Name="video" /></span>
+        <span class="line-main">
+            <strong>@HeadText(lesson)</strong>
+            <span class="caption">@CaptionText(lesson)</span>
+        </span>
+        <a class="button" href="@lesson.JoinUrl" target="_blank" rel="noopener noreferrer">
+            <Icon Name="external-link" Class="small" />
+            @L["Lesson.Join"]
+        </a>
+    </section>
+}
+
+@code {
+    /// <summary>Gets or sets the student's lessons still ahead.</summary>
+    [Parameter]
+    public IReadOnlyList<ProgrammeLessonItem>? Lessons { get; set; }
+
+    private ProgrammeLessonItem? Lesson => (Lessons ?? [])
+        .Where(lesson => !string.IsNullOrWhiteSpace(lesson.JoinUrl) && lesson.EndUtc > Time.GetUtcNow())
+        .OrderBy(lesson => lesson.StartUtc)
+        .FirstOrDefault();
+
+    private string HeadText(ProgrammeLessonItem lesson)
+    {
+        var left = (lesson.StartUtc ?? default) - Time.GetUtcNow();
+
+        return left > TimeSpan.Zero
+            ? string.Format(CultureInfo.CurrentCulture, L["MyTheory.JoinIn"], Math.Max(1, (int)Math.Ceiling(left.TotalMinutes)))
+            : L["MyTheory.JoinNow"];
+    }
+
+    private string CaptionText(ProgrammeLessonItem lesson)
+    {
+        var parts = new List<string> { TheoryTexts.Lesson(lesson.StartUtc ?? default, lesson.EndUtc ?? default, Time) };
+        if (lesson.Parts is { Count: > 0 })
+            parts.Add(L.Parts(lesson.Parts));
+
+        if (lesson.IsGuest == true)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["MyTheory.AsGuest"], lesson.GroupName));
+
+        return string.Join(" · ", parts);
+    }
+}

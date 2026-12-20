@@ -161,14 +161,17 @@
                     <dt>@L["Payments.Status"]</dt>
                     <dd><span class="badge @LessonTone(lesson.Status)">@L.LessonStatusName(lesson.Status)</span></dd>
 
-                    <dt>@L["Schedule.Topic"]</dt>
-                    <dd>@lesson.TopicTitle</dd>
+                    <dt>@L["Lesson.Topics"]</dt>
+                    <dd>@(lesson.TopicTitles is { Count: > 0 } titles ? string.Join(", ", titles) : lesson.TopicTitle)</dd>
 
                     <dt>@L["Schedule.Group"]</dt>
-                    <dd>@lesson.GroupName</dd>
+                    <dd>@lesson.GroupName@(theory.IsGuest == true ? $" · {L["Lesson.Guest"]}" : null)</dd>
 
                     <dt>@L["Groups.Instructor"]</dt>
                     <dd>@lesson.InstructorName</dd>
+
+                    <dt>@L["Lesson.Where"]</dt>
+                    <dd>@(lesson.Format == LessonFormat.Online ? L.FormatName(LessonFormat.Online) : lesson.ClassroomName ?? L["Lesson.NoClassroom"].Value)</dd>
 
                     @if (lesson.Status == TheoryLessonStatus.Completed)
                     {
@@ -180,8 +183,16 @@
                         </dd>
                     }
                 </dl>
+                @if (lesson.Format == LessonFormat.Online && string.IsNullOrWhiteSpace(theory.JoinUrl) && theory.JoinFromUtc is { } joinFrom && lesson.Status == TheoryLessonStatus.Scheduled)
+                {
+                    <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["MySchedule.JoinFrom"], TimeZoneInfo.ConvertTime(joinFrom, Time.LocalTimeZone).ToString("HH:mm", CultureInfo.CurrentCulture))</p>
+                }
                 <div class="dialog-actions">
                     <button class="button secondary" type="button" @onclick="CloseAsync">@L["Dialog.Close"]</button>
+                    @if (!string.IsNullOrWhiteSpace(theory.JoinUrl))
+                    {
+                        <a class="button" href="@theory.JoinUrl" target="_blank" rel="noopener noreferrer"><Icon Name="video" Class="small" /> @L["Lesson.Join"]</a>
+                    }
                 </div>
             }
             else if (Exam is { Exam: { } exam } held)

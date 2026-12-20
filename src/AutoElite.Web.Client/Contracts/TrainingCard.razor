@@ -4,32 +4,35 @@
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    How the training on a contract goes: the theory lessons of the group attended, the driving hours of the course
-    done, and the tests passed. The office sees it on the card of a student, and the student on their own page.
+    How the training on a contract goes: the theory lessons of the group attended, unless a card of its own shows the
+    theory, the driving hours of the course done, and the tests passed. The office sees it on the card of a student, and the student on their own page.
 *@
 <section class="card">
     <h2 class="title">@L["StudentCard.Training"]</h2>
-    <div class="meter">
-        <div class="meter-top">
-            <span>@TheoryTitle</span>
-            @if (Current.Group is { } group)
+    @if (ShowTheory)
+    {
+        <div class="meter">
+            <div class="meter-top">
+                <span>@TheoryTitle</span>
+                @if (Current.Group is { } group)
+                {
+                    <span class="nowrap">
+                        <strong>@group.LessonsAttended</strong>
+                        <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfLessons"], group.LessonsHeld)</span>
+                    </span>
+                }
+            </div>
+            @if (Current.Group is { } held)
             {
-                <span class="nowrap">
-                    <strong>@group.LessonsAttended</strong>
-                    <span class="secondary">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.OfLessons"], group.LessonsHeld)</span>
-                </span>
+                <span class="bar" aria-hidden="true"><span style="width: @Share(held.LessonsAttended, held.LessonsHeld)%"></span></span>
+                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.Missed"], held.LessonsMissed ?? 0)</span>
+            }
+            else
+            {
+                <span class="caption">@L["StudentCard.NoGroup"]</span>
             }
         </div>
-        @if (Current.Group is { } held)
-        {
-            <span class="bar" aria-hidden="true"><span style="width: @Share(held.LessonsAttended, held.LessonsHeld)%"></span></span>
-            <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["StudentCard.Missed"], held.LessonsMissed ?? 0)</span>
-        }
-        else
-        {
-            <span class="caption">@L["StudentCard.NoGroup"]</span>
-        }
-    </div>
+    }
 
     <div class="meter">
         <div class="meter-top">
@@ -66,6 +69,10 @@
     /// <summary>Gets or sets the details of the contract: its driving hours and those of its course.</summary>
     [Parameter, EditorRequired]
     public ContractDetails Contract { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the theory is shown here, when no card of its own shows it.</summary>
+    [Parameter]
+    public bool ShowTheory { get; set; } = true;
 
     private string TheoryTitle => Current.Group?.GroupName is { Length: > 0 } name
         ? string.Format(CultureInfo.CurrentCulture, L["StudentCard.TheoryIn"], name)

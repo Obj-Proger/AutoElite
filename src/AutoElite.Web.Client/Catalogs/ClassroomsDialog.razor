@@ -1,0 +1,241 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The classrooms of a branch: the name, how many students each seats and which group has it today. A classroom is
+    added or changed in the form under the list; one with lessons ahead is not removed, only hidden, and comes back the
+    same way. The groups and the lessons of the branch choose their classroom from those shown.
+*@
+<Dialog IsOpen="Branch is not null" Title="@TitleText" OnClose="CloseAsync">
+    @if (_classrooms is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        @if (_classrooms.Count == 0)
+        {
+            <p class="secondary">@L["Classrooms.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>@L["Classrooms.Name"]</th>
+                            <th class="number">@L["Classrooms.Seats"]</th>
+                            <th data-priority="medium">@L["Classrooms.Today"]</th>
+                            <th><span class="visually-hidden">@L["Classrooms.Edit"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var classroom in _classrooms)
+                        {
+                            var current = classroom;
+                            <tr class="@(current.IsActive == false ? "muted" : null)">
+                                <td>
+                                    @current.Name
+                                    @if (current.IsActive == false)
+                                    {
+                                        <span class="badge muted">@L["Classrooms.Hidden"]</span>
+                                    }
+                                </td>
+                                <td class="number">@current.Capacity</td>
+                                <td data-priority="medium" class="secondary">@TodayText(current)</td>
+                                <td class="number">
+                                    <button class="icon-button" type="button" aria-label="@L["Classrooms.Edit"]" @onclick="() => Edit(current)">
+                                        <Icon Name="pencil" Class="small" />
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (_draft is null)
+        {
+            <p class="caption">@L["Classrooms.Hint"]</p>
+            <div class="dialog-actions">
+                <button class="link-button dialog-aside" type="button" @onclick="() => Edit(null)">
+                    <Icon Name="plus" Class="small" />
+                    @L["Classrooms.Add"]
+                </button>
+                <button class="button secondary" type="button" @onclick="CloseAsync">@L["Classrooms.Done"]</button>
+            </div>
+        }
+        else
+        {
+            <EditForm class="form panel" Model="_draft" OnSubmit="SaveAsync">
+                <div class="form-grid">
+                    <div class="form-cell">
+                        <label class="label" for="classroom-name">@L["Classrooms.Name"]</label>
+                        <InputText id="classroom-name" class="field" autocomplete="off" placeholder="@L["Classrooms.NameHint"]" @bind-Value="_draft.Name" />
+                    </div>
+                    <div class="form-cell">
+                        <label class="label" for="classroom-seats">@L["Classrooms.Seats"]</label>
+                        <InputNumber id="classroom-seats" class="field" min="1" max="500" @bind-Value="_draft.Capacity" />
+                    </div>
+                </div>
+                @if (_missing is not null)
+                {
+                    <p class="error" role="alert">@_missing</p>
+                }
+                <div class="dialog-actions">
+                    @if (_draft.Id is { } classroomId)
+                    {
+                        <button class="link-button dialog-aside" type="button" disabled="@_isBusy" @onclick="() => SwitchAsync(classroomId, !_draft.IsActive)">
+                            @(_draft.IsActive ? L["Classrooms.Hide"] : L["Classrooms.Show"])
+                        </button>
+                    }
+                    <button class="button secondary small" type="button" @onclick="() => _draft = null">@L["LeadCard.Cancel"]</button>
+                    <button class="button small" type="submit" disabled="@_isBusy">@(_draft.Id is null ? L["Pricing.Add"] : L["LeadCard.Save"])</button>
+                </div>
+            </EditForm>
+        }
+    }
+    <Problems Failure="_failure" />
+</Dialog>
+
+@code {
+    private List<ClassroomItem>? _classrooms;
+    private List<TheoryLessonItem> _today = [];
+    private Draft? _draft;
+    private BranchItem? _opened;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the branch whose classrooms are shown, or <see langword="null"/> to close.</summary>
+    [Parameter]
+    public BranchItem? Branch { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes, with whether a classroom was changed.</summary>
+    [Parameter]
+    public EventCallback<bool> OnClose { get; set; }
+
+    private bool _changed;
+
+    private string TitleText => string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{L["Classrooms.Title"]} · {Branch?.Name}");
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ReferenceEquals(_opened, Branch))
+            return;
+
+        _opened = Branch;
+        _classrooms = null;
+        _draft = null;
+        _changed = false;
+        _failure = null;
+        if (Branch?.Id is { } branchId)
+            await ReadAsync(branchId);
+    }
+
+    private async Task ReadAsync(Guid branchId)
+    {
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var today = Time.GetLocalNow();
+            var start = new DateTimeOffset(today.Date, today.Offset);
+            var classrooms = await api.Classrooms.GetAsync(request => request.QueryParameters.BranchId = branchId) ?? [];
+            _today = await api.TheoryLessons.GetAsync(request =>
+            {
+                request.QueryParameters.BranchId = branchId;
+                request.QueryParameters.FromUtc = start.ToUniversalTime();
+                request.QueryParameters.ToUtc = start.AddDays(1).ToUniversalTime();
+            }) ?? [];
+            _classrooms = [.. classrooms.OrderBy(room => room.IsActive == false).ThenBy(room => room.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _classrooms = [];
+            _failure = exception;
+        }
+    }
+
+    private string TodayText(ClassroomItem classroom)
+    {
+        var lessons = _today
+            .Where(lesson => lesson.Status != TheoryLessonStatus.Cancelled && lesson.ClassroomName == classroom.Name && lesson.StartUtc is not null && lesson.EndUtc is not null)
+            .OrderBy(lesson => lesson.StartUtc)
+            .Select(lesson => $"{lesson.GroupName} · {TheoryTexts.Span(lesson.StartUtc!.Value, lesson.EndUtc!.Value, Time)}")
+            .ToList();
+
+        return lessons.Count == 0 ? L["Classrooms.Free"] : string.Join(", ", lessons);
+    }
+
+    private void Edit(ClassroomItem? classroom)
+    {
+        _missing = null;
+        _failure = null;
+        _draft = new Draft
+        {
+            Id = classroom?.Id,
+            Name = classroom?.Name ?? string.Empty,
+            Capacity = classroom?.Capacity ?? 20,
+            IsActive = classroom?.IsActive != false
+        };
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync(_changed);
+
+    private Task SaveAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_draft!.Name) ? L["Classrooms.MissingName"].Value
+            : _draft.Capacity is < 1 or > 500 ? L["Classrooms.WrongSeats"].Value
+            : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        var name = _draft.Name.Trim();
+        var capacity = _draft.Capacity;
+
+        return RunAsync(classrooms => _draft.Id is { } classroomId
+            ? classrooms[classroomId].PutAsync(new UpdateClassroomCommand { ClassroomId = classroomId, Name = name, Capacity = capacity })
+            : classrooms.PostAsync(new CreateClassroomCommand { BranchId = Branch!.Id, Name = name, Capacity = capacity }));
+    }
+
+    private Task SwitchAsync(Guid classroomId, bool isActive) =>
+        RunAsync(classrooms => classrooms[classroomId].Active.PutAsync(new SetClassroomActiveCommand { ClassroomId = classroomId, IsActive = isActive }));
+
+    private async Task RunAsync(Func<AutoElite.Client.Api.Api.V1.Classrooms.ClassroomsRequestBuilder, Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action(CreateApi().Api.V1.Classrooms);
+            _draft = null;
+            _changed = true;
+            await ReadAsync(Branch!.Id!.Value);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The classroom as the form holds it.
+    private sealed class Draft
+    {
+        public Guid? Id { get; init; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public int Capacity { get; set; }
+
+        public bool IsActive { get; init; }
+    }
+}

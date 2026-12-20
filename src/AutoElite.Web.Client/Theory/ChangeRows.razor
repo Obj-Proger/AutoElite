@@ -1,0 +1,54 @@
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The lessons a change of the schedule touches, as they were and as they become, side by side. A long list shows its
+    first lessons and its last one.
+*@
+<div class="change-rows">
+    <div class="change-row change-head">
+        <span class="section-label">@L["Lesson.Was"]</span>
+        <span class="section-label">@L["Lesson.Becomes"]</span>
+    </div>
+    @foreach (var row in Shown)
+    {
+        @if (row is null)
+        {
+            <div class="change-row"><span class="secondary">…</span><span class="secondary">…</span></div>
+            continue;
+        }
+
+        <div class="change-row">
+            <div class="@(row.IsStruck ? "strike" : null)">
+                @if (row.Before is { } before)
+                {
+                    <strong>@before.When</strong>
+                    <span class="caption">@before.Parts</span>
+                }
+            </div>
+            <div class="@(row.IsAdded ? "change-added" : null)">
+                @if (row.After is { } after)
+                {
+                    <strong>@after.When</strong>
+                    <span class="caption">@after.Parts</span>
+                }
+                else
+                {
+                    <span class="secondary">@L["Lesson.CancelledShort"]</span>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const int Head = 4;
+
+    /// <summary>Gets or sets the lessons, in order.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ChangeRow> Rows { get; set; } = [];
+
+    // A long list shows its first lessons, a gap and its last one; null stands for the gap.
+    private IReadOnlyList<ChangeRow?> Shown => Rows.Count <= Head + 2
+        ? [.. Rows]
+        : [.. Rows.Take(Head), (ChangeRow?)null, Rows[^1]];
+}
