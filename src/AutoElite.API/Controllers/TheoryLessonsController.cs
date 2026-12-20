@@ -190,6 +190,19 @@ public sealed class TheoryLessonsController(IDispatcher dispatcher) : ApiControl
     public async Task<IActionResult> Change(Guid lessonId, TheoryLessonChange change, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new ChangeTheoryLessonCommand(change with { LessonId = lessonId }), cancellationToken));
 
+    /// <summary>
+    /// Lists the students of the other groups of the course who may come to the lesson as guests, those who missed its
+    /// topics first.
+    /// </summary>
+    /// <param name="lessonId">The lesson.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The students.</returns>
+    [HttpGet("{lessonId:guid}/guest-candidates")]
+    [ProducesResponseType<IReadOnlyList<GuestCandidateItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetGuestCandidates(Guid lessonId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetLessonGuestCandidatesQuery(lessonId), cancellationToken));
+
     /// <summary>Adds a student of another group of the course as a guest, to make up the topics of the lesson.</summary>
     /// <param name="lessonId">The lesson; it takes the place of the one in the body.</param>
     /// <param name="command">The guest's contract.</param>

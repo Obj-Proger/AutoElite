@@ -200,4 +200,22 @@ public sealed class TheoryHandlerTests
         details.Topics.Single(topic => topic.TopicId == _fixture.Signs).HeldHours.Should().Be(2);
         details.Topics.Single(topic => topic.TopicId == _fixture.Junctions).UnscheduledHours.Should().Be(2);
     }
+
+    [Fact]
+    public async Task GuestCandidates_StudentsOfOtherGroups_WithThoseWhoMissedTheTopicFirst()
+    {
+        var classmate = _fixture.SeedContract("classmate@example.com");
+        _fixture.Group.Enroll(classmate, TestData.Now.AddDays(-30)).IsSuccess.Should().BeTrue();
+        var held = _fixture.SeedHeldLesson(_fixture.Group, TestData.Now.AddDays(-6), TheoryFixture.Part(_fixture.Signs, 1, 2));
+        held.MarkAttendance(_fixture.Group, _fixture.Member, false, null, _fixture.Instructor.UserId!.Value, TestData.Now).IsSuccess.Should().BeTrue();
+        held.MarkAttendance(_fixture.Group, classmate, true, null, _fixture.Instructor.UserId!.Value, TestData.Now).IsSuccess.Should().BeTrue();
+        var guestOf = _fixture.SeedHeldLesson(_fixture.OtherGroup, TestData.Now.AddDays(3), TheoryFixture.Part(_fixture.Signs, 1, 2));
+
+        var result = await _fixture.Send(_fixture.Administrator, new GetLessonGuestCandidatesQuery(guestOf.Id));
+
+        result.Value.Select(candidate => candidate.ContractId).Should().Equal(_fixture.Member.Id, classmate.Id);
+        result.Value[0].MissedTopics.Should().Equal("Road signs");
+        result.Value[0].GroupName.Should().Be(_fixture.Group.Name);
+        result.Value[1].MissedTopics.Should().BeEmpty();
+    }
 }

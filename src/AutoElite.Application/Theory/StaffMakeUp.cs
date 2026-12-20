@@ -103,6 +103,88 @@ internal sealed class AddLessonGuestCommandHandler(
     }
 }
 
+/// <summary>A student of another group of the course who may come to a lesson as a guest.</summary>
+/// <param name="ContractId">The student's contract.</param>
+/// <param name="StudentName">The student's name.</param>
+/// <param name="GroupName">The group the student is a member of.</param>
+/// <param name="MissedTopics">The topics of the lesson the student missed, in the order of the lesson.</param>
+public sealed record GuestCandidateItem(Guid ContractId, string StudentName, string GroupName, IReadOnlyList<string> MissedTopics);
+
+/// <summary>
+/// Lists the students of the other groups of the course who may come to a lesson as guests, those who missed its
+/// topics first.
+/// </summary>
+/// <param name="LessonId">The lesson.</param>
+[RequireRoles(UserRole.Administrator, UserRole.Manager, UserRole.TheoryInstructor)]
+public sealed record GetLessonGuestCandidatesQuery(Guid LessonId) : IQuery<IReadOnlyList<GuestCandidateItem>>;
+
+/// <summary>Handles <see cref="GetLessonGuestCandidatesQuery"/>.</summary>
+internal sealed class GetLessonGuestCandidatesQueryHandler(
+    TheoryAccess access,
+    ICourseRepository courseRepository,
+    IStudyGroupRepository groupRepository,
+    IContractRepository contractRepository,
+    TheoryBooks books,
+    TheoryViews views)
+    : IQueryHandler<GetLessonGuestCandidatesQuery, IReadOnlyList<GuestCandidateItem>>
+{
+    /// <inheritdoc />
+    public async Task<Result<IReadOnlyList<GuestCandidateItem>>> Handle(
+        GetLessonGuestCandidatesQuery query, CancellationToken cancellationToken)
+    {
+        var loaded = await access.LessonAsync(query.LessonId, cancellationToken);
+        if (loaded.IsFailure)
+            return Result.Failure<IReadOnlyList<GuestCandidateItem>>(loaded.Error);
+
+        var (lesson, group) = loaded.Value;
+        var course = await courseRepository.GetByIdAsync(group.CourseId, cancellationToken);
+        if (course is null)
+            return Result.Failure<IReadOnlyList<GuestCandidateItem>>(ApplicationErrors.NotFound<Course>());
+
+        var members = group.Enrollments.Where(enrollment => enrollment.IsCurrent).Select(enrollment => enrollment.ContractId).ToHashSet();
+        var guests = lesson.Guests.Select(guest => guest.ContractId).ToHashSet();
+        var others = (await groupRepository.GetActiveOfCourseAsync(group.CourseId, cancellationToken))
+            .Where(other => other.Id != group.Id)
+            .SelectMany(other => other.Enrollments
+                .Where(enrollment => enrollment.IsCurrent && !members.Contains(enrollment.ContractId) && !guests.Contains(enrollment.ContractId))
+                .Select(enrollment => (enrollment.ContractId, Group: other)))
+            .DistinctBy(item => item.ContractId)
+            .ToList();
+        if (others.Count == 0)
+            return Result.Success<IReadOnlyList<GuestCandidateItem>>([]);
+
+        var contracts = (await contractRepository.GetByIdsAsync([.. others.Select(item => item.ContractId)], cancellationToken))
+            .Where(contract => contract.Status == ContractStatus.Active)
+            .ToDictionary(contract => contract.Id);
+        var book = await books.LoadAsync(course, [.. contracts.Keys], cancellationToken);
+        var names = await views.UserNamesAsync(contracts.Values.Select(contract => contract.StudentId), cancellationToken);
+        var topicIds = lesson.Parts.Select(part => part.TopicId).Distinct().ToList();
+        var titles = course.Topics.ToDictionary(topic => topic.Id, topic => topic.Title);
+
+        IReadOnlyList<GuestCandidateItem> candidates = others
+            .Where(item => contracts.ContainsKey(item.ContractId))
+            .Select(item =>
+            {
+                var theory = book.For(item.ContractId);
+                var missed = topicIds
+                    .Where(topicId => theory.Topic(topicId)?.State == TopicState.Missed)
+                    .Select(topicId => titles.GetValueOrDefault(topicId) ?? string.Empty)
+                    .ToList();
+
+                return new GuestCandidateItem(
+                    item.ContractId,
+                    names.GetValueOrDefault(contracts[item.ContractId].StudentId) ?? string.Empty,
+                    item.Group.Name,
+                    missed);
+            })
+            .OrderByDescending(candidate => candidate.MissedTopics.Count > 0)
+            .ThenBy(candidate => candidate.StudentName, StringComparer.CurrentCulture)
+            .ToList();
+
+        return Result.Success(candidates);
+    }
+}
+
 /// <summary>Removes a guest from a lesson, unless they were marked present.</summary>
 /// <param name="LessonId">The lesson.</param>
 /// <param name="ContractId">The guest's contract.</param>
