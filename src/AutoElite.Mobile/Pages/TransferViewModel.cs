@@ -1,4 +1,3 @@
-using AutoElite.Client.Api.Models;
 using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
