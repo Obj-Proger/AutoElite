@@ -1,6 +1,5 @@
 using AutoElite.Application.Courses.PlanCourseTheory;
 using AutoElite.Application.Theory;
-using AutoElite.Domain.Enums;
 
 namespace AutoElite.API.DemoData;
 
