@@ -105,6 +105,8 @@ internal sealed partial class DemoDataSeeder
                 await SendAsync(administrator, new AddCourseTopicCommand(school.CourseB, topic.Title, null), cancellationToken));
         }
 
+        await SetUpTheoryAsync(school, administrator, cancellationToken);
+
         school.Manager = await RegisterStaffAsync(DemoCatalog.Manager);
         school.NorthManager = await RegisterStaffAsync(DemoCatalog.NorthManager);
         school.Theory = await RegisterStaffAsync(DemoCatalog.TheoryInstructor);

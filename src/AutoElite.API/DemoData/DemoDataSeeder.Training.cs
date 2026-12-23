@@ -21,6 +21,7 @@ using AutoElite.Application.StudentPaths.StateExam;
 using AutoElite.Application.TestSessions.AnswerTestQuestion;
 using AutoElite.Application.TestSessions.GetTestSession;
 using AutoElite.Application.TestSessions.StartTest;
+using AutoElite.Application.Theory;
 using AutoElite.Application.TheoryLessons.MarkAttendance;
 using AutoElite.Application.TheoryLessons.ScheduleTheoryLesson;
 
@@ -50,35 +51,83 @@ internal sealed partial class DemoDataSeeder
     // The students of B-1 who sit the internal exams before the end of the course.
     private static readonly string[] _examTakers = ["student1", "student2", "student4", "student5"];
 
-    // Theory in the evening, through the topics of the course, three weeks back and three ahead: B-1 on Mondays,
-    // Wednesdays and Fridays, B-2 on Tuesdays and Thursdays. The instructor marks the attendance after each lesson
-    // held, of the students in the group that day, with a few away.
+    // Theory in the evening, two academic hours a lesson through the programme of the course, three weeks back and three
+    // ahead: B-1 on Mondays, Wednesdays and Fridays, B-2 on Tuesdays and Thursdays, each in the classroom of its branch.
+    // The instructor marks the attendance after each lesson held, of the students in the group that day, with a few
+    // away; the next lesson of B-1 is held online. One who missed a topic comes to B-2 as a guest, another had it counted.
     private async Task PlanTheoryAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
     {
         var central = 0;
         var north = 0;
+        Guid? nextCentral = null;
+        Guid? nextNorth = null;
         for (var day = school.Start.AddDays(1); day <= school.Today.AddDays(DaysAhead); day = day.AddDays(1))
         {
             if (day == school.Today)
                 continue;
 
             if (day.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Wednesday or DayOfWeek.Friday)
-                await ScheduleAsync(school.Theory, school.CentralGroupId, day, central++, CentralMarks);
+            {
+                var lessonId = await ScheduleAsync(
+                    school.Theory, school.CentralGroupId, school.CentralClassroomId, day, central++, CentralMarks);
+                nextCentral ??= day > school.Today ? lessonId : null;
+            }
             else if (day.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday)
-                await ScheduleAsync(school.NorthTheory, school.NorthGroupId, day, north++, NorthMarks);
+            {
+                var lessonId = await ScheduleAsync(
+                    school.NorthTheory, school.NorthGroupId, school.NorthClassroomId, day, north++, NorthMarks);
+                nextNorth ??= day > school.Today ? lessonId : null;
+            }
         }
 
-        async Task ScheduleAsync(
-            DemoCaller instructor, Guid groupId, DateOnly day, int lesson, Func<DateOnly, int, AttendanceMark[]> marks)
+        if (nextCentral is { } online)
         {
-            var lessonId = await SendAsync(instructor, new ScheduleTheoryLessonCommand(
-                    groupId, school.TopicIds[lesson % school.TopicIds.Count], school.UtcOf(day, 18, 30), school.UtcOf(day, 20, 0)),
+            await SendAsync(
+                school.Theory, new ChangeLessonSettingCommand(online, LessonFormat.Online, null, CentralVideoLink), cancellationToken);
+        }
+
+        // The student who was ill when B-1 went through the road signs comes to the next lesson of B-2 on them; the one
+        // who missed a lesson on the general provisions had the topic counted individually.
+        var lastEvening = school.UtcOf(school.Today.AddDays(-1), 21, 0);
+        if (nextNorth is { } guestLesson)
+        {
+            timeline.At(lastEvening, () => SendAsync(
+                school.Administrator, new AddLessonGuestCommand(guestLesson, school.Contracts["student2"]), cancellationToken));
+        }
+
+        timeline.At(lastEvening, () => SendAsync(
+            school.Theory,
+            new CreditTopicCommand(
+                school.Contracts["student4"], school.TopicIds[0], school.Today.AddDays(-1), "Отработал индивидуально с преподавателем"),
+            cancellationToken));
+
+        async Task<Guid> ScheduleAsync(
+            DemoCaller instructor,
+            Guid groupId,
+            Guid classroomId,
+            DateOnly day,
+            int lesson,
+            Func<DateOnly, int, AttendanceMark[]> marks)
+        {
+            var (topicId, firstHour) = PartOf(school, lesson);
+            var start = school.UtcOf(day, 18, 30);
+            var lessonId = await SendAsync(
+                instructor,
+                new ScheduleTheoryLessonCommand(groupId, topicId, start, start.Add(LessonLength)),
                 cancellationToken);
+            await SendAsync(
+                instructor,
+                new ChangeLessonTopicsCommand(lessonId, [new LessonPartInput(topicId, firstHour, firstHour + LessonHours - 1)]),
+                cancellationToken);
+            await SendAsync(
+                instructor, new ChangeLessonSettingCommand(lessonId, LessonFormat.InPerson, classroomId, null), cancellationToken);
             if (day < school.Today)
             {
-                timeline.At(school.UtcOf(day, 20, 5), () => SendAsync(
+                timeline.At(start.Add(LessonLength).AddMinutes(5), () => SendAsync(
                     instructor, new MarkAttendanceCommand(lessonId, marks(day, lesson)), cancellationToken));
             }
+
+            return lessonId;
         }
 
         // The group B-1 that day: the one who left until the week they left, the newcomer from the day they came.
@@ -87,7 +136,7 @@ internal sealed partial class DemoDataSeeder
             List<AttendanceMark> marks =
             [
                 new(school.Contracts["student1"], true),
-                new(school.Contracts["student2"], lesson != 2, lesson == 2 ? "Болела" : null),
+                new(school.Contracts["student2"], lesson != SignsLessonMissed, lesson == SignsLessonMissed ? "Болела" : null),
                 new(school.Contracts["student4"], lesson % 4 != 1),
                 new(school.Contracts["student5"], true)
             ];
@@ -314,13 +363,18 @@ internal sealed partial class DemoDataSeeder
 
         // The fifth student, who passed both parts, gets the certificate of training with the next number at once, which
         // completes her contract, and is booked for the theory in the traffic police next week.
-        timeline.At(practiceAt.AddMinutes(100), async () =>
+        // Early in the morning the exam was still yesterday, and so is the date of the certificate.
+        var certifiedAt = practiceAt.AddMinutes(100);
+        timeline.At(certifiedAt, async () =>
         {
             var path = await WaitForInternalExamAsync(school, "student5", cancellationToken);
             await RetryOnConflictAsync(
                 () => SendAsync(
                     school.Manager,
-                    new IssueCertificateCommand(school.Contracts["student5"], path.Rules.SuggestedCertificateNumber ?? "000124", school.Today),
+                    new IssueCertificateCommand(
+                        school.Contracts["student5"],
+                        path.Rules.SuggestedCertificateNumber ?? "000124",
+                        DateOnly.FromDateTime(school.LocalOf(certifiedAt))),
                     cancellationToken),
                 cancellationToken);
         });

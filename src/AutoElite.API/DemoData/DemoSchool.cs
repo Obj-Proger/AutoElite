@@ -97,6 +97,12 @@ internal sealed class DemoSchool(TimeZoneInfo zone, DateOnly today, DateOnly sta
     /// <summary>Gets or sets the group B-2 of the northern branch.</summary>
     public Guid NorthGroupId { get; set; }
 
+    /// <summary>Gets or sets the classroom of the central branch.</summary>
+    public Guid CentralClassroomId { get; set; }
+
+    /// <summary>Gets or sets the classroom of the northern branch.</summary>
+    public Guid NorthClassroomId { get; set; }
+
     /// <summary>Gets the manual car of the central branch.</summary>
     public Guid Vesta => Vehicles[DemoCatalog.Vehicles[0].Plate];
 
