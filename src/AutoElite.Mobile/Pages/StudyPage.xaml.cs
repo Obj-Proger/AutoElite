@@ -1,4 +1,5 @@
 using AutoElite.Client.Api.Models;
+using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
 using AutoElite.Mobile.Session;
@@ -15,18 +16,21 @@ public partial class StudyPage : ContentPage
     private readonly UserSession _session;
     private readonly StudentContracts _contracts;
     private readonly StudentPathBook _paths;
+    private readonly StudentTheory _theory;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Initializes a new instance of the <see cref="StudyPage"/> class.</summary>
     /// <param name="session">The user, whose roles decide what the page offers.</param>
     /// <param name="contracts">The contracts of the student, with their progress.</param>
     /// <param name="paths">The way of the student to the licence.</param>
+    /// <param name="theory">The theory programme of the student.</param>
     /// <param name="timeProvider">The clock.</param>
-    public StudyPage(UserSession session, StudentContracts contracts, StudentPathBook paths, TimeProvider timeProvider)
+    public StudyPage(UserSession session, StudentContracts contracts, StudentPathBook paths, StudentTheory theory, TimeProvider timeProvider)
     {
         _session = session;
         _contracts = contracts;
         _paths = paths;
+        _theory = theory;
         _timeProvider = timeProvider;
         InitializeComponent();
         BindingContext = this;
@@ -84,6 +88,87 @@ public partial class StudyPage : ContentPage
     /// <summary>Gets a value indicating whether the way of the student shows.</summary>
     public bool HasPath => Path is not null;
 
+    /// <summary>Gets the academic hours of theory that count for the student, or the lessons attended without a programme.</summary>
+    public string TheoryValue
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    /// <summary>Gets what the theory figure is out of.</summary>
+    public string TheoryUnit
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    /// <summary>Gets the share of the programme that counts, from 0 to 1.</summary>
+    public double TheoryProgress
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Gets the title of the programme, with the group of the student.</summary>
+    public string ProgrammeTitle
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    /// <summary>Gets the academic hours that count out of those of the programme.</summary>
+    public string ProgrammeCounted
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    /// <summary>Gets how far the group went, what the student attended and the debt.</summary>
+    public string ProgrammeSummary
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    } = string.Empty;
+
+    /// <summary>Gets the topics of the programme.</summary>
+    public IReadOnlyList<TopicEntry> Topics
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasProgramme));
+        }
+    } = [];
+
+    /// <summary>Gets a value indicating whether the programme shows.</summary>
+    public bool HasProgramme => Topics.Count > 0;
+
     /// <summary>Gets the warning that the medical certificate of the student runs out or ran out, or <see langword="null"/>.</summary>
     public string? MedicalWarning
     {
@@ -121,6 +206,7 @@ public partial class StudyPage : ContentPage
             IsTheoryInstructor = roles.Contains(UserRole.TheoryInstructor);
             Figures = IsStudent ? await ReadFiguresAsync() : null;
             await ReadPathAsync();
+            await ReadProgrammeAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -184,6 +270,88 @@ public partial class StudyPage : ContentPage
             // Without the way the page shows the rest.
             Path = null;
         }
+    }
+
+    // The theory programme of the current contract, with the figure of its tile; without one the tile counts lessons.
+    private async Task ReadProgrammeAsync()
+    {
+        TheoryValue = Figures?.TheoryAttended ?? string.Empty;
+        TheoryUnit = AppTexts.Get("Today.Attended");
+        TheoryProgress = 0;
+        Topics = [];
+        if (!IsStudent)
+            return;
+
+        try
+        {
+            var contracts = (await _contracts.ReadContractsAsync(CancellationToken.None)).Value;
+            var contract = contracts.FirstOrDefault(item => item.Status == ContractStatus.Active)
+                ?? contracts.FirstOrDefault(item => item.Status != ContractStatus.Terminated);
+            if (contract is not { Id: { } contractId })
+                return;
+
+            var theory = (await _theory.ReadAsync(contractId, CancellationToken.None)).Value;
+            if (theory.Topics is not { Count: > 0 } topics)
+                return;
+
+            var planned = theory.PlannedHours ?? 0;
+            var counted = theory.CountedHours ?? 0;
+            TheoryValue = counted.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            TheoryUnit = AppTexts.Format("MyTheory.OfHours", TheoryTexts.Hours(planned));
+            TheoryProgress = planned == 0 ? 0 : Math.Clamp((double)counted / planned, 0, 1);
+            ProgrammeTitle = theory.Group?.Name is { } group ? AppTexts.Format("MyTheory.ProgrammeGroup", group) : AppTexts.Get("MyTheory.Programme");
+            ProgrammeCounted = AppTexts.Format("MyTheory.CountedOf", counted, TheoryTexts.Hours(planned));
+            ProgrammeSummary = SummaryOf(theory);
+            Topics =
+            [
+                .. topics.Where(topic => topic.TopicId is not null).Select(topic => new TopicEntry
+                {
+                    Icon = TheoryTexts.IconOf(topic),
+                    Tone = TheoryTexts.ToneOf(topic),
+                    Title = topic.Title ?? string.Empty,
+                    Caption = TheoryTexts.CaptionOf(topic),
+                    Badge = topic.State switch
+                    {
+                        TopicState.Missed => AppTexts.Get("MyTheory.DebtBadge"),
+                        TopicState.Credited => AppTexts.Get("MyTheory.Counted"),
+                        _ => null
+                    },
+                    BadgeTone = topic.State == TopicState.Missed ? StatusTone.Danger : StatusTone.Success,
+                    Open = new Command(async () => await Routes.OpenAsync(
+                        Routes.TheoryTopic,
+                        new Dictionary<string, object>
+                        {
+                            [TopicViewModel.TopicParameter] = new TopicRequest(contractId, topic.TopicId!.Value, topic.Title ?? string.Empty)
+                        }))
+                })
+            ];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // Without the programme the tile counts the lessons attended.
+        }
+    }
+
+    // How far the group went, what the student attended, what counted apart and the debt.
+    private static string SummaryOf(StudentTheoryDetails theory)
+    {
+        var topics = theory.Topics ?? [];
+        var attended = topics.Sum(topic => Math.Min(topic.Hours ?? 0, topic.AttendedHours ?? 0));
+        var parts = new List<string>
+        {
+            AppTexts.Format("MyTheory.GroupHeld", TheoryTexts.Hours(topics.Sum(topic => topic.CoveredHours ?? 0))),
+            AppTexts.Format("MyTheory.AttendedHours", TheoryTexts.Hours(attended))
+        };
+        if ((theory.CountedHours ?? 0) - attended is > 0 and var separately)
+            parts.Add(AppTexts.Format("MyTheory.Separately", TheoryTexts.Hours(separately)));
+
+        if (theory.MissedHours is > 0 and var debt)
+            parts.Add(AppTexts.Format("MyTheory.Debt", TheoryTexts.Hours(debt)));
+
+        if (theory.Group?.Format == GroupFormat.SelfStudy)
+            parts.Add(AppTexts.Get("MyTheory.SelfStudyGroup"));
+
+        return string.Join(" · ", parts);
     }
 
     // The student reports an attempt; the report goes to their curator, named on the page when known.

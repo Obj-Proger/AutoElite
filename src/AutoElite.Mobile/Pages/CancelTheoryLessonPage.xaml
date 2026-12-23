@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.CancelTheoryLessonPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:CancelTheoryLessonViewModel"
+    Title="{l:Text CancelLesson.Title}">
+
+    <!--
+        The lesson on a card, then the reason and whether its topics shift on or only this lesson goes, then what changes:
+        the lessons whose topics move and the lesson added at the end, then the red button.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,8,20,32" Spacing="14" MaximumWidthRequest="640">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="4">
+                    <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding When}" />
+                    <Label Style="{StaticResource Secondary}" Text="{Binding Lesson}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text CancelLesson.Reason}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Reason}" MaxLength="500" Placeholder="{l:Text CancelLesson.ReasonExample}" />
+                    </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text CancelLesson.Topics}" Margin="0,6,0,0" />
+                    <Border Style="{StaticResource SegmentBar}">
+                        <controls:SegmentRow>
+                            <Button Style="{StaticResource Segment}" Text="{l:Text CancelLesson.ShiftTail}" Command="{Binding ShiftCommand}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding Shifts}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Style="{StaticResource Segment}" Text="{l:Text CancelLesson.OnlyThis}" Command="{Binding OnlyThisCommand}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding StaysAlone}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </controls:SegmentRow>
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource Title}" Text="{l:Text CancelLesson.WhatChanges}" />
+                    <Label Style="{StaticResource Secondary}" Text="{Binding Summary}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Changes}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="pages:ChangeLine">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="0,8">
+                                    <controls:IconTile Icon="{Binding Icon}" Tone="Accent" VerticalOptions="Start" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                        <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding When}" />
+                                        <Label Style="{StaticResource Caption}" Text="{Binding Before}" TextDecorations="Strikethrough">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsAdded}" Value="True">
+                                                    <Setter Property="TextDecorations" Value="None" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label FontSize="14" Text="{Binding After}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <HorizontalStackLayout Spacing="10">
+                        <controls:AppIcon Name="bell" Size="18" Color="{DynamicResource TextMuted}" VerticalOptions="Center" />
+                        <Label Style="{StaticResource Caption}" Text="{l:Text CancelLesson.Notified}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
+            <Button
+                Text="{l:Text CancelLesson.Cancel}"
+                Command="{Binding CancelCommand}"
+                BackgroundColor="{DynamicResource Danger}"
+                TextColor="{DynamicResource OnPrimary}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

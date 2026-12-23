@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.TopicCheckPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:TopicCheckViewModel"
+    Title="{Binding Title}">
+
+    <!--
+        The test on a topic: the number of the question with how many right answers pass and a bar, the question on a
+        card with its illustration and the options as cards to tap; once answered, the outcome on a highlighted card and
+        the way back to the topic.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,8,20,32" Spacing="14" MaximumWidthRequest="760">
+            <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
+            <!-- The question in progress. -->
+            <VerticalStackLayout Spacing="14" IsVisible="{Binding IsInProgress}">
+                <Label Style="{StaticResource Overline}" Text="{Binding Progress}" />
+                <ProgressBar Progress="{Binding QuestionProgress}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="14">
+                        <controls:Picture Data="{Binding Image}" MaxPictureHeight="320" HorizontalOptions="Center" />
+                        <Label FontFamily="TextSemiBold" FontSize="18" Text="{Binding Question}" />
+                    </VerticalStackLayout>
+                </Border>
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Options}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:EntryAction">
+                            <Border
+                                Padding="16,14"
+                                StrokeThickness="1"
+                                Stroke="{DynamicResource Border}"
+                                StrokeShape="RoundRectangle 16"
+                                BackgroundColor="{DynamicResource Surface}"
+                                SemanticProperties.Description="{Binding Text}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Command}" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                    <Ellipse
+                                        WidthRequest="20"
+                                        HeightRequest="20"
+                                        Stroke="{DynamicResource TextMuted}"
+                                        StrokeThickness="2"
+                                        VerticalOptions="Center" />
+                                    <Label Grid.Column="1" FontSize="16" Text="{Binding Text}" VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- The outcome of a finished attempt. -->
+            <VerticalStackLayout Spacing="14" IsVisible="{Binding IsFinished}">
+                <Border Style="{StaticResource HighlightCard}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <controls:IconTile Icon="circle-x" Tone="Danger">
+                            <controls:IconTile.Triggers>
+                                <DataTrigger TargetType="controls:IconTile" Binding="{Binding IsPassed}" Value="True">
+                                    <Setter Property="Icon" Value="check" />
+                                    <Setter Property="Tone" Value="Success" />
+                                </DataTrigger>
+                            </controls:IconTile.Triggers>
+                        </controls:IconTile>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label Style="{StaticResource Headline}" Text="{Binding Outcome}" />
+                            <Label Style="{StaticResource BodyLarge}" Text="{Binding Score}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+                <Button Text="{l:Text MyTheory.BackToTopic}" Command="{Binding BackCommand}" />
+            </VerticalStackLayout>
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

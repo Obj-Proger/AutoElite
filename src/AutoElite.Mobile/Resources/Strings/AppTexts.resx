@@ -148,11 +148,35 @@
   <data name="Agreement.Title" xml:space="preserve">
     <value>Electronic signature</value>
   </data>
+  <data name="Attendance.AddGuest" xml:space="preserve">
+    <value>Add a guest</value>
+  </data>
+  <data name="Attendance.AddGuestButton" xml:space="preserve">
+    <value>+ Add a guest</value>
+  </data>
+  <data name="Attendance.Guest" xml:space="preserve">
+    <value>guest</value>
+  </data>
   <data name="Attendance.Hint" xml:space="preserve">
     <value>Turn off the students who did not come.</value>
   </data>
+  <data name="Attendance.Missed" xml:space="preserve">
+    <value>missed: {0}</value>
+  </data>
+  <data name="Attendance.NoCandidates" xml:space="preserve">
+    <value>No student of another group can come to this lesson.</value>
+  </data>
   <data name="Attendance.Offline" xml:space="preserve">
     <value>No connection. The students are as last read and may have changed.</value>
+  </data>
+  <data name="Attendance.OpenVideo" xml:space="preserve">
+    <value>Open the video call</value>
+  </data>
+  <data name="Attendance.Presence" xml:space="preserve">
+    <value>Presence</value>
+  </data>
+  <data name="Attendance.PresentOf" xml:space="preserve">
+    <value>{0} of {1}</value>
   </data>
   <data name="Attendance.Queued" xml:space="preserve">
     <value>No connection. The attendance will be sent when the device is online.</value>
@@ -249,6 +273,48 @@
   </data>
   <data name="Booking.Unavailable" xml:space="preserve">
     <value>The slots could not be read: no connection to the school.</value>
+  </data>
+  <data name="CancelLesson.Added" xml:space="preserve">
+    <value>new lesson</value>
+  </data>
+  <data name="CancelLesson.Alone" xml:space="preserve">
+    <value>Only this lesson is cancelled; its topics stay unread, the rest of the schedule does not move.</value>
+  </data>
+  <data name="CancelLesson.Cancel" xml:space="preserve">
+    <value>Cancel the lesson</value>
+  </data>
+  <data name="CancelLesson.LeftNote" xml:space="preserve">
+    <value>{0} of the programme do not fit and stay unplanned</value>
+  </data>
+  <data name="CancelLesson.MissingReason" xml:space="preserve">
+    <value>Write why the lesson is cancelled.</value>
+  </data>
+  <data name="CancelLesson.Notified" xml:space="preserve">
+    <value>The students of the group get a notification.</value>
+  </data>
+  <data name="CancelLesson.OnlyThis" xml:space="preserve">
+    <value>Only this</value>
+  </data>
+  <data name="CancelLesson.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="CancelLesson.ReasonExample" xml:space="preserve">
+    <value>For example: the instructor is ill</value>
+  </data>
+  <data name="CancelLesson.ShiftNote" xml:space="preserve">
+    <value>The topics move to the next lessons: {0} change</value>
+  </data>
+  <data name="CancelLesson.ShiftTail" xml:space="preserve">
+    <value>Shift the rest</value>
+  </data>
+  <data name="CancelLesson.Title" xml:space="preserve">
+    <value>Cancel the lesson</value>
+  </data>
+  <data name="CancelLesson.Topics" xml:space="preserve">
+    <value>Topics</value>
+  </data>
+  <data name="CancelLesson.WhatChanges" xml:space="preserve">
+    <value>What changes</value>
   </data>
   <data name="Certificate.HintCompletes" xml:space="preserve">
     <value>The number is the next one after the last certificate of the school. Once it is issued, the contract is completed, as the school set it.</value>
@@ -820,12 +886,6 @@
   <data name="Lesson.CancelLesson" xml:space="preserve">
     <value>Cancel the lesson</value>
   </data>
-  <data name="Lesson.CancelLessonReason" xml:space="preserve">
-    <value>The students will read the reason. Why is the lesson cancelled?</value>
-  </data>
-  <data name="Lesson.CancelLessonTitle" xml:space="preserve">
-    <value>Cancel the lesson</value>
-  </data>
   <data name="Lesson.CancelReason" xml:space="preserve">
     <value>Tell why the lesson is cancelled.</value>
   </data>
@@ -871,6 +931,9 @@
   <data name="Lesson.InvalidHours" xml:space="preserve">
     <value>Enter the hours as a number from 0 to 24, such as 1.5.</value>
   </data>
+  <data name="Lesson.Join" xml:space="preserve">
+    <value>Join</value>
+  </data>
   <data name="Lesson.Keep" xml:space="preserve">
     <value>Keep</value>
   </data>
@@ -915,6 +978,9 @@
   </data>
   <data name="Lesson.Theory" xml:space="preserve">
     <value>Theory</value>
+  </data>
+  <data name="Lesson.TheoryOnline" xml:space="preserve">
+    <value>Theory online</value>
   </data>
   <data name="Lesson.TooLateToCancel" xml:space="preserve">
     <value>Too late to cancel: less than {0} before the start</value>
@@ -999,6 +1065,24 @@
   </data>
   <data name="Lists.UsedBy" xml:space="preserve">
     <value>Leads: {0}</value>
+  </data>
+  <data name="Material.Article" xml:space="preserve">
+    <value>Article</value>
+  </data>
+  <data name="Material.File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Material.Link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Material.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Material.ReadingMinutes" xml:space="preserve">
+    <value>{0} min to read</value>
+  </data>
+  <data name="Material.Video" xml:space="preserve">
+    <value>Video</value>
   </data>
   <data name="Medical.Categories" xml:space="preserve">
     <value>Categories</value>
@@ -1131,6 +1215,198 @@
   </data>
   <data name="MoveLesson.Title" xml:space="preserve">
     <value>Move the lesson</value>
+  </data>
+  <data name="MyTheory.Ahead" xml:space="preserve">
+    <value>Ahead</value>
+  </data>
+  <data name="MyTheory.AsGuest" xml:space="preserve">
+    <value>as a guest of {0}</value>
+  </data>
+  <data name="MyTheory.Attended" xml:space="preserve">
+    <value>Attended</value>
+  </data>
+  <data name="MyTheory.AttendedHours" xml:space="preserve">
+    <value>attended {0}</value>
+  </data>
+  <data name="MyTheory.AttendedOf" xml:space="preserve">
+    <value>attended {0} of {1}</value>
+  </data>
+  <data name="MyTheory.BackToTopic" xml:space="preserve">
+    <value>Back to the topic</value>
+  </data>
+  <data name="MyTheory.Counted" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="MyTheory.CountedLabel" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="MyTheory.CountedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="MyTheory.CreditIndividual" xml:space="preserve">
+    <value>individually</value>
+  </data>
+  <data name="MyTheory.CreditSelfStudy" xml:space="preserve">
+    <value>on one's own</value>
+  </data>
+  <data name="MyTheory.Debt" xml:space="preserve">
+    <value>debt {0}</value>
+  </data>
+  <data name="MyTheory.DebtBadge" xml:space="preserve">
+    <value>Debt</value>
+  </data>
+  <data name="MyTheory.FailedScore" xml:space="preserve">
+    <value>{0} of {1} right. Look through the materials and try again.</value>
+  </data>
+  <data name="MyTheory.FreeSeats" xml:space="preserve">
+    <value>{0} seats free</value>
+  </data>
+  <data name="MyTheory.FromDevice" xml:space="preserve">
+    <value>Shown from the device: there is no network.</value>
+  </data>
+  <data name="MyTheory.GiveUp" xml:space="preserve">
+    <value>Give up</value>
+  </data>
+  <data name="MyTheory.GroupHeld" xml:space="preserve">
+    <value>The group went through {0}</value>
+  </data>
+  <data name="MyTheory.Hours" xml:space="preserve">
+    <value>{0} ac. h</value>
+  </data>
+  <data name="MyTheory.InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="MyTheory.LastTestResult" xml:space="preserve">
+    <value>last try: {0} of {1}</value>
+  </data>
+  <data name="MyTheory.Lessons" xml:space="preserve">
+    <value>Lessons on the topic</value>
+  </data>
+  <data name="MyTheory.MakeUpHint" xml:space="preserve">
+    <value>To have the topic counted, choose a way; the school turned these on:</value>
+  </data>
+  <data name="MyTheory.MakeUpTitle" xml:space="preserve">
+    <value>Make up the topic</value>
+  </data>
+  <data name="MyTheory.MarkStudied" xml:space="preserve">
+    <value>Studied</value>
+  </data>
+  <data name="MyTheory.MaterialCount" xml:space="preserve">
+    <value>Materials: {0}</value>
+  </data>
+  <data name="MyTheory.Materials" xml:space="preserve">
+    <value>Materials</value>
+  </data>
+  <data name="MyTheory.MaterialsClosed" xml:space="preserve">
+    <value>materials closed</value>
+  </data>
+  <data name="MyTheory.MaterialsLater" xml:space="preserve">
+    <value>The materials open as the school set: after the lesson on the topic or when the instructor opens them.</value>
+  </data>
+  <data name="MyTheory.MaterialsOpen" xml:space="preserve">
+    <value>materials open</value>
+  </data>
+  <data name="MyTheory.Missed" xml:space="preserve">
+    <value>Missed</value>
+  </data>
+  <data name="MyTheory.MissedNotCounted" xml:space="preserve">
+    <value>missed {0} · not counted</value>
+  </data>
+  <data name="MyTheory.NoGuestLessons" xml:space="preserve">
+    <value>No lesson of another group on this topic is in the schedule yet.</value>
+  </data>
+  <data name="MyTheory.NoMaterials" xml:space="preserve">
+    <value>The topic has no materials yet.</value>
+  </data>
+  <data name="MyTheory.NoWays" xml:space="preserve">
+    <value>The school does not ask to make up missed topics.</value>
+  </data>
+  <data name="MyTheory.OfHours" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="MyTheory.Online" xml:space="preserve">
+    <value>online</value>
+  </data>
+  <data name="MyTheory.PassedScore" xml:space="preserve">
+    <value>{0} of {1} right. The topic is counted.</value>
+  </data>
+  <data name="MyTheory.Programme" xml:space="preserve">
+    <value>Programme</value>
+  </data>
+  <data name="MyTheory.ProgrammeGroup" xml:space="preserve">
+    <value>Programme · {0}</value>
+  </data>
+  <data name="MyTheory.QuestionOf" xml:space="preserve">
+    <value>Question {0} of {1} · {2} right needed</value>
+  </data>
+  <data name="MyTheory.SelfStudyGroup" xml:space="preserve">
+    <value>the group studies on its own</value>
+  </data>
+  <data name="MyTheory.Separately" xml:space="preserve">
+    <value>counted separately {0}</value>
+  </data>
+  <data name="MyTheory.SignUp" xml:space="preserve">
+    <value>Sign up</value>
+  </data>
+  <data name="MyTheory.SignedUp" xml:space="preserve">
+    <value>Signed up</value>
+  </data>
+  <data name="MyTheory.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="MyTheory.StateAttended" xml:space="preserve">
+    <value>attended</value>
+  </data>
+  <data name="MyTheory.StateCredited" xml:space="preserve">
+    <value>counted: {0}</value>
+  </data>
+  <data name="MyTheory.StateFrom" xml:space="preserve">
+    <value>from {0}</value>
+  </data>
+  <data name="MyTheory.StateInProgress" xml:space="preserve">
+    <value>in progress: {0} of {1}</value>
+  </data>
+  <data name="MyTheory.StateMissed" xml:space="preserve">
+    <value>missed {0}</value>
+  </data>
+  <data name="MyTheory.TakeTest" xml:space="preserve">
+    <value>Take the test</value>
+  </data>
+  <data name="MyTheory.TestCaption" xml:space="preserve">
+    <value>{0} questions · {1} right needed</value>
+  </data>
+  <data name="MyTheory.TestFailed" xml:space="preserve">
+    <value>Not passed</value>
+  </data>
+  <data name="MyTheory.TestPassed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="MyTheory.TestTitle" xml:space="preserve">
+    <value>Test on the topic</value>
+  </data>
+  <data name="MyTheory.TopicFailed" xml:space="preserve">
+    <value>The topic could not be loaded.</value>
+  </data>
+  <data name="MyTheory.WayGroup" xml:space="preserve">
+    <value>Come with another group</value>
+  </data>
+  <data name="MyTheory.WayIndividual" xml:space="preserve">
+    <value>Individually with the instructor</value>
+  </data>
+  <data name="MyTheory.WayIndividualHint" xml:space="preserve">
+    <value>agree with the instructor at a lesson or in the chat; the instructor marks the topic counted</value>
+  </data>
+  <data name="MyTheory.WaySelf" xml:space="preserve">
+    <value>Study on your own</value>
+  </data>
+  <data name="MyTheory.WaySelfHint" xml:space="preserve">
+    <value>{0} and a test: {1} questions, {2} right needed</value>
+  </data>
+  <data name="MyTheory.WaySelfNoTest" xml:space="preserve">
+    <value>{0}, then mark the topic studied</value>
+  </data>
+  <data name="MyTheory.WaySelfTestOnly" xml:space="preserve">
+    <value>A test: {0} questions, {1} right needed</value>
   </data>
   <data name="NewChat.Empty" xml:space="preserve">
     <value>Your instructors or students appear here once you start lessons together.</value>
@@ -1963,6 +2239,12 @@
   <data name="Profile.Title" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="Programme.Part" xml:space="preserve">
+    <value>{0} · {1}–{2} of {3}</value>
+  </data>
+  <data name="Programme.PartOne" xml:space="preserve">
+    <value>{0} · {1} of {2}</value>
+  </data>
   <data name="Push.Channel" xml:space="preserve">
     <value>Notifications</value>
   </data>
@@ -2665,6 +2947,24 @@
   <data name="Skill.VehicleControl" xml:space="preserve">
     <value>Vehicle control</value>
   </data>
+  <data name="StaffTheory.Debt" xml:space="preserve">
+    <value>Owes: {0}</value>
+  </data>
+  <data name="StaffTheory.Group" xml:space="preserve">
+    <value>Group {0} · since {1}</value>
+  </data>
+  <data name="StaffTheory.NoDebt" xml:space="preserve">
+    <value>No debt</value>
+  </data>
+  <data name="StaffTheory.NoGroup" xml:space="preserve">
+    <value>The student is not in a group.</value>
+  </data>
+  <data name="StaffTheory.Title" xml:space="preserve">
+    <value>Theory</value>
+  </data>
+  <data name="StaffTheory.Transfer" xml:space="preserve">
+    <value>Transfer to another group</value>
+  </data>
   <data name="StateExam.Confirm" xml:space="preserve">
     <value>Confirm</value>
   </data>
@@ -3228,6 +3528,36 @@
   </data>
   <data name="Today.Tomorrow" xml:space="preserve">
     <value>tomorrow</value>
+  </data>
+  <data name="Transfer.Debt" xml:space="preserve">
+    <value>Becomes a debt: {0}</value>
+  </data>
+  <data name="Transfer.Hint" xml:space="preserve">
+    <value>Attended hours are kept. The transfer needs the network.</value>
+  </data>
+  <data name="Transfer.Keeps" xml:space="preserve">
+    <value>{0} of {1} keep counting</value>
+  </data>
+  <data name="Transfer.NewGroup" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Transfer.NoDebt" xml:space="preserve">
+    <value>The new group has not gone past the student: no debt.</value>
+  </data>
+  <data name="Transfer.NoGroups" xml:space="preserve">
+    <value>The course has no other active group.</value>
+  </data>
+  <data name="Transfer.Now" xml:space="preserve">
+    <value>Now in {0}</value>
+  </data>
+  <data name="Transfer.Seats" xml:space="preserve">
+    <value>{0} of {1} students</value>
+  </data>
+  <data name="Transfer.Title" xml:space="preserve">
+    <value>Transfer</value>
+  </data>
+  <data name="Transfer.Transfer" xml:space="preserve">
+    <value>Transfer</value>
   </data>
   <data name="TwoFactor.AlreadyOn" xml:space="preserve">
     <value>Sign-in with a code is already on.</value>

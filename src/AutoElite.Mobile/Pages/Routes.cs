@@ -33,6 +33,9 @@ internal static class Routes
     /// <summary>The schedule of the signed-in user, a tab.</summary>
     public const string Schedule = Main + "/schedule";
 
+    /// <summary>The studies of a student or of a theory instructor, a tab.</summary>
+    public const string Study = Main + "/study";
+
     /// <summary>A new practice slot of a driving instructor, opened over the schedule with a <see cref="SlotRequest"/>.</summary>
     public const string OfferSlot = "offer-slot";
 
@@ -121,6 +124,24 @@ internal static class Routes
     /// How an online payment of a student went, opened over the contracts with a <see cref="PaymentResultRequest"/>.
     /// </summary>
     public const string PaymentResult = "payment-result";
+
+    /// <summary>A topic of the programme of a student, opened over the studies with a <see cref="TopicRequest"/>.</summary>
+    public const string TheoryTopic = "theory-topic";
+
+    /// <summary>The test on a topic a student makes up on their own, opened over the topic with a <see cref="TopicRequest"/>.</summary>
+    public const string TopicCheck = "topic-check";
+
+    /// <summary>
+    /// A theory lesson to cancel, with the topics after it shifted or not, opened over the schedule with a
+    /// <see cref="TheoryLessonRequest"/>.
+    /// </summary>
+    public const string CancelTheoryLesson = "cancel-theory-lesson";
+
+    /// <summary>
+    /// A student to transfer to another group of the course, opened over the card of the student with a
+    /// <see cref="TransferRequest"/>.
+    /// </summary>
+    public const string TransferStudent = "transfer-student";
 
     /// <summary>The leads of a manager or an administrator, a tab.</summary>
     public const string Leads = Main + "/leads";

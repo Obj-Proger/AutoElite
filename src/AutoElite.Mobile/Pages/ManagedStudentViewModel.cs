@@ -18,7 +18,7 @@ namespace AutoElite.Mobile.Pages;
 /// certificate of the training; the curator of the student also opens the office chat, which stays with the student when they
 /// are handed over. These need the network.
 /// </summary>
-public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
+public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributable
 {
     /// <summary>The name of the parameter with the <see cref="StudentRequest"/>.</summary>
     public const string StudentParameter = "student";
@@ -28,6 +28,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
     private readonly Chats _chats;
     private readonly TimeProvider _timeProvider;
     private readonly UserSession _session;
+    private readonly TheoryOffice _office;
     private Guid _studentId;
 
     // Whether the school allows the user to move and cancel the lessons of a student.
@@ -39,11 +40,13 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
     /// <param name="chats">The chats, to write to the student.</param>
     /// <param name="session">The user, whose permissions decide whether the lessons can be moved or cancelled.</param>
     /// <param name="timeProvider">The clock.</param>
+    /// <param name="office">The theory of the student and their transfer to another group.</param>
     public ManagedStudentViewModel(
-        StudentDirectory directory, StudentPathBook paths, Chats chats, UserSession session, TimeProvider timeProvider)
+        StudentDirectory directory, StudentPathBook paths, Chats chats, UserSession session, TimeProvider timeProvider, TheoryOffice office)
     {
         _directory = directory;
         _paths = paths;
+        _office = office;
         _session = session;
         _chats = chats;
         _timeProvider = timeProvider;
@@ -51,6 +54,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
         OfficeChatCommand = new Command(async () => await OpenOfficeChatAsync());
         CallCommand = new Command(async () => await CallAsync(), () => HasPhone);
         RefreshCommand = new Command(async () => await RefreshAsync());
+        TransferCommand = new Command(async () => await TransferAsync(), () => CanTransfer);
     }
 
     /// <summary>Gets the full name of the student.</summary>
@@ -229,6 +233,7 @@ public sealed class ManagedStudentViewModel : ViewModel, IQueryAttributable
 
             ContractEntries = entries;
             savedAt = await ReadPathAsync(student, savedAt);
+            await ReadTheoryAsync(student);
             await ShowCuratorAsync(student);
             savedAt = await ReadLessonsAsync(savedAt);
             Notice = savedAt is { } saved

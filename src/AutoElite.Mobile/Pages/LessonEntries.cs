@@ -21,11 +21,10 @@ namespace AutoElite.Mobile.Pages;
 /// </summary>
 /// <param name="synchronizer">Sends the actions, at once or once the API can be reached.</param>
 /// <param name="offers">Withdraws the slots of a driving instructor.</param>
-/// <param name="plans">Cancels the theory lessons of a theory instructor.</param>
 /// <param name="timeProvider">The clock.</param>
 /// <param name="rules">The rules of the school, such as how late a student may cancel a booking.</param>
 public sealed class LessonEntries(
-    OfflineSynchronizer synchronizer, SlotOffers offers, TheoryPlans plans, TimeProvider timeProvider, SchoolRules rules)
+    OfflineSynchronizer synchronizer, SlotOffers offers, TimeProvider timeProvider, SchoolRules rules)
 {
     private const int MaxNoteLength = 2000;
 
@@ -63,13 +62,28 @@ public sealed class LessonEntries(
         if (item is not { Lesson: { StartUtc: { } start, EndUtc: { } end } lesson })
             return null;
 
+        // An online lesson the student may join opens its link from the card; the link comes once the school lets them in.
+        var actions = new List<EntryAction>();
+        if (lesson.Status != TheoryLessonStatus.Cancelled && item.IsPresent is null
+            && Uri.TryCreate(item.JoinUrl, UriKind.Absolute, out var link))
+        {
+            actions.Add(new EntryAction(
+                AppTexts.Get("Lesson.Join"),
+                new Command(async () => await Browser.Default.OpenAsync(link, BrowserLaunchMode.External)),
+                IsMain: true));
+        }
+
         return new ScheduleEntry
         {
-            Kind = AppTexts.Get("Lesson.Theory"),
+            Kind = lesson.Format == LessonFormat.Online ? AppTexts.Get("Lesson.TheoryOnline") : AppTexts.Get("Lesson.Theory"),
             Category = lesson.Status == TheoryLessonStatus.Cancelled ? ScheduleCategory.Inactive : ScheduleCategory.Theory,
-            Title = lesson.TopicTitle ?? string.Empty,
+            Title = TheoryTexts.Topics(lesson.TopicTitles, lesson.TopicTitle),
             Time = LessonTexts.TimeOf(start, end),
-            Details = LessonTexts.DetailsOf(lesson.InstructorName, lesson.GroupName),
+            Details = LessonTexts.DetailsOf(
+                lesson.InstructorName,
+                item.IsGuest == true ? AppTexts.Format("MyTheory.AsGuest", lesson.GroupName) : lesson.GroupName,
+                lesson.Format == LessonFormat.Online ? null : lesson.ClassroomName),
+            Actions = actions,
             Status = (lesson.Status, item.IsPresent) switch
             {
                 (TheoryLessonStatus.Cancelled, _) => AppTexts.Get("Lesson.Cancelled"),
@@ -389,8 +403,8 @@ public sealed class LessonEntries(
     }
 
     /// <summary>
-    /// Makes the card of a theory lesson for a manager or an administrator, who sees the lessons of every group; what
-    /// is done with a lesson is its instructor's.
+    /// Makes the card of a theory lesson for a manager or an administrator, who sees the lessons of every group and may
+    /// cancel one still ahead; the rest of what is done with a lesson is its instructor's.
     /// </summary>
     /// <param name="lesson">The lesson.</param>
     /// <returns>The card, or <see langword="null"/> for a lesson without its times.</returns>
@@ -399,11 +413,20 @@ public sealed class LessonEntries(
         if (lesson is not { StartUtc: { } start, EndUtc: { } end, Status: { } status })
             return null;
 
+        // The office cancels a lesson still ahead, with the topics after it shifted; the rest is the instructor's.
+        List<EntryAction> actions = status == TheoryLessonStatus.Scheduled && start > DateTimeOffset.UtcNow && lesson.Id is { } lessonId
+            ? [new EntryAction(
+                AppTexts.Get("Lesson.CancelLesson"),
+                CancelCommand(new TheoryLessonRequest(
+                    start.ToLocalTime(), end.ToLocalTime(), lessonId, LessonTexts.DetailsOf(TheoryTexts.Topics(lesson.TopicTitles, lesson.TopicTitle), lesson.GroupName))))]
+            : [];
+
         return new ScheduleEntry
         {
+            Actions = actions,
             Kind = AppTexts.Get("Lesson.Theory"),
             Category = status == TheoryLessonStatus.Cancelled ? ScheduleCategory.Inactive : ScheduleCategory.Theory,
-            Title = lesson.TopicTitle ?? string.Empty,
+            Title = TheoryTexts.Topics(lesson.TopicTitles, lesson.TopicTitle),
             Time = LessonTexts.TimeOf(start, end),
             Details = LessonTexts.DetailsOf(lesson.GroupName, lesson.InstructorName),
             Status = status switch
@@ -441,7 +464,7 @@ public sealed class LessonEntries(
 
         if (status == TheoryLessonStatus.Scheduled && start > now && !isWaiting)
         {
-            var title = LessonTexts.DetailsOf(lesson.TopicTitle, lesson.GroupName);
+            var title = LessonTexts.DetailsOf(TheoryTexts.Topics(lesson.TopicTitles, lesson.TopicTitle), lesson.GroupName);
             var request = new TheoryLessonRequest(start.ToLocalTime(), end.ToLocalTime(), lessonId, title);
 
             // Before the lesson its attendance cannot be marked, and moving it is what the instructor does with it, so the
@@ -451,15 +474,14 @@ public sealed class LessonEntries(
                 new Command(async () => await Routes.OpenAsync(
                     Routes.PlanTheory, new Dictionary<string, object> { [PlanTheoryViewModel.LessonParameter] = request })),
                 IsMain: true));
-            actions.Add(new EntryAction(
-                AppTexts.Get("Lesson.CancelLesson"), new Command(async () => await CancelTheoryAsync(lessonId))));
+            actions.Add(new EntryAction(AppTexts.Get("Lesson.CancelLesson"), CancelCommand(request)));
         }
 
         return new ScheduleEntry
         {
             Kind = AppTexts.Get("Lesson.Theory"),
             Category = status == TheoryLessonStatus.Cancelled ? ScheduleCategory.Inactive : ScheduleCategory.Theory,
-            Title = lesson.TopicTitle ?? string.Empty,
+            Title = TheoryTexts.Topics(lesson.TopicTitles, lesson.TopicTitle),
             Time = LessonTexts.TimeOf(start, end),
             Details = LessonTexts.DetailsOf(lesson.GroupName, lesson.InstructorName),
             Status = status switch
@@ -546,33 +568,10 @@ public sealed class LessonEntries(
             await changed();
     }
 
-    // The instructor gives the reason, which the students of the group read.
-    private async Task CancelTheoryAsync(Guid lessonId)
-    {
-        var reason = await Shell.Current.DisplayPromptAsync(
-            AppTexts.Get("Lesson.CancelLessonTitle"),
-            AppTexts.Get("Lesson.CancelLessonReason"),
-            AppTexts.Get("Lesson.CancelLesson"),
-            AppTexts.Get("Lesson.Keep"),
-            maxLength: MaxNoteLength);
-        if (string.IsNullOrWhiteSpace(reason))
-            return;
-
-        try
-        {
-            await plans.CancelAsync(lessonId, reason.Trim(), CancellationToken.None);
-        }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            await Shell.Current.DisplayAlertAsync(
-                AppTexts.Get("Lesson.CancelLessonTitle"), ProblemTexts.Of(exception), AppTexts.Get("Common.Ok"));
-
-            return;
-        }
-
-        if (Changed is { } changed)
-            await changed();
-    }
+    // Opens the cancelling of a theory lesson, which shows what it does to the lessons after it before it is done.
+    private static Command CancelCommand(TheoryLessonRequest request) =>
+        new(async () => await Routes.OpenAsync(
+            Routes.CancelTheoryLesson, new Dictionary<string, object> { [CancelTheoryLessonViewModel.LessonParameter] = request }));
 
     // The student chooses from 5 down to 1 and may add a comment; a low rating reaches the managers of the school.
     private async Task RateAsync(Guid slotId)

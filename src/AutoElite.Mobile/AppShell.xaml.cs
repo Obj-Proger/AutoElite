@@ -51,6 +51,10 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.StateExamReport, typeof(StateExamReportPage));
         Routing.RegisterRoute(Routes.MedicalCertificate, typeof(MedicalCertificatePage));
         Routing.RegisterRoute(Routes.PaymentResult, typeof(PaymentResultPage));
+        Routing.RegisterRoute(Routes.TheoryTopic, typeof(TopicPage));
+        Routing.RegisterRoute(Routes.TopicCheck, typeof(TopicCheckPage));
+        Routing.RegisterRoute(Routes.CancelTheoryLesson, typeof(CancelTheoryLessonPage));
+        Routing.RegisterRoute(Routes.TransferStudent, typeof(TransferPage));
         Routing.RegisterRoute(Routes.Profile, typeof(ProfilePage));
         Routing.RegisterRoute(Routes.Personal, typeof(PersonalPage));
         Routing.RegisterRoute(Routes.SchoolSettings, typeof(SchoolSettingsPage));

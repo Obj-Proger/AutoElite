@@ -10,23 +10,40 @@
     Title="{l:Text Attendance.Title}">
 
     <!--
-        The attendance of a theory lesson: its topic and time, then each student of the group with a switch of whether
-        they came, then saving it.
+        The attendance of a theory lesson: its topics, time and place with the video call of an online lesson, then each
+        student of the group and each guest with a switch of whether they came, adding a guest, then saving it.
     -->
     <ScrollView>
         <controls:PageColumn Padding="20,12,20,32" Spacing="14" MaximumWidthRequest="840">
             <Border Style="{StaticResource HighlightCard}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                    <controls:IconTile Icon="book-open" Tone="Accent" />
-                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                        <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding Topic}" />
-                        <Label Style="{StaticResource Secondary}" Text="{Binding Details}" />
-                    </VerticalStackLayout>
-                </Grid>
+                <VerticalStackLayout Spacing="14">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <controls:IconTile Icon="book-open" Tone="Accent">
+                            <controls:IconTile.Triggers>
+                                <DataTrigger TargetType="controls:IconTile" Binding="{Binding IsOnline}" Value="True">
+                                    <Setter Property="Icon" Value="video" />
+                                </DataTrigger>
+                            </controls:IconTile.Triggers>
+                        </controls:IconTile>
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding Topic}" />
+                            <Label Style="{StaticResource Secondary}" Text="{Binding Details}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Button
+                        Style="{StaticResource SecondaryButton}"
+                        Text="{l:Text Attendance.OpenVideo}"
+                        Command="{Binding OpenVideoCommand}"
+                        IsVisible="{Binding IsOnline}" />
+                </VerticalStackLayout>
             </Border>
 
             <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
             <Label Style="{StaticResource Caption}" Text="{l:Text Attendance.Hint}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Style="{StaticResource Title}" Text="{l:Text Attendance.Presence}" />
+                <Label Grid.Column="1" Style="{StaticResource Secondary}" Text="{Binding Present}" VerticalOptions="Center" />
+            </Grid>
 
             <Border Style="{StaticResource Card}" Padding="0">
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Students}">
@@ -49,6 +66,11 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Button
+                Style="{StaticResource LinkButton}"
+                Text="{l:Text Attendance.AddGuestButton}"
+                Command="{Binding AddGuestCommand}"
+                HorizontalOptions="Start" />
             <Button Text="{l:Text Attendance.Save}" Command="{Binding SaveCommand}" />
         </controls:PageColumn>
     </ScrollView>

@@ -257,7 +257,7 @@ public sealed class ContractsViewModel : ViewModel
 
         return new TheoryVisitEntry
         {
-            Topic = lesson.TopicTitle ?? string.Empty,
+            Topic = TheoryTexts.Topics(lesson.TopicTitles, lesson.TopicTitle),
             Details = LessonTexts.DetailsOf(
                 lesson.StartUtc?.ToLocalTime().ToString("d MMMM", CultureInfo.CurrentCulture), lesson.InstructorName),
             State = item.IsPresent switch

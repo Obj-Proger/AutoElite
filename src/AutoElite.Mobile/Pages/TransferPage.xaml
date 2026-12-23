@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.TransferPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:TransferViewModel"
+    Title="{l:Text Transfer.Title}">
+
+    <!--
+        The student and their group, then the other groups of the course to choose from, then what the transfer keeps and
+        the debt it leaves, then the button.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,8,20,32" Spacing="14" MaximumWidthRequest="640">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="4">
+                    <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding Student}" />
+                    <Label Style="{StaticResource Secondary}" Text="{Binding Current}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Transfer.NewGroup}" />
+                    <Label Style="{StaticResource Secondary}" Text="{l:Text Transfer.NoGroups}" IsVisible="{Binding HasNoGroups}" />
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Groups}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="pages:GroupChoice">
+                                <Border Padding="14,12" StrokeThickness="1" Stroke="{DynamicResource Border}" StrokeShape="RoundRectangle 14">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                                            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Highlight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Choose}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Title}" />
+                                            <Label Style="{StaticResource Caption}" Text="{Binding Details}" />
+                                        </VerticalStackLayout>
+                                        <controls:AppIcon Grid.Column="1" Name="check" Size="20" Color="{DynamicResource Accent}" IsVisible="{Binding IsChosen}" VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:NoticeBanner Text="{Binding Keeps}" Tone="Success" />
+            <controls:NoticeBanner Text="{Binding Debt}" Tone="{Binding DebtTone}" />
+            <Label Style="{StaticResource Caption}" Text="{l:Text Transfer.Hint}" />
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
+            <Button Text="{l:Text Transfer.Transfer}" Command="{Binding TransferCommand}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

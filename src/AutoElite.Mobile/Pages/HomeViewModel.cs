@@ -31,6 +31,7 @@ public sealed partial class HomeViewModel : ViewModel
     private readonly StaffTasks _tasks;
     private readonly LeadBook _leads;
     private readonly StudentContracts _contracts;
+    private readonly StudentTheory _theory;
     private readonly OfficeMoney _money;
     private readonly PushRegistration _push;
     private readonly Chats _chats;
@@ -62,6 +63,7 @@ public sealed partial class HomeViewModel : ViewModel
         StaffTasks tasks,
         LeadBook leads,
         StudentContracts contracts,
+        StudentTheory theory,
         OfficeMoney money,
         PushRegistration push,
         Chats chats)
@@ -78,6 +80,7 @@ public sealed partial class HomeViewModel : ViewModel
         _tasks = tasks;
         _leads = leads;
         _contracts = contracts;
+        _theory = theory;
         _money = money;
         _push = push;
         _chats = chats;
@@ -92,6 +95,7 @@ public sealed partial class HomeViewModel : ViewModel
         BookCommand = new Command(async () => await Routes.OpenAsync(Routes.Booking));
         OpenScheduleCommand = new Command(async () => await Routes.GoToAsync(Routes.Schedule));
         OpenContractsCommand = new Command(async () => await Routes.OpenAsync(Routes.Contracts));
+        OpenStudyCommand = new Command(async () => await Routes.GoToAsync(Routes.Study));
         WriteToCuratorCommand = new Command(async () => await WriteToCuratorAsync(), () => HasCurator);
         CallCuratorCommand = new Command(async () => await CallCuratorAsync(), () => _curatorPhone is not null);
     }
@@ -243,12 +247,36 @@ public sealed partial class HomeViewModel : ViewModel
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Gets how many theory lessons a student has attended.</summary>
+    /// <summary>Gets the academic hours of theory that count for a student, or the lessons attended without a programme.</summary>
     public string TheoryAttended
     {
         get;
         private set => SetProperty(ref field, value);
     } = "0";
+
+    /// <summary>Gets what the theory figure is out of.</summary>
+    public string TheoryUnit
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = AppTexts.Get("Today.Attended");
+
+    /// <summary>Gets the share of the programme that counts, from 0 to 1.</summary>
+    public double TheoryProgress
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the topics a student missed and has not made up, each opening the ways to make it up.</summary>
+    public IReadOnlyList<TopicEntry> TheoryDebt
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
+
+    /// <summary>Gets the command that opens the studies.</summary>
+    public Command OpenStudyCommand { get; }
 
     /// <summary>Gets a value indicating whether a student has an active contract, whose progress the page shows.</summary>
     public bool HasContract

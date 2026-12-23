@@ -60,12 +60,26 @@
                             Grid.Column="1"
                             Title="{l:Text Today.Theory}"
                             Value="{Binding TheoryAttended}"
-                            Unit="{l:Text Today.Attended}">
+                            Unit="{Binding TheoryUnit}"
+                            Progress="{Binding TheoryProgress}">
                             <controls:StatTile.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding OpenContractsCommand}" />
+                                <TapGestureRecognizer Command="{Binding OpenStudyCommand}" />
                             </controls:StatTile.GestureRecognizers>
                         </controls:StatTile>
                     </Grid>
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding TheoryDebt}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="pages:TopicEntry">
+                                <controls:ListRow
+                                    Icon="{Binding Icon}"
+                                    Tone="{Binding Tone}"
+                                    Title="{Binding Title}"
+                                    Subtitle="{Binding Caption}"
+                                    ShowsChevron="True"
+                                    Command="{Binding Open}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
                     <controls:ListRow
                         Icon="wallet"
                         Tone="Warning"

@@ -72,7 +72,11 @@ public sealed partial class HomeViewModel
             CourseHours = AppTexts.Format("Today.OfHours", course);
             DrivingProgress = course > 0 ? Math.Clamp(driven / course, 0, 1) : 0;
             TheoryAttended = (contract.AttendedTheoryLessons ?? 0).ToString(culture);
+            TheoryUnit = AppTexts.Get("Today.Attended");
+            TheoryProgress = 0;
+            TheoryDebt = [];
             HasContract = true;
+            await ShowTheoryAsync(contractId);
 
             var debt = contract.DebtAmount ?? 0;
             Debt = AppTexts.Format("Today.Debt", ContractsViewModel.MoneyOf(debt, contract.Currency));
@@ -82,6 +86,43 @@ public sealed partial class HomeViewModel
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             // The figures are shown once the contract can be read.
+        }
+    }
+
+    // The academic hours of theory that count and the topics missed, when the course plans its theory in topics.
+    private async Task ShowTheoryAsync(Guid contractId)
+    {
+        try
+        {
+            var theory = (await _theory.ReadAsync(contractId, CancellationToken.None)).Value;
+            if (theory.Topics is not { Count: > 0 } topics)
+                return;
+
+            var planned = theory.PlannedHours ?? 0;
+            var counted = theory.CountedHours ?? 0;
+            TheoryAttended = counted.ToString(CultureInfo.CurrentCulture);
+            TheoryUnit = AppTexts.Format("MyTheory.OfHours", TheoryTexts.Hours(planned));
+            TheoryProgress = planned == 0 ? 0 : Math.Clamp((double)counted / planned, 0, 1);
+            TheoryDebt =
+            [
+                .. topics.Where(topic => topic is { State: TopicState.Missed, TopicId: not null }).Select(topic => new TopicEntry
+                {
+                    Icon = "circle-x",
+                    Tone = Controls.StatusTone.Danger,
+                    Title = topic.Title ?? string.Empty,
+                    Caption = AppTexts.Format("MyTheory.MissedNotCounted", TheoryTexts.Hours(topic.MissedHours)),
+                    Open = new Command(async () => await Routes.OpenAsync(
+                        Routes.TheoryTopic,
+                        new Dictionary<string, object>
+                        {
+                            [TopicViewModel.TopicParameter] = new TopicRequest(contractId, topic.TopicId!.Value, topic.Title ?? string.Empty)
+                        }))
+                })
+            ];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // Without the programme the tile counts the lessons attended.
         }
     }
 

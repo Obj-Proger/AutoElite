@@ -51,6 +51,26 @@
                     <pages:StudentPathView BindingContext="{Binding Path}" />
                 </Grid>
 
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasTheory}">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Style="{StaticResource Overline}" Text="{l:Text StaffTheory.Title}" />
+                                <Label Style="{StaticResource Secondary}" Text="{Binding TheoryGroup}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" FontFamily="TextSemiBold" FontSize="17" Text="{Binding TheoryCounted}" VerticalOptions="Center" />
+                        </Grid>
+                        <ProgressBar Progress="{Binding TheoryProgress}" ProgressColor="{DynamicResource Accent}" />
+                        <Label Style="{StaticResource Caption}" Text="{Binding TheoryDebt}" />
+                        <Button
+                            Style="{StaticResource SecondaryButton}"
+                            Text="{l:Text StaffTheory.Transfer}"
+                            Command="{Binding TransferCommand}"
+                            IsVisible="{Binding CanTransfer}"
+                            HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding HasLessons}">
                     <Label Style="{StaticResource Title}" Text="{l:Text Today.Ahead}" />
                     <controls:AdaptiveGrid BindableLayout.ItemsSource="{Binding Lessons}">

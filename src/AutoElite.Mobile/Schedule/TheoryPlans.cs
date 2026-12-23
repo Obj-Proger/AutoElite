@@ -6,8 +6,9 @@ using AutoElite.Client.Offline;
 namespace AutoElite.Mobile.Schedule;
 
 /// <summary>
-/// The theory lessons a theory instructor plans: a new lesson of one of their groups on a topic of its course, a
-/// lesson moved to another time and a lesson cancelled with a reason; the students of the group are notified. These
+/// The theory lessons a theory instructor plans: a new lesson of one of their groups on a topic of its course and a
+/// lesson moved to another time; the students of the group are notified. A lesson is cancelled through
+/// <see cref="TheoryOffice"/>, which shifts the topics after it. These
 /// need the network, since the API checks the times; the groups and the topics are read from the API or, without a
 /// network, from the device.
 /// </summary>
@@ -73,13 +74,4 @@ public sealed class TheoryPlans(OfflineCache cache, Func<AutoEliteApiClient> cre
         createApi().Api.V1.TheoryLessons[lessonId].Time.PutAsync(
             new RescheduleTheoryLessonCommand { LessonId = lessonId, StartUtc = start.ToUniversalTime(), EndUtc = end.ToUniversalTime() },
             cancellationToken: cancellationToken);
-
-    /// <summary>Cancels a lesson that has no attendance yet.</summary>
-    /// <param name="lessonId">The lesson.</param>
-    /// <param name="reason">Why it is cancelled, which the students read.</param>
-    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    /// <returns>A task that completes when the lesson is cancelled.</returns>
-    public Task CancelAsync(Guid lessonId, string reason, CancellationToken cancellationToken) =>
-        createApi().Api.V1.TheoryLessons[lessonId].Cancel.PostAsync(
-            new CancelTheoryLessonCommand { LessonId = lessonId, Reason = reason }, cancellationToken: cancellationToken);
 }
