@@ -228,7 +228,8 @@
         <Setter Property="BorderWidth" Value="0" />
         <Setter Property="HeightRequest" Value="40" />
         <Setter Property="MinimumHeightRequest" Value="40" />
-        <Setter Property="Padding" Value="10,0" />
+        <!-- Narrow, as the row shares the space left between the segments: four of them fit a phone 360 wide. -->
+        <Setter Property="Padding" Value="6,0" />
         <!--
             States of its own, which leave the background to the page, which raises the chosen segment: else those of the
             main button apply, and its light hover leaves the light text of a segment unreadable.
