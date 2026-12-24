@@ -6,11 +6,11 @@ using AutoElite.Mobile.Schedule;
 namespace AutoElite.Mobile.Pages;
 
 /// <summary>
-/// The practice, a section of the settings of the school: until when a student may cancel a driving lesson, when the
+/// The practice, a section of the settings of the school: the rules of booking, until when a student may cancel a driving lesson, when the
 /// participants of a lesson are reminded, how many recent grades the quality of an instructor is judged by, and which
 /// rating of a lesson alerts the managers. The standard values come back with one command and are saved like any change.
 /// </summary>
-public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
+public sealed partial class PracticeSettingsViewModel : SettingsSectionViewModel
 {
     /// <summary>How many reminders a lesson may have.</summary>
     public const int MaxReminders = 3;
@@ -39,6 +39,14 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
         Window = new SettingValue<string>(string.Empty, text => text, Recount);
         LowRating = new SettingValue<int>(0, index => NameOf(LowRatingChoices, index), Recount);
         StandardCommand = new Command(PutStandard);
+        Rules =
+        [
+            Active = Text(), PerDay = Text(), PerWeek = Text(), Horizon = Text(), Hold = Text(), OpenToAll = Text()
+        ];
+        Switches = [OnlyPaid = OnOff(), BlockOnDebt = OnOff(), StudentChanges = OnOff(), Waiting = OnOff()];
+        Choice = new SettingValue<int>(0, index => NameOf(ChoiceNames, index), Recount);
+        Missed = new SettingValue<int>(0, index => NameOf(MissedNames, index), RecountMissed);
+        Service = new SettingValue<int>(-1, index => NameOf(ServiceNames, index), Recount);
     }
 
     /// <summary>Gets the choices of the cancellation notice, in words.</summary>
@@ -97,6 +105,8 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
         Window.Reset((saved.QualityWindowSize ?? StandardWindow).ToString(CultureInfo.CurrentCulture));
         LowRating.Reset(Math.Clamp((saved.LowRatingThreshold ?? StandardLowRating) - 1, 0, MaxLowRating - 1));
 
+        await ReadRulesAsync(cancellationToken);
+
         return settings.IsFromCache ? settings.SavedAt : null;
     }
 
@@ -106,7 +116,8 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
         OnPropertyChanged(nameof(AreRemindersChanged));
         OnPropertyChanged(nameof(RemindersWas));
 
-        return (Notice.IsChanged ? 1 : 0) + (AreRemindersChanged ? 1 : 0) + (Window.IsChanged ? 1 : 0) + (LowRating.IsChanged ? 1 : 0);
+        return (Notice.IsChanged ? 1 : 0) + (AreRemindersChanged ? 1 : 0) + (Window.IsChanged ? 1 : 0) + (LowRating.IsChanged ? 1 : 0)
+            + CountRules();
     }
 
     /// <inheritdoc />
@@ -118,6 +129,7 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
 
         Window.Cancel();
         LowRating.Cancel();
+        CancelRules();
     }
 
     /// <inheritdoc />
@@ -127,12 +139,16 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
         if (chosen.Distinct().Count() != chosen.Count)
             return AppTexts.Get("SchoolSettings.RepeatedReminder");
 
-        return WindowSize() is >= MinWindow and <= MaxWindow ? null : AppTexts.Get("SchoolSettings.WindowRange");
+        return WindowSize() is >= MinWindow and <= MaxWindow ? ValidateRules() : AppTexts.Get("SchoolSettings.WindowRange");
     }
 
     /// <inheritdoc />
-    protected override Task SaveChangesAsync(CancellationToken cancellationToken) =>
-        _school.SavePracticeAsync(
+    protected override async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        if (CountRules() > 0)
+            await _school.SavePracticeRulesAsync(ChosenRules(), cancellationToken);
+
+        await _school.SavePracticeAsync(
             new UpdatePracticeSettingsCommand
             {
                 StudentCancellationNoticeMinutes = _notices[Math.Max(0, Notice.Value)],
@@ -141,6 +157,7 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
                 LowRatingThreshold = LowRating.Value + 1
             },
             cancellationToken);
+    }
 
     private static string NameOf(IReadOnlyList<string> choices, int index) => index >= 0 && index < choices.Count ? choices[index] : "—";
 
@@ -170,5 +187,6 @@ public sealed class PracticeSettingsViewModel : SettingsSectionViewModel
 
         Window.Value = StandardWindow.ToString(CultureInfo.CurrentCulture);
         LowRating.Value = StandardLowRating - 1;
+        PutStandardRules();
     }
 }

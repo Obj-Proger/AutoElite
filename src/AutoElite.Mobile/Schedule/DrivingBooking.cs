@@ -6,17 +6,14 @@ using AutoElite.Client.Offline;
 namespace AutoElite.Mobile.Schedule;
 
 /// <summary>
-/// What a student needs to book a driving lesson: their active contracts and the free slots a contract can book in the
-/// next 30 days, read from the API or, without a network, from the device. The API decides each booking when it
-/// receives it, since a slot may be taken meanwhile.
+/// What a student needs to book a driving lesson: their active contracts and the free slots a contract can book for as
+/// long ahead as the school takes bookings, read from the API or, without a network, from the device.
 /// </summary>
 /// <param name="cache">What the user last read.</param>
 /// <param name="createApi">Creates the client of the API.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class DrivingBooking(OfflineCache cache, Func<AutoEliteApiClient> createApi, TimeProvider timeProvider)
 {
-    private static readonly TimeSpan _ahead = TimeSpan.FromDays(30);
-
     /// <summary>Reads the active contracts of the student.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The contracts.</returns>
@@ -31,21 +28,19 @@ public sealed class DrivingBooking(OfflineCache cache, Func<AutoEliteApiClient> 
         return contracts with { Value = [.. contracts.Value.Where(contract => contract.Status == ContractStatus.Active)] };
     }
 
-    /// <summary>Reads the free slots a contract can book in the next 30 days, the earliest first.</summary>
+    /// <summary>Reads the free slots a contract can book, from now until the last day the school takes bookings for.</summary>
     /// <param name="contractId">The contract.</param>
+    /// <param name="lastDay">The last day.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The slots.</returns>
-    public Task<Cached<IReadOnlyList<DrivingSlotItem>>> ReadAvailableSlotsAsync(Guid contractId, CancellationToken cancellationToken)
-    {
-        var fromUtc = timeProvider.GetUtcNow();
-
-        return ReadAvailableSlotsAsync(
+    public Task<Cached<IReadOnlyList<DrivingSlotItem>>> ReadAvailableSlotsAsync(
+        Guid contractId, DateOnly lastDay, CancellationToken cancellationToken) =>
+        ReadAvailableSlotsAsync(
             string.Create(CultureInfo.InvariantCulture, $"driving-slots/available/{contractId:N}"),
             contractId,
-            fromUtc,
-            fromUtc + _ahead,
+            timeProvider.GetUtcNow(),
+            ScheduleWeek.StartOf(lastDay.AddDays(1)),
             cancellationToken);
-    }
 
     /// <summary>Reads the free slots a contract can book in what is left of a week, for the schedule.</summary>
     /// <param name="contractId">The contract.</param>

@@ -17,6 +17,7 @@ public sealed class SchoolSettingsViewModel : ViewModel
         PracticeCommand = new Command(async () => await Routes.OpenAsync(Routes.PracticeSettings));
         SourcesCommand = new Command(async () => await OpenListAsync(SchoolList.LeadSources));
         ReasonsCommand = new Command(async () => await OpenListAsync(SchoolList.LostReasons));
+        SkillsCommand = new Command(async () => await OpenListAsync(SchoolList.DrivingSkills));
         PermissionsCommand = new Command(async () => await Routes.OpenAsync(Routes.RolePermissions));
     }
 
@@ -34,6 +35,9 @@ public sealed class SchoolSettingsViewModel : ViewModel
 
     /// <summary>Gets the command that opens the reasons a lead is lost.</summary>
     public Command ReasonsCommand { get; }
+
+    /// <summary>Gets the command that opens the skills an instructor grades.</summary>
+    public Command SkillsCommand { get; }
 
     /// <summary>Gets the command that opens what each role may do.</summary>
     public Command PermissionsCommand { get; }

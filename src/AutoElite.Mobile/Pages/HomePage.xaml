@@ -40,24 +40,76 @@
                         </VerticalStackLayout>
                     </Border>
 
+                    <!-- A student on the waiting list: the window held for them. -->
+                    <ContentView IsVisible="{Binding HasOffered}">
+                        <pages:OfferedWindowView BindingContext="{Binding Offered}" />
+                    </ContentView>
+
                     <!-- The lesson going on or the next one. -->
                     <ContentView IsVisible="{Binding HasNext}">
                         <pages:LessonCardView BindingContext="{Binding Next}" />
                     </ContentView>
 
-                    <!-- A student: the progress and the debt of their contract, and booking. -->
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding HasContract}">
+                    <!-- A student: the next driving lesson with its place and the hours, the skills, the theory and booking. -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasContract}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Style="{StaticResource Title}" Text="{l:Text Lesson.Driving}" />
+                            <VerticalStackLayout Spacing="2" IsVisible="{Binding HasDriving}">
+                                <VerticalStackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenDrivingCommand}" />
+                                </VerticalStackLayout.GestureRecognizers>
+                                <Label FontFamily="TextSemiBold" FontSize="16" Text="{Binding DrivingWhen}" />
+                                <Label Style="{StaticResource Secondary}" Text="{Binding DrivingWith}" />
+                            </VerticalStackLayout>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding HasDrivingPlace}">
+                                <controls:IconTile Icon="map-pin" Tone="Accent" />
+                                <Label Grid.Column="1" FontSize="15" Text="{Binding DrivingPlace}" VerticalOptions="Center" />
+                                <Button
+                                    Grid.Column="2"
+                                    Style="{StaticResource LinkButton}"
+                                    Text="{l:Text Practice.Map}"
+                                    Command="{Binding OpenPlaceCommand}"
+                                    VerticalOptions="Center" />
+                            </Grid>
+                            <ProgressBar Progress="{Binding DrivingProgress}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Style="{StaticResource Secondary}" Text="{Binding DrivenHours}" />
+                                <Label Grid.Column="1" FontSize="14" TextColor="{DynamicResource Danger}" Text="{Binding BurnedHours}" />
+                            </Grid>
+                            <Button
+                                Style="{StaticResource SecondaryButton}"
+                                Text="{l:Text Home.Book}"
+                                Command="{Binding BookCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HasSkills}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Style="{StaticResource Title}" Text="{l:Text Skills.Title}" />
+                            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Skills}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="pages:SkillEntry">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                            <Label FontSize="15" Text="{Binding Name}" VerticalOptions="Center" />
+                                            <Label
+                                                Grid.Column="1"
+                                                Style="{StaticResource Caption}"
+                                                Text="{Binding Earlier}"
+                                                VerticalOptions="Center"
+                                                IsVisible="{Binding HasEarlier}" />
+                                            <Label
+                                                Grid.Column="2"
+                                                FontFamily="TextSemiBold"
+                                                FontSize="16"
+                                                Text="{Binding Grade}"
+                                                VerticalOptions="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Grid IsVisible="{Binding HasContract}">
                         <controls:StatTile
-                            Title="{l:Text Lesson.Driving}"
-                            Value="{Binding DrivingHours}"
-                            Unit="{Binding CourseHours}"
-                            Progress="{Binding DrivingProgress}">
-                            <controls:StatTile.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding OpenContractsCommand}" />
-                            </controls:StatTile.GestureRecognizers>
-                        </controls:StatTile>
-                        <controls:StatTile
-                            Grid.Column="1"
                             Title="{l:Text Today.Theory}"
                             Value="{Binding TheoryAttended}"
                             Unit="{Binding TheoryUnit}"
@@ -88,12 +140,6 @@
                         ShowsChevron="True"
                         Command="{Binding OpenContractsCommand}"
                         IsVisible="{Binding HasDebt}" />
-                    <Button
-                        Style="{StaticResource SecondaryButton}"
-                        Text="{l:Text Home.Book}"
-                        Command="{Binding BookCommand}"
-                        IsVisible="{Binding IsStudent}" />
-
                     <!-- A student: their manager in the office, to write to or to call. -->
                     <Border Style="{StaticResource Card}" IsVisible="{Binding ShowsCurator}">
                         <VerticalStackLayout Spacing="14">

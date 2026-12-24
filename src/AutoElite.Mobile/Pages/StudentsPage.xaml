@@ -12,8 +12,8 @@
     Shell.NavBarIsVisible="False">
 
     <!--
-        The students tab: for a driving instructor their students, filtered by name, each with the lessons done and the
-        next one; for the office the search of all the students. A user with both roles sees both under headings.
+        The students tab: for a driving instructor their students, each with the hours driven and the next lesson, or
+        those without an instructor, each taken by its button, filtered by name; for the office the search of all the students. A user with both roles sees both under headings.
     -->
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}" RefreshColor="{DynamicResource Accent}">
         <ScrollView>
@@ -22,7 +22,27 @@
 
                 <VerticalStackLayout Spacing="10" IsVisible="{Binding IsDriver}">
                     <Label Style="{StaticResource Title}" Text="{l:Text Students.Mine}" IsVisible="{Binding HasBoth}" />
-                    <Border Style="{StaticResource Field}" MaximumWidthRequest="560" HorizontalOptions="Start">
+                    <Border Style="{StaticResource SegmentBar}" MaximumWidthRequest="560" HorizontalOptions="Start">
+                        <controls:SegmentRow>
+                            <Button Style="{StaticResource Segment}" Text="{Binding MineCaption}" Command="{Binding MineCommand}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding ShowsMine}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <Button Style="{StaticResource Segment}" Text="{Binding FreeCaption}" Command="{Binding FreeCommand}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding ShowsFree}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
+                                        <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </controls:SegmentRow>
+                    </Border>
+                    <Border Style="{StaticResource Field}">
                         <Entry
                             Text="{Binding Filter}"
                             Placeholder="{l:Text Students.Filter}"
@@ -42,6 +62,27 @@
                                     TrailingDetail="{Binding Day}"
                                     ShowsChevron="True"
                                     Command="{Binding Command}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </controls:AdaptiveGrid>
+                    <controls:AdaptiveGrid BindableLayout.ItemsSource="{Binding FreeStudents}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="pages:FreeStudentEntry">
+                                <Border Style="{StaticResource Card}" Padding="16,12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <controls:Avatar Name="{Binding Name}" PhotoId="{Binding PhotoId}" Size="40" VerticalOptions="Center" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                            <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Name}" />
+                                            <Label Style="{StaticResource Caption}" Text="{Binding Details}" />
+                                        </VerticalStackLayout>
+                                        <Button
+                                            Grid.Column="2"
+                                            Style="{StaticResource LinkButton}"
+                                            Text="{l:Text MyStudents.Take}"
+                                            Command="{Binding TakeCommand}"
+                                            VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </controls:AdaptiveGrid>

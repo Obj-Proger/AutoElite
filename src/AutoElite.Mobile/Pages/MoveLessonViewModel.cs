@@ -116,7 +116,7 @@ public sealed class MoveLessonViewModel : ViewModel, IQueryAttributable
             Icon = "car",
             Tone = StatusTone.Accent,
             Title = slot.VehicleName ?? string.Empty,
-            Subtitle = LessonTexts.DetailsOf(slot.InstructorName, slot.TrainingGroundName),
+            Subtitle = LessonTexts.DetailsOf(slot.InstructorName, slot.PlaceName),
             Time = start.ToLocalTime().ToString("t", CultureInfo.CurrentCulture),
             Day = TodayCards.DayWordOf(start, now),
             Command = new Command(async () => await MoveAsync(slotId, LessonTexts.DetailsOf(when, slot.InstructorName)))

@@ -44,6 +44,33 @@ public sealed class SchoolAdministration(OfflineCache cache, Func<AutoEliteApiCl
     public Task SavePracticeAsync(UpdatePracticeSettingsCommand practice, CancellationToken cancellationToken) =>
         createApi().Api.V1.Settings.Practice.PutAsync(practice, cancellationToken: cancellationToken);
 
+    /// <summary>Reads the rules of booking driving lessons, of missed lessons and of the waiting list.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The rules, from the API or as last read.</returns>
+    public Task<Cached<PracticeRulesDetails>> ReadPracticeRulesAsync(CancellationToken cancellationToken) =>
+        cache.GetAsync(
+            "settings/practice-rules",
+            token => createApi().Api.V1.Settings.PracticeRules.GetAsync(cancellationToken: token),
+            PracticeRulesDetails.CreateFromDiscriminatorValue,
+            cancellationToken);
+
+    /// <summary>Saves the rules of booking driving lessons, of missed lessons and of the waiting list.</summary>
+    /// <param name="rules">The rules.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>A task that completes when the rules are saved.</returns>
+    public Task SavePracticeRulesAsync(PracticeRulesDetails rules, CancellationToken cancellationToken) =>
+        createApi().Api.V1.Settings.PracticeRules.PutAsync(rules, cancellationToken: cancellationToken);
+
+    /// <summary>Reads the additional services the school sells, the hidden ones included.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    /// <returns>The services, from the API or as last read.</returns>
+    public async Task<IReadOnlyList<AdditionalServiceDetails>> ReadServicesAsync(CancellationToken cancellationToken) =>
+        (await cache.GetAsync(
+            "settings/pricing",
+            token => createApi().Api.V1.Pricing.GetAsync(cancellationToken: token),
+            PricingCatalogs.CreateFromDiscriminatorValue,
+            cancellationToken)).Value.Services ?? [];
+
     /// <summary>Reads the items of a list of the school with how many records use each.</summary>
     /// <param name="list">The list.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>

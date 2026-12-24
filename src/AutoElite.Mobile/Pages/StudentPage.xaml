@@ -11,8 +11,8 @@
 
     <!--
         The student for an instructor: the avatar, name and contacts with writing and calling, each contract on a
-        highlighted card with its practice hours as a bar and the rest of its progress as rows with icons, then the
-        lessons with the instructor as cards.
+        highlighted card with its practice hours as a bar and the rest of its progress as rows with icons, then for a
+        driving instructor the hours, the skills, each opened to the student by its eye, and the lessons with both notes.
     -->
     <ScrollView>
         <controls:SupportingPane Padding="20,12,20,32" MaximumWidthRequest="1200" HorizontalOptions="Start">
@@ -26,6 +26,8 @@
                     CanCall="{Binding HasPhone}" />
 
                 <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
+
+                <Button Text="{l:Text MyStudents.Take}" Command="{Binding TakeCommand}" IsVisible="{Binding CanTake}" />
 
                 <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding ContractEntries}">
                     <BindableLayout.ItemTemplate>
@@ -86,6 +88,55 @@
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="16">
+                <Grid IsVisible="{Binding HasPractice}">
+                    <pages:PracticeCardView BindingContext="{Binding Practice}" />
+                </Grid>
+
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasSkills}">
+                    <VerticalStackLayout Spacing="12">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Style="{StaticResource Title}" Text="{l:Text Skills.Title}" />
+                            <Label Style="{StaticResource Caption}" Text="{Binding SkillsOpen}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Skills}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="pages:SkillEntry">
+                                    <Grid ColumnDefinitions="*,Auto,32,44" ColumnSpacing="8" MinimumHeightRequest="44">
+                                        <Label FontSize="15" Text="{Binding Name}" VerticalOptions="Center" />
+                                        <Label
+                                            Grid.Column="1"
+                                            Style="{StaticResource Caption}"
+                                            Text="{Binding Earlier}"
+                                            VerticalOptions="Center"
+                                            IsVisible="{Binding HasEarlier}" />
+                                        <Label
+                                            Grid.Column="2"
+                                            FontFamily="TextSemiBold"
+                                            FontSize="16"
+                                            Text="{Binding Grade}"
+                                            HorizontalTextAlignment="End"
+                                            VerticalOptions="Center" />
+                                        <ContentView
+                                            Grid.Column="3"
+                                            SemanticProperties.Description="{Binding ToggleText}">
+                                            <ContentView.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding ToggleCommand}" />
+                                            </ContentView.GestureRecognizers>
+                                            <controls:AppIcon
+                                                Name="{Binding Icon}"
+                                                Size="20"
+                                                Color="{DynamicResource AccentText}"
+                                                HorizontalOptions="Center"
+                                                VerticalOptions="Center" />
+                                        </ContentView>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Skills.OpenHint}" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding HasLessons}">
                     <Label Style="{StaticResource Title}" Text="{l:Text Student.Lessons}" Margin="0,6,0,0" />
                     <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Lessons}">
@@ -97,7 +148,22 @@
                                         <VerticalStackLayout Grid.Column="1" Spacing="3">
                                             <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding Time}" />
                                             <Label FontSize="13" TextColor="{DynamicResource TextMuted}" Text="{Binding Outcome}" />
-                                            <Label Style="{StaticResource Caption}" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasNote}">
+                                                <controls:AppIcon
+                                                    Name="eye"
+                                                    Size="15"
+                                                    Color="{DynamicResource TextMuted}"
+                                                    VerticalOptions="Start" />
+                                                <Label Grid.Column="1" Style="{StaticResource Caption}" Text="{Binding Note}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasColleagueNote}">
+                                                <controls:AppIcon
+                                                    Name="lock"
+                                                    Size="15"
+                                                    Color="{DynamicResource TextMuted}"
+                                                    VerticalOptions="Start" />
+                                                <Label Grid.Column="1" Style="{StaticResource Caption}" Text="{Binding ColleagueNote}" />
+                                            </Grid>
                                         </VerticalStackLayout>
                                     </Grid>
                                 </Border>
@@ -105,6 +171,12 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
+
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text MyStudents.Release}"
+                    Command="{Binding ReleaseCommand}"
+                    IsVisible="{Binding CanRelease}" />
             </VerticalStackLayout>
         </controls:SupportingPane>
     </ScrollView>

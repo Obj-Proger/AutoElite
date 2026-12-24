@@ -52,12 +52,15 @@
                             SelectedIndex="{Binding VehicleIndex}" />
                     </Border>
                     <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.VehicleHint}" />
-                    <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Ground}" Margin="0,6,0,0" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text OfferSlot.Place}" Margin="0,6,0,0" />
                     <Border Style="{StaticResource Field}">
                         <Picker
-                            Title="{l:Text OfferSlot.Ground}"
-                            ItemsSource="{Binding Grounds}"
-                            SelectedIndex="{Binding GroundIndex}" />
+                            Title="{l:Text OfferSlot.Place}"
+                            ItemsSource="{Binding Places}"
+                            SelectedIndex="{Binding PlaceIndex}" />
+                    </Border>
+                    <Border Style="{StaticResource Field}" IsVisible="{Binding IsOtherPlace}">
+                        <Entry Text="{Binding OtherPlace}" Placeholder="{l:Text OfferSlot.OtherPlaceHint}" MaxLength="200" />
                     </Border>
                 </VerticalStackLayout>
             </Border>

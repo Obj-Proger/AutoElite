@@ -11,33 +11,24 @@ namespace AutoElite.Mobile.Pages;
 /// <summary>
 /// Makes the cards of the lessons, with what the user can do with them, for the home page and the schedule: the lessons
 /// of a student, whose driving booking can be cancelled before the lesson and rated after it, and the free slots they
-/// can book; the practice slots of a driving instructor, who cancels a booking before the lesson and completes it or
-/// records that the student did not come once it has started, and withdraws a slot that has not started; the theory
-/// lessons of a theory instructor, who moves or cancels a lesson before it starts and marks the attendance once it has
+/// can book; the practice slots of a driving instructor, who books a student on a free one, cancels a booking before
+/// the lesson and completes it or records that the student did not come once it has started, and withdraws a slot that
+/// has not started; the theory lessons of a theory instructor, who moves or cancels a lesson before it starts and marks the attendance once it has
 /// started; and the slots and theory lessons of every instructor for a manager, who books a student on a free slot and
-/// cancels a booking before the lesson. Every change but booking for a student, withdrawing, moving and cancelling, which
-/// need the network, goes through the offline queue; a lesson with a change that waits to be sent shows it and offers
+/// cancels a booking before the lesson. Recording a lesson and rating it go through the offline queue; booking,
+/// cancelling, withdrawing and moving need the network, since others may take the time meanwhile; a lesson with a change that waits to be sent shows it and offers
 /// nothing more until it is sent. After a change, <see cref="Changed"/> reads the page again.
 /// </summary>
 /// <param name="synchronizer">Sends the actions, at once or once the API can be reached.</param>
 /// <param name="offers">Withdraws the slots of a driving instructor.</param>
 /// <param name="timeProvider">The clock.</param>
-/// <param name="rules">The rules of the school, such as how late a student may cancel a booking.</param>
 public sealed class LessonEntries(
-    OfflineSynchronizer synchronizer, SlotOffers offers, TimeProvider timeProvider, SchoolRules rules)
+    OfflineSynchronizer synchronizer, SlotOffers offers, TimeProvider timeProvider)
 {
     private const int MaxNoteLength = 2000;
 
-    // How long before a lesson a student may still cancel its booking, once read.
-    private TimeSpan? _cancellationNotice;
-
     /// <summary>Gets or sets what reads the page again after a change.</summary>
     public Func<Task>? Changed { get; set; }
-
-    /// <summary>Reads the rules of the school the cards follow, before the lessons of a student are made.</summary>
-    /// <returns>A task that completes when the rules are read, or are known to be out of reach.</returns>
-    public async Task ReadRulesAsync() =>
-        _cancellationNotice = await rules.ReadStudentCancellationNoticeAsync(CancellationToken.None);
 
     /// <summary>Gives the slot or the theory lesson a waiting action is about, so that its lesson shows the change waiting.</summary>
     /// <param name="action">The action.</param>
@@ -179,10 +170,12 @@ public sealed class LessonEntries(
         var actions = new List<EntryAction>();
         var rating = lesson.Booking?.StudentRating;
 
-        // The school refuses a cancellation closer to the lesson than its notice, so it is not offered then.
-        var isTooLate = _cancellationNotice is { } notice && start - now < notice;
-        if (status == DrivingBookingStatus.Active && start > now && !isWaiting && !isTooLate)
-            actions.Add(new EntryAction(AppTexts.Get("Lesson.Cancel"), new Command(async () => await CancelBookingAsync(slotId))));
+        // A late cancellation costs what the rules of the school say, which the page of the cancellation tells first.
+        if (status == DrivingBookingStatus.Active && start > now && !isWaiting)
+        {
+            var request = new CancelLessonRequest(slotId, start, end, slot.InstructorName, lesson.Booking?.ContractId, Student: null);
+            actions.Add(new EntryAction(AppTexts.Get("Lesson.Cancel"), CancelBookingCommand(request)));
+        }
 
         if (status == DrivingBookingStatus.Completed && rating is null && !isWaiting)
             actions.Add(new EntryAction(AppTexts.Get("Lesson.Rate"), new Command(async () => await RateAsync(slotId)), IsMain: true));
@@ -193,16 +186,18 @@ public sealed class LessonEntries(
             Category = status == DrivingBookingStatus.NoShow ? ScheduleCategory.Inactive : ScheduleCategory.Driving,
             Title = slot.VehicleName ?? string.Empty,
             Time = LessonTexts.TimeOf(start, end),
-            Details = LessonTexts.DetailsOf(slot.InstructorName, slot.VehiclePlate, slot.TrainingGroundName),
-            Address = slot.TrainingGroundAddress,
+            Details = LessonTexts.DetailsOf(slot.InstructorName, slot.VehiclePlate, slot.PlaceName),
+            Address = AddressOf(slot),
+            MapLink = slot.PlaceMapLink,
+            Line = LessonTexts.DetailsOf(PracticeTexts.ShortName(slot.InstructorName), slot.PlaceName),
+            IsDone = status is DrivingBookingStatus.Completed or DrivingBookingStatus.NoShow,
             Status = status switch
             {
                 _ when isWaiting => AppTexts.Get("Lesson.Waiting"),
                 DrivingBookingStatus.Completed when rating is { } given => AppTexts.Format("Lesson.CompletedRated", given),
                 DrivingBookingStatus.Completed => AppTexts.Get("Lesson.Completed"),
-                DrivingBookingStatus.NoShow => AppTexts.Get("Lesson.NoShow"),
-                DrivingBookingStatus.Active when isTooLate && start > now =>
-                    AppTexts.Format("Lesson.TooLateToCancel", TodayCards.DurationOf(_cancellationNotice!.Value)),
+                DrivingBookingStatus.NoShow =>
+                    LessonTexts.DetailsOf(AppTexts.Get("Lesson.NoShow"), PracticeTexts.ConsequenceOf(lesson.Booking!)),
                 _ => null
             },
             Actions = actions,
@@ -213,13 +208,13 @@ public sealed class LessonEntries(
 
     /// <summary>
     /// Makes the card of a free slot a student can book, with the contracts that can book it; a student with more than
-    /// one chooses the contract when they book.
+    /// one chooses the contract first. The slot opens on the page of booking, with until when it is cancelled for free.
     /// </summary>
     /// <param name="slot">The slot.</param>
     /// <param name="contracts">The active contracts that can book the slot.</param>
     /// <param name="waiting">The slots and lessons with a change that waits to be sent.</param>
     /// <returns>The card, or <see langword="null"/> for a slot without its times.</returns>
-    public ScheduleEntry? FreeSlot(DrivingSlotItem slot, IReadOnlyList<ContractListItem> contracts, ISet<Guid> waiting)
+    public static ScheduleEntry? FreeSlot(DrivingSlotItem slot, IReadOnlyList<ContractListItem> contracts, ISet<Guid> waiting)
     {
         ArgumentNullException.ThrowIfNull(contracts);
         ArgumentNullException.ThrowIfNull(waiting);
@@ -230,15 +225,19 @@ public sealed class LessonEntries(
         var actions = new List<EntryAction>();
         if (!isWaiting && contracts.Count > 0)
             actions.Add(new EntryAction(
-                AppTexts.Get("Lesson.Book"), new Command(async () => await BookAsync(slotId, contracts)), IsMain: true));
+                AppTexts.Get("Lesson.Book"), new Command(async () => await OpenBookingAsync(slotId, contracts)), IsMain: true));
 
         return new ScheduleEntry
         {
             Kind = AppTexts.Get("Lesson.FreeSlot"),
             Category = ScheduleCategory.Free,
             Title = slot.VehicleName ?? AppTexts.Get("Lesson.FreeSlot"),
+            Heading = AppTexts.Get("Lesson.Free"),
             Time = LessonTexts.TimeOf(start, end),
-            Details = LessonTexts.DetailsOf(slot.InstructorName, slot.VehiclePlate, slot.TrainingGroundName),
+            Details = LessonTexts.DetailsOf(slot.InstructorName, slot.VehiclePlate, slot.PlaceName),
+            Address = AddressOf(slot),
+            MapLink = slot.PlaceMapLink,
+            Line = LessonTexts.DetailsOf(PracticeTexts.ShortName(slot.InstructorName), slot.PlaceName),
             Status = isWaiting ? AppTexts.Get("Lesson.Waiting") : null,
             Actions = actions,
             Start = start,
@@ -270,7 +269,7 @@ public sealed class LessonEntries(
             {
                 actions.Add(new EntryAction(
                     AppTexts.Get("Lesson.Complete"),
-                    new Command(async () => await CompleteAsync(slotId, start, end, student, booking.StudentPhotoDocumentId)),
+                    new Command(async () => await CompleteAsync(slot, booking)),
                     IsMain: true));
                 actions.Add(new EntryAction(
                     AppTexts.Get("Lesson.MarkNoShow"), new Command(async () => await MarkNoShowAsync(slotId))));
@@ -278,9 +277,14 @@ public sealed class LessonEntries(
             else
             {
                 actions.Add(new EntryAction(
-                    AppTexts.Get("Lesson.Cancel"), new Command(async () => await CancelBookingAsync(slotId))));
+                    AppTexts.Get("Lesson.Cancel"),
+                    CancelBookingCommand(new CancelLessonRequest(slotId, start, end, slot.InstructorName, booking.ContractId, student))));
             }
         }
+
+        var isBooked = booking is { Status: not DrivingBookingStatus.Cancelled };
+        if (!isBooked && slotStatus == DrivingSlotStatus.Available && start > now && !isWaiting)
+            actions.Add(BookStudentAction(slot, isOwn: true));
 
         if (booking is { StudentId: { } studentId, Status: not DrivingBookingStatus.Cancelled })
         {
@@ -298,16 +302,6 @@ public sealed class LessonEntries(
                 AppTexts.Get("Lesson.Withdraw"), new Command(async () => await WithdrawAsync(slotId, isBookedNow))));
         }
 
-        string? status = null;
-        if (isWaiting)
-            status = AppTexts.Get("Lesson.Waiting");
-        else if (booking is { Status: DrivingBookingStatus.Completed, ActualHours: var hours })
-            status = AppTexts.Format("Lesson.CompletedHours", hours?.ToString("0.##", CultureInfo.CurrentCulture));
-        else if (booking is { Status: DrivingBookingStatus.NoShow })
-            status = AppTexts.Get("Lesson.StudentNoShow");
-
-        var isBooked = booking is { Status: not DrivingBookingStatus.Cancelled };
-
         return new ScheduleEntry
         {
             Kind = AppTexts.Get("Lesson.Driving"),
@@ -318,10 +312,15 @@ public sealed class LessonEntries(
                 _ => ScheduleCategory.Free
             },
             Title = isBooked ? student : AppTexts.Get("Lesson.Free"),
+            Heading = isBooked ? student : AppTexts.Get("Lesson.Free"),
             Time = LessonTexts.TimeOf(start, end),
-            Details = LessonTexts.DetailsOf(slot.VehicleName, slot.VehiclePlate, slot.TrainingGroundName),
-            Address = slot.TrainingGroundAddress,
-            Status = status,
+            Details = LessonTexts.DetailsOf(slot.VehicleName, slot.VehiclePlate, slot.PlaceName, booking?.BookingComment),
+            Address = AddressOf(slot),
+            MapLink = slot.PlaceMapLink,
+            Line = slot.PlaceName ?? string.Empty,
+            IsDone = isBooked && booking!.Status != DrivingBookingStatus.Active,
+            AwaitsRecord = booking?.Status == DrivingBookingStatus.Active && start <= now && !isWaiting,
+            Status = StatusOf(slot, booking, now, isWaiting),
             Actions = actions,
             Start = start,
             End = end
@@ -353,17 +352,14 @@ public sealed class LessonEntries(
         var time = LessonTexts.TimeOf(start, end);
         var actions = new List<EntryAction>();
         if (canBook && !isBooked && slotStatus == DrivingSlotStatus.Available && start > now && !isWaiting)
-        {
-            var request = new BookStudentRequest(
-                slotId, LessonTexts.DetailsOf(time, slot.InstructorName, slot.VehicleName), slot.Category, slot.Transmission);
-            actions.Add(new EntryAction(
-                AppTexts.Get("Lesson.BookStudent"),
-                new Command(async () => await Routes.OpenAsync(
-                    Routes.BookStudent, new Dictionary<string, object> { [BookStudentViewModel.SlotParameter] = request }))));
-        }
+            actions.Add(BookStudentAction(slot, isOwn: false));
 
         if (canBook && booking is { Status: DrivingBookingStatus.Active } && start > now && !isWaiting)
-            actions.Add(new EntryAction(AppTexts.Get("Lesson.Cancel"), new Command(async () => await CancelBookingAsync(slotId))));
+        {
+            var request = new CancelLessonRequest(
+                slotId, start, end, slot.InstructorName, booking.ContractId, booking.StudentName ?? string.Empty);
+            actions.Add(new EntryAction(AppTexts.Get("Lesson.Cancel"), CancelBookingCommand(request)));
+        }
 
         if (isBooked && booking!.StudentId is { } studentId)
         {
@@ -373,14 +369,6 @@ public sealed class LessonEntries(
                 new Command(async () => await Routes.OpenAsync(
                     Routes.ManagedStudent, new Dictionary<string, object> { [ManagedStudentViewModel.StudentParameter] = request }))));
         }
-
-        string? status = null;
-        if (isWaiting)
-            status = AppTexts.Get("Lesson.Waiting");
-        else if (booking is { Status: DrivingBookingStatus.Completed, ActualHours: var hours })
-            status = AppTexts.Format("Lesson.CompletedHours", hours?.ToString("0.##", CultureInfo.CurrentCulture));
-        else if (booking is { Status: DrivingBookingStatus.NoShow })
-            status = AppTexts.Get("Lesson.StudentNoShow");
 
         return new ScheduleEntry
         {
@@ -392,9 +380,15 @@ public sealed class LessonEntries(
                 _ => ScheduleCategory.Free
             },
             Title = isBooked ? booking!.StudentName ?? string.Empty : AppTexts.Get("Lesson.Free"),
+            Heading = isBooked ? booking!.StudentName : AppTexts.Get("Lesson.Free"),
             Time = time,
-            Details = LessonTexts.DetailsOf(slot.InstructorName, slot.VehicleName, slot.VehiclePlate, slot.TrainingGroundName),
-            Status = status,
+            Details = LessonTexts.DetailsOf(slot.InstructorName, slot.VehicleName, slot.VehiclePlate, slot.PlaceName),
+            Address = AddressOf(slot),
+            MapLink = slot.PlaceMapLink,
+            Line = LessonTexts.DetailsOf(PracticeTexts.ShortName(slot.InstructorName), slot.PlaceName),
+            IsDone = isBooked && booking!.Status != DrivingBookingStatus.Active,
+            AwaitsRecord = booking?.Status == DrivingBookingStatus.Active && start <= now && !isWaiting,
+            Status = StatusOf(slot, booking, now, isWaiting),
             Actions = actions,
             Start = start,
             End = end,
@@ -497,19 +491,57 @@ public sealed class LessonEntries(
         };
     }
 
-    // The completion page asks for the hours, the grades and the note, and sends the completion through the queue.
-    private static Task CompleteAsync(
-        Guid slotId, DateTimeOffset start, DateTimeOffset end, string student, Guid? photoId) =>
-        Routes.OpenAsync(
+    // The place as the maps find it: its address, else its name, which may be typed as an address.
+    private static string? AddressOf(DrivingSlotItem slot) =>
+        string.IsNullOrWhiteSpace(slot.PlaceAddress) ? slot.PlaceName : slot.PlaceAddress;
+
+    // The state of a slot as the instructor and the office see it: what the lesson came to, or that it is to be recorded.
+    private static string? StatusOf(DrivingSlotItem slot, DrivingBookingItem? booking, DateTimeOffset now, bool isWaiting) => booking?.Status switch
+    {
+        _ when isWaiting => AppTexts.Get("Lesson.Waiting"),
+        DrivingBookingStatus.Completed => AppTexts.Format("Lesson.CompletedHours", PracticeTexts.Number(booking.ActualHours)),
+        DrivingBookingStatus.NoShow => LessonTexts.DetailsOf(AppTexts.Get("Lesson.StudentNoShow"), PracticeTexts.ConsequenceOf(booking)),
+        DrivingBookingStatus.Active when slot.StartUtc <= now => AppTexts.Get("Lesson.ToRecord"),
+        DrivingBookingStatus.Active => null,
+        _ => slot.HeldForStudentId is not null && slot.HeldUntilUtc > now ? AppTexts.Get("Lesson.Held") : null
+    };
+
+    // Books a student on a free slot: the office any, an instructor one of theirs or without an instructor.
+    private static EntryAction BookStudentAction(DrivingSlotItem slot, bool isOwn) =>
+        new(
+            AppTexts.Get("Lesson.BookStudent"),
+            new Command(async () => await Routes.OpenAsync(
+                Routes.BookStudent,
+                new Dictionary<string, object> { [BookStudentViewModel.SlotParameter] = new BookStudentRequest(slot, isOwn) })),
+            IsMain: true);
+
+    // The page of the cancellation tells what it costs, asks for the reason and cancels.
+    private static Command CancelBookingCommand(CancelLessonRequest request) =>
+        new(async () => await Routes.OpenAsync(
+            Routes.CancelLesson, new Dictionary<string, object> { [CancelLessonViewModel.LessonParameter] = request }));
+
+    // The completion page asks for the hours, the grades and the notes, and sends the completion through the queue.
+    private static Task CompleteAsync(DrivingSlotItem slot, DrivingBookingItem booking)
+    {
+        var (start, end) = (slot.StartUtc!.Value, slot.EndUtc!.Value);
+
+        return Routes.OpenAsync(
             Routes.Completion,
             new Dictionary<string, object>
             {
                 [CompletionViewModel.RequestParameter] = new CompletionRequest(
-                    slotId, Math.Round((decimal)(end - start).TotalHours, 2), student, photoId, LessonTexts.TimeOf(start, end))
+                    slot.Id!.Value,
+                    booking.Id,
+                    booking.ContractId,
+                    Math.Round((decimal)(end - start).TotalHours, 2),
+                    booking.StudentName ?? string.Empty,
+                    booking.StudentPhotoDocumentId,
+                    LessonTexts.TimeOf(start, end))
             });
+    }
 
     // A student with more than one contract that can book the slot chooses the one the lesson is taken under.
-    private async Task BookAsync(Guid slotId, IReadOnlyList<ContractListItem> contracts)
+    private static async Task OpenBookingAsync(Guid slotId, IReadOnlyList<ContractListItem> contracts)
     {
         var contract = contracts[0];
         if (contracts.Count > 1)
@@ -525,19 +557,9 @@ public sealed class LessonEntries(
         }
 
         if (contract.Id is { } contractId)
-            await SubmitAsync(new BookDrivingSlot(slotId, contractId));
-    }
-
-    private async Task CancelBookingAsync(Guid slotId)
-    {
-        var reason = await Shell.Current.DisplayPromptAsync(
-            AppTexts.Get("Lesson.CancelTitle"),
-            AppTexts.Get("Lesson.CancelReason"),
-            AppTexts.Get("Lesson.CancelConfirm"),
-            AppTexts.Get("Lesson.Keep"),
-            maxLength: MaxNoteLength);
-        if (!string.IsNullOrWhiteSpace(reason))
-            await SubmitAsync(new CancelDrivingBooking(slotId, reason.Trim()));
+            await Routes.OpenAsync(
+                Routes.Booking,
+                new Dictionary<string, object> { [BookingViewModel.RequestParameter] = new BookingRequest(contractId, slotId) });
     }
 
     // The instructor gives the reason, which a booked student reads; the slot is gone from the schedule once withdrawn.

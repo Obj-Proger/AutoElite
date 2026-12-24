@@ -5,7 +5,8 @@ namespace AutoElite.Mobile.Controls;
 /// <summary>
 /// Cards of the same kind, such as the leads or the contracts, in as many columns of equal width as fit, each at least
 /// <see cref="MinItemWidth"/> wide and at most <see cref="MaxColumns"/>: one column on a phone, a grid on a wide window.
-/// There are never more columns than cards, so that a lone card takes the whole width; a row is as tall as its tallest
+/// There are never more columns than cards, so that a lone card takes the whole width, unless
+/// <see cref="KeepsColumns"/> keeps the grids of a list of days alike; a row is as tall as its tallest
 /// card.
 /// </summary>
 public sealed class AdaptiveGrid : Layout
@@ -25,6 +26,20 @@ public sealed class AdaptiveGrid : Layout
     /// <summary>Identifies the <see cref="FillsLastRow"/> property.</summary>
     public static readonly BindableProperty FillsLastRowProperty = BindableProperty.Create(
         nameof(FillsLastRow), typeof(bool), typeof(AdaptiveGrid), false, propertyChanged: OnLayoutChanged);
+
+    /// <summary>Identifies the <see cref="KeepsColumns"/> property.</summary>
+    public static readonly BindableProperty KeepsColumnsProperty = BindableProperty.Create(
+        nameof(KeepsColumns), typeof(bool), typeof(AdaptiveGrid), false, propertyChanged: OnLayoutChanged);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether there are as many columns as fit even when the cards are fewer, so that
+    /// a day with one window looks like the days around it.
+    /// </summary>
+    public bool KeepsColumns
+    {
+        get => (bool)GetValue(KeepsColumnsProperty);
+        set => SetValue(KeepsColumnsProperty, value);
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the cards of a last row that is not full share its width, so that figures
@@ -113,7 +128,7 @@ public sealed class AdaptiveGrid : Layout
             var spacing = grid.Spacing;
             var columns = (int)Math.Floor((width + spacing) / (Math.Max(1, grid.MinItemWidth) + spacing));
             var cards = grid.Count(child => child.Visibility != Visibility.Collapsed);
-            columns = Math.Clamp(columns, 1, Math.Max(1, Math.Min(grid.MaxColumns, cards)));
+            columns = Math.Clamp(columns, 1, Math.Max(1, grid.KeepsColumns ? grid.MaxColumns : Math.Min(grid.MaxColumns, cards)));
 
             return (columns, Math.Max(0, (width - ((columns - 1) * spacing)) / columns));
         }

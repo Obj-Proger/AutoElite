@@ -74,6 +74,18 @@ internal static class Routes
     /// <summary>The attendance at a theory lesson, opened over the home page with the lesson in the query.</summary>
     public const string Attendance = "attendance";
 
+    /// <summary>The choice of the own instructor of a contract, opened with a <see cref="ContractPracticeRequest"/>.</summary>
+    public const string ChooseInstructor = "choose-instructor";
+
+    /// <summary>What a student on the waiting list waits for, opened with a <see cref="ContractPracticeRequest"/>.</summary>
+    public const string WaitingList = "waiting-list";
+
+    /// <summary>Cancelling a driving lesson booked, opened with a <see cref="CancelLessonRequest"/>.</summary>
+    public const string CancelLesson = "cancel-lesson";
+
+    /// <summary>The typical week of a driving instructor, opened over the schedule.</summary>
+    public const string TypicalWeek = "typical-week";
+
     /// <summary>Completing a driving lesson, opened over the home page with a <see cref="CompletionRequest"/>.</summary>
     public const string Completion = "completion";
 

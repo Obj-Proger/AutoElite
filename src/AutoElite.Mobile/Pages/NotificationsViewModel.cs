@@ -147,6 +147,10 @@ public sealed class NotificationsViewModel : ViewModel
     {
         NotificationType.DrivingLessonBooked or NotificationType.RateDrivingLesson => ("car", StatusTone.Accent),
         NotificationType.DrivingBookingCancelled => ("circle-x", StatusTone.Danger),
+        NotificationType.DrivingWindowOffered => ("car", StatusTone.Success),
+        NotificationType.DrivingLessonMoved => ("calendar", StatusTone.Accent),
+        NotificationType.DrivingLessonMissed => ("calendar-x", StatusTone.Warning),
+        NotificationType.OwnInstructorChanged => ("arrow-right-left", StatusTone.Neutral),
         NotificationType.LowDrivingLessonRating => ("triangle-alert", StatusTone.Warning),
         NotificationType.TheoryLessonChanged => ("book-open", StatusTone.Neutral),
         NotificationType.LessonReminder => ("clock", StatusTone.Accent),
@@ -169,8 +173,9 @@ public sealed class NotificationsViewModel : ViewModel
     {
         NotificationType.NewMessage => Routes.GoToAsync(Routes.Main + "/chats"),
         NotificationType.DrivingLessonBooked or NotificationType.DrivingBookingCancelled or NotificationType.RateDrivingLesson
-            or NotificationType.TheoryLessonChanged or NotificationType.LessonReminder or NotificationType.EnrolledInGroup
+            or NotificationType.DrivingLessonMoved or NotificationType.DrivingLessonMissed or NotificationType.TheoryLessonChanged or NotificationType.LessonReminder or NotificationType.EnrolledInGroup
             or NotificationType.ExamChanged or NotificationType.ExamReminder => Routes.GoToAsync(Routes.Schedule),
+        NotificationType.DrivingWindowOffered or NotificationType.OwnInstructorChanged => Routes.GoToAsync(Routes.Home),
         NotificationType.ExamResult => Routes.GoToAsync(Routes.Main + "/study"),
         NotificationType.PaymentConfirmed or NotificationType.PaymentRefunded => Routes.OpenAsync(Routes.Contracts),
         NotificationType.TaskAssigned or NotificationType.TaskOverdue => Routes.OpenAsync(Routes.Tasks),

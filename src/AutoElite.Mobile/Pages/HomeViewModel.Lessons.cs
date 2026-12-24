@@ -11,7 +11,8 @@ namespace AutoElite.Mobile.Pages;
 /// The lessons on the page of today, those of a student, of a driving instructor or of a theory instructor, read for
 /// the next weeks; <see cref="LessonEntries"/> makes them with what the user can do with them, and
 /// <see cref="TodayCards"/> the highlighted card of the next one and the rows of the following ones. A student also
-/// sees the progress and the debt of their active contract.
+/// sees the window held for them, their practice, the skills opened for them, the theory and the debt of their active
+/// contract.
 /// </summary>
 public sealed partial class HomeViewModel
 {
@@ -21,7 +22,8 @@ public sealed partial class HomeViewModel
     // The free slots of an instructor are counted for this many days ahead.
     private static readonly TimeSpan _week = TimeSpan.FromDays(7);
 
-    // The next lesson in its card, the following ones as rows, and the figures of the day of an instructor.
+    // The next lesson in its card, the following ones as rows, without the free windows, which are only counted, and the
+    // figures of the day of an instructor.
     private void ShowLessons()
     {
         var now = _timeProvider.GetUtcNow();
@@ -29,7 +31,7 @@ public sealed partial class HomeViewModel
         Next = next is null ? null : TodayCards.CardOf(next, now);
         Rows =
         [
-            .. Lessons.Where(lesson => lesson != next && lesson.End > now)
+            .. Lessons.Where(lesson => lesson != next && lesson.End > now && lesson.Category != ScheduleCategory.Free)
                 .Take(RowCount)
                 .Select(lesson => TodayCards.RowOf(lesson, now))
         ];
@@ -40,13 +42,47 @@ public sealed partial class HomeViewModel
             .Where(lesson => lesson.Start.ToLocalTime().Date == today
                 && lesson.Category is ScheduleCategory.Driving or ScheduleCategory.Theory or ScheduleCategory.Inactive)
             .ToList();
-        var held = ofDay.Count(lesson => lesson.End <= now);
+        var held = ofDay.Count(lesson => lesson.IsDone || (lesson.Category == ScheduleCategory.Theory && lesson.End <= now));
         LessonsHeld = held.ToString(culture);
         LessonsOfDay = ofDay.Count == 0 ? AppTexts.Get("Today.NoLessons") : AppTexts.Format("Today.OfHeld", ofDay.Count);
         DayProgress = ofDay.Count > 0 ? (double)held / ofDay.Count : 0;
         FreeSlots = Lessons
             .Count(lesson => lesson.Category == ScheduleCategory.Free && lesson.Start > now && lesson.Start - now < _week)
             .ToString(culture);
+    }
+
+    // The next driving lesson with its place, unless the highlighted card shows it already, as the card of the practice.
+    private void ShowDriving()
+    {
+        var now = _timeProvider.GetUtcNow();
+        var next = TodayCards.NextOf(Lessons, now);
+        var driving = Lessons.FirstOrDefault(lesson => lesson.Category == ScheduleCategory.Driving && lesson.Start > now && !lesson.IsDone);
+        _driving = driving;
+        HasDriving = driving is not null && driving != next;
+        DrivingWhen = driving?.Start.ToLocalTime().ToString("ddd d MMMM, HH:mm", CultureInfo.CurrentCulture) ?? string.Empty;
+        DrivingWith = LessonTexts.DetailsOf(driving?.Title, driving?.Details);
+        DrivingPlace = driving?.Address;
+    }
+
+    // The window held for the student, the hours of their practice and the grades of the skills opened for them.
+    private async Task ShowPracticeAsync(Guid contractId)
+    {
+        try
+        {
+            var practice = (await _practice.ReadAsync(contractId, CancellationToken.None)).Value;
+            Offered = OfferedWindow.Of(practice, _practice, _timeProvider.GetUtcNow(), LoadAsync);
+            var (planned, driven) = (practice.Hours?.Planned ?? 0, practice.Hours?.Driven ?? 0);
+            DrivenHours = AppTexts.Format("Practice.DrivenOf", PracticeTexts.Number(driven), PracticeTexts.Number(planned));
+            DrivingProgress = planned > 0 ? Math.Clamp(driven / planned, 0, 1) : 0;
+            BurnedHours = practice.Hours?.Burned is > 0 and var burned
+                ? AppTexts.Format("Missed.Burned", PracticeTexts.Number(burned))
+                : null;
+            Skills = SkillEntry.GradedOf((await _practice.ReadSkillsAsync(contractId, CancellationToken.None)).Value);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The practice is shown once it can be read.
+        }
     }
 
     // The hours driven, the theory attended and the debt of the active contract of a student; without a network the
@@ -60,22 +96,20 @@ public sealed partial class HomeViewModel
             {
                 HasContract = false;
                 HasDebt = false;
+                Offered = null;
+                Skills = [];
 
                 return;
             }
 
             var contract = (await _contracts.ReadDetailsAsync(contractId, CancellationToken.None)).Value;
             var culture = CultureInfo.CurrentCulture;
-            var driven = contract.CompletedPracticeHours ?? 0;
-            var course = contract.CoursePracticeHours ?? 0;
-            DrivingHours = driven.ToString("0.#", culture);
-            CourseHours = AppTexts.Format("Today.OfHours", course);
-            DrivingProgress = course > 0 ? Math.Clamp(driven / course, 0, 1) : 0;
             TheoryAttended = (contract.AttendedTheoryLessons ?? 0).ToString(culture);
             TheoryUnit = AppTexts.Get("Today.Attended");
             TheoryProgress = 0;
             TheoryDebt = [];
             HasContract = true;
+            await ShowPracticeAsync(contractId);
             await ShowTheoryAsync(contractId);
 
             var debt = contract.DebtAmount ?? 0;
@@ -133,7 +167,6 @@ public sealed partial class HomeViewModel
         try
         {
             lessons = await _schedule.ReadAsync(CancellationToken.None);
-            await _entries.ReadRulesAsync();
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -163,8 +196,25 @@ public sealed partial class HomeViewModel
         }
 
         entries.AddRange(slots.Value.Select(slot => _entries.DrivingSlot(slot, waitingSlots)).OfType<ScheduleEntry>());
+        if (!slots.IsFromCache)
+            _toPrepare = ContractsToRecord(slots.Value);
 
         return slots.IsFromCache ? slots.SavedAt : null;
+    }
+
+    // The contracts whose lessons the instructor records today and tomorrow, whose skills and notes the device keeps, so
+    // that a lesson is completed without a network too.
+    private List<Guid> ContractsToRecord(IReadOnlyList<DrivingScheduleItem> slots)
+    {
+        var until = _timeProvider.GetUtcNow().AddDays(2);
+
+        return
+        [
+            .. slots.Where(item => item.Slot?.StartUtc < until && item.Booking?.Status == DrivingBookingStatus.Active)
+                .Select(item => item.Booking?.ContractId)
+                .OfType<Guid>()
+                .Distinct()
+        ];
     }
 
     // Adds the theory lessons of the theory instructor and gives when they were read, if they come from the device.

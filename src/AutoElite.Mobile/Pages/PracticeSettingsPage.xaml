@@ -10,13 +10,98 @@
     Title="{l:Text SchoolSettings.Practice}">
 
     <!--
-        The cancellation of a lesson by a student, the reminders before a lesson and the quality of instruction, each a
+        How much a student books and with whom, the cancellation and what a missed lesson costs, the waiting list, the reminders before a lesson and the quality of instruction, each a
         card; the standard values come back with one button, and the bar saves the changes.
     -->
     <Grid RowDefinitions="*,Auto">
         <ScrollView>
             <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="720">
                 <controls:NoticeBanner Text="{Binding Offline}" Tone="Warning" />
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text Settings.BookingTitle}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.ActiveBookings}"
+                            IsInline="True"
+                            IsChanged="{Binding Active.IsChanged}"
+                            Was="{Binding Active.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding Active.Value}" Keyboard="Numeric" MaxLength="3" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.HoursPerDay}"
+                            IsInline="True"
+                            IsChanged="{Binding PerDay.IsChanged}"
+                            Was="{Binding PerDay.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding PerDay.Value}" Keyboard="Numeric" MaxLength="3" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.HoursPerWeek}"
+                            IsInline="True"
+                            IsChanged="{Binding PerWeek.IsChanged}"
+                            Was="{Binding PerWeek.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding PerWeek.Value}" Keyboard="Numeric" MaxLength="3" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.Horizon}"
+                            Hint="{l:Text Settings.HorizonHint}"
+                            IsInline="True"
+                            IsChanged="{Binding Horizon.IsChanged}"
+                            Was="{Binding Horizon.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding Horizon.Value}" Keyboard="Numeric" MaxLength="3" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.OnlyPaid}"
+                            Hint="{l:Text Settings.OnlyPaidHint}"
+                            IsInline="True"
+                            IsChanged="{Binding OnlyPaid.IsChanged}"
+                            Was="{Binding OnlyPaid.Was}">
+                            <Switch IsToggled="{Binding OnlyPaid.Value}" OnColor="{DynamicResource Accent}" />
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.BlockOnDebt}"
+                            IsInline="True"
+                            IsChanged="{Binding BlockOnDebt.IsChanged}"
+                            Was="{Binding BlockOnDebt.Was}">
+                            <Switch IsToggled="{Binding BlockOnDebt.Value}" OnColor="{DynamicResource Accent}" />
+                        </controls:SettingRow>
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Settings.StaffNoLimits}" Margin="0,4,0,8" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text Settings.InstructorTitle}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.InstructorRule}"
+                            IsChanged="{Binding Choice.IsChanged}"
+                            Was="{Binding Choice.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Picker ItemsSource="{Binding ChoiceNames}" SelectedIndex="{Binding Choice.Value}" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.ChangesInstructor}"
+                            Hint="{l:Text Settings.ChangesInstructorHint}"
+                            IsInline="True"
+                            IsChanged="{Binding StudentChanges.IsChanged}"
+                            Was="{Binding StudentChanges.Was}">
+                            <Switch IsToggled="{Binding StudentChanges.Value}" OnColor="{DynamicResource Accent}" />
+                        </controls:SettingRow>
+                    </VerticalStackLayout>
+                </Border>
                 <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
                     <VerticalStackLayout>
                         <Label Style="{StaticResource Title}" Text="{l:Text SchoolSettings.CancellationTitle}" />
@@ -27,6 +112,60 @@
                             Was="{Binding Notice.Was}">
                             <Border Style="{StaticResource Field}">
                                 <Picker ItemsSource="{Binding NoticeChoices}" SelectedIndex="{Binding Notice.Value}" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.MissedTitle}"
+                            Hint="{l:Text Settings.MissedForgive}"
+                            IsChanged="{Binding Missed.IsChanged}"
+                            Was="{Binding Missed.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Picker ItemsSource="{Binding MissedNames}" SelectedIndex="{Binding Missed.Value}" />
+                            </Border>
+                        </controls:SettingRow>
+                        <controls:SettingRow
+                            Title="{l:Text Settings.MissedService}"
+                            IsVisible="{Binding ChoosesService}"
+                            IsChanged="{Binding Service.IsChanged}"
+                            Was="{Binding Service.Was}">
+                            <Border Style="{StaticResource Field}">
+                                <Picker ItemsSource="{Binding ServiceNames}" SelectedIndex="{Binding Service.Value}" />
+                            </Border>
+                        </controls:SettingRow>
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Settings.NoServices}" Margin="0,4,0,8" IsVisible="{Binding HasNoServices}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsLoaded}">
+                    <VerticalStackLayout>
+                        <Label Style="{StaticResource Title}" Text="{l:Text Waiting.Title}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.WaitingOn}"
+                            Hint="{l:Text Settings.WaitingHint}"
+                            IsInline="True"
+                            IsChanged="{Binding Waiting.IsChanged}"
+                            Was="{Binding Waiting.Was}">
+                            <Switch IsToggled="{Binding Waiting.Value}" OnColor="{DynamicResource Accent}" />
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.Hold}"
+                            IsInline="True"
+                            IsChanged="{Binding Hold.IsChanged}"
+                            Was="{Binding Hold.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding Hold.Value}" Keyboard="Numeric" MaxLength="3" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </controls:SettingRow>
+                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                        <controls:SettingRow
+                            Title="{l:Text Settings.OpenToAll}"
+                            Hint="{l:Text Settings.OpenToAllHint}"
+                            IsInline="True"
+                            IsChanged="{Binding OpenToAll.IsChanged}"
+                            Was="{Binding OpenToAll.Was}">
+                            <Border Style="{StaticResource Field}" WidthRequest="76">
+                                <Entry Text="{Binding OpenToAll.Value}" Keyboard="Numeric" MaxLength="3" HorizontalTextAlignment="Center" />
                             </Border>
                         </controls:SettingRow>
                     </VerticalStackLayout>

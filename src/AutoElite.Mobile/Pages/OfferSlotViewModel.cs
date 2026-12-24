@@ -1,4 +1,3 @@
-using System.Globalization;
 using AutoElite.Client.Api.Models;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
@@ -8,8 +7,9 @@ namespace AutoElite.Mobile.Pages;
 
 /// <summary>
 /// A new practice slot of a driving instructor: its day, start and length, the vehicle, which decides the category
-/// and the gearbox of the students who can book it, and the training ground where the lesson starts, if any. The API
-/// checks that the instructor and the vehicle are free then; offering needs the network.
+/// and the gearbox of the students who can book it, and the place where the lesson starts, if any. The API
+/// checks that the instructor and the vehicle are free then; offering needs the network. The vehicle, the place and the
+/// length of the typical week of the instructor are chosen at first.
 /// </summary>
 public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
 {
@@ -17,23 +17,26 @@ public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
     public const string SlotParameter = "slot";
 
     // The lengths a slot can have, in minutes.
-    private static readonly int[] _lengths = [60, 90, 120, 180, 240];
+    private static readonly int[] _lengths = [45, 60, 90, 120, 180, 240];
 
     private readonly SlotOffers _offers;
+    private readonly PracticeBook _practice;
     private readonly TimeProvider _timeProvider;
     private StartChoices? _starts;
     private IReadOnlyList<Guid> _vehicleIds = [];
-    private IReadOnlyList<Guid?> _groundIds = [];
+    private IReadOnlyList<Guid?> _placeIds = [];
 
     /// <summary>Initializes a new instance of the <see cref="OfferSlotViewModel"/> class.</summary>
     /// <param name="offers">The slots of the instructor.</param>
+    /// <param name="practice">The typical week of the instructor.</param>
     /// <param name="timeProvider">The clock.</param>
-    public OfferSlotViewModel(SlotOffers offers, TimeProvider timeProvider)
+    public OfferSlotViewModel(SlotOffers offers, PracticeBook practice, TimeProvider timeProvider)
     {
         _offers = offers;
+        _practice = practice;
         _timeProvider = timeProvider;
         Lengths = [.. _lengths.Select(LengthName)];
-        LengthIndex = Array.IndexOf(_lengths, 120);
+        LengthIndex = Array.IndexOf(_lengths, 90);
         OfferCommand = new Command(async () => await OfferAsync(), () => !IsBusy);
         Choose(_timeProvider.GetLocalNow().AddHours(1));
     }
@@ -90,19 +93,33 @@ public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
         set => SetProperty(ref field, value);
     } = -1;
 
-    /// <summary>Gets the training grounds, after the choice of none.</summary>
-    public IReadOnlyList<string> Grounds
+    /// <summary>Gets the places, after the choice of none and before another place, which is typed.</summary>
+    public IReadOnlyList<string> Places
     {
         get;
         private set => SetProperty(ref field, value);
     } = [];
 
-    /// <summary>Gets or sets the training ground, by its position; the first is none.</summary>
-    public int GroundIndex
+    /// <summary>Gets or sets the place, by its position; the first is none and the last another place.</summary>
+    public int PlaceIndex
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(IsOtherPlace));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the place is typed rather than chosen from the list.</summary>
+    public bool IsOtherPlace => _placeIds.Count > 0 && PlaceIndex == _placeIds.Count;
+
+    /// <summary>Gets or sets another place, as the instructor types it.</summary>
+    public string OtherPlace
     {
         get;
         set => SetProperty(ref field, value);
-    }
+    } = string.Empty;
 
     /// <summary>Gets why the slot could not be offered, or that the lists are from the device, or <see langword="null"/>.</summary>
     public string? Message
@@ -140,22 +157,28 @@ public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
             Choose(request.Start);
     }
 
-    /// <summary>Reads the vehicles and the training grounds.</summary>
+    /// <summary>Reads the vehicles and the places.</summary>
     /// <returns>A task that completes when they can be chosen.</returns>
     public async Task LoadAsync()
     {
         try
         {
             var vehicles = await _offers.ReadVehiclesAsync(CancellationToken.None);
-            var grounds = await _offers.ReadGroundsAsync(CancellationToken.None);
+            var listed = await _offers.ReadPlacesAsync(CancellationToken.None);
+            var week = await ReadTypicalWeekAsync();
             List<VehicleItem> usable = [.. vehicles.Value.Where(vehicle => vehicle.Id is not null)];
             _vehicleIds = [.. usable.Select(vehicle => vehicle.Id!.Value)];
             Vehicles = [.. usable.Select(VehicleName)];
-            VehicleIndex = usable.Count == 1 ? 0 : -1;
-            List<TrainingGroundItem> places = [.. grounds.Value.Where(ground => ground.Id is not null)];
-            _groundIds = [null, .. places.Select(ground => ground.Id)];
-            Grounds = [AppTexts.Get("OfferSlot.NoGround"), .. places.Select(ground => ground.Name ?? string.Empty)];
-            GroundIndex = 0;
+            VehicleIndex = usable.Count == 1 ? 0 : usable.FindIndex(vehicle => vehicle.Id == week?.VehicleId);
+            List<PlaceItem> places = [.. listed.Value.Where(place => place.Id is not null)];
+            _placeIds = [null, .. places.Select(place => place.Id)];
+            Places = [AppTexts.Get("OfferSlot.NoPlace"), .. places.Select(place => place.Name ?? string.Empty), AppTexts.Get("OfferSlot.OtherPlace")];
+            OtherPlace = week?.PlaceText ?? string.Empty;
+            PlaceIndex = week?.PlaceId is { } placeId
+                ? Math.Max(0, places.FindIndex(place => place.Id == placeId) + 1)
+                : OtherPlace.Length > 0 ? _placeIds.Count : 0;
+            if (Array.IndexOf(_lengths, week?.LessonMinutes ?? 0) is >= 0 and var length)
+                LengthIndex = length;
             Message = usable.Count == 0
                 ? AppTexts.Get("OfferSlot.NoVehicles")
                 : vehicles.IsFromCache ? AppTexts.Get("OfferSlot.Offline") : null;
@@ -166,17 +189,32 @@ public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
         }
     }
 
-    private static string LengthName(int minutes) =>
-        AppTexts.Format("OfferSlot.Hours", (minutes / 60d).ToString("0.#", CultureInfo.CurrentCulture));
+    // The typical week only fills the form at first, so the page works without it.
+    private async Task<TypicalWeekDetails?> ReadTypicalWeekAsync()
+    {
+        try
+        {
+            return await _practice.ReadTypicalWeekAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
 
-    private static string VehicleName(VehicleItem vehicle) =>
+    private static string LengthName(int minutes) => TodayCards.DurationOf(TimeSpan.FromMinutes(minutes));
+
+    /// <summary>Gives the name of a vehicle with its plate and gearbox.</summary>
+    /// <param name="vehicle">The vehicle.</param>
+    /// <returns>The name.</returns>
+    internal static string VehicleName(VehicleItem vehicle) =>
         string.Join(
             " · ",
             new[]
             {
                 string.Join(' ', new[] { vehicle.Make, vehicle.Model }.Where(part => !string.IsNullOrWhiteSpace(part))),
                 vehicle.Plate,
-                vehicle.Transmission == Transmission.Automatic ? AppTexts.Get("OfferSlot.Automatic") : AppTexts.Get("OfferSlot.Manual")
+                PracticeTexts.Gearbox(vehicle.Transmission)
             }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
     // Fills the days and times so that the start chosen on the schedule is among them, at the nearest half hour allowed.
@@ -211,8 +249,9 @@ public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
         Message = null;
         try
         {
-            var groundId = GroundIndex > 0 && GroundIndex < _groundIds.Count ? _groundIds[GroundIndex] : null;
-            await _offers.OfferAsync(_vehicleIds[VehicleIndex], start, end, groundId, null, CancellationToken.None);
+            var placeId = PlaceIndex > 0 && PlaceIndex < _placeIds.Count ? _placeIds[PlaceIndex] : null;
+            var placeText = IsOtherPlace && !string.IsNullOrWhiteSpace(OtherPlace) ? OtherPlace.Trim() : null;
+            await _offers.OfferAsync(_vehicleIds[VehicleIndex], start, end, placeId, placeText, CancellationToken.None);
             await Shell.Current.GoToAsync("..");
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)

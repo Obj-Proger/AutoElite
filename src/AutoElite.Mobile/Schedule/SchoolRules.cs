@@ -7,19 +7,12 @@ namespace AutoElite.Mobile.Schedule;
 
 /// <summary>
 /// The rules of the school the application follows before asking the API, read from its settings and kept on the
-/// device: how long before a driving lesson a student may still cancel it, and the ways the school takes money, so that
-/// the application does not offer what the school would refuse.
+/// device: the ways the school takes money, so that the application does not offer what the school would refuse.
 /// </summary>
 /// <param name="cache">Keeps the settings on the device.</param>
 /// <param name="createApi">Creates a client of the API.</param>
 public sealed class SchoolRules(OfflineCache cache, Func<AutoEliteApiClient> createApi)
 {
-    /// <summary>Reads how long before a driving lesson a student may still cancel it.</summary>
-    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    /// <returns>The notice, or <see langword="null"/> when the settings cannot be read, so that the API decides.</returns>
-    public async Task<TimeSpan?> ReadStudentCancellationNoticeAsync(CancellationToken cancellationToken) =>
-        await ReadAsync(cancellationToken) is { StudentCancellationNoticeMinutes: { } minutes } ? TimeSpan.FromMinutes(minutes) : null;
-
     /// <summary>Reads the ways the school takes money.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The ways, or <see langword="null"/> when the settings cannot be read, so that the API decides.</returns>

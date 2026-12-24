@@ -43,8 +43,8 @@ public sealed class StatTile : Border
         TextTransform = TextTransform.Uppercase
     };
 
-    private readonly Label _value = new() { FontFamily = "DisplaySemiBold", FontSize = 28 };
-    private readonly Label _unit = new() { FontSize = 14, Margin = new Thickness(6, 0, 0, 5) };
+    private readonly Label _value = new() { FontFamily = "DisplaySemiBold", FontSize = 28, Margin = new Thickness(0, 0, 6, 0) };
+    private readonly Label _unit = new() { FontSize = 14, Margin = new Thickness(0, 0, 0, 5) };
     private readonly Label _detail = new() { FontSize = 13 };
     private readonly ProgressBar _bar = new();
 

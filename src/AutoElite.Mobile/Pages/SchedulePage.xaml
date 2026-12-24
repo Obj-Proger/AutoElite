@@ -13,13 +13,13 @@
 
     <!--
         The schedule: the choice between a day and the week, the period with the way back to today and the arrows, the
-        strip of the days of the week for a day, the planning of an instructor or the choice of an instructor for a
-        manager, then the lessons, which a swipe moves to the next or previous day or week: a day as a list, with the
-        card of the lesson chosen in it beside on a wide page, and a week as a list by days or, on a wide page, as a
-        grid of hours. An instructor taps free time to offer a slot or schedule a lesson; the name of a day of the week
-        shows that day.
+        strip of the days of the week for a day, the windows of an instructor or, for the office, the choice between people
+        and one list, then the lessons: a day as a list, with the card of the lesson chosen in it beside on a wide page, or
+        as columns of people, and a week as a list by days or, on a wide page, as a grid of hours. A swipe moves to the next
+        or previous day or week, and turns the people of a day. An instructor taps free time of the grid to open a window or
+        schedule a lesson; the name of a day of the week shows that day.
     -->
-    <Grid Padding="20,4,20,0" RowDefinitions="Auto,*" RowSpacing="10">
+    <Grid Padding="20,4,20,0" RowDefinitions="Auto,*,Auto" RowSpacing="10">
         <!-- The choice of the view, the period, the days and the planning, as wide as a readable column. -->
         <controls:PageColumn Spacing="10" MaximumWidthRequest="1280">
             <Border Style="{StaticResource SegmentBar}">
@@ -145,7 +145,36 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsManager}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasPeopleChoice}">
+                <Border Style="{StaticResource SegmentBar}">
+                    <controls:SegmentRow>
+                        <Button Style="{StaticResource Segment}" Text="{l:Text Schedule.ByPeople}" Command="{Binding ShowPeopleCommand}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsByPeople}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                    <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource Segment}" Text="{l:Text Schedule.ByList}" Command="{Binding ShowListCommand}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsByList}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{DynamicResource SurfaceRaised}" />
+                                    <Setter Property="TextColor" Value="{DynamicResource Text}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </controls:SegmentRow>
+                </Border>
+                <Label
+                    Grid.Column="1"
+                    Style="{StaticResource Caption}"
+                    Text="{Binding PeopleRange}"
+                    VerticalOptions="Center"
+                    IsVisible="{Binding HasPeoplePages}" />
+            </Grid>
+
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowsInstructorPicker}">
                 <Label Style="{StaticResource Caption}" Text="{l:Text Schedule.Instructor}" />
                 <Border Style="{StaticResource Field}">
                     <Picker
@@ -156,19 +185,19 @@
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="6" IsVisible="{Binding CanPlan}">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsDrivingInstructor}">
+                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="8" IsVisible="{Binding IsDrivingInstructor}">
                     <Button Text="{l:Text Schedule.Offer}" Command="{Binding OfferCommand}" />
                     <Button
                         Grid.Column="1"
                         Style="{StaticResource SecondaryButton}"
-                        Text="{l:Text Schedule.Repeat}"
-                        Command="{Binding RepeatWeekCommand}" />
+                        Text="{l:Text TypicalWeek.Title}"
+                        Command="{Binding TypicalWeekCommand}" />
                 </Grid>
                 <Button
                     Text="{l:Text Schedule.PlanTheory}"
                     Command="{Binding PlanTheoryCommand}"
                     IsVisible="{Binding IsTheoryInstructor}" />
-                <Label Style="{StaticResource Caption}" Text="{l:Text Schedule.OfferHint}" />
+                <Label Style="{StaticResource Caption}" Text="{l:Text Schedule.OfferHint}" IsVisible="{Binding ShowsPlanHint}" />
             </VerticalStackLayout>
 
             <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
@@ -176,8 +205,8 @@
 
         <Grid Grid.Row="1">
             <Grid.GestureRecognizers>
-                <SwipeGestureRecognizer Direction="Left" Command="{Binding NextCommand}" />
-                <SwipeGestureRecognizer Direction="Right" Command="{Binding PreviousCommand}" />
+                <SwipeGestureRecognizer Direction="Left" Command="{Binding SwipeForwardCommand}" />
+                <SwipeGestureRecognizer Direction="Right" Command="{Binding SwipeBackCommand}" />
             </Grid.GestureRecognizers>
             <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}">
                 <ScrollView>
@@ -188,14 +217,26 @@
                                 Entries="{Binding Entries}"
                                 FirstDay="{Binding GridFirstDay}"
                                 DayCount="{Binding GridDayCount}"
-                                ShowsFreeTime="{Binding CanPlan}"
                                 EntryCommand="{Binding OpenEntryCommand}"
-                                EmptyCommand="{Binding PlanAtCommand}"
                                 DayCommand="{Binding ShowDayOfCommand}" />
                             <ContentView IsVisible="{Binding ShowsDayCard}">
                                 <pages:LessonCardView BindingContext="{Binding DayCard}" />
                             </ContentView>
                         </controls:SupportingPane>
+                        <!-- The day of the office by people, under the exams, which belong to none of them. -->
+                        <VerticalStackLayout Spacing="14" IsVisible="{Binding ShowsPeople}">
+                            <controls:ScheduleAgenda
+                                IsVisible="{Binding ShowsDayExams}"
+                                Entries="{Binding DayExams}"
+                                FirstDay="{Binding GridFirstDay}"
+                                EntryCommand="{Binding OpenEntryCommand}" />
+                            <controls:ScheduleGrid
+                                IsVisible="{Binding ShowsPeople}"
+                                Entries="{Binding PeopleEntries}"
+                                People="{Binding ShownPeople}"
+                                FirstDay="{Binding GridFirstDay}"
+                                EntryCommand="{Binding OpenEntryCommand}" />
+                        </VerticalStackLayout>
                         <controls:ScheduleGrid
                             IsVisible="{Binding ShowsGrid}"
                             Entries="{Binding Entries}"
@@ -215,6 +256,35 @@
                 VerticalOptions="Start"
                 Margin="0,96,0,0" />
         </Grid>
+
+        <!-- The pages of people, turned by a swipe or by the arrows. -->
+        <HorizontalStackLayout Grid.Row="2" Spacing="8" HorizontalOptions="Center" IsVisible="{Binding HasPeoplePages}">
+            <Grid WidthRequest="44" HeightRequest="44" SemanticProperties.Description="{l:Text Schedule.PreviousPeople}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding PreviousPeopleCommand}" />
+                </Grid.GestureRecognizers>
+                <controls:AppIcon Name="chevron-left" Size="18" Color="{DynamicResource TextMuted}" />
+            </Grid>
+            <HorizontalStackLayout Spacing="8" VerticalOptions="Center" BindableLayout.ItemsSource="{Binding PeopleDots}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="pages:PageDot">
+                        <Ellipse WidthRequest="8" HeightRequest="8" Fill="{DynamicResource SurfaceRaised}">
+                            <Ellipse.Triggers>
+                                <DataTrigger TargetType="Ellipse" Binding="{Binding IsCurrent}" Value="True">
+                                    <Setter Property="Fill" Value="{DynamicResource TextSecondary}" />
+                                </DataTrigger>
+                            </Ellipse.Triggers>
+                        </Ellipse>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </HorizontalStackLayout>
+            <Grid WidthRequest="44" HeightRequest="44" SemanticProperties.Description="{l:Text Schedule.NextPeople}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding NextPeopleCommand}" />
+                </Grid.GestureRecognizers>
+                <controls:AppIcon Name="chevron-right" Size="18" Color="{DynamicResource TextMuted}" />
+            </Grid>
+        </HorizontalStackLayout>
     </Grid>
 
 </ContentPage>

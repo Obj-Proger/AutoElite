@@ -29,6 +29,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
     private readonly TimeProvider _timeProvider;
     private readonly UserSession _session;
     private readonly TheoryOffice _office;
+    private readonly PracticeBook _practice;
     private Guid _studentId;
 
     // Whether the school allows the user to move and cancel the lessons of a student.
@@ -41,12 +42,20 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
     /// <param name="session">The user, whose permissions decide whether the lessons can be moved or cancelled.</param>
     /// <param name="timeProvider">The clock.</param>
     /// <param name="office">The theory of the student and their transfer to another group.</param>
+    /// <param name="practice">The driving of the student: their hours, instructor and missed lessons.</param>
     public ManagedStudentViewModel(
-        StudentDirectory directory, StudentPathBook paths, Chats chats, UserSession session, TimeProvider timeProvider, TheoryOffice office)
+        StudentDirectory directory,
+        StudentPathBook paths,
+        Chats chats,
+        UserSession session,
+        TimeProvider timeProvider,
+        TheoryOffice office,
+        PracticeBook practice)
     {
         _directory = directory;
         _paths = paths;
         _office = office;
+        _practice = practice;
         _session = session;
         _chats = chats;
         _timeProvider = timeProvider;
@@ -234,6 +243,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
             ContractEntries = entries;
             savedAt = await ReadPathAsync(student, savedAt);
             await ReadTheoryAsync(student);
+            await ReadPracticeAsync(student);
             await ShowCuratorAsync(student);
             savedAt = await ReadLessonsAsync(savedAt);
             Notice = savedAt is { } saved
@@ -466,7 +476,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
             Icon = "car",
             Tone = StatusTone.Accent,
             Title = LessonTexts.DetailsOf(slot.VehicleName, GearboxOf(slot.Transmission)),
-            Subtitle = LessonTexts.DetailsOf(slot.InstructorName, slot.TrainingGroundName),
+            Subtitle = LessonTexts.DetailsOf(slot.InstructorName, slot.PlaceName),
             Time = start.ToLocalTime().ToString("t", CultureInfo.CurrentCulture),
             Day = TodayCards.DayWordOf(start, now),
             Command = _canBook ? new Command(async () => await ChooseAsync(request)) : null

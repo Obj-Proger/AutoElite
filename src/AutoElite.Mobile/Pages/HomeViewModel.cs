@@ -12,7 +12,7 @@ namespace AutoElite.Mobile.Pages;
 
 /// <summary>
 /// Today, the first tab of the signed-in user: the lesson going on or the next one in a highlighted card, with what the
-/// user can do with it; the figures of their role (the hours driven and the debt of a student, the lessons of the day
+/// user can do with it; the figures of their role (the window held for a student, their practice, skills and debt, the lessons of the day
 /// and the free slots of an instructor, the leads of a manager); the tasks of the staff, and for the office the payments
 /// that wait for their money, the students who owe money and the summary of the school; the next lessons as rows
 /// (HomeViewModel.Lessons.cs); and whether the data is from the device, with the actions that wait to be sent and those
@@ -32,9 +32,13 @@ public sealed partial class HomeViewModel : ViewModel
     private readonly LeadBook _leads;
     private readonly StudentContracts _contracts;
     private readonly StudentTheory _theory;
+    private readonly PracticeBook _practice;
     private readonly OfficeMoney _money;
     private readonly PushRegistration _push;
     private readonly Chats _chats;
+    private ScheduleEntry? _driving;
+    private List<Guid> _toPrepare = [];
+    private bool _isRead;
 
     /// <summary>Initializes a new instance of the <see cref="HomeViewModel"/> class.</summary>
     /// <param name="session">The user of the application.</param>
@@ -48,6 +52,8 @@ public sealed partial class HomeViewModel : ViewModel
     /// <param name="tasks">The tasks the school gives a member of its staff.</param>
     /// <param name="leads">The leads of the school, for a manager.</param>
     /// <param name="contracts">The contracts of a student, for their hours and debt.</param>
+    /// <param name="theory">The theory of a student, for the topics missed.</param>
+    /// <param name="practice">The driving practice: the hours, the skills and the window held for a student.</param>
     /// <param name="money">The payments and debts the office follows.</param>
     /// <param name="push">The push notifications of the device, registered once the user is signed in.</param>
     /// <param name="chats">The chats, for the office chat of a student with their manager.</param>
@@ -64,6 +70,7 @@ public sealed partial class HomeViewModel : ViewModel
         LeadBook leads,
         StudentContracts contracts,
         StudentTheory theory,
+        PracticeBook practice,
         OfficeMoney money,
         PushRegistration push,
         Chats chats)
@@ -81,6 +88,7 @@ public sealed partial class HomeViewModel : ViewModel
         _leads = leads;
         _contracts = contracts;
         _theory = theory;
+        _practice = practice;
         _money = money;
         _push = push;
         _chats = chats;
@@ -95,6 +103,12 @@ public sealed partial class HomeViewModel : ViewModel
         BookCommand = new Command(async () => await Routes.OpenAsync(Routes.Booking));
         OpenScheduleCommand = new Command(async () => await Routes.GoToAsync(Routes.Schedule));
         OpenContractsCommand = new Command(async () => await Routes.OpenAsync(Routes.Contracts));
+        OpenDrivingCommand = new Command(async () =>
+        {
+            if (_driving is { } lesson)
+                await TodayCards.OpenAsync(lesson);
+        });
+        OpenPlaceCommand = new Command(async () => await TodayCards.OpenPlaceAsync(_driving?.MapLink, _driving?.Address));
         OpenStudyCommand = new Command(async () => await Routes.GoToAsync(Routes.Study));
         WriteToCuratorCommand = new Command(async () => await WriteToCuratorAsync(), () => HasCurator);
         CallCuratorCommand = new Command(async () => await CallCuratorAsync(), () => _curatorPhone is not null);
@@ -161,8 +175,8 @@ public sealed partial class HomeViewModel : ViewModel
         }
     } = [];
 
-    /// <summary>Gets a value indicating whether the user has no lessons ahead.</summary>
-    public bool HasNoLessons => ShowsLessons && Lessons.Count == 0;
+    /// <summary>Gets a value indicating whether the user has no lessons ahead, once they are read.</summary>
+    public bool HasNoLessons => _isRead && ShowsLessons && Lessons.Count == 0;
 
     /// <summary>Gets the lesson going on or the next one, or <see langword="null"/> when there is none.</summary>
     public NextLessonCard? Next
@@ -226,15 +240,61 @@ public sealed partial class HomeViewModel : ViewModel
         private set => SetProperty(ref field, value);
     } = "0";
 
-    /// <summary>Gets the hours a student has driven on their active contract.</summary>
-    public string DrivingHours
+    /// <summary>Gets the window held for a student on the waiting list, or <see langword="null"/>.</summary>
+    public OfferedWindow? Offered
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasOffered));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a window is held for the student.</summary>
+    public bool HasOffered => Offered is not null;
+
+    /// <summary>Gets a value indicating whether a student has a driving lesson ahead other than the one in the highlighted card.</summary>
+    public bool HasDriving
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasDrivingPlace));
+        }
+    }
+
+    /// <summary>Gets when the next driving lesson of a student starts.</summary>
+    public string DrivingWhen
     {
         get;
         private set => SetProperty(ref field, value);
-    } = "0";
+    } = string.Empty;
 
-    /// <summary>Gets the hours of driving of the course, after the hours driven.</summary>
-    public string CourseHours
+    /// <summary>Gets the vehicle, the instructor and the place of the next driving lesson.</summary>
+    public string DrivingWith
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the place of the next driving lesson, or <see langword="null"/>.</summary>
+    public string? DrivingPlace
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasDrivingPlace));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the place of the driving lesson is shown, with the way to it.</summary>
+    public bool HasDrivingPlace => HasDriving && !string.IsNullOrWhiteSpace(DrivingPlace);
+
+    /// <summary>Gets the hours a student has driven of those of the course.</summary>
+    public string DrivenHours
     {
         get;
         private set => SetProperty(ref field, value);
@@ -246,6 +306,33 @@ public sealed partial class HomeViewModel : ViewModel
         get;
         private set => SetProperty(ref field, value);
     }
+
+    /// <summary>Gets the hours burned by late cancellations and missed lessons, or <see langword="null"/>.</summary>
+    public string? BurnedHours
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the skills the instructor opened for the student, with their latest grades.</summary>
+    public IReadOnlyList<SkillEntry> Skills
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasSkills));
+        }
+    } = [];
+
+    /// <summary>Gets a value indicating whether skills are opened for the student.</summary>
+    public bool HasSkills => Skills.Count > 0;
+
+    /// <summary>Gets the command that opens the next driving lesson.</summary>
+    public Command OpenDrivingCommand { get; }
+
+    /// <summary>Gets the command that shows the place of the next driving lesson on a map.</summary>
+    public Command OpenPlaceCommand { get; }
 
     /// <summary>Gets the academic hours of theory that count for a student, or the lessons attended without a programme.</summary>
     public string TheoryAttended
@@ -501,8 +588,11 @@ public sealed partial class HomeViewModel : ViewModel
         if (IsTheoryInstructor)
             offlineSince = Earliest(offlineSince, await LoadTheoryInstructorLessonsAsync(lessons, waiting));
 
+        _isRead = true;
         Lessons = [.. lessons.OrderBy(entry => entry.Start)];
+        OnPropertyChanged(nameof(HasNoLessons));
         ShowLessons();
+        ShowDriving();
 
         Refusals = [.. actions.Where(action => action.IsRejected).Select(PendingActionTexts.DescribeRefusal)];
 
@@ -531,6 +621,7 @@ public sealed partial class HomeViewModel : ViewModel
         }
 
         await ConnectAsync();
+        await _practice.PrepareAsync(_toPrepare, CancellationToken.None);
         await _push.RegisterAsync();
         await PushRegistration.OpenPendingAsync();
     }

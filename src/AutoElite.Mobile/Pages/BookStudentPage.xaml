@@ -9,7 +9,10 @@
     x:DataType="pages:BookStudentViewModel"
     Title="{l:Text BookStudent.Title}">
 
-    <!-- The lesson to book, then the search of the student; tapping a student books them after a confirmation. -->
+    <!--
+        The lesson to book and the comment for the student, then the students: for the office the search of any of them,
+        for an instructor their own and those without an instructor. Tapping a student books them after a confirmation.
+    -->
     <ScrollView>
         <controls:PageColumn Padding="20,8,20,32" MaximumWidthRequest="840" Spacing="14">
             <Border Style="{StaticResource HighlightCard}">
@@ -18,9 +21,37 @@
                     <Label Style="{StaticResource BodyLarge}" Text="{Binding Summary}" />
                 </VerticalStackLayout>
             </Border>
+            <Border Style="{StaticResource Field}">
+                <Entry Text="{Binding Comment}" Placeholder="{l:Text BookStudent.Comment}" MaxLength="500" />
+            </Border>
             <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <controls:StudentSearchView BindingContext="{Binding Search}" />
+            <Grid IsVisible="{Binding IsOffice}">
+                <controls:StudentSearchView BindingContext="{Binding Search}" />
+            </Grid>
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsOwn}">
+                <Border Style="{StaticResource Field}">
+                    <Entry
+                        Text="{Binding Filter}"
+                        Placeholder="{l:Text Students.Filter}"
+                        IsSpellCheckEnabled="False"
+                        IsTextPredictionEnabled="False" />
+                </Border>
+                <controls:EmptyState Icon="users" Text="{Binding EmptyText}" HidesWithoutText="True" />
+                <controls:AdaptiveGrid BindableLayout.ItemsSource="{Binding Students}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:LessonRow">
+                            <controls:ListRow
+                                Icon="{Binding Icon}"
+                                Tone="{Binding Tone}"
+                                Title="{Binding Title}"
+                                Subtitle="{Binding Subtitle}"
+                                ShowsChevron="True"
+                                Command="{Binding Command}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </controls:AdaptiveGrid>
+            </VerticalStackLayout>
         </controls:PageColumn>
     </ScrollView>
 

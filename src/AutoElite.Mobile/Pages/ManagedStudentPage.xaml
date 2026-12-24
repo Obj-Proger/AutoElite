@@ -12,7 +12,7 @@
     <!--
         The student for a manager: the avatar, name and contacts with writing and calling, the curator, with the office
         chat for the curator themselves, the way to the licence with the admission, the exam in the traffic police, the
-        documents and the actions on them, the driving lessons ahead, which are moved or cancelled from their rows, then
+        documents and the actions on them, the theory and the driving with their hours, the driving lessons ahead, which are moved or cancelled from their rows, then
         each contract on a highlighted card with its money first: what is overdue, the parts of the payment schedule,
         recording a payment and reminding the customer while it is active; then its progress and its payments; a
         payment that waits for its money has a button to confirm it.
@@ -70,6 +70,10 @@
                             HorizontalOptions="Start" />
                     </VerticalStackLayout>
                 </Border>
+
+                <Grid IsVisible="{Binding HasPractice}">
+                    <pages:PracticeCardView BindingContext="{Binding Practice}" />
+                </Grid>
 
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding HasLessons}">
                     <Label Style="{StaticResource Title}" Text="{l:Text Today.Ahead}" />

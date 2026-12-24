@@ -9,11 +9,11 @@ namespace AutoElite.Mobile.Pages;
 
 /// <summary>
 /// A student as their instructor sees them: how to reach them, how each of their contracts advances, without its
-/// money, and, for a driving instructor, the lessons the student had or has with them, with the hours, the grade and
-/// the note. It is read from the API or, without a network, from the device; the instructor writes to the student or
+/// money, and, for a driving instructor, the hours, the skills and the lessons of the active contract, with the grade and
+/// the notes. It is read from the API or, without a network, from the device; the instructor writes to the student or
 /// calls them from here.
 /// </summary>
-public sealed class StudentViewModel : ViewModel, IQueryAttributable
+public sealed partial class StudentViewModel : ViewModel, IQueryAttributable
 {
     /// <summary>The navigation parameter that carries the <see cref="StudentRequest"/>.</summary>
     public const string StudentParameter = "student";
@@ -21,19 +21,28 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
     private readonly StudentProgressBook _book;
     private readonly UserSession _session;
     private readonly Chats _chats;
+    private readonly PracticeBook _practice;
+    private readonly TimeProvider _timeProvider;
     private Guid _studentId;
 
     /// <summary>Initializes a new instance of the <see cref="StudentViewModel"/> class.</summary>
     /// <param name="book">The progress of the students of the instructor.</param>
     /// <param name="session">The user, whose roles tell whether they drive with the student.</param>
     /// <param name="chats">The chats, to write to the student.</param>
-    public StudentViewModel(StudentProgressBook book, UserSession session, Chats chats)
+    /// <param name="practice">The driving of the student: hours, lessons and skills.</param>
+    /// <param name="timeProvider">The clock.</param>
+    public StudentViewModel(
+        StudentProgressBook book, UserSession session, Chats chats, PracticeBook practice, TimeProvider timeProvider)
     {
         _book = book;
         _session = session;
         _chats = chats;
+        _practice = practice;
+        _timeProvider = timeProvider;
         WriteCommand = new Command(async () => await WriteAsync());
         CallCommand = new Command(async () => await CallAsync(), () => HasPhone);
+        TakeCommand = new Command(async () => await TakeAsync());
+        ReleaseCommand = new Command(async () => await ReleaseAsync());
     }
 
     /// <summary>Gets the full name of the student.</summary>
@@ -75,7 +84,7 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
         private set => SetProperty(ref field, value);
     } = [];
 
-    /// <summary>Gets the driving lessons of the student with the instructor, the latest first.</summary>
+    /// <summary>Gets the driving lessons of the active contract, the latest first, for a driving instructor.</summary>
     public IReadOnlyList<StudentLessonEntry> Lessons
     {
         get;
@@ -86,7 +95,7 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
         }
     } = [];
 
-    /// <summary>Gets a value indicating whether there are lessons with the instructor to show.</summary>
+    /// <summary>Gets a value indicating whether there are driving lessons to show.</summary>
     public bool HasLessons => Lessons.Count > 0;
 
     /// <summary>Gets that the page is from the device or could not be read, or <see langword="null"/>.</summary>
@@ -122,7 +131,7 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
         Name = request.Name;
     }
 
-    /// <summary>Reads the progress of the student and, for a driving instructor, their lessons together.</summary>
+    /// <summary>Reads the progress of the student and, for a driving instructor, the hours, the lessons and the skills.</summary>
     /// <returns>A task that completes when the page shows them.</returns>
     public async Task LoadAsync()
     {
@@ -133,21 +142,11 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
             Notice = progress.IsFromCache
                 ? AppTexts.Format("Student.Offline", progress.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
+            await ReadPracticeAsync(progress.Value);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
             Notice = ProblemTexts.Of(exception);
-        }
-
-        try
-        {
-            var roles = (await _session.GetProfileAsync(CancellationToken.None)).Value.Roles ?? [];
-            if (roles.Contains(UserRole.DrivingInstructor))
-                Lessons = [.. (await _book.ReadLessonsAsync(_studentId, CancellationToken.None)).Value.Select(LessonOf)];
-        }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
-        {
-            // The lessons stay as they were; the progress above tells whether the network is there.
         }
     }
 
@@ -216,29 +215,6 @@ public sealed class StudentViewModel : ViewModel, IQueryAttributable
         };
 
         return LessonTexts.DetailsOf(kind, when, outcome, item.Result?.Score?.ToString(culture));
-    }
-
-    private static StudentLessonEntry LessonOf(DrivingScheduleItem item)
-    {
-        var culture = CultureInfo.CurrentCulture;
-        var booking = item.Booking!;
-        var outcome = booking.Status switch
-        {
-            DrivingBookingStatus.Completed => LessonTexts.DetailsOf(
-                AppTexts.Format("Lesson.CompletedHours", booking.ActualHours?.ToString("0.##", culture)),
-                booking.AverageGrade is { } grade ? AppTexts.Format("Student.Grade", grade.ToString("0.0", culture)) : null),
-            DrivingBookingStatus.NoShow => AppTexts.Get("Lesson.StudentNoShow"),
-            // Begun and neither completed nor marked as missed by the instructor: it waits for them, no longer coming.
-            _ when item.Slot?.StartUtc <= DateTimeOffset.UtcNow => AppTexts.Get("Student.LessonToComplete"),
-            _ => AppTexts.Get("Student.LessonComing")
-        };
-
-        return new StudentLessonEntry
-        {
-            Time = item.Slot is { StartUtc: { } start, EndUtc: { } end } ? LessonTexts.TimeOf(start, end) : string.Empty,
-            Outcome = outcome,
-            Note = booking.InstructorNote
-        };
     }
 
     private void Show(StudentProgress progress)

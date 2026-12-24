@@ -13,9 +13,10 @@ namespace AutoElite.Mobile.Pages;
 /// week, as a list by days or, on a wide screen, as a grid of hours, moved by the arrows or a swipe. It shows what the
 /// roles of the user have: the lessons of a student with the free slots they can book, the practice slots of a driving
 /// instructor, the theory lessons of a theory instructor. A week is read from the API or, without a network, from the
-/// device; tapping a lesson shows it with what the user can do with it. A driving instructor offers a slot by tapping
-/// free time or the button, and repeats the slots of the week shown on the next weeks; a theory instructor schedules a
-/// lesson of a group the same way.
+/// device; tapping a lesson shows it with what the user can do with it. The office sees a day by people, a few columns of
+/// hours at a time that a swipe turns, or as one list. A driving instructor opens a window by the button or by tapping free
+/// time of the week, and fills whole weeks by their typical week; a theory instructor schedules a lesson of a group the
+/// same way.
 /// </summary>
 public sealed class ScheduleViewModel : ViewModel
 {
@@ -26,12 +27,14 @@ public sealed class ScheduleViewModel : ViewModel
     private readonly OfflineQueue _queue;
     private readonly OfflineSynchronizer _synchronizer;
     private readonly LessonEntries _entries;
-    private readonly SlotOffers _offers;
+    private readonly PracticeBook _practice;
     private readonly ExamBook _exams;
     private readonly TimeProvider _timeProvider;
     private ScheduleEntry? _chosen;
     private DateOnly? _loadedWeek;
     private IReadOnlyList<ScheduleEntry> _weekEntries = [];
+    private IReadOnlyList<SchedulePerson> _people = [];
+    private int _peoplePage;
 
     /// <summary>Initializes a new instance of the <see cref="ScheduleViewModel"/> class.</summary>
     /// <param name="session">The user of the application, whose roles choose what the schedule shows.</param>
@@ -41,7 +44,7 @@ public sealed class ScheduleViewModel : ViewModel
     /// <param name="queue">The actions that wait to be sent.</param>
     /// <param name="synchronizer">Sends the actions.</param>
     /// <param name="entries">Makes the cards of the lessons, with what the user can do with them.</param>
-    /// <param name="offers">The slots a driving instructor offers.</param>
+    /// <param name="practice">The instructors whose columns the office sees.</param>
     /// <param name="exams">The exams of the student or of the groups of the instructor.</param>
     /// <param name="timeProvider">The clock.</param>
     public ScheduleViewModel(
@@ -52,7 +55,7 @@ public sealed class ScheduleViewModel : ViewModel
         OfflineQueue queue,
         OfflineSynchronizer synchronizer,
         LessonEntries entries,
-        SlotOffers offers,
+        PracticeBook practice,
         ExamBook exams,
         TimeProvider timeProvider)
     {
@@ -64,7 +67,7 @@ public sealed class ScheduleViewModel : ViewModel
         _synchronizer = synchronizer;
         _entries = entries;
         _entries.Changed = ReloadAsync;
-        _offers = offers;
+        _practice = practice;
         _exams = exams;
         _timeProvider = timeProvider;
         SelectedDay = Today;
@@ -73,6 +76,12 @@ public sealed class ScheduleViewModel : ViewModel
         TodayCommand = new Command(async () => await ShowAsync(Today));
         ShowDayCommand = new Command(() => IsWeekView = false);
         ShowWeekCommand = new Command(() => IsWeekView = true);
+        ShowPeopleCommand = new Command(() => IsByPeople = true);
+        ShowListCommand = new Command(() => IsByPeople = false);
+        NextPeopleCommand = new Command(() => TurnPeople(1), () => _peoplePage < PeoplePages - 1);
+        PreviousPeopleCommand = new Command(() => TurnPeople(-1), () => _peoplePage > 0);
+        SwipeForwardCommand = new Command(async () => await SwipeAsync(1));
+        SwipeBackCommand = new Command(async () => await SwipeAsync(-1));
         ShowDayOfCommand = new Command<DateOnly>(async day => await ShowDayOfAsync(day));
         RefreshCommand = new Command(async () => await RefreshAsync());
         OpenEntryCommand = new Command<ScheduleEntry>(async entry =>
@@ -85,7 +94,7 @@ public sealed class ScheduleViewModel : ViewModel
         PlanAtCommand = new Command<DateTimeOffset>(async start => await PlanAtAsync(start), _ => CanPlan);
         OfferCommand = new Command(async () => await OfferAsync(NextStart()));
         PlanTheoryCommand = new Command(async () => await PlanTheoryAsync(NextStart()));
-        RepeatWeekCommand = new Command(async () => await RepeatWeekAsync(), () => !IsRepeating);
+        TypicalWeekCommand = new Command(async () => await Routes.OpenAsync(Routes.TypicalWeek));
         Days = DaysOf([]);
     }
 
@@ -103,6 +112,7 @@ public sealed class ScheduleViewModel : ViewModel
             OnPropertyChanged(nameof(IsAwayFromToday));
             Days = DaysOf(Entries);
             SelectInDay();
+            ShowExamsOfDay();
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(IsGridEmpty));
         }
@@ -124,9 +134,11 @@ public sealed class ScheduleViewModel : ViewModel
             OnPropertyChanged(nameof(IsAwayFromToday));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(ShowsGrid));
+            OnPropertyChanged(nameof(ShowsPlanHint));
             OnPropertyChanged(nameof(ShowsList));
             OnPropertyChanged(nameof(IsGridEmpty));
             OnPropertyChanged(nameof(ShowsDayCard));
+            OnPeopleViewChanged();
         }
     }
 
@@ -143,6 +155,7 @@ public sealed class ScheduleViewModel : ViewModel
                 return;
 
             OnPropertyChanged(nameof(ShowsGrid));
+            OnPropertyChanged(nameof(ShowsPlanHint));
             OnPropertyChanged(nameof(ShowsList));
             OnPropertyChanged(nameof(IsGridEmpty));
             OnPropertyChanged(nameof(ShowsDayCard));
@@ -152,8 +165,8 @@ public sealed class ScheduleViewModel : ViewModel
     /// <summary>Gets a value indicating whether the week is shown as a grid of hours, on a wide page.</summary>
     public bool ShowsGrid => IsWeekView && IsWide;
 
-    /// <summary>Gets a value indicating whether the period is shown as a list: always a day, and a week on a narrow screen.</summary>
-    public bool ShowsList => !ShowsGrid;
+    /// <summary>Gets a value indicating whether the period is shown as a list: a day but for the office by people, and a week on a narrow screen.</summary>
+    public bool ShowsList => IsRead && !ShowsGrid && !ShowsPeople;
 
     /// <summary>
     /// Gets the lesson chosen in the day on a wide page, on a highlighted card beside the list with what can be done with
@@ -170,7 +183,22 @@ public sealed class ScheduleViewModel : ViewModel
     }
 
     /// <summary>Gets a value indicating whether the card of the chosen lesson stands beside the list of a day.</summary>
-    public bool ShowsDayCard => IsWide && IsDayView && DayCard is not null;
+    public bool ShowsDayCard => IsWide && IsDayView && !ShowsPeople && DayCard is not null;
+
+    /// <summary>Gets a value indicating whether a week was read, before which the page does not say that there are no lessons.</summary>
+    public bool IsRead
+    {
+        get;
+        private set
+        {
+            if (!SetProperty(ref field, value))
+                return;
+
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(IsGridEmpty));
+            OnPropertyChanged(nameof(ShowsList));
+        }
+    }
 
     /// <summary>Gets a value indicating whether the grid of the week is shown and has no lessons; the list says so itself.</summary>
     public bool IsGridEmpty => ShowsGrid && IsEmpty;
@@ -304,6 +332,7 @@ public sealed class ScheduleViewModel : ViewModel
                 return;
 
             OnPropertyChanged(nameof(CanPlan));
+            OnPropertyChanged(nameof(ShowsPlanHint));
             PlanAtCommand.ChangeCanExecute();
         }
     }
@@ -318,12 +347,16 @@ public sealed class ScheduleViewModel : ViewModel
                 return;
 
             OnPropertyChanged(nameof(CanPlan));
+            OnPropertyChanged(nameof(ShowsPlanHint));
             PlanAtCommand.ChangeCanExecute();
         }
     }
 
     /// <summary>Gets a value indicating whether the user plans lessons or slots on the schedule.</summary>
     public bool CanPlan => IsDrivingInstructor || IsTheoryInstructor;
+
+    /// <summary>Gets a value indicating whether the page tells that free time of the grid can be tapped to plan in it.</summary>
+    public bool ShowsPlanHint => CanPlan && ShowsGrid;
 
     /// <summary>
     /// Gets a value indicating whether the user is a manager or an administrator, who sees the lessons of every
@@ -332,37 +365,136 @@ public sealed class ScheduleViewModel : ViewModel
     public bool IsManager
     {
         get;
-        private set => SetProperty(ref field, value);
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPeopleViewChanged();
+        }
     }
 
-    /// <summary>Gets the choice of all instructors and the instructors of the week, for a manager.</summary>
-    public IReadOnlyList<InstructorChoice> Instructors
+    /// <summary>Gets a value indicating whether the office prefers a day by people to one list.</summary>
+    public bool IsByPeople
     {
         get;
-        private set => SetProperty(ref field, value);
-    } = [InstructorChoice.All];
+        private set
+        {
+            if (!SetProperty(ref field, value))
+                return;
 
-    /// <summary>Gets or sets the instructor whose lessons a manager sees, or all of them.</summary>
-    public InstructorChoice SelectedInstructor
+            OnPropertyChanged(nameof(IsByList));
+            OnPeopleViewChanged();
+        }
+    } = true;
+
+    /// <summary>Gets a value indicating whether the office prefers a day as one list.</summary>
+    public bool IsByList => !IsByPeople;
+
+    /// <summary>Gets a value indicating whether the office chooses between a day by people and as one list.</summary>
+    public bool HasPeopleChoice => IsManager && IsDayView && _people.Count > 0;
+
+    /// <summary>Gets a value indicating whether a day is shown by people, each instructor in a column of hours.</summary>
+    public bool ShowsPeople => HasPeopleChoice && IsByPeople;
+
+    /// <summary>Gets a value indicating whether the office narrows the schedule to an instructor: in a list and in a week.</summary>
+    public bool ShowsInstructorPicker => IsManager && !ShowsPeople;
+
+    /// <summary>
+    /// Gets or sets how many people stand side by side: two on a phone, more on a wide page, which sets it from its width.
+    /// </summary>
+    public int PeoplePerPage
     {
         get;
         set
         {
-            if (SetProperty(ref field, value ?? InstructorChoice.All))
-                Entries = Filter(_weekEntries);
-        }
-    } = InstructorChoice.All;
+            if (!SetProperty(ref field, Math.Max(2, value)))
+                return;
 
-    /// <summary>Gets a value indicating whether the slots of the week are being repeated.</summary>
-    public bool IsRepeating
+            // Other people stand on each page of another size, so the first page is shown.
+            _peoplePage = 0;
+            ShowPeoplePage();
+        }
+    } = 2;
+
+    /// <summary>Gets the instructors on the page of people shown, or <see langword="null"/> before they are read.</summary>
+    public IReadOnlyList<SchedulePerson>? ShownPeople
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets which of the people are shown, such as "1–2 of 5".</summary>
+    public string PeopleRange
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the pages of people, the one shown marked.</summary>
+    public IReadOnlyList<PageDot> PeopleDots
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
+
+    /// <summary>Gets a value indicating whether there are more people than fit side by side.</summary>
+    public bool HasPeoplePages => ShowsPeople && PeoplePages > 1;
+
+    /// <summary>Gets the lessons of the week of everyone, for the columns of people.</summary>
+    public IReadOnlyList<ScheduleEntry> PeopleEntries
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
+
+    /// <summary>Gets the exams of the day, which belong to no instructor and stand over the columns of people.</summary>
+    public IReadOnlyList<ScheduleEntry> DayExams
     {
         get;
         private set
         {
             if (SetProperty(ref field, value))
-                RepeatWeekCommand.ChangeCanExecute();
+                OnPropertyChanged(nameof(ShowsDayExams));
         }
-    }
+    } = [];
+
+    /// <summary>Gets a value indicating whether exams stand over the columns of people.</summary>
+    public bool ShowsDayExams => ShowsPeople && DayExams.Count > 0;
+
+    /// <summary>Gets the command that shows a day by people.</summary>
+    public Command ShowPeopleCommand { get; }
+
+    /// <summary>Gets the command that shows a day as one list.</summary>
+    public Command ShowListCommand { get; }
+
+    /// <summary>Gets the command that shows the next people.</summary>
+    public Command NextPeopleCommand { get; }
+
+    /// <summary>Gets the command that shows the previous people.</summary>
+    public Command PreviousPeopleCommand { get; }
+
+    /// <summary>Gets the command of a swipe to the left: the next people, or the next day or week.</summary>
+    public Command SwipeForwardCommand { get; }
+
+    /// <summary>Gets the command of a swipe to the right: the previous people, or the previous day or week.</summary>
+    public Command SwipeBackCommand { get; }
+
+    /// <summary>Gets the choice of all instructors and the instructors of the week, for a manager.</summary>
+    public IReadOnlyList<PersonChoice> Instructors
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [PersonChoice.All];
+
+    /// <summary>Gets or sets the instructor whose lessons a manager sees, or all of them.</summary>
+    public PersonChoice SelectedInstructor
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value ?? PersonChoice.All))
+                Entries = Filter(_weekEntries);
+        }
+    } = PersonChoice.All;
 
     /// <summary>Gets the command that offers a slot or schedules a lesson at the free time tapped on the grid.</summary>
     public Command<DateTimeOffset> PlanAtCommand { get; }
@@ -373,8 +505,10 @@ public sealed class ScheduleViewModel : ViewModel
     /// <summary>Gets the command that offers a slot on the day shown, at the next full hour.</summary>
     public Command OfferCommand { get; }
 
-    /// <summary>Gets the command that repeats the slots of the week shown on the next weeks.</summary>
-    public Command RepeatWeekCommand { get; }
+    /// <summary>Gets the command that opens the typical week, by which the windows open by themselves.</summary>
+    public Command TypicalWeekCommand { get; }
+
+    private int PeoplePages => (_people.Count + PeoplePerPage - 1) / PeoplePerPage;
 
     private DateOnly Today => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
 
@@ -511,6 +645,8 @@ public sealed class ScheduleViewModel : ViewModel
             }
 
             offlineSince = Earliest(offlineSince, await ReadExamsAsync(week, roles, entries));
+            if (IsManagerOnly(roles))
+                _people = await ReadPeopleAsync(entries);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -526,12 +662,17 @@ public sealed class ScheduleViewModel : ViewModel
         }
 
         _loadedWeek = week;
+        IsRead = true;
         IsDrivingInstructor = roles.Contains(UserRole.DrivingInstructor);
         IsTheoryInstructor = roles.Contains(UserRole.TheoryInstructor);
         IsManager = IsManagerOnly(roles);
         _weekEntries = [.. entries.OrderBy(entry => entry.Start)];
         ShowInstructors();
+        PeopleEntries = _weekEntries;
         Entries = Filter(_weekEntries);
+        ShowExamsOfDay();
+        ShowPeoplePage();
+        OnPeopleViewChanged();
         Notice = isIncomplete
             ? AppTexts.Get("Schedule.Unavailable")
             : offlineSince is { } savedAt
@@ -546,22 +687,89 @@ public sealed class ScheduleViewModel : ViewModel
         && !roles.Contains(UserRole.DrivingInstructor)
         && !roles.Contains(UserRole.TheoryInstructor);
 
+    // The instructors with their columns, the driving ones first; one who no longer works keeps a column while the week has
+    // their lessons.
+    private async Task<IReadOnlyList<SchedulePerson>> ReadPeopleAsync(List<ScheduleEntry> entries)
+    {
+        var columns = (await _practice.ReadColumnsAsync(CancellationToken.None)).Value;
+        List<SchedulePerson> people =
+        [
+            .. (columns.Instructors ?? []).OfType<ScheduleInstructor>().Where(instructor => instructor.Id is not null)
+                .OrderByDescending(instructor => instructor.TeachesDriving == true)
+                .ThenBy(instructor => instructor.Name, StringComparer.CurrentCulture)
+                .Select(instructor => new SchedulePerson(
+                    instructor.Id!.Value,
+                    PracticeTexts.ShortName(instructor.Name),
+                    instructor.Name ?? string.Empty,
+                    instructor.TeachesDriving == true ? instructor.Vehicle ?? string.Empty : null))
+        ];
+        people.AddRange(entries.Select(entry => entry.Instructor).OfType<(Guid Id, string Name)>()
+            .DistinctBy(instructor => instructor.Id)
+            .Where(instructor => people.All(person => person.Id != instructor.Id))
+            .Select(instructor => new SchedulePerson(
+                instructor.Id, PracticeTexts.ShortName(instructor.Name), instructor.Name, string.Empty)));
+
+        return people;
+    }
+
+    // The people of the page shown; the last page is full too, so that its columns are as wide as the others.
+    private void ShowPeoplePage()
+    {
+        _peoplePage = Math.Clamp(_peoplePage, 0, Math.Max(0, PeoplePages - 1));
+        var first = Math.Max(0, Math.Min(_peoplePage * PeoplePerPage, _people.Count - PeoplePerPage));
+        ShownPeople = [.. _people.Skip(first).Take(PeoplePerPage)];
+        PeopleRange = AppTexts.Format("Schedule.PeopleRange", first + 1, first + ShownPeople.Count, _people.Count);
+        PeopleDots = [.. Enumerable.Range(0, PeoplePages).Select(page => new PageDot(page == _peoplePage))];
+        OnPropertyChanged(nameof(HasPeoplePages));
+        NextPeopleCommand.ChangeCanExecute();
+        PreviousPeopleCommand.ChangeCanExecute();
+    }
+
+    private void TurnPeople(int direction)
+    {
+        _peoplePage += direction;
+        ShowPeoplePage();
+    }
+
+    // A swipe turns the people of a day; it moves to another day or week in the other views.
+    private async Task SwipeAsync(int direction)
+    {
+        if (!ShowsPeople)
+            await MoveAsync(direction);
+        else if ((direction > 0 ? NextPeopleCommand : PreviousPeopleCommand).CanExecute(null))
+            TurnPeople(direction);
+    }
+
+    private void ShowExamsOfDay() =>
+        DayExams = [.. _weekEntries.Where(entry => entry.Category == ScheduleCategory.Exam && DayOf(entry.Start) == SelectedDay)];
+
+    private void OnPeopleViewChanged()
+    {
+        OnPropertyChanged(nameof(HasPeopleChoice));
+        OnPropertyChanged(nameof(ShowsPeople));
+        OnPropertyChanged(nameof(ShowsInstructorPicker));
+        OnPropertyChanged(nameof(ShowsList));
+        OnPropertyChanged(nameof(ShowsDayCard));
+        OnPropertyChanged(nameof(ShowsDayExams));
+        OnPropertyChanged(nameof(HasPeoplePages));
+    }
+
     // The instructors of the week for a manager to choose from, keeping the one chosen while they have lessons.
     private void ShowInstructors()
     {
-        List<InstructorChoice> instructors =
+        List<PersonChoice> instructors =
         [
-            InstructorChoice.All,
+            PersonChoice.All,
             .. _weekEntries
                 .Select(entry => entry.Instructor)
                 .OfType<(Guid Id, string Name)>()
                 .DistinctBy(instructor => instructor.Id)
                 .OrderBy(instructor => instructor.Name, StringComparer.CurrentCulture)
-                .Select(instructor => new InstructorChoice(instructor.Id, instructor.Name))
+                .Select(instructor => new PersonChoice(instructor.Id, instructor.Name))
         ];
         Instructors = instructors;
         if (!instructors.Contains(SelectedInstructor))
-            SelectedInstructor = InstructorChoice.All;
+            SelectedInstructor = PersonChoice.All;
     }
 
     // The lessons of the instructor chosen; an exam has none, so it shows only with all of them.
@@ -606,7 +814,6 @@ public sealed class ScheduleViewModel : ViewModel
     private async Task<DateTimeOffset?> ReadStudentWeekAsync(DateOnly week, List<ScheduleEntry> entries, HashSet<Guid> waiting)
     {
         var lessons = await _studentSchedule.ReadWeekAsync(week, CancellationToken.None);
-        await _entries.ReadRulesAsync();
         entries.AddRange(lessons.Driving.Value.Select(lesson => _entries.StudentDriving(lesson, waiting)).OfType<ScheduleEntry>());
         entries.AddRange(lessons.Theory.Value.Select(LessonEntries.StudentTheory).OfType<ScheduleEntry>());
 
@@ -629,7 +836,7 @@ public sealed class ScheduleViewModel : ViewModel
             }
         }
 
-        entries.AddRange(free.Values.Select(offer => _entries.FreeSlot(offer.Slot, offer.Contracts, waiting)).OfType<ScheduleEntry>());
+        entries.AddRange(free.Values.Select(offer => LessonEntries.FreeSlot(offer.Slot, offer.Contracts, waiting)).OfType<ScheduleEntry>());
 
         return Earliest(
             lessons.Driving.IsFromCache ? lessons.Driving.SavedAt : null,
@@ -643,6 +850,13 @@ public sealed class ScheduleViewModel : ViewModel
         var start = SelectedDay > Today
             ? SelectedDay.ToDateTime(new TimeOnly(9, 0))
             : now.DateTime.Date.AddHours(now.Hour + 1);
+
+        // The first time after the lessons and the windows of the instructor that follow one another.
+        foreach (var entry in _weekEntries)
+        {
+            if (entry.Start.LocalDateTime <= start && entry.End.LocalDateTime > start)
+                start = entry.End.LocalDateTime;
+        }
 
         return new DateTimeOffset(start);
     }
@@ -679,38 +893,6 @@ public sealed class ScheduleViewModel : ViewModel
 
     private static Task OfferAsync(DateTimeOffset start) =>
         Routes.OpenAsync(Routes.OfferSlot, new Dictionary<string, object> { [OfferSlotViewModel.SlotParameter] = new SlotRequest(start) });
-
-    // Asks for how many weeks, repeats the slots of the week shown on them and tells how many were offered.
-    private async Task RepeatWeekAsync()
-    {
-        var week = ScheduleWeek.FirstDayOf(SelectedDay);
-        string[] choices = [.. Enumerable.Range(1, 4).Select(weeks => AppTexts.Format("Schedule.RepeatWeeks", weeks))];
-        var choice = await Shell.Current.DisplayActionSheetAsync(
-            AppTexts.Get("Schedule.RepeatTitle"), AppTexts.Get("Common.Cancel"), null, choices);
-        var weeksAhead = Array.IndexOf(choices, choice) + 1;
-        if (weeksAhead <= 0)
-            return;
-
-        IsRepeating = true;
-        string message;
-        try
-        {
-            var (offered, skipped) = await _offers.RepeatWeekAsync(week, weeksAhead, CancellationToken.None);
-            message = skipped == 0
-                ? AppTexts.Format("Schedule.Repeated", offered)
-                : AppTexts.Format("Schedule.RepeatedSkipped", offered, skipped);
-        }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            message = ProblemTexts.Of(exception);
-        }
-        finally
-        {
-            IsRepeating = false;
-        }
-
-        await Shell.Current.DisplayAlertAsync(AppTexts.Get("Schedule.RepeatTitle"), message, AppTexts.Get("Common.Ok"));
-    }
 
     // Opens a lesson on a page of its own, with its details and what the user can do with it.
     private static Task OpenAsync(ScheduleEntry entry) => TodayCards.OpenAsync(entry);

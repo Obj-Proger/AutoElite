@@ -10,55 +10,130 @@
     Title="{l:Text Lesson.CompleteTitle}">
 
     <!--
-        Completing a driving lesson: the student and the time, the hours driven, a grade of each skill and a note for
-        the student, each under its caption, then completing it.
+        Completing a driving lesson: the student with the time and the hours driven, the skills of the school with a
+        grade each and an eye or a lock for what the student sees, the notes for the student and for colleagues and the
+        mileage, then completing it.
     -->
     <ScrollView>
-        <controls:PageColumn Padding="20,12,20,32" Spacing="16" MaximumWidthRequest="560">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <controls:Avatar Name="{Binding Student}" PhotoId="{Binding PhotoId}" Size="48" />
-                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                    <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding Student}" />
-                    <Label Style="{StaticResource Secondary}" Text="{Binding Time}" />
+        <controls:PageColumn Padding="20,12,20,32" Spacing="14" MaximumWidthRequest="560">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <controls:Avatar Name="{Binding Student}" PhotoId="{Binding PhotoId}" Size="44" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding Student}" />
+                            <Label Style="{StaticResource Secondary}" Text="{Binding Time}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                        <Label Style="{StaticResource BodyLarge}" Text="{l:Text Completion.Hours}" VerticalOptions="Center" />
+                        <Button
+                            Grid.Column="1"
+                            Style="{StaticResource LinkButton}"
+                            WidthRequest="48"
+                            FontSize="22"
+                            Text="−"
+                            Command="{Binding LessCommand}"
+                            SemanticProperties.Description="{l:Text Completion.Less}" />
+                        <Label
+                            Grid.Column="2"
+                            FontFamily="TextSemiBold"
+                            FontSize="18"
+                            WidthRequest="48"
+                            HorizontalTextAlignment="Center"
+                            VerticalOptions="Center"
+                            Text="{Binding Hours}" />
+                        <Button
+                            Grid.Column="3"
+                            Style="{StaticResource LinkButton}"
+                            WidthRequest="48"
+                            FontSize="22"
+                            Text="+"
+                            Command="{Binding MoreCommand}"
+                            SemanticProperties.Description="{l:Text Completion.More}" />
+                    </Grid>
                 </VerticalStackLayout>
-            </Grid>
+            </Border>
 
-            <VerticalStackLayout Spacing="6">
-                <Label Style="{StaticResource Caption}" Text="{l:Text Lesson.CompleteHours}" />
-                <Border Style="{StaticResource Field}">
-                    <Entry Text="{Binding Hours}" Keyboard="Numeric" />
-                </Border>
-            </VerticalStackLayout>
-            <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
+            <controls:NoticeBanner Text="{Binding LastNote}" Tone="Neutral" />
+            <controls:NoticeBanner Text="{Binding SkillsNotice}" Tone="Warning" />
 
-            <VerticalStackLayout Spacing="8">
-                <Label Style="{StaticResource Caption}" Text="{l:Text Completion.Grades}" />
-                <Border Style="{StaticResource Card}" Padding="0">
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Skills}">
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasSkills}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Style="{StaticResource Title}" Text="{l:Text Skills.Title}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Completion.SkillsHint}" />
+                    <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Skills}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="pages:SkillGradeEntry">
-                                <Grid ColumnDefinitions="*,88" ColumnSpacing="12" Padding="16,8">
-                                    <Label Style="{StaticResource BodyLarge}" Text="{Binding Name}" VerticalOptions="Center" />
-                                    <Border Grid.Column="1" Style="{StaticResource Field}" Padding="10,0">
-                                        <Picker
-                                            ItemsSource="{x:Static pages:SkillGradeEntry.Choices}"
-                                            SelectedIndex="{Binding Grade}"
-                                            HorizontalTextAlignment="Center" />
-                                    </Border>
-                                </Grid>
+                                <VerticalStackLayout Spacing="6">
+                                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Style="{StaticResource BodyLarge}" Text="{Binding Name}" VerticalOptions="Center" />
+                                        <Grid
+                                            Grid.Column="1"
+                                            WidthRequest="44"
+                                            HeightRequest="40"
+                                            SemanticProperties.Description="{Binding AccessText}">
+                                            <Grid.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding ToggleCommand}" />
+                                            </Grid.GestureRecognizers>
+                                            <controls:AppIcon Name="{Binding AccessIcon}" Size="20" Color="{DynamicResource TextMuted}">
+                                                <controls:AppIcon.Triggers>
+                                                    <DataTrigger TargetType="controls:AppIcon" Binding="{Binding IsOpen}" Value="True">
+                                                        <Setter Property="Color" Value="{DynamicResource AccentText}" />
+                                                    </DataTrigger>
+                                                </controls:AppIcon.Triggers>
+                                            </controls:AppIcon>
+                                        </Grid>
+                                    </Grid>
+                                    <HorizontalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Marks}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:SkillMark">
+                                                <Button
+                                                    Text="{Binding Text}"
+                                                    Command="{Binding ChooseCommand}"
+                                                    WidthRequest="44"
+                                                    HeightRequest="44"
+                                                    Padding="0"
+                                                    CornerRadius="12"
+                                                    BackgroundColor="{DynamicResource SurfaceRaised}"
+                                                    TextColor="{DynamicResource TextSecondary}">
+                                                    <Button.Triggers>
+                                                        <DataTrigger TargetType="Button" Binding="{Binding IsChosen}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="{DynamicResource Primary}" />
+                                                            <Setter Property="TextColor" Value="{DynamicResource OnPrimary}" />
+                                                        </DataTrigger>
+                                                    </Button.Triggers>
+                                                </Button>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
-                </Border>
-            </VerticalStackLayout>
+                    <Button
+                        Style="{StaticResource LinkButton}"
+                        Text="{Binding MoreSkills}"
+                        Command="{Binding ShowAllCommand}"
+                        IsVisible="{Binding HasMoreSkills}"
+                        HorizontalOptions="Start"
+                        Margin="-8,0,0,0" />
+                </VerticalStackLayout>
+            </Border>
 
-            <VerticalStackLayout Spacing="6">
-                <Label Style="{StaticResource Caption}" Text="{l:Text Lesson.CompleteNote}" />
-                <Border Style="{StaticResource Field}">
-                    <controls:GrowingEditor Text="{Binding Note}" MaxLength="2000" />
-                </Border>
-            </VerticalStackLayout>
+            <Border Style="{StaticResource Field}">
+                <controls:GrowingEditor Text="{Binding Note}" Placeholder="{l:Text Completion.Note}" MaxLength="2000" />
+            </Border>
+            <Border Style="{StaticResource Field}">
+                <controls:GrowingEditor Text="{Binding ColleagueNote}" Placeholder="{l:Text Completion.ColleagueNote}" MaxLength="2000" />
+            </Border>
+            <Border Style="{StaticResource Field}">
+                <Entry Text="{Binding Odometer}" Placeholder="{l:Text Completion.Odometer}" Keyboard="Numeric" MaxLength="9" />
+            </Border>
 
+            <controls:NoticeBanner Text="{Binding Error}" Tone="Danger" />
             <Button Text="{l:Text Lesson.Complete}" Command="{Binding SaveCommand}" />
         </controls:PageColumn>
     </ScrollView>

@@ -66,6 +66,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<StudentSchedule>();
         builder.Services.AddSingleton<DrivingBooking>();
         builder.Services.AddSingleton<InstructorSchedule>();
+        builder.Services.AddSingleton<PracticeBook>();
         builder.Services.AddSingleton<PracticeTests>();
         builder.Services.AddSingleton<Notifications>();
         builder.Services.AddSingleton<Chats>();
@@ -104,6 +105,14 @@ public static class MauiProgram
         builder.Services.AddTransient<HomeViewModel>();
         builder.Services.AddTransient<BookingPage>();
         builder.Services.AddTransient<BookingViewModel>();
+        builder.Services.AddTransient<ChooseInstructorPage>();
+        builder.Services.AddTransient<ChooseInstructorViewModel>();
+        builder.Services.AddTransient<WaitingListPage>();
+        builder.Services.AddTransient<WaitingListViewModel>();
+        builder.Services.AddTransient<CancelLessonPage>();
+        builder.Services.AddTransient<CancelLessonViewModel>();
+        builder.Services.AddTransient<TypicalWeekPage>();
+        builder.Services.AddTransient<TypicalWeekViewModel>();
         builder.Services.AddTransient<AttendancePage>();
         builder.Services.AddTransient<AttendanceViewModel>();
         builder.Services.AddTransient<CompletionPage>();

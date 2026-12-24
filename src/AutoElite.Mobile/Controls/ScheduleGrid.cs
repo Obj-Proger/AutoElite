@@ -1,18 +1,19 @@
 using System.Globalization;
 using System.Windows.Input;
+using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Pages;
 using AutoElite.Mobile.Theming;
-using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Layouts;
 
 namespace AutoElite.Mobile.Controls;
 
 /// <summary>
-/// The schedule as a grid of hours: one column for a day or seven equal ones for a week under the names of their days,
-/// with the hours down the side and each lesson a block from its start to its end, coloured by its kind; lessons at the
-/// same time share the width of their column. A line marks the present moment on today. Tapping a block runs
-/// <see cref="EntryCommand"/> with its lesson; tapping free time runs <see cref="EmptyCommand"/> with its start, to the
-/// half hour, in the time zone of the device; tapping the name of a day runs <see cref="DayCommand"/> with the day.
+/// The schedule as a grid of hours: one column for a day or seven equal ones for a week under the names of their days or,
+/// for the office, a column for each of the <see cref="People"/> of one day under their names, with the hours down the
+/// side and each lesson a block from its start to its end (<see cref="LessonBlock"/>); lessons at the same time share the
+/// width of their column. A line marks the present moment on today. Tapping a block runs <see cref="EntryCommand"/> with
+/// its lesson; tapping free time runs <see cref="EmptyCommand"/> with its start, to the half hour, in the time zone of the
+/// device; tapping the name of a day runs <see cref="DayCommand"/> with the day.
 /// </summary>
 public sealed class ScheduleGrid : ContentView
 {
@@ -30,6 +31,10 @@ public sealed class ScheduleGrid : ContentView
     /// <summary>Identifies the <see cref="DayCount"/> property.</summary>
     public static readonly BindableProperty DayCountProperty = BindableProperty.Create(
         nameof(DayCount), typeof(int), typeof(ScheduleGrid), 1, propertyChanged: OnLayoutChanged);
+
+    /// <summary>Identifies the <see cref="People"/> property.</summary>
+    public static readonly BindableProperty PeopleProperty = BindableProperty.Create(
+        nameof(People), typeof(IReadOnlyList<SchedulePerson>), typeof(ScheduleGrid), propertyChanged: OnLayoutChanged);
 
     /// <summary>Identifies the <see cref="EntryCommand"/> property.</summary>
     public static readonly BindableProperty EntryCommandProperty = BindableProperty.Create(
@@ -78,6 +83,16 @@ public sealed class ScheduleGrid : ContentView
         set => SetValue(DayCountProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets the instructors whose lessons of the first day stand in columns side by side, or <see langword="null"/>
+    /// for columns of days.
+    /// </summary>
+    public IReadOnlyList<SchedulePerson>? People
+    {
+        get => (IReadOnlyList<SchedulePerson>?)GetValue(PeopleProperty);
+        set => SetValue(PeopleProperty, value);
+    }
+
     /// <summary>Gets or sets the command that a tapped lesson runs, with the lesson as its parameter.</summary>
     public ICommand? EntryCommand
     {
@@ -100,6 +115,14 @@ public sealed class ScheduleGrid : ContentView
     {
         get => (ICommand?)GetValue(DayCommandProperty);
         set => SetValue(DayCommandProperty, value);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+        if (propertyName == nameof(IsVisible) && IsVisible)
+            Rebuild();
     }
 
     private static void OnLayoutChanged(BindableObject bindable, object oldValue, object newValue) =>
@@ -155,7 +178,13 @@ public sealed class ScheduleGrid : ContentView
 
     private void Rebuild()
     {
-        var days = Math.Max(1, DayCount);
+        // A grid that is not shown is not built: the page keeps one for the days and one for the people.
+        if (!IsVisible)
+            return;
+
+        var people = People;
+        var days = people is null ? Math.Max(1, DayCount) : 1;
+        var count = people?.Count ?? days;
         var lastDay = FirstDay.AddDays(days);
         List<Placed> lessons =
         [
@@ -170,7 +199,7 @@ public sealed class ScheduleGrid : ContentView
         var height = (lastHour - firstHour) * HourHeight;
 
         var grid = new Grid { ColumnSpacing = ColumnSpacing, HeightRequest = height };
-        AddColumns(grid, days);
+        AddColumns(grid, count);
 
         var hours = new AbsoluteLayout();
         for (var hour = firstHour; hour < lastHour; hour++)
@@ -189,9 +218,14 @@ public sealed class ScheduleGrid : ContentView
         grid.Add(hours, 0, 0);
 
         var now = DateTimeOffset.Now;
-        for (var index = 0; index < days; index++)
+        for (var index = 0; index < count; index++)
         {
-            var day = FirstDay.AddDays(index);
+            var day = people is null ? FirstDay.AddDays(index) : FirstDay;
+            List<Placed> ofColumn =
+            [
+                .. lessons.Where(lesson => DayOf(lesson.Start) == day
+                    && (people is null || lesson.Entry.Instructor?.Id == people[index].Id))
+            ];
             var column = new AbsoluteLayout();
             for (var hour = 0; hour <= lastHour - firstHour; hour++)
                 AddLine(column, hour * HourHeight, ColorOf("Border"), 1);
@@ -199,11 +233,11 @@ public sealed class ScheduleGrid : ContentView
             if (DayOf(now) == day && now.Hour >= firstHour && now.Hour < lastHour)
                 AddLine(column, (now.TimeOfDay.TotalHours - firstHour) * HourHeight, ColorOf("Danger"), 2);
 
-            foreach (var (lesson, lane, lanes) in LanesOf(lessons.Where(lesson => DayOf(lesson.Start) == day)))
+            foreach (var (lesson, lane, lanes) in LanesOf(ofColumn))
             {
                 var top = (lesson.Start.TimeOfDay.TotalHours - firstHour) * HourHeight;
                 var blockHeight = Math.Max(MinimumBlockHeight, (lesson.End - lesson.Start).TotalHours * HourHeight - 2);
-                var block = BlockOf(lesson, days == 1);
+                var block = BlockOf(lesson, count == 1);
                 column.Add(block);
 
                 // A proportional X places the block at X of the width left beside it, which puts the lanes side by side.
@@ -213,9 +247,19 @@ public sealed class ScheduleGrid : ContentView
             }
 
             if (EmptyCommand is { } emptyCommand)
-                AddFreeTimeTap(column, day, firstHour, [.. lessons.Where(lesson => DayOf(lesson.Start) == day)], emptyCommand);
+                AddFreeTimeTap(column, day, firstHour, ofColumn, emptyCommand);
 
             grid.Add(column, index + 1, 0);
+        }
+
+        if (people is not null)
+        {
+            var day = new VerticalStackLayout { Spacing = 12 };
+            day.Add(HeaderOf(people));
+            day.Add(grid);
+            Content = day;
+
+            return;
         }
 
         if (days == 1)
@@ -231,12 +275,42 @@ public sealed class ScheduleGrid : ContentView
         Content = week;
     }
 
-    // The column of the hours and one equal column for each day, the same in the header and in the grid.
-    private static void AddColumns(Grid grid, int days)
+    // The column of the hours and one equal column for each day or person, the same in the header and in the grid.
+    private static void AddColumns(Grid grid, int count)
     {
         grid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(HoursWidth)));
-        for (var day = 0; day < days; day++)
+        for (var index = 0; index < count; index++)
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+    }
+
+    // The names of the instructors over their columns, a driving one with their vehicle.
+    private static Grid HeaderOf(IReadOnlyList<SchedulePerson> people)
+    {
+        var header = new Grid { ColumnSpacing = ColumnSpacing };
+        AddColumns(header, people.Count);
+        for (var index = 0; index < people.Count; index++)
+        {
+            var cell = new VerticalStackLayout { Spacing = 1, Padding = new Thickness(6, 0) };
+            cell.Add(new Label
+            {
+                Text = people[index].Name,
+                FontFamily = "TextSemiBold",
+                FontSize = 14,
+                TextColor = ColorOf("Text"),
+                LineBreakMode = LineBreakMode.TailTruncation
+            });
+            cell.Add(new Label
+            {
+                Text = people[index].Vehicle ?? AppTexts.Get("Lesson.Theory"),
+                FontSize = 12,
+                TextColor = ColorOf("TextMuted"),
+                LineBreakMode = LineBreakMode.TailTruncation
+            });
+            SemanticProperties.SetDescription(cell, LessonTexts.DetailsOf(people[index].FullName, people[index].Vehicle));
+            header.Add(cell, index + 1, 0);
+        }
+
+        return header;
     }
 
     // The names and numbers of the days over their columns, today in the accent colour.
@@ -304,55 +378,36 @@ public sealed class ScheduleGrid : ContentView
         AbsoluteLayout.SetLayoutFlags(line, AbsoluteLayoutFlags.WidthProportional);
     }
 
-    // A lesson as a block: its time and title, and on a day also its details and state.
+    // A lesson as a block: who or what it is and its time, and on a day also its details and state.
     private Border BlockOf(Placed lesson, bool isDay)
     {
         var entry = lesson.Entry;
-        var (background, stroke, text) = entry.Category switch
-        {
-            ScheduleCategory.Driving => (ColorOf("Accent"), ColorOf("Accent"), ColorOf("OnAccent")),
-            ScheduleCategory.Theory => (ColorOf("SurfaceRaised"), ColorOf("TextSecondary"), ColorOf("Text")),
-            ScheduleCategory.Free => (Colors.Transparent, ColorOf("Accent"), ColorOf("AccentText")),
-            ScheduleCategory.Exam => (ColorOf("Surface"), ColorOf("Warning"), ColorOf("Warning")),
-            _ => (ColorOf("Surface"), ColorOf("Border"), ColorOf("TextMuted"))
-        };
-
         var culture = CultureInfo.CurrentCulture;
+        var muted = ColorOf("TextMuted");
         var lines = new VerticalStackLayout { Spacing = 1 };
         lines.Add(new Label
         {
-            Text = string.Create(culture, $"{lesson.Start:t}–{lesson.End:t}"),
-            FontSize = 11,
-            TextColor = text,
+            Text = entry.Heading ?? entry.Title,
+            FontFamily = "TextSemiBold",
+            FontSize = 13,
+            TextColor = LessonBlock.TitleColorOf(entry),
+            MaxLines = 2,
             LineBreakMode = LineBreakMode.TailTruncation
         });
         lines.Add(new Label
         {
-            Text = entry.Title,
-            FontFamily = "TextSemiBold",
-            FontSize = isDay ? 13 : 12,
-            TextColor = text,
-            MaxLines = 2,
+            Text = string.Create(culture, $"{lesson.Start:t}–{lesson.End:t}"),
+            FontSize = 11,
+            TextColor = muted,
             LineBreakMode = LineBreakMode.TailTruncation
         });
         if (isDay)
         {
             foreach (var detail in new[] { entry.Details, entry.Status }.Where(detail => !string.IsNullOrWhiteSpace(detail)))
-                lines.Add(new Label { Text = detail, FontSize = 11, TextColor = text, LineBreakMode = LineBreakMode.TailTruncation });
+                lines.Add(new Label { Text = detail, FontSize = 11, TextColor = muted, LineBreakMode = LineBreakMode.TailTruncation });
         }
 
-        var block = new Border
-        {
-            BackgroundColor = background,
-            Stroke = stroke,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 8 },
-            Padding = new Thickness(6, 4),
-            Content = lines
-        };
-        if (entry.Category == ScheduleCategory.Free)
-            block.StrokeDashArray = [4, 3];
-
+        var block = LessonBlock.Of(entry, lines, new Thickness(8, 5), 8);
         block.GestureRecognizers.Add(new TapGestureRecognizer { Command = EntryCommand, CommandParameter = entry });
         SemanticProperties.SetDescription(block, LessonTexts.DetailsOf(entry.Kind, entry.Time, entry.Title, entry.Status));
 

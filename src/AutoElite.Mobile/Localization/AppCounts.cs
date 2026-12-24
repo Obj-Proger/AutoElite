@@ -36,6 +36,36 @@ public static class AppCounts
         _ => AppTexts.Format("Count.MinuteMany", count)
     };
 
+    /// <summary>Gives a number of windows of a schedule, such as "5 windows".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Windows(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.WindowOne", count),
+        Form.Few => AppTexts.Format("Count.WindowFew", count),
+        _ => AppTexts.Format("Count.WindowMany", count)
+    };
+
+    /// <summary>Gives a number of free windows, such as "5 free windows".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string FreeWindows(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.FreeWindowOne", count),
+        Form.Few => AppTexts.Format("Count.FreeWindowFew", count),
+        _ => AppTexts.Format("Count.FreeWindowMany", count)
+    };
+
+    /// <summary>Gives how many skills are not shown, such as "2 more skills".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string MoreSkills(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.MoreSkillOne", count),
+        Form.Few => AppTexts.Format("Count.MoreSkillFew", count),
+        _ => AppTexts.Format("Count.MoreSkillMany", count)
+    };
+
     // The form of the word for the number, by the rules of the language of the application.
     private static Form FormOf(int count)
     {

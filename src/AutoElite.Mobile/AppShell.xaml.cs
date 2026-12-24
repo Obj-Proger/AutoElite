@@ -24,6 +24,10 @@ public partial class AppShell : Shell
         InitializeComponent();
         _session = session;
         Routing.RegisterRoute(Routes.Booking, typeof(BookingPage));
+        Routing.RegisterRoute(Routes.ChooseInstructor, typeof(ChooseInstructorPage));
+        Routing.RegisterRoute(Routes.WaitingList, typeof(WaitingListPage));
+        Routing.RegisterRoute(Routes.CancelLesson, typeof(CancelLessonPage));
+        Routing.RegisterRoute(Routes.TypicalWeek, typeof(TypicalWeekPage));
         Routing.RegisterRoute(Routes.OfferSlot, typeof(OfferSlotPage));
         Routing.RegisterRoute(Routes.PlanTheory, typeof(PlanTheoryPage));
         Routing.RegisterRoute(Routes.Questions, typeof(QuestionsPage));

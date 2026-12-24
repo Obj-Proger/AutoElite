@@ -145,20 +145,52 @@ internal static class SettingsTexts
     /// <summary>Gives the name of a list of the school.</summary>
     /// <param name="list">The list.</param>
     /// <returns>The text.</returns>
-    public static string ListName(SchoolList list) =>
-        list == SchoolList.LostReasons ? AppTexts.Get("Lists.LostReasons") : AppTexts.Get("Lists.LeadSources");
+    public static string ListName(SchoolList list) => list switch
+    {
+        SchoolList.LostReasons => AppTexts.Get("Lists.LostReasons"),
+        SchoolList.DrivingSkills => AppTexts.Get("Lists.DrivingSkills"),
+        _ => AppTexts.Get("Lists.LeadSources")
+    };
 
     /// <summary>Gives what a list of the school is for.</summary>
     /// <param name="list">The list.</param>
     /// <returns>The text.</returns>
-    public static string ListLead(SchoolList list) =>
-        list == SchoolList.LostReasons ? AppTexts.Get("Lists.ReasonsLead") : AppTexts.Get("Lists.SourcesLead");
+    public static string ListLead(SchoolList list) => list switch
+    {
+        SchoolList.LostReasons => AppTexts.Get("Lists.ReasonsLead"),
+        SchoolList.DrivingSkills => AppTexts.Get("Lists.SkillsLead"),
+        _ => AppTexts.Get("Lists.SourcesLead")
+    };
 
     /// <summary>Gives the placeholder of a new item of a list of the school.</summary>
     /// <param name="list">The list.</param>
     /// <returns>The text.</returns>
-    public static string NewItem(SchoolList list) =>
-        list == SchoolList.LostReasons ? AppTexts.Get("Lists.NewReason") : AppTexts.Get("Lists.NewSource");
+    public static string NewItem(SchoolList list) => list switch
+    {
+        SchoolList.LostReasons => AppTexts.Get("Lists.NewReason"),
+        SchoolList.DrivingSkills => AppTexts.Get("Lists.NewSkill"),
+        _ => AppTexts.Get("Lists.NewSource")
+    };
+
+    /// <summary>Gives with whom a student can book.</summary>
+    /// <param name="choice">The rule.</param>
+    /// <returns>The text.</returns>
+    public static string InstructorChoiceName(InstructorChoice choice) => choice switch
+    {
+        InstructorChoice.OwnUnlessFull => AppTexts.Get("InstructorChoice.OwnUnlessFull"),
+        InstructorChoice.OwnOnly => AppTexts.Get("InstructorChoice.OwnOnly"),
+        _ => AppTexts.Get("InstructorChoice.OwnFirst")
+    };
+
+    /// <summary>Gives what a missed lesson costs the student.</summary>
+    /// <param name="consequence">The rule.</param>
+    /// <returns>The text.</returns>
+    public static string MissedLessonName(MissedLessonConsequence consequence) => consequence switch
+    {
+        MissedLessonConsequence.ChargeService => AppTexts.Get("MissedLesson.ChargeService"),
+        MissedLessonConsequence.Nothing => AppTexts.Get("MissedLesson.Nothing"),
+        _ => AppTexts.Get("MissedLesson.BurnHours")
+    };
 
     /// <summary>Gives a switched setting in words.</summary>
     /// <param name="isOn">Whether the setting is on.</param>

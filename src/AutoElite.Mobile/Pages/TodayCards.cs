@@ -235,11 +235,24 @@ internal static class TodayCards
     private static string DayOf(DateTimeOffset moment) =>
         moment.ToLocalTime().ToString("ddd, d MMMM", CultureInfo.CurrentCulture);
 
-    // The way to the ground of a driving lesson, in the maps of the device.
+    // The way to the place of a driving lesson: the link of the school, else the address in the maps of the device.
     private static EntryAction? RouteOf(ScheduleEntry lesson) =>
-        lesson.Address is { } address && !string.IsNullOrWhiteSpace(address)
-            ? new EntryAction(AppTexts.Get("Today.Route"), new Command(async () => await OpenMapAsync(address)))
-            : null;
+        string.IsNullOrWhiteSpace(lesson.Address) && string.IsNullOrWhiteSpace(lesson.MapLink)
+            ? null
+            : new EntryAction(AppTexts.Get("Today.Route"), new Command(async () => await OpenPlaceAsync(lesson.MapLink, lesson.Address)));
+
+    /// <summary>Shows a place on a map: by the link of the school or, without one, by its address.</summary>
+    /// <param name="link">The link, if any.</param>
+    /// <param name="address">The address, if any.</param>
+    /// <returns>A task that completes when the map is open.</returns>
+    public static async Task OpenPlaceAsync(string? link, string? address)
+    {
+        if (Uri.TryCreate(link, UriKind.Absolute, out var map) && map.Scheme is "https" or "http" && await Launcher.Default.TryOpenAsync(map!))
+            return;
+
+        if (!string.IsNullOrWhiteSpace(address))
+            await OpenMapAsync(address);
+    }
 
     // The address in the first maps that open: an application of the device, else the maps of the web; when nothing
     // opens, the address is copied, so that it can be pasted elsewhere.

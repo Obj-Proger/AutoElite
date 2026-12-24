@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.WaitingListPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:WaitingListViewModel"
+    Title="{l:Text Waiting.Title}">
+
+    <!-- How the list works, whose windows the student waits for, on which days, at which hours and until when. -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,8,20,32" Spacing="14" MaximumWidthRequest="560">
+            <Label Style="{StaticResource Secondary}" Text="{Binding Hint}" />
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasOwn}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Waiting.Whose}" />
+                    <Border Padding="14,12" StrokeThickness="1" Stroke="{DynamicResource Border}" StrokeShape="RoundRectangle 14">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsOwn}" Value="True">
+                                <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                                <Setter Property="BackgroundColor" Value="{DynamicResource Highlight}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ChooseOwnCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding OwnName}" />
+                            <controls:AppIcon
+                                Grid.Column="1"
+                                Name="check"
+                                Size="20"
+                                Color="{DynamicResource Accent}"
+                                IsVisible="{Binding IsOwn}"
+                                VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                    <Border Padding="14,12" StrokeThickness="1" Stroke="{DynamicResource Border}" StrokeShape="RoundRectangle 14">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsAny}" Value="True">
+                                <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                                <Setter Property="BackgroundColor" Value="{DynamicResource Highlight}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ChooseAnyCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Label FontFamily="TextSemiBold" FontSize="15" Text="{l:Text Waiting.AnyFitting}" />
+                            <controls:AppIcon
+                                Grid.Column="1"
+                                Name="check"
+                                Size="20"
+                                Color="{DynamicResource Accent}"
+                                IsVisible="{Binding IsAny}"
+                                VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Waiting.Days}" />
+                    <FlexLayout Wrap="Wrap" Margin="0,0,-8,-8" BindableLayout.ItemsSource="{Binding Days}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="pages:ChoiceEntry">
+                                <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Name}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding ChooseCommand}" />
+                                    </Border.GestureRecognizers>
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                                            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                                            <Setter Property="BackgroundColor" Value="{DynamicResource Highlight}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label FontFamily="TextSemiBold" FontSize="14" Text="{Binding Name}" VerticalOptions="Center" />
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Style="{StaticResource Caption}" Text="{l:Text Waiting.From}" />
+                            <Border Style="{StaticResource Field}">
+                                <TimePicker Time="{Binding From}" Format="HH:mm" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Style="{StaticResource Caption}" Text="{l:Text Waiting.To}" />
+                            <Border Style="{StaticResource Field}">
+                                <TimePicker Time="{Binding To}" Format="HH:mm" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Waiting.UntilDate}" />
+                    <Border Style="{StaticResource Field}">
+                        <DatePicker Date="{Binding Until}" MinimumDate="{Binding Today}" Format="d MMMM yyyy" />
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
+            <Button Text="{Binding SaveText}" Command="{Binding SaveCommand}" />
+            <Button
+                Style="{StaticResource SecondaryButton}"
+                Text="{l:Text Waiting.Leave}"
+                Command="{Binding LeaveCommand}"
+                IsVisible="{Binding IsWaiting}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

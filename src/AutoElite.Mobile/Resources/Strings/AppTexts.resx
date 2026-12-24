@@ -83,7 +83,7 @@
     <value>Driving</value>
   </data>
   <data name="Admit.Hours" xml:space="preserve">
-    <value>{0}/{1} h</value>
+    <value>{0}/{1} h</value>
   </data>
   <data name="Admit.Lessons" xml:space="preserve">
     <value>{0}/{1}</value>
@@ -226,6 +226,9 @@
   <data name="BookStudent.ChooseContract" xml:space="preserve">
     <value>Which contract?</value>
   </data>
+  <data name="BookStudent.Comment" xml:space="preserve">
+    <value>Comment the student will see</value>
+  </data>
   <data name="BookStudent.Confirm" xml:space="preserve">
     <value>Book {0}: {1}?</value>
   </data>
@@ -235,44 +238,68 @@
   <data name="BookStudent.NoContract" xml:space="preserve">
     <value>{0} has no active contract for the licence category and the gearbox of this vehicle.</value>
   </data>
+  <data name="BookStudent.Nobody" xml:space="preserve">
+    <value>No fitting students found.</value>
+  </data>
+  <data name="BookStudent.OverLimit" xml:space="preserve">
+    <value>You can still book.</value>
+  </data>
   <data name="BookStudent.Title" xml:space="preserve">
     <value>Book a student</value>
+  </data>
+  <data name="Booking.All" xml:space="preserve">
+    <value>All</value>
   </data>
   <data name="Booking.Book" xml:space="preserve">
     <value>Book</value>
   </data>
+  <data name="Booking.BookAt" xml:space="preserve">
+    <value>Book {0}</value>
+  </data>
   <data name="Booking.Booked" xml:space="preserve">
-    <value>You are booked.</value>
+    <value>You are booked. The lesson is in your schedule.</value>
   </data>
   <data name="Booking.Choose" xml:space="preserve">
     <value>Choose the contract</value>
   </data>
-  <data name="Booking.ConfirmTitle" xml:space="preserve">
-    <value>Book this lesson?</value>
+  <data name="Booking.Comment" xml:space="preserve">
+    <value>Comment for the instructor</value>
+  </data>
+  <data name="Booking.CostHours" xml:space="preserve">
+    <value>the hours of the lesson burn</value>
+  </data>
+  <data name="Booking.CostService" xml:space="preserve">
+    <value>the service “{0}”, {1}, is added to the contract</value>
   </data>
   <data name="Booking.Empty" xml:space="preserve">
-    <value>No free slots in the next 30 days. Pull down to check again.</value>
+    <value>No free windows until {0}.</value>
+  </data>
+  <data name="Booking.FreeUntil" xml:space="preserve">
+    <value>Cancel for free until {0}. Later {1}.</value>
+  </data>
+  <data name="Booking.IsOwn" xml:space="preserve">
+    <value>yours</value>
   </data>
   <data name="Booking.NoContract" xml:space="preserve">
     <value>You have no active contract to book driving lessons for.</value>
   </data>
+  <data name="Booking.NoFreeCancellation" xml:space="preserve">
+    <value>It is too late to cancel for free: if you cancel, {0}.</value>
+  </data>
   <data name="Booking.Offline" xml:space="preserve">
-    <value>No connection. The slots are as of {0} and some may already be taken.</value>
+    <value>No connection. The windows are as of {0} and some may already be taken.</value>
   </data>
-  <data name="Booking.PickTime" xml:space="preserve">
-    <value>Tap a time to book that lesson.</value>
+  <data name="Booking.Own" xml:space="preserve">
+    <value>My instructor</value>
   </data>
-  <data name="Booking.Queued" xml:space="preserve">
-    <value>No connection. The booking will be sent when the device is online; if the slot is taken by then, the school will refuse it.</value>
-  </data>
-  <data name="Booking.Refused" xml:space="preserve">
-    <value>The school did not accept the booking: the slot may already be taken, or you have another lesson at that time.</value>
+  <data name="Booking.PlaceLater" xml:space="preserve">
+    <value>the instructor will name the place</value>
   </data>
   <data name="Booking.Title" xml:space="preserve">
     <value>Booking</value>
   </data>
   <data name="Booking.Unavailable" xml:space="preserve">
-    <value>The slots could not be read: no connection to the school.</value>
+    <value>The windows could not be read: no connection to the school.</value>
   </data>
   <data name="CancelLesson.Added" xml:space="preserve">
     <value>new lesson</value>
@@ -283,8 +310,20 @@
   <data name="CancelLesson.Cancel" xml:space="preserve">
     <value>Cancel the lesson</value>
   </data>
+  <data name="CancelLesson.Keep" xml:space="preserve">
+    <value>Keep the lesson</value>
+  </data>
+  <data name="CancelLesson.LateBurn" xml:space="preserve">
+    <value>The free time is over. If you cancel now, {0} of your contract burn.</value>
+  </data>
+  <data name="CancelLesson.LateCharge" xml:space="preserve">
+    <value>The free time is over. If you cancel now, {0}.</value>
+  </data>
   <data name="CancelLesson.LeftNote" xml:space="preserve">
     <value>{0} of the programme do not fit and stay unplanned</value>
+  </data>
+  <data name="CancelLesson.MayForgive" xml:space="preserve">
+    <value>If you have a good reason, write it: a manager can give the hours back.</value>
   </data>
   <data name="CancelLesson.MissingReason" xml:space="preserve">
     <value>Write why the lesson is cancelled.</value>
@@ -307,11 +346,23 @@
   <data name="CancelLesson.ShiftTail" xml:space="preserve">
     <value>Shift the rest</value>
   </data>
+  <data name="CancelLesson.StaffNote" xml:space="preserve">
+    <value>The booking is cancelled at no cost to the student, who is told the reason.</value>
+  </data>
+  <data name="CancelLesson.SubmitBurn" xml:space="preserve">
+    <value>Cancel and lose the hours</value>
+  </data>
+  <data name="CancelLesson.SubmitCharge" xml:space="preserve">
+    <value>Cancel and pay</value>
+  </data>
   <data name="CancelLesson.Title" xml:space="preserve">
     <value>Cancel the lesson</value>
   </data>
   <data name="CancelLesson.Topics" xml:space="preserve">
     <value>Topics</value>
+  </data>
+  <data name="CancelLesson.Until" xml:space="preserve">
+    <value>starts in {0}</value>
   </data>
   <data name="CancelLesson.WhatChanges" xml:space="preserve">
     <value>What changes</value>
@@ -436,8 +487,32 @@
   <data name="Common.Ok" xml:space="preserve">
     <value>OK</value>
   </data>
-  <data name="Completion.Grades" xml:space="preserve">
-    <value>Skills, from 1 to 5; leave a skill ungraded with —</value>
+  <data name="Completion.ColleagueNote" xml:space="preserve">
+    <value>Note for colleagues, hidden from the student</value>
+  </data>
+  <data name="Completion.Hours" xml:space="preserve">
+    <value>Hours driven</value>
+  </data>
+  <data name="Completion.InvalidOdometer" xml:space="preserve">
+    <value>Enter the mileage as a whole number of kilometres.</value>
+  </data>
+  <data name="Completion.LastNote" xml:space="preserve">
+    <value>The note of the last lesson: {0}</value>
+  </data>
+  <data name="Completion.Less" xml:space="preserve">
+    <value>Half an hour less</value>
+  </data>
+  <data name="Completion.More" xml:space="preserve">
+    <value>Half an hour more</value>
+  </data>
+  <data name="Completion.NoSkills" xml:space="preserve">
+    <value>The skills are not loaded: no connection. They can be graded at the next lesson.</value>
+  </data>
+  <data name="Completion.Note" xml:space="preserve">
+    <value>Note for the student</value>
+  </data>
+  <data name="Completion.Odometer" xml:space="preserve">
+    <value>Mileage at the end, km, optional</value>
   </data>
   <data name="Completion.Queued" xml:space="preserve">
     <value>No connection. The completion will be sent when the device is online.</value>
@@ -447,6 +522,9 @@
   </data>
   <data name="Completion.Saved" xml:space="preserve">
     <value>The lesson is completed.</value>
+  </data>
+  <data name="Completion.SkillsHint" xml:space="preserve">
+    <value>Grades from 1 to 5. The eye shows the skill to the student, the lock hides it.</value>
   </data>
   <data name="Contracts.Active" xml:space="preserve">
     <value>active</value>
@@ -467,7 +545,7 @@
     <value>No connection. The data is as of {0}.</value>
   </data>
   <data name="Contracts.Practice" xml:space="preserve">
-    <value>Driving: {0} of {1} h</value>
+    <value>Driving: {0} of {1} h</value>
   </data>
   <data name="Contracts.Quality" xml:space="preserve">
     <value>Quality of training: {0} of 5</value>
@@ -493,6 +571,15 @@
   <data name="Count.DayOne" xml:space="preserve">
     <value>{0} day</value>
   </data>
+  <data name="Count.FreeWindowFew" xml:space="preserve">
+    <value>{0} free windows</value>
+  </data>
+  <data name="Count.FreeWindowMany" xml:space="preserve">
+    <value>{0} free windows</value>
+  </data>
+  <data name="Count.FreeWindowOne" xml:space="preserve">
+    <value>{0} free window</value>
+  </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} minutes</value>
   </data>
@@ -501,6 +588,24 @@
   </data>
   <data name="Count.MinuteOne" xml:space="preserve">
     <value>{0} minute</value>
+  </data>
+  <data name="Count.MoreSkillFew" xml:space="preserve">
+    <value>{0} more skills</value>
+  </data>
+  <data name="Count.MoreSkillMany" xml:space="preserve">
+    <value>{0} more skills</value>
+  </data>
+  <data name="Count.MoreSkillOne" xml:space="preserve">
+    <value>{0} more skill</value>
+  </data>
+  <data name="Count.WindowFew" xml:space="preserve">
+    <value>{0} windows</value>
+  </data>
+  <data name="Count.WindowMany" xml:space="preserve">
+    <value>{0} windows</value>
+  </data>
+  <data name="Count.WindowOne" xml:space="preserve">
+    <value>{0} window</value>
   </data>
   <data name="Curator.Hint" xml:space="preserve">
     <value>Contract, payments, training</value>
@@ -709,6 +814,15 @@
   <data name="Home.TasksOverdue" xml:space="preserve">
     <value>Open: {0}, overdue: {1}</value>
   </data>
+  <data name="InstructorChoice.OwnFirst" xml:space="preserve">
+    <value>Anyone, the own instructor first</value>
+  </data>
+  <data name="InstructorChoice.OwnOnly" xml:space="preserve">
+    <value>The own instructor only</value>
+  </data>
+  <data name="InstructorChoice.OwnUnlessFull" xml:space="preserve">
+    <value>Another one if the own has no windows</value>
+  </data>
   <data name="Lead.AddNote" xml:space="preserve">
     <value>Add the note</value>
   </data>
@@ -901,12 +1015,6 @@
   <data name="Lesson.Complete" xml:space="preserve">
     <value>Complete</value>
   </data>
-  <data name="Lesson.CompleteHours" xml:space="preserve">
-    <value>Hours the lesson lasted</value>
-  </data>
-  <data name="Lesson.CompleteNote" xml:space="preserve">
-    <value>Note for the student, if any</value>
-  </data>
   <data name="Lesson.CompleteTitle" xml:space="preserve">
     <value>Complete the lesson</value>
   </data>
@@ -923,13 +1031,13 @@
     <value>Driving</value>
   </data>
   <data name="Lesson.Free" xml:space="preserve">
-    <value>Free slot</value>
+    <value>Free window</value>
   </data>
   <data name="Lesson.FreeSlot" xml:space="preserve">
-    <value>Free slot</value>
+    <value>Free window</value>
   </data>
-  <data name="Lesson.InvalidHours" xml:space="preserve">
-    <value>Enter the hours as a number from 0 to 24, such as 1.5.</value>
+  <data name="Lesson.Held" xml:space="preserve">
+    <value>held for the waiting list</value>
   </data>
   <data name="Lesson.Join" xml:space="preserve">
     <value>Join</value>
@@ -953,7 +1061,7 @@
     <value>Missed</value>
   </data>
   <data name="Lesson.NoShowMessage" xml:space="preserve">
-    <value>No hours will be counted for the lesson.</value>
+    <value>The lesson is marked as missed. By the rules of the school its hours may burn; a manager can give them back.</value>
   </data>
   <data name="Lesson.NoShowTitle" xml:space="preserve">
     <value>The student did not come?</value>
@@ -982,23 +1090,23 @@
   <data name="Lesson.TheoryOnline" xml:space="preserve">
     <value>Theory online</value>
   </data>
-  <data name="Lesson.TooLateToCancel" xml:space="preserve">
-    <value>Too late to cancel: less than {0} before the start</value>
+  <data name="Lesson.ToRecord" xml:space="preserve">
+    <value>to be marked</value>
   </data>
   <data name="Lesson.Waiting" xml:space="preserve">
     <value>A change waits to be sent</value>
   </data>
   <data name="Lesson.Withdraw" xml:space="preserve">
-    <value>Withdraw the slot</value>
+    <value>Close the window</value>
   </data>
   <data name="Lesson.WithdrawBookedReason" xml:space="preserve">
-    <value>A student is booked and will read the reason. Why is the slot withdrawn?</value>
+    <value>A student is booked and will read the reason. Why is the window closed?</value>
   </data>
   <data name="Lesson.WithdrawReason" xml:space="preserve">
-    <value>Why is the slot withdrawn?</value>
+    <value>Why is the window closed?</value>
   </data>
   <data name="Lesson.WithdrawTitle" xml:space="preserve">
-    <value>Withdraw the slot</value>
+    <value>Close the window</value>
   </data>
   <data name="Lists.Add" xml:space="preserve">
     <value>Add</value>
@@ -1014,6 +1122,9 @@
   </data>
   <data name="Lists.Down" xml:space="preserve">
     <value>Move down</value>
+  </data>
+  <data name="Lists.DrivingSkills" xml:space="preserve">
+    <value>Driving skills</value>
   </data>
   <data name="Lists.Hidden" xml:space="preserve">
     <value>hidden</value>
@@ -1036,6 +1147,9 @@
   <data name="Lists.NewReason" xml:space="preserve">
     <value>New reason</value>
   </data>
+  <data name="Lists.NewSkill" xml:space="preserve">
+    <value>New skill</value>
+  </data>
   <data name="Lists.NewSource" xml:space="preserve">
     <value>New source</value>
   </data>
@@ -1053,6 +1167,9 @@
   </data>
   <data name="Lists.Show" xml:space="preserve">
     <value>Show</value>
+  </data>
+  <data name="Lists.SkillsLead" xml:space="preserve">
+    <value>The instructor grades them after a lesson. A hidden skill is no longer offered; the grades given stay.</value>
   </data>
   <data name="Lists.SourcesLead" xml:space="preserve">
     <value>Where leads come from: the new lead form offers these, analytics counts by them.</value>
@@ -1132,6 +1249,48 @@
   <data name="MethodHint.Online" xml:space="preserve">
     <value>Paid by the student on the site or in the app.</value>
   </data>
+  <data name="Missed.Burned" xml:space="preserve">
+    <value>{0} h burned</value>
+  </data>
+  <data name="Missed.Charged" xml:space="preserve">
+    <value>the service “{0}” was added</value>
+  </data>
+  <data name="Missed.ForgiveConfirm" xml:space="preserve">
+    <value>Give back</value>
+  </data>
+  <data name="Missed.ForgiveHours" xml:space="preserve">
+    <value>Give the hours back</value>
+  </data>
+  <data name="Missed.ForgiveService" xml:space="preserve">
+    <value>Cancel the service</value>
+  </data>
+  <data name="Missed.ForgiveText" xml:space="preserve">
+    <value>{0}: {1}. The consequences are undone, and the student is told.</value>
+  </data>
+  <data name="Missed.ForgiveTitle" xml:space="preserve">
+    <value>Give back to the student</value>
+  </data>
+  <data name="Missed.Forgiven" xml:space="preserve">
+    <value>given back</value>
+  </data>
+  <data name="Missed.LateCancellation" xml:space="preserve">
+    <value>late cancellation</value>
+  </data>
+  <data name="Missed.MissingReason" xml:space="preserve">
+    <value>Enter why the hours are given back.</value>
+  </data>
+  <data name="Missed.NoConsequences" xml:space="preserve">
+    <value>no consequences</value>
+  </data>
+  <data name="MissedLesson.BurnHours" xml:space="preserve">
+    <value>The hours burn</value>
+  </data>
+  <data name="MissedLesson.ChargeService" xml:space="preserve">
+    <value>A paid service</value>
+  </data>
+  <data name="MissedLesson.Nothing" xml:space="preserve">
+    <value>No consequences</value>
+  </data>
   <data name="Moments.Today" xml:space="preserve">
     <value>today, {0}</value>
   </data>
@@ -1199,13 +1358,13 @@
     <value>Move the lesson</value>
   </data>
   <data name="MoveLesson.Empty" xml:space="preserve">
-    <value>No free slot on such a vehicle in the next 30 days.</value>
+    <value>No free window on such a vehicle in the next 30 days.</value>
   </data>
   <data name="MoveLesson.Move" xml:space="preserve">
     <value>Move</value>
   </data>
   <data name="MoveLesson.OldKept" xml:space="preserve">
-    <value>The new slot is booked, but the old lesson could not be cancelled: {0} Cancel it on the card of the student.</value>
+    <value>The new time is booked, but the old lesson could not be cancelled: {0} Cancel it on the card of the student.</value>
   </data>
   <data name="MoveLesson.Reason" xml:space="preserve">
     <value>Moved to {0}</value>
@@ -1215,6 +1374,45 @@
   </data>
   <data name="MoveLesson.Title" xml:space="preserve">
     <value>Move the lesson</value>
+  </data>
+  <data name="MyStudents.Empty" xml:space="preserve">
+    <value>You have no students yet. Take them from the list “Without an instructor”.</value>
+  </data>
+  <data name="MyStudents.Free" xml:space="preserve">
+    <value>Without an instructor</value>
+  </data>
+  <data name="MyStudents.FreeCount" xml:space="preserve">
+    <value>No instructor · {0}</value>
+  </data>
+  <data name="MyStudents.Hours" xml:space="preserve">
+    <value>driven {0} of {1} h</value>
+  </data>
+  <data name="MyStudents.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="MyStudents.MineCount" xml:space="preserve">
+    <value>Mine · {0}</value>
+  </data>
+  <data name="MyStudents.MissingReason" xml:space="preserve">
+    <value>Enter the reason: the student and the manager will read it.</value>
+  </data>
+  <data name="MyStudents.NoFree" xml:space="preserve">
+    <value>No fitting students without an instructor.</value>
+  </data>
+  <data name="MyStudents.Release" xml:space="preserve">
+    <value>Give the student up</value>
+  </data>
+  <data name="MyStudents.ReleaseConfirm" xml:space="preserve">
+    <value>Give up</value>
+  </data>
+  <data name="MyStudents.ReleaseText" xml:space="preserve">
+    <value>The lessons booked stay. The student and the manager are told the reason, and the student can choose another instructor.</value>
+  </data>
+  <data name="MyStudents.ReleaseTitle" xml:space="preserve">
+    <value>Give the student up?</value>
+  </data>
+  <data name="MyStudents.Take" xml:space="preserve">
+    <value>Take the student</value>
   </data>
   <data name="MyTheory.Ahead" xml:space="preserve">
     <value>Ahead</value>
@@ -1591,14 +1789,8 @@
   <data name="OfferSlot.Day" xml:space="preserve">
     <value>Day</value>
   </data>
-  <data name="OfferSlot.Ground" xml:space="preserve">
-    <value>Training ground</value>
-  </data>
-  <data name="OfferSlot.Hours" xml:space="preserve">
-    <value>{0} h</value>
-  </data>
   <data name="OfferSlot.InThePast" xml:space="preserve">
-    <value>The slot must start in the future.</value>
+    <value>The window must start in the future.</value>
   </data>
   <data name="OfferSlot.Length" xml:space="preserve">
     <value>Length</value>
@@ -1606,35 +1798,101 @@
   <data name="OfferSlot.Manual" xml:space="preserve">
     <value>manual</value>
   </data>
-  <data name="OfferSlot.NoGround" xml:space="preserve">
-    <value>No training ground</value>
+  <data name="OfferSlot.NoPlace" xml:space="preserve">
+    <value>No place</value>
   </data>
   <data name="OfferSlot.NoVehicles" xml:space="preserve">
     <value>No vehicle in service is available to you. Ask the school to add one.</value>
   </data>
   <data name="OfferSlot.Offer" xml:space="preserve">
-    <value>Offer the slot</value>
+    <value>Open the window</value>
   </data>
   <data name="OfferSlot.Offline" xml:space="preserve">
-    <value>The vehicles were read earlier; offering a slot needs the network.</value>
+    <value>The vehicles were read earlier; opening a window needs the network.</value>
+  </data>
+  <data name="OfferSlot.OtherPlace" xml:space="preserve">
+    <value>Another place</value>
+  </data>
+  <data name="OfferSlot.OtherPlaceHint" xml:space="preserve">
+    <value>For example, 4 Mira street</value>
+  </data>
+  <data name="OfferSlot.Place" xml:space="preserve">
+    <value>Meeting place</value>
   </data>
   <data name="OfferSlot.Start" xml:space="preserve">
     <value>Start</value>
   </data>
   <data name="OfferSlot.Title" xml:space="preserve">
-    <value>New slot</value>
+    <value>New window</value>
   </data>
   <data name="OfferSlot.Vehicle" xml:space="preserve">
     <value>Vehicle</value>
   </data>
   <data name="OfferSlot.VehicleHint" xml:space="preserve">
-    <value>Students whose contract matches the category and the gearbox of the vehicle can book the slot.</value>
+    <value>Students whose contract matches the category and the gearbox of the vehicle can book the window.</value>
   </data>
   <data name="OfferSlot.When" xml:space="preserve">
     <value>When</value>
   </data>
   <data name="OfferSlot.Where" xml:space="preserve">
     <value>Vehicle and place</value>
+  </data>
+  <data name="Offered.Held" xml:space="preserve">
+    <value>held for {0} more</value>
+  </data>
+  <data name="Offered.Pass" xml:space="preserve">
+    <value>Does not suit</value>
+  </data>
+  <data name="Offered.Title" xml:space="preserve">
+    <value>A window for you</value>
+  </data>
+  <data name="OwnInstructor.Change" xml:space="preserve">
+    <value>Change the instructor</value>
+  </data>
+  <data name="OwnInstructor.Changed" xml:space="preserve">
+    <value>New instructor: {0}</value>
+  </data>
+  <data name="OwnInstructor.Choose" xml:space="preserve">
+    <value>Choose an instructor</value>
+  </data>
+  <data name="OwnInstructor.Hint" xml:space="preserve">
+    <value>The lessons booked stay. The new instructor will see the grades and the notes for colleagues.</value>
+  </data>
+  <data name="OwnInstructor.Nearest" xml:space="preserve">
+    <value>the nearest on {0}</value>
+  </data>
+  <data name="OwnInstructor.NoWindows" xml:space="preserve">
+    <value>no free windows</value>
+  </data>
+  <data name="OwnInstructor.None" xml:space="preserve">
+    <value>There are no fitting instructors.</value>
+  </data>
+  <data name="OwnInstructor.NoneYet" xml:space="preserve">
+    <value>No instructor of your own yet</value>
+  </data>
+  <data name="OwnInstructor.NoneYetHint" xml:space="preserve">
+    <value>Choose one and their windows come first.</value>
+  </data>
+  <data name="OwnInstructor.Now" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="OwnInstructor.Rating" xml:space="preserve">
+    <value>rated {0}</value>
+  </data>
+  <data name="OwnInstructor.Reason" xml:space="preserve">
+    <value>Why, optional</value>
+  </data>
+  <data name="OwnInstructor.Released" xml:space="preserve">
+    <value>The instructor gave the student up</value>
+  </data>
+  <data name="OwnInstructor.Save" xml:space="preserve">
+    <value>Choose the instructor</value>
+  </data>
+  <data name="OwnInstructor.Title" xml:space="preserve">
+    <value>My instructor</value>
+  </data>
+  <data name="OwnInstructor.Yours" xml:space="preserve">
+    <value>your instructor</value>
   </data>
   <data name="Part.Due" xml:space="preserve">
     <value>due {0}</value>
@@ -2101,8 +2359,26 @@
   <data name="Practice.Answered" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
+  <data name="Practice.BookedHours" xml:space="preserve">
+    <value>{0} h booked</value>
+  </data>
   <data name="Practice.Done" xml:space="preserve">
     <value>Practice finished</value>
+  </data>
+  <data name="Practice.DrivenOf" xml:space="preserve">
+    <value>Driven {0} of {1} h</value>
+  </data>
+  <data name="Practice.Instructor" xml:space="preserve">
+    <value>Instructor: {0}</value>
+  </data>
+  <data name="Practice.LeftHours" xml:space="preserve">
+    <value>{0} h left</value>
+  </data>
+  <data name="Practice.Limits" xml:space="preserve">
+    <value>Bookings ahead: {0} of {1}. This week: {2} h of {3}.</value>
+  </data>
+  <data name="Practice.Map" xml:space="preserve">
+    <value>Map</value>
   </data>
   <data name="Practice.Marathon" xml:space="preserve">
     <value>Marathon</value>
@@ -2121,6 +2397,9 @@
   </data>
   <data name="Practice.NoAnswersYet" xml:space="preserve">
     <value>The questions you answer wrongly will gather here.</value>
+  </data>
+  <data name="Practice.NoInstructor" xml:space="preserve">
+    <value>No instructor</value>
   </data>
   <data name="Practice.NoMistakes" xml:space="preserve">
     <value>No mistakes to practise: every question you answered was right last time.</value>
@@ -2431,14 +2710,17 @@
   <data name="Schedule.AllInstructors" xml:space="preserve">
     <value>All instructors</value>
   </data>
+  <data name="Schedule.ByList" xml:space="preserve">
+    <value>As a list</value>
+  </data>
+  <data name="Schedule.ByPeople" xml:space="preserve">
+    <value>By people</value>
+  </data>
   <data name="Schedule.Day" xml:space="preserve">
     <value>Day</value>
   </data>
   <data name="Schedule.Empty" xml:space="preserve">
     <value>No lessons</value>
-  </data>
-  <data name="Schedule.Free" xml:space="preserve">
-    <value>Free {0}–{1}</value>
   </data>
   <data name="Schedule.Instructor" xml:space="preserve">
     <value>Instructor</value>
@@ -2449,17 +2731,23 @@
   <data name="Schedule.Next" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="Schedule.NextPeople" xml:space="preserve">
+    <value>The next ones</value>
+  </data>
   <data name="Schedule.Now" xml:space="preserve">
     <value>Now {0}</value>
   </data>
   <data name="Schedule.Offer" xml:space="preserve">
-    <value>New slot</value>
+    <value>Window</value>
   </data>
   <data name="Schedule.OfferHint" xml:space="preserve">
-    <value>Tap free time to plan at that time.</value>
+    <value>Tap a free time to open a window or plan a lesson.</value>
   </data>
   <data name="Schedule.Offline" xml:space="preserve">
     <value>The schedule as of {0}; it may be out of date.</value>
+  </data>
+  <data name="Schedule.PeopleRange" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
   </data>
   <data name="Schedule.PlanTheory" xml:space="preserve">
     <value>New lesson</value>
@@ -2467,20 +2755,8 @@
   <data name="Schedule.Previous" xml:space="preserve">
     <value>Previous</value>
   </data>
-  <data name="Schedule.Repeat" xml:space="preserve">
-    <value>Repeat the week</value>
-  </data>
-  <data name="Schedule.RepeatTitle" xml:space="preserve">
-    <value>Repeat the slots of this week</value>
-  </data>
-  <data name="Schedule.RepeatWeeks" xml:space="preserve">
-    <value>Weeks ahead: {0}</value>
-  </data>
-  <data name="Schedule.Repeated" xml:space="preserve">
-    <value>Slots offered: {0}.</value>
-  </data>
-  <data name="Schedule.RepeatedSkipped" xml:space="preserve">
-    <value>Slots offered: {0}. Left out: {1}, since they would overlap other slots, start in the past or need a vehicle that is taken.</value>
+  <data name="Schedule.PreviousPeople" xml:space="preserve">
+    <value>The previous ones</value>
   </data>
   <data name="Schedule.Title" xml:space="preserve">
     <value>Schedule</value>
@@ -2513,13 +2789,13 @@
     <value>The school could not be reached at this address. Check the address and the connection.</value>
   </data>
   <data name="SchoolSettings.CancellationHint" xml:space="preserve">
-    <value>Until when a student may cancel a booked lesson without the office.</value>
+    <value>A later cancellation is possible too, with the consequences below.</value>
   </data>
   <data name="SchoolSettings.CancellationNotice" xml:space="preserve">
-    <value>Student cancellation</value>
+    <value>Free cancellation</value>
   </data>
   <data name="SchoolSettings.CancellationTitle" xml:space="preserve">
-    <value>Cancellation</value>
+    <value>Cancellation and no-show</value>
   </data>
   <data name="SchoolSettings.Currency" xml:space="preserve">
     <value>Default currency</value>
@@ -2746,14 +3022,35 @@
   <data name="Settings.About" xml:space="preserve">
     <value>About</value>
   </data>
+  <data name="Settings.ActiveBookings" xml:space="preserve">
+    <value>Bookings ahead at a time</value>
+  </data>
+  <data name="Settings.ActiveRange" xml:space="preserve">
+    <value>From 1 to 20 bookings ahead.</value>
+  </data>
   <data name="Settings.AnyTime" xml:space="preserve">
     <value>any time</value>
+  </data>
+  <data name="Settings.BlockOnDebt" xml:space="preserve">
+    <value>No booking with an overdue debt</value>
+  </data>
+  <data name="Settings.BookingTitle" xml:space="preserve">
+    <value>Booking</value>
   </data>
   <data name="Settings.Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
   <data name="Settings.Changed" xml:space="preserve">
     <value>Changed: {0}</value>
+  </data>
+  <data name="Settings.ChangesInstructor" xml:space="preserve">
+    <value>Students change their instructor themselves</value>
+  </data>
+  <data name="Settings.ChangesInstructorHint" xml:space="preserve">
+    <value>the manager and both instructors are told</value>
+  </data>
+  <data name="Settings.DayRange" xml:space="preserve">
+    <value>From 1 to 12 hours a day.</value>
   </data>
   <data name="Settings.Days" xml:space="preserve">
     <value>{0} d</value>
@@ -2764,8 +3061,35 @@
   <data name="Settings.English" xml:space="preserve">
     <value>English</value>
   </data>
+  <data name="Settings.Hold" xml:space="preserve">
+    <value>Hold a window for a student, minutes</value>
+  </data>
+  <data name="Settings.HoldRange" xml:space="preserve">
+    <value>A window is held for 5 to 240 minutes.</value>
+  </data>
+  <data name="Settings.Horizon" xml:space="preserve">
+    <value>Booking is open for, days</value>
+  </data>
+  <data name="Settings.HorizonHint" xml:space="preserve">
+    <value>the windows of a typical week open for as long ahead</value>
+  </data>
+  <data name="Settings.HorizonRange" xml:space="preserve">
+    <value>Booking is open for 1 to 90 days.</value>
+  </data>
   <data name="Settings.Hours" xml:space="preserve">
     <value>{0} h</value>
+  </data>
+  <data name="Settings.HoursPerDay" xml:space="preserve">
+    <value>Hours a day</value>
+  </data>
+  <data name="Settings.HoursPerWeek" xml:space="preserve">
+    <value>Hours a week</value>
+  </data>
+  <data name="Settings.InstructorRule" xml:space="preserve">
+    <value>The rule of booking</value>
+  </data>
+  <data name="Settings.InstructorTitle" xml:space="preserve">
+    <value>Whom a student can book with</value>
   </data>
   <data name="Settings.Language" xml:space="preserve">
     <value>Language</value>
@@ -2779,11 +3103,26 @@
   <data name="Settings.Minutes" xml:space="preserve">
     <value>{0} min</value>
   </data>
+  <data name="Settings.MissedForgive" xml:space="preserve">
+    <value>A manager can give the hours back or cancel the service, with a reason.</value>
+  </data>
+  <data name="Settings.MissedService" xml:space="preserve">
+    <value>The service charged for a missed lesson</value>
+  </data>
+  <data name="Settings.MissedTitle" xml:space="preserve">
+    <value>Late cancellation and no-show</value>
+  </data>
+  <data name="Settings.MissingService" xml:space="preserve">
+    <value>Choose the service charged for a missed lesson.</value>
+  </data>
   <data name="Settings.No" xml:space="preserve">
     <value>no</value>
   </data>
   <data name="Settings.NoReminders" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="Settings.NoServices" xml:space="preserve">
+    <value>No service fits. Add one that is not sold by the hour in “Contract and money”.</value>
   </data>
   <data name="Settings.NoticeValue" xml:space="preserve">
     <value>{0} before the lesson</value>
@@ -2796,6 +3135,21 @@
   </data>
   <data name="Settings.On" xml:space="preserve">
     <value>on</value>
+  </data>
+  <data name="Settings.OnlyPaid" xml:space="preserve">
+    <value>Only within the hours paid for</value>
+  </data>
+  <data name="Settings.OnlyPaidHint" xml:space="preserve">
+    <value>otherwise within the hours of the contract</value>
+  </data>
+  <data name="Settings.OpenToAll" xml:space="preserve">
+    <value>Show to everybody if it starts sooner than, hours</value>
+  </data>
+  <data name="Settings.OpenToAllHint" xml:space="preserve">
+    <value>such a window is held for nobody</value>
+  </data>
+  <data name="Settings.OpenToAllRange" xml:space="preserve">
+    <value>The time to show to everybody is from 0 to 48 hours.</value>
   </data>
   <data name="Settings.ReminderValue" xml:space="preserve">
     <value>{0} before</value>
@@ -2818,6 +3172,9 @@
   <data name="Settings.SourceCode" xml:space="preserve">
     <value>Source code</value>
   </data>
+  <data name="Settings.StaffNoLimits" xml:space="preserve">
+    <value>The limits are for students. A manager and an instructor book over them with a warning.</value>
+  </data>
   <data name="Settings.Theme" xml:space="preserve">
     <value>Theme</value>
   </data>
@@ -2833,11 +3190,20 @@
   <data name="Settings.Version" xml:space="preserve">
     <value>AutoElite {0}</value>
   </data>
+  <data name="Settings.WaitingHint" xml:space="preserve">
+    <value>a window that opens is offered to those who wait, in turn</value>
+  </data>
+  <data name="Settings.WaitingOn" xml:space="preserve">
+    <value>On</value>
+  </data>
   <data name="Settings.Was" xml:space="preserve">
     <value>Changed, was: {0}</value>
   </data>
   <data name="Settings.WasEmpty" xml:space="preserve">
     <value>empty</value>
+  </data>
+  <data name="Settings.WeekRange" xml:space="preserve">
+    <value>From 1 to 60 hours a week, no fewer than a day.</value>
   </data>
   <data name="Settings.Yes" xml:space="preserve">
     <value>yes</value>
@@ -2929,23 +3295,20 @@
   <data name="SignIn.WrongCredentials" xml:space="preserve">
     <value>Email or password is incorrect.</value>
   </data>
-  <data name="Skill.CityDriving" xml:space="preserve">
-    <value>City driving</value>
+  <data name="Skills.Close" xml:space="preserve">
+    <value>Hide from the student: {0}</value>
   </data>
-  <data name="Skill.GearShifting" xml:space="preserve">
-    <value>Gear shifting</value>
+  <data name="Skills.Open" xml:space="preserve">
+    <value>Show to the student: {0}</value>
   </data>
-  <data name="Skill.Manoeuvring" xml:space="preserve">
-    <value>Manoeuvring</value>
+  <data name="Skills.OpenHint" xml:space="preserve">
+    <value>The student sees the skills switched on; the others are for instructors and the school only.</value>
   </data>
-  <data name="Skill.Observation" xml:space="preserve">
-    <value>Observation</value>
+  <data name="Skills.OpenedOf" xml:space="preserve">
+    <value>Skills open to the student: {0} of {1}</value>
   </data>
-  <data name="Skill.TrafficRules" xml:space="preserve">
-    <value>Traffic rules</value>
-  </data>
-  <data name="Skill.VehicleControl" xml:space="preserve">
-    <value>Vehicle control</value>
+  <data name="Skills.Title" xml:space="preserve">
+    <value>Skills</value>
   </data>
   <data name="StaffTheory.Debt" xml:space="preserve">
     <value>Owes: {0}</value>
@@ -3130,11 +3493,8 @@
   <data name="Students.All" xml:space="preserve">
     <value>All the students</value>
   </data>
-  <data name="Students.Done" xml:space="preserve">
-    <value>Lessons done: {0}</value>
-  </data>
   <data name="Students.Filter" xml:space="preserve">
-    <value>Find among my students</value>
+    <value>Name or contract number</value>
   </data>
   <data name="Students.Last" xml:space="preserve">
     <value>last on {0}</value>
@@ -3144,9 +3504,6 @@
   </data>
   <data name="Students.NoNext" xml:space="preserve">
     <value>not booked</value>
-  </data>
-  <data name="Students.NoneOfMine" xml:space="preserve">
-    <value>No student had or has a lesson with you in the last weeks.</value>
   </data>
   <data name="Students.NotFound" xml:space="preserve">
     <value>No students found.</value>
@@ -3461,7 +3818,7 @@
     <value>To pay {0}</value>
   </data>
   <data name="Today.Free" xml:space="preserve">
-    <value>Free slots</value>
+    <value>Free windows</value>
   </data>
   <data name="Today.Hours" xml:space="preserve">
     <value>{0} h</value>
@@ -3606,6 +3963,129 @@
   </data>
   <data name="TwoFactor.Title" xml:space="preserve">
     <value>Sign-in with a code</value>
+  </data>
+  <data name="TypicalWeek.Add" xml:space="preserve">
+    <value>Add a time</value>
+  </data>
+  <data name="TypicalWeek.AddTo" xml:space="preserve">
+    <value>Add a time: {0}</value>
+  </data>
+  <data name="TypicalWeek.AlreadyOpen" xml:space="preserve">
+    <value>Already open: {0}.</value>
+  </data>
+  <data name="TypicalWeek.Automatic" xml:space="preserve">
+    <value>Open the windows automatically</value>
+  </data>
+  <data name="TypicalWeek.AutomaticHint" xml:space="preserve">
+    <value>every night, for as long ahead as the school takes bookings</value>
+  </data>
+  <data name="TypicalWeek.CopyOf" xml:space="preserve">
+    <value>Copy the day: {0}</value>
+  </data>
+  <data name="TypicalWeek.DayOff" xml:space="preserve">
+    <value>day off</value>
+  </data>
+  <data name="TypicalWeek.Length" xml:space="preserve">
+    <value>Length of a lesson</value>
+  </data>
+  <data name="TypicalWeek.NothingToOpen" xml:space="preserve">
+    <value>No new windows open from {0} to {1}.</value>
+  </data>
+  <data name="TypicalWeek.Overlap" xml:space="preserve">
+    <value>This time overlaps another window of the day.</value>
+  </data>
+  <data name="TypicalWeek.Remove" xml:space="preserve">
+    <value>Remove this time</value>
+  </data>
+  <data name="TypicalWeek.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="TypicalWeek.SaveAndOpen" xml:space="preserve">
+    <value>Save and open</value>
+  </data>
+  <data name="TypicalWeek.Skipped" xml:space="preserve">
+    <value>Skipping {0}: {1}.</value>
+  </data>
+  <data name="TypicalWeek.SkippedBusy" xml:space="preserve">
+    <value>busy</value>
+  </data>
+  <data name="TypicalWeek.SkippedDayOff" xml:space="preserve">
+    <value>day off</value>
+  </data>
+  <data name="TypicalWeek.SkippedWithdrawn" xml:space="preserve">
+    <value>the window was closed</value>
+  </data>
+  <data name="TypicalWeek.Title" xml:space="preserve">
+    <value>Typical week</value>
+  </data>
+  <data name="TypicalWeek.ToEveryDay" xml:space="preserve">
+    <value>To every day</value>
+  </data>
+  <data name="TypicalWeek.ToWorkingDays" xml:space="preserve">
+    <value>To the working days</value>
+  </data>
+  <data name="TypicalWeek.WillOpen" xml:space="preserve">
+    <value>{0} will open now, from {1} to {2}.</value>
+  </data>
+  <data name="Waiting.AnyDay" xml:space="preserve">
+    <value>any day</value>
+  </data>
+  <data name="Waiting.AnyFitting" xml:space="preserve">
+    <value>Anyone fitting</value>
+  </data>
+  <data name="Waiting.AnyInstructor" xml:space="preserve">
+    <value>any instructor</value>
+  </data>
+  <data name="Waiting.Days" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="Waiting.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Waiting.Hint" xml:space="preserve">
+    <value>When such a window opens you are told. It is held for you for {0}, then it is offered to the next one.</value>
+  </data>
+  <data name="Waiting.Join" xml:space="preserve">
+    <value>Join the waiting list</value>
+  </data>
+  <data name="Waiting.Leave" xml:space="preserve">
+    <value>Leave the list</value>
+  </data>
+  <data name="Waiting.MissingDays" xml:space="preserve">
+    <value>Choose at least one day.</value>
+  </data>
+  <data name="Waiting.MissingTime" xml:space="preserve">
+    <value>The time “to” must be later than the time “from”.</value>
+  </data>
+  <data name="Waiting.NoTime" xml:space="preserve">
+    <value>No time that suits?</value>
+  </data>
+  <data name="Waiting.NoTimeHint" xml:space="preserve">
+    <value>We will tell you when a window opens.</value>
+  </data>
+  <data name="Waiting.Offered" xml:space="preserve">
+    <value>a window is offered</value>
+  </data>
+  <data name="Waiting.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Waiting.Title" xml:space="preserve">
+    <value>Waiting list</value>
+  </data>
+  <data name="Waiting.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Waiting.Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Waiting.UntilDate" xml:space="preserve">
+    <value>Wait until</value>
+  </data>
+  <data name="Waiting.Waiting" xml:space="preserve">
+    <value>You are on the waiting list</value>
+  </data>
+  <data name="Waiting.Whose" xml:space="preserve">
+    <value>Whose window</value>
   </data>
   <data name="Website.Title" xml:space="preserve">
     <value>Website of the school</value>

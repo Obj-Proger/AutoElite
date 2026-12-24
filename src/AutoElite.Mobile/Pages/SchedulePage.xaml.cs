@@ -6,6 +6,9 @@ public partial class SchedulePage : ContentPage
     // The width from which the seven columns of a week as a grid of hours stay readable.
     private const double WideWidth = 900;
 
+    // The width a column of a person needs; a phone shows two narrower ones.
+    private const double PersonWidth = 220;
+
     private readonly ScheduleViewModel _viewModel;
 
     /// <summary>Initializes a new instance of the <see cref="SchedulePage"/> class.</summary>
@@ -21,7 +24,10 @@ public partial class SchedulePage : ContentPage
     {
         base.OnSizeAllocated(width, height);
         if (width > 0)
+        {
             _viewModel.IsWide = width >= WideWidth;
+            _viewModel.PeoplePerPage = (int)(width / PersonWidth);
+        }
     }
 
     /// <inheritdoc />
