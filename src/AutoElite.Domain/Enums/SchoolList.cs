@@ -12,5 +12,8 @@ public enum SchoolList
     LeadSources = 1,
 
     /// <summary>The reasons a lead is lost.</summary>
-    LostReasons = 2
+    LostReasons = 2,
+
+    /// <summary>The driving skills the instructors grade.</summary>
+    DrivingSkills = 3
 }

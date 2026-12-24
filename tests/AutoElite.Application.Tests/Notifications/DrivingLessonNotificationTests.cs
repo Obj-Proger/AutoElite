@@ -2,6 +2,7 @@ using AutoElite.Application.Notifications.DrivingLessons;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
+using AutoElite.Domain.Policies;
 
 namespace AutoElite.Application.Tests.Notifications;
 
@@ -25,7 +26,7 @@ public class DrivingLessonNotificationTests
         var vehicle = Vehicle.Register(
                 LicensePlate.Create("A123BC66").Value, "Lada", "Vesta", 2024, LicenseCategory.B, Transmission.Manual, null, TestData.Now)
             .Value;
-        _slot = DrivingSlot.Offer(_instructor.Id, vehicle, null, null, TimeInterval.Create(_start, _start.AddHours(2)).Value, TestData.Now)
+        _slot = DrivingSlot.Offer(_instructor.Id, vehicle, LessonPlace.Unknown, TimeInterval.Create(_start, _start.AddHours(2)).Value, TestData.Now)
             .Value;
         _slot.Book(_contract, TestData.Now);
         _slots.Seed(_slot);
@@ -35,7 +36,7 @@ public class DrivingLessonNotificationTests
 
     private TEvent Raised<TEvent>() => _slot.DomainEvents.OfType<TEvent>().Single();
 
-    private void Complete() => _slot.Complete(_contract, 2m, [], null, 10, _start.AddHours(2));
+    private void Complete() => _slot.Complete(_contract, new LessonOutcome(2m, []), 10, _start.AddHours(2));
 
     [Fact]
     public async Task Booked_NotifiesTheInstructorInTheirLanguageWithTheLocalStart()
@@ -78,7 +79,7 @@ public class DrivingLessonNotificationTests
     public async Task Booked_CancelledBeforeTheEventIsHandled_NotifiesNobody()
     {
         var booked = Raised<DrivingLessonBookedDomainEvent>();
-        _slot.CancelBooking(_student.Id, "Ill", TimeSpan.Zero, TestData.Now);
+        _slot.CancelBooking(_contract, _student.Id, "Ill", MissedLessonTerms.None, TestData.Now);
 
         await new NotifyInstructorWhenDrivingLessonBookedHandler(CreateReader(), _fixture.Users, _fixture.CreateNotifier())
             .Handle(booked, TestContext.Current.CancellationToken);
@@ -89,7 +90,7 @@ public class DrivingLessonNotificationTests
     [Fact]
     public async Task Cancelled_ByTheStudent_NotifiesOnlyTheInstructor()
     {
-        _slot.CancelBooking(_student.Id, "Ill", TimeSpan.Zero, TestData.Now);
+        _slot.CancelBooking(_contract, _student.Id, "Ill", MissedLessonTerms.None, TestData.Now);
 
         await Cancelled();
 
@@ -101,7 +102,7 @@ public class DrivingLessonNotificationTests
     [Fact]
     public async Task Cancelled_ByTheSystem_NotifiesTheStudentAndTheInstructor()
     {
-        _slot.CancelBooking(null, "Contract closed", TimeSpan.Zero, TestData.Now);
+        _slot.CancelBooking(_contract, null, "Contract closed", MissedLessonTerms.None, TestData.Now);
 
         await Cancelled();
 
@@ -160,4 +161,65 @@ public class DrivingLessonNotificationTests
     private Task InviteToRate() =>
         new InviteToRateWhenDrivingLessonCompletedHandler(CreateReader(), _fixture.CreateNotifier())
             .Handle(Raised<DrivingLessonCompletedDomainEvent>(), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task Missed_BurnedHours_TellsTheStudentHowMany()
+    {
+        var terms = new MissedLessonTerms(MissedLessonConsequence.BurnHours, TimeSpan.FromHours(24));
+        _slot.CancelBooking(_contract, _student.Id, "Ill", terms, _start.AddHours(-1)).IsSuccess.Should().BeTrue();
+
+        await new NotifyStudentWhenDrivingLessonMissedHandler(CreateReader(), _fixture.CreateNotifier())
+            .Handle(Raised<DrivingLessonMissedDomainEvent>(), TestContext.Current.CancellationToken);
+
+        var notification = _fixture.Of(_student.Id).Should().ContainSingle().Which;
+        notification.Type.Should().Be(NotificationType.DrivingLessonMissed);
+        notification.Body.Should().Contain("3 марта в 13:00").And.Contain("2");
+    }
+
+    [Fact]
+    public async Task Moved_TellsTheStudentAndTheInstructorBothTimes()
+    {
+        var vehicle = Vehicle.Register(
+                LicensePlate.Create("B456CD96").Value, "Lada", "Granta", 2024, LicenseCategory.B, Transmission.Manual, null, TestData.Now)
+            .Value;
+        var time = TimeInterval.Create(_start.AddHours(3), _start.AddHours(5)).Value;
+        _slot.Move(_instructor.Id, vehicle, time, Guid.CreateVersion7(), TestData.Now).IsSuccess.Should().BeTrue();
+
+        await new NotifyWhenDrivingLessonMovedHandler(
+                _slots, _fixture.Contracts, _fixture.Users, _fixture.CreateLocalTimes(), _fixture.CreateNotifier())
+            .Handle(Raised<DrivingLessonMovedDomainEvent>(), TestContext.Current.CancellationToken);
+
+        _fixture.Of(_student.Id).Should().ContainSingle().Which.Body.Should().Contain("13:00").And.Contain("16:00");
+        _fixture.Of(_instructor.Id).Should().ContainSingle().Which.Body.Should().Contain("1:00 PM").And.Contain("4:00 PM");
+    }
+
+    [Fact]
+    public async Task OwnInstructorChanged_TellsTheStudentAndBothInstructorsButNotTheOneWhoChangedIt()
+    {
+        var previous = _fixture.SeedUser("previous@example.com", firstName: "Anton");
+        var profile = PracticeProfile.Create(_contract);
+        profile.ChooseInstructor(previous.Id, _student.Id, null, TestData.Now);
+        profile.ChooseInstructor(_instructor.Id, _student.Id, "Closer to home", TestData.Now);
+
+        await new NotifyWhenOwnInstructorChangedHandler(_fixture.Contracts, _fixture.Users, _fixture.CreateNotifier())
+            .Handle(profile.DomainEvents.OfType<OwnInstructorChangedDomainEvent>().Last(), TestContext.Current.CancellationToken);
+
+        _fixture.Of(_student.Id).Should().BeEmpty();
+        _fixture.Of(_instructor.Id).Should().ContainSingle();
+        _fixture.Of(previous.Id).Should().ContainSingle().Which.Body.Should().Contain("Closer to home");
+    }
+
+    [Fact]
+    public async Task WindowOffered_TellsTheStudentUntilWhenItIsHeld()
+    {
+        var offered = new DrivingWindowOfferedDomainEvent(
+            Guid.CreateVersion7(), _slot.Id, _student.Id, _contract.Id, _instructor.Id, _start, TestData.Now.AddMinutes(30), TestData.Now);
+
+        await new NotifyStudentWhenDrivingWindowOfferedHandler(
+                _fixture.Contracts, _fixture.Users, _fixture.CreateLocalTimes(), _fixture.CreateNotifier())
+            .Handle(offered, TestContext.Current.CancellationToken);
+
+        var body = _fixture.Of(_student.Id).Should().ContainSingle().Which.Body;
+        body.Should().Contain("3 марта в 13:00").And.Contain("Ivanov Oleg").And.Contain("13:30");
+    }
 }

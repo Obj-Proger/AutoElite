@@ -13,9 +13,14 @@ internal sealed class DrivingSlotRepository(AutoEliteDbContext dbContext)
 
     /// <inheritdoc />
     public Task<bool> HasOverlapAsync(
-        Guid instructorId, Guid vehicleId, TimeInterval time, CancellationToken cancellationToken = default) =>
+        Guid instructorId,
+        Guid vehicleId,
+        TimeInterval time,
+        Guid? exceptSlotId = null,
+        CancellationToken cancellationToken = default) =>
         Aggregates.AnyAsync(
-            slot => slot.Status != DrivingSlotStatus.Withdrawn
+            slot => slot.Id != exceptSlotId
+                && slot.Status != DrivingSlotStatus.Withdrawn
                 && (slot.InstructorId == instructorId || slot.VehicleId == vehicleId)
                 && slot.Time.StartUtc < time.EndUtc
                 && time.StartUtc < slot.Time.EndUtc,
@@ -50,6 +55,16 @@ internal sealed class DrivingSlotRepository(AutoEliteDbContext dbContext)
             .Where(slot => slot.Status == DrivingSlotStatus.Booked
                 && slot.Time.StartUtc > afterUtc
                 && slot.Time.StartUtc <= untilUtc)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DrivingSlot>> GetAvailableStartingBetweenAsync(
+        DateTime afterUtc, DateTime untilUtc, CancellationToken cancellationToken = default) =>
+        await WithBookings()
+            .Where(slot => slot.Status == DrivingSlotStatus.Available
+                && slot.Time.StartUtc > afterUtc
+                && slot.Time.StartUtc <= untilUtc)
+            .OrderBy(slot => slot.Time.StartUtc)
             .ToListAsync(cancellationToken);
 
     private IQueryable<DrivingSlot> WithBookings() => Aggregates.Include(slot => slot.Bookings);

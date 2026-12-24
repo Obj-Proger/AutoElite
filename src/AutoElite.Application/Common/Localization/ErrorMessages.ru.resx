@@ -271,6 +271,9 @@
   <data name="Classroom.NotFound" xml:space="preserve">
     <value>Аудитория не найдена.</value>
   </data>
+  <data name="Concurrency.Conflict" xml:space="preserve">
+    <value>Данные изменил кто-то другой. Обновите их и повторите попытку.</value>
+  </data>
   <data name="Contract.AdmissionReasonEmpty" xml:space="preserve">
     <value>Укажите причину ручного допуска.</value>
   </data>
@@ -280,8 +283,14 @@
   <data name="Contract.AlreadyAdmittedManually" xml:space="preserve">
     <value>Ученик уже допущен вручную.</value>
   </data>
+  <data name="Contract.AmountNotPositive" xml:space="preserve">
+    <value>Сумма должна быть больше нуля.</value>
+  </data>
   <data name="Contract.BirthDateRequired" xml:space="preserve">
     <value>Для договора нужна дата рождения ученика.</value>
+  </data>
+  <data name="Contract.BranchIdEmpty" xml:space="preserve">
+    <value>Идентификатор филиала не может быть пустым.</value>
   </data>
   <data name="Contract.CertificateAlreadyIssued" xml:space="preserve">
     <value>Свидетельство уже выдано.</value>
@@ -295,6 +304,15 @@
   <data name="Contract.CertificateNumberTooLong" xml:space="preserve">
     <value>Номер свидетельства слишком длинный.</value>
   </data>
+  <data name="Contract.ClosedBeforeStart" xml:space="preserve">
+    <value>Договор нельзя закрыть до даты его начала.</value>
+  </data>
+  <data name="Contract.ClosedInFuture" xml:space="preserve">
+    <value>Договор нельзя закрыть будущей датой.</value>
+  </data>
+  <data name="Contract.CourseInactive" xml:space="preserve">
+    <value>Нельзя оформить договор на неактивный курс.</value>
+  </data>
   <data name="Contract.CuratorAlreadyAssigned" xml:space="preserve">
     <value>Этот менеджер уже куратор ученика.</value>
   </data>
@@ -307,8 +325,17 @@
   <data name="Contract.CuratorOfAnotherBranch" xml:space="preserve">
     <value>Менеджер работает в другом филиале, чем договор.</value>
   </data>
+  <data name="Contract.CurrencyMismatch" xml:space="preserve">
+    <value>Сумма должна быть в валюте договора.</value>
+  </data>
   <data name="Contract.DiscountLeavesNothing" xml:space="preserve">
     <value>Скидка не оставляет суммы к оплате.</value>
+  </data>
+  <data name="Contract.EndNotAfterStart" xml:space="preserve">
+    <value>Дата окончания должна быть позже даты начала.</value>
+  </data>
+  <data name="Contract.GradeOutOfRange" xml:space="preserve">
+    <value>Оценка должна быть от 1 до 5, не более двух знаков после запятой.</value>
   </data>
   <data name="Contract.InstallmentNotFound" xml:space="preserve">
     <value>В графике платежей договора нет такой части.</value>
@@ -316,17 +343,53 @@
   <data name="Contract.InternalExamNotPassed" xml:space="preserve">
     <value>Свидетельство выдаётся после сдачи обеих частей внутреннего экзамена.</value>
   </data>
+  <data name="Contract.LessonHoursOutOfRange" xml:space="preserve">
+    <value>Длительность занятия должна быть больше 0 и не больше 12 часов, не более двух знаков после запятой.</value>
+  </data>
   <data name="Contract.NoCertificate" xml:space="preserve">
     <value>Свидетельство ещё не выдано.</value>
   </data>
   <data name="Contract.NoCurator" xml:space="preserve">
     <value>У ученика пока нет куратора.</value>
   </data>
+  <data name="Contract.NoTheoryAttendance" xml:space="preserve">
+    <value>Посещаемость теоретических занятий ещё не отмечена.</value>
+  </data>
+  <data name="Contract.NotAStudent" xml:space="preserve">
+    <value>Договор можно оформить только на пользователя с ролью студента.</value>
+  </data>
+  <data name="Contract.NotActive" xml:space="preserve">
+    <value>Изменить можно только действующий договор.</value>
+  </data>
   <data name="Contract.NotAdmittedManually" xml:space="preserve">
     <value>Ученик не допускался вручную.</value>
   </data>
+  <data name="Contract.NotFound" xml:space="preserve">
+    <value>Договор не найден.</value>
+  </data>
   <data name="Contract.NotTheCurator" xml:space="preserve">
     <value>В переписке с офисом участвуют только ученик и его куратор.</value>
+  </data>
+  <data name="Contract.NumberEmpty" xml:space="preserve">
+    <value>Номер договора не может быть пустым.</value>
+  </data>
+  <data name="Contract.NumberTaken" xml:space="preserve">
+    <value>Договор с таким номером уже существует.</value>
+  </data>
+  <data name="Contract.NumberTooLong" xml:space="preserve">
+    <value>Номер договора превышает допустимую длину.</value>
+  </data>
+  <data name="Contract.OutstandingDebt" xml:space="preserve">
+    <value>Договор с задолженностью нельзя завершить.</value>
+  </data>
+  <data name="Contract.PriceNotPositive" xml:space="preserve">
+    <value>Стоимость договора должна быть больше нуля.</value>
+  </data>
+  <data name="Contract.QualityWindowOutOfRange" xml:space="preserve">
+    <value>Окно оценки качества должно быть от 1 до 50 занятий.</value>
+  </data>
+  <data name="Contract.RefundExceedsPaidAmount" xml:space="preserve">
+    <value>Сумма возврата не может превышать оплаченную сумму.</value>
   </data>
   <data name="Contract.ScheduleAfterEnd" xml:space="preserve">
     <value>Часть графика платежей выпадает после окончания договора.</value>
@@ -352,11 +415,32 @@
   <data name="Contract.StageNotDefined" xml:space="preserve">
     <value>Этап указан неверно.</value>
   </data>
+  <data name="Contract.StatusNotDefined" xml:space="preserve">
+    <value>Недопустимый статус договора.</value>
+  </data>
+  <data name="Contract.StudentInactive" xml:space="preserve">
+    <value>Нельзя оформить договор на деактивированного пользователя.</value>
+  </data>
   <data name="Contract.StudentMismatch" xml:space="preserve">
     <value>Ученик не относится к этому договору.</value>
   </data>
   <data name="Contract.Terminated" xml:space="preserve">
     <value>Договор расторгнут.</value>
+  </data>
+  <data name="Contract.TerminatedInPastBeforeStart" xml:space="preserve">
+    <value>До даты начала договор можно расторгнуть только сегодняшним днём.</value>
+  </data>
+  <data name="Contract.TerminationReasonEmpty" xml:space="preserve">
+    <value>Для расторжения договора нужно указать причину.</value>
+  </data>
+  <data name="Contract.TerminationReasonTooLong" xml:space="preserve">
+    <value>Причина расторжения превышает допустимую длину.</value>
+  </data>
+  <data name="Contract.TransmissionNotDefined" xml:space="preserve">
+    <value>Недопустимый тип коробки передач.</value>
+  </data>
+  <data name="Contract.TransmissionUnchanged" xml:space="preserve">
+    <value>В договоре уже указана эта коробка передач.</value>
   </data>
   <data name="Contract.UserIdEmpty" xml:space="preserve">
     <value>Не указан пользователь.</value>
@@ -415,17 +499,83 @@
   <data name="ContractServiceLine.NotFound" xml:space="preserve">
     <value>Услуга в договоре не найдена.</value>
   </data>
+  <data name="Course.AlreadyActive" xml:space="preserve">
+    <value>Курс уже активен.</value>
+  </data>
+  <data name="Course.AlreadyInactive" xml:space="preserve">
+    <value>Курс уже деактивирован.</value>
+  </data>
+  <data name="Course.CannotModifyInactive" xml:space="preserve">
+    <value>Деактивированный курс нельзя изменить. Сначала активируйте его.</value>
+  </data>
+  <data name="Course.CategoryNotDefined" xml:space="preserve">
+    <value>Недопустимая категория прав.</value>
+  </data>
+  <data name="Course.DescriptionTooLong" xml:space="preserve">
+    <value>Описание превышает допустимую длину.</value>
+  </data>
+  <data name="Course.DuplicateTopicTitle" xml:space="preserve">
+    <value>В курсе уже есть тема с таким названием.</value>
+  </data>
+  <data name="Course.HoursOutOfRange" xml:space="preserve">
+    <value>Часы теории и практики должны быть от 0 до 1000.</value>
+  </data>
+  <data name="Course.NameEmpty" xml:space="preserve">
+    <value>Название курса не может быть пустым.</value>
+  </data>
+  <data name="Course.NameTooLong" xml:space="preserve">
+    <value>Название курса превышает допустимую длину.</value>
+  </data>
+  <data name="Course.NoHours" xml:space="preserve">
+    <value>В курсе должны быть часы теории или практики.</value>
+  </data>
+  <data name="Course.NotFound" xml:space="preserve">
+    <value>Курс не найден.</value>
+  </data>
   <data name="Course.NothingToSplit" xml:space="preserve">
     <value>У курса нет тем или часов теории, делить нечего.</value>
+  </data>
+  <data name="Course.PriceNotPositive" xml:space="preserve">
+    <value>Стоимость курса должна быть больше нуля.</value>
   </data>
   <data name="Course.TheoryPriceOutOfRange" xml:space="preserve">
     <value>Цена теории — в валюте курса, больше нуля и меньше цены курса.</value>
   </data>
+  <data name="Course.TopicInUse" xml:space="preserve">
+    <value>Тема используется в вопросах, занятиях или шаблонах тестов, её нельзя удалить.</value>
+  </data>
+  <data name="Course.TopicNotFound" xml:space="preserve">
+    <value>Тема не найдена в курсе.</value>
+  </data>
+  <data name="Course.TopicPositionOutOfRange" xml:space="preserve">
+    <value>Позиция темы вне допустимого диапазона.</value>
+  </data>
   <data name="CourseTopic.AcademicHoursOutOfRange" xml:space="preserve">
     <value>Ак. часов темы — от 0 до 200.</value>
   </data>
+  <data name="CourseTopic.DescriptionTooLong" xml:space="preserve">
+    <value>Описание темы превышает допустимую длину.</value>
+  </data>
+  <data name="CourseTopic.NotFound" xml:space="preserve">
+    <value>Тема курса не найдена.</value>
+  </data>
   <data name="CourseTopic.TestTopicsNotValid" xml:space="preserve">
     <value>Тем для теста — не больше 20, без повторов.</value>
+  </data>
+  <data name="CourseTopic.TitleEmpty" xml:space="preserve">
+    <value>Название темы не может быть пустым.</value>
+  </data>
+  <data name="CourseTopic.TitleTooLong" xml:space="preserve">
+    <value>Название темы превышает допустимую длину.</value>
+  </data>
+  <data name="Currency.Empty" xml:space="preserve">
+    <value>Код валюты не может быть пустым.</value>
+  </data>
+  <data name="Currency.InvalidFormat" xml:space="preserve">
+    <value>Код валюты должен состоять из трёх букв по ISO 4217, например RUB.</value>
+  </data>
+  <data name="Currency.NotSupported" xml:space="preserve">
+    <value>Валюта не поддерживается.</value>
   </data>
   <data name="Discount.AmountNotPositive" xml:space="preserve">
     <value>Сумма скидки должна быть больше нуля.</value>
@@ -460,8 +610,329 @@
   <data name="Discount.ScopeNotDefined" xml:space="preserve">
     <value>На что действует скидка — указано неверно.</value>
   </data>
+  <data name="Document.AlreadyDeleted" xml:space="preserve">
+    <value>Документ уже удалён.</value>
+  </data>
+  <data name="Document.ContentMismatch" xml:space="preserve">
+    <value>Содержимое файла не соответствует его типу или размеру.</value>
+  </data>
+  <data name="Document.ContentMissing" xml:space="preserve">
+    <value>Не передано содержимое файла.</value>
+  </data>
+  <data name="Document.ContentTypeMismatch" xml:space="preserve">
+    <value>Тип файла не соответствует его расширению.</value>
+  </data>
+  <data name="Document.DescriptionTooLong" xml:space="preserve">
+    <value>Описание превышает допустимую длину.</value>
+  </data>
+  <data name="Document.FileNameEmpty" xml:space="preserve">
+    <value>Имя файла не может быть пустым.</value>
+  </data>
+  <data name="Document.FileNameInvalid" xml:space="preserve">
+    <value>Имя файла не должно содержать путь или управляющие символы.</value>
+  </data>
+  <data name="Document.FileNameTooLong" xml:space="preserve">
+    <value>Имя файла превышает допустимую длину.</value>
+  </data>
+  <data name="Document.FormatNotAllowed" xml:space="preserve">
+    <value>Этот формат файла не разрешён.</value>
+  </data>
+  <data name="Document.ImageRequired" xml:space="preserve">
+    <value>Документ должен быть изображением JPEG, PNG или WebP.</value>
+  </data>
+  <data name="Document.NotFound" xml:space="preserve">
+    <value>Документ не найден.</value>
+  </data>
+  <data name="Document.OwnerKindNotSupported" xml:space="preserve">
+    <value>К записям этого типа нельзя прикреплять документы.</value>
+  </data>
+  <data name="Document.OwnerNotFound" xml:space="preserve">
+    <value>Запись не найдена.</value>
+  </data>
+  <data name="Document.SentInMessage" xml:space="preserve">
+    <value>Документ отправлен в сообщении; удалите сообщение.</value>
+  </data>
+  <data name="Document.SizeOutOfRange" xml:space="preserve">
+    <value>Размер файла должен быть от 1 байта до 20 МБ.</value>
+  </data>
+  <data name="Document.StorageKeyEmpty" xml:space="preserve">
+    <value>Ключ хранилища не может быть пустым.</value>
+  </data>
+  <data name="Document.StorageKeyTooLong" xml:space="preserve">
+    <value>Ключ хранилища превышает допустимую длину.</value>
+  </data>
+  <data name="Document.UploadedByUserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
+  <data name="DrivingBooking.NotFound" xml:space="preserve">
+    <value>Запись на занятие не найдена.</value>
+  </data>
+  <data name="DrivingPractice.InstructorChangeOff" xml:space="preserve">
+    <value>Инструктора меняет автошкола. Обратитесь к менеджеру.</value>
+  </data>
+  <data name="DrivingPractice.InstructorOfAnotherBranch" xml:space="preserve">
+    <value>Этот инструктор работает в другом филиале.</value>
+  </data>
+  <data name="DrivingPractice.MissedLessonServiceHidden" xml:space="preserve">
+    <value>Эта услуга скрыта. Выберите другую.</value>
+  </data>
+  <data name="DrivingPractice.MissedLessonServicePerHour" xml:space="preserve">
+    <value>Почасовая услуга добавляет ученику часы вождения. Выберите услугу с другой единицей.</value>
+  </data>
+  <data name="DrivingPractice.NotADrivingInstructor" xml:space="preserve">
+    <value>Выберите действующего инструктора по вождению.</value>
+  </data>
+  <data name="DrivingPractice.NotYourStudent" xml:space="preserve">
+    <value>Это не ваш ученик.</value>
+  </data>
+  <data name="DrivingPractice.OnlyOfficeChangesInstructor" xml:space="preserve">
+    <value>Передать занятие другому инструктору может только офис.</value>
+  </data>
+  <data name="DrivingPractice.StudentBusy" xml:space="preserve">
+    <value>У ученика уже есть занятие по вождению на это время.</value>
+  </data>
+  <data name="DrivingPractice.StudentHasInstructor" xml:space="preserve">
+    <value>У ученика уже есть свой инструктор.</value>
+  </data>
+  <data name="DrivingPractice.WaitingListOff" xml:space="preserve">
+    <value>Лист ожидания в автошколе выключен.</value>
+  </data>
+  <data name="DrivingSlot.AlreadyRated" xml:space="preserve">
+    <value>Занятие уже оценено.</value>
+  </data>
+  <data name="DrivingSlot.AlreadyStarted" xml:space="preserve">
+    <value>Занятие уже началось.</value>
+  </data>
+  <data name="DrivingSlot.BookingCommentTooLong" xml:space="preserve">
+    <value>Комментарий превышает допустимую длину.</value>
+  </data>
+  <data name="DrivingSlot.BookingNotOpenYet" xml:space="preserve">
+    <value>Запись на этот день ещё не открыта.</value>
+  </data>
+  <data name="DrivingSlot.CategoryMismatch" xml:space="preserve">
+    <value>Автомобиль предназначен для другой категории прав, чем указана в договоре.</value>
+  </data>
+  <data name="DrivingSlot.ContractMismatch" xml:space="preserve">
+    <value>Договор не относится к этой записи.</value>
+  </data>
+  <data name="DrivingSlot.ContractNotActive" xml:space="preserve">
+    <value>Записаться на занятие можно только по действующему договору.</value>
+  </data>
+  <data name="DrivingSlot.DayLimitReached" xml:space="preserve">
+    <value>Это больше часов вождения в день, чем разрешает автошкола.</value>
+  </data>
+  <data name="DrivingSlot.DuplicateSkillGrade" xml:space="preserve">
+    <value>Каждый навык можно оценить только один раз.</value>
+  </data>
+  <data name="DrivingSlot.DurationTooLong" xml:space="preserve">
+    <value>Занятие не может длиться дольше 4 часов.</value>
+  </data>
+  <data name="DrivingSlot.HeldForAnother" xml:space="preserve">
+    <value>Это окно держится для другого ученика из листа ожидания.</value>
+  </data>
+  <data name="DrivingSlot.HoursNotPaid" xml:space="preserve">
+    <value>Записаться можно только на оплаченные часы. Внесите следующую часть оплаты.</value>
+  </data>
+  <data name="DrivingSlot.InstructorIdEmpty" xml:space="preserve">
+    <value>Идентификатор инструктора не может быть пустым.</value>
+  </data>
+  <data name="DrivingSlot.LessonNotCompleted" xml:space="preserve">
+    <value>Оценить можно только проведённое занятие.</value>
+  </data>
+  <data name="DrivingSlot.NoHoursLeft" xml:space="preserve">
+    <value>По договору не осталось столько часов вождения. Дополнительные часы можно купить в автошколе.</value>
+  </data>
+  <data name="DrivingSlot.NotAvailable" xml:space="preserve">
+    <value>Это окно уже занято или снято.</value>
+  </data>
+  <data name="DrivingSlot.NotBooked" xml:space="preserve">
+    <value>На это окно никто не записан.</value>
+  </data>
+  <data name="DrivingSlot.NotFound" xml:space="preserve">
+    <value>Окно вождения не найдено.</value>
+  </data>
+  <data name="DrivingSlot.NotOpen" xml:space="preserve">
+    <value>Изменить можно только свободное окно или предстоящее занятие.</value>
+  </data>
+  <data name="DrivingSlot.NotStarted" xml:space="preserve">
+    <value>Занятие ещё не началось.</value>
+  </data>
+  <data name="DrivingSlot.NoteTooLong" xml:space="preserve">
+    <value>Заметка превышает допустимую длину.</value>
+  </data>
+  <data name="DrivingSlot.NothingToForgive" xml:space="preserve">
+    <value>За это занятие ничего не списано, или всё уже вернули.</value>
+  </data>
+  <data name="DrivingSlot.OdometerOutOfRange" xml:space="preserve">
+    <value>Недопустимое показание одометра.</value>
+  </data>
+  <data name="DrivingSlot.OverdueDebt" xml:space="preserve">
+    <value>Запись закрыта, пока есть просроченный платёж.</value>
+  </data>
+  <data name="DrivingSlot.OwnInstructorHasWindows" xml:space="preserve">
+    <value>У вашего инструктора есть свободные окна в ближайшие дни. Запишитесь к нему.</value>
+  </data>
+  <data name="DrivingSlot.OwnInstructorNotChosen" xml:space="preserve">
+    <value>Сначала выберите своего инструктора.</value>
+  </data>
+  <data name="DrivingSlot.OwnInstructorOnly" xml:space="preserve">
+    <value>Записаться можно только к своему инструктору.</value>
+  </data>
+  <data name="DrivingSlot.PlaceInactive" xml:space="preserve">
+    <value>Это место больше не используется. Выберите другое.</value>
+  </data>
+  <data name="DrivingSlot.PlaceTextTooLong" xml:space="preserve">
+    <value>Место превышает допустимую длину.</value>
+  </data>
+  <data name="DrivingSlot.RatingCommentTooLong" xml:space="preserve">
+    <value>Комментарий превышает допустимую длину.</value>
+  </data>
+  <data name="DrivingSlot.RatingOutOfRange" xml:space="preserve">
+    <value>Оценка должна быть от 1 до 5.</value>
+  </data>
+  <data name="DrivingSlot.ReasonEmpty" xml:space="preserve">
+    <value>Нужно указать причину.</value>
+  </data>
+  <data name="DrivingSlot.ReasonTooLong" xml:space="preserve">
+    <value>Причина превышает допустимую длину.</value>
+  </data>
+  <data name="DrivingSlot.StartInPast" xml:space="preserve">
+    <value>Занятие должно начинаться в будущем.</value>
+  </data>
+  <data name="DrivingSlot.StatusNotDefined" xml:space="preserve">
+    <value>Недопустимый статус окна.</value>
+  </data>
+  <data name="DrivingSlot.StudentBusy" xml:space="preserve">
+    <value>У вас уже есть занятие по вождению на это время.</value>
+  </data>
+  <data name="DrivingSlot.TimeConflict" xml:space="preserve">
+    <value>У инструктора или автомобиля уже есть занятие на это время.</value>
+  </data>
+  <data name="DrivingSlot.TooManyActiveBookings" xml:space="preserve">
+    <value>У вас уже столько занятий впереди, сколько разрешает автошкола. Запишитесь на следующее после занятия.</value>
+  </data>
+  <data name="DrivingSlot.TransmissionMismatch" xml:space="preserve">
+    <value>У автомобиля другая коробка передач, чем указана в договоре.</value>
+  </data>
+  <data name="DrivingSlot.UserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
+  <data name="DrivingSlot.VehicleInactive" xml:space="preserve">
+    <value>Этот автомобиль не используется. Выберите другой.</value>
+  </data>
+  <data name="DrivingSlot.WeekLimitReached" xml:space="preserve">
+    <value>Это больше часов вождения в неделю, чем разрешает автошкола.</value>
+  </data>
+  <data name="Email.Empty" xml:space="preserve">
+    <value>Адрес электронной почты не может быть пустым.</value>
+  </data>
+  <data name="Email.InvalidFormat" xml:space="preserve">
+    <value>Неверный формат адреса электронной почты.</value>
+  </data>
+  <data name="Email.TooLong" xml:space="preserve">
+    <value>Адрес электронной почты превышает допустимую длину.</value>
+  </data>
+  <data name="EntityReference.IdEmpty" xml:space="preserve">
+    <value>Идентификатор объекта не может быть пустым.</value>
+  </data>
+  <data name="EntityReference.KindNotDefined" xml:space="preserve">
+    <value>Недопустимый тип объекта.</value>
+  </data>
+  <data name="Exam.AlreadyRecorded" xml:space="preserve">
+    <value>У студента уже есть результат этого экзамена.</value>
+  </data>
+  <data name="Exam.AttemptAlreadyTaken" xml:space="preserve">
+    <value>По этому договору экзамен уже сдавался.</value>
+  </data>
+  <data name="Exam.CancellationReasonEmpty" xml:space="preserve">
+    <value>Для отмены экзамена нужно указать причину.</value>
+  </data>
+  <data name="Exam.CancellationReasonTooLong" xml:space="preserve">
+    <value>Причина отмены превышает допустимую длину.</value>
+  </data>
+  <data name="Exam.CommentTooLong" xml:space="preserve">
+    <value>Комментарий превышает допустимую длину.</value>
+  </data>
+  <data name="Exam.GroupInactive" xml:space="preserve">
+    <value>Нельзя назначить экзамен деактивированной группе.</value>
+  </data>
+  <data name="Exam.GroupMismatch" xml:space="preserve">
+    <value>Группа не относится к этому экзамену.</value>
+  </data>
+  <data name="Exam.HasResults" xml:space="preserve">
+    <value>Экзамен с результатами нельзя перенести или отменить.</value>
+  </data>
+  <data name="Exam.KindNotDefined" xml:space="preserve">
+    <value>Недопустимый вид экзамена.</value>
+  </data>
   <data name="Exam.NotAdmitted" xml:space="preserve">
     <value>Ученик не допущен к внутреннему экзамену — допустить вручную может менеджер.</value>
+  </data>
+  <data name="Exam.NotFound" xml:space="preserve">
+    <value>Экзамен не найден.</value>
+  </data>
+  <data name="Exam.NotGroupMember" xml:space="preserve">
+    <value>Студент не состоит в группе.</value>
+  </data>
+  <data name="Exam.NotScheduled" xml:space="preserve">
+    <value>Экзамен отменён.</value>
+  </data>
+  <data name="Exam.NotStarted" xml:space="preserve">
+    <value>Экзамен ещё не начался.</value>
+  </data>
+  <data name="Exam.ResultNotFound" xml:space="preserve">
+    <value>У студента нет результата этого экзамена.</value>
+  </data>
+  <data name="Exam.ScheduledInPast" xml:space="preserve">
+    <value>Экзамен должен быть назначен на будущее время.</value>
+  </data>
+  <data name="Exam.ScoreOutOfRange" xml:space="preserve">
+    <value>Балл должен быть от 0 до 1000.</value>
+  </data>
+  <data name="Exam.SessionNotFinished" xml:space="preserve">
+    <value>Попытка теста ещё не завершена.</value>
+  </data>
+  <data name="Exam.SessionNotForExam" xml:space="preserve">
+    <value>Попытка теста не относится к этому экзамену.</value>
+  </data>
+  <data name="Exam.TemplateCategoryMismatch" xml:space="preserve">
+    <value>Шаблон теста предназначен для другой категории прав, чем у группы.</value>
+  </data>
+  <data name="Exam.TemplateInactive" xml:space="preserve">
+    <value>Для экзамена нельзя использовать неактивный шаблон теста.</value>
+  </data>
+  <data name="Exam.TemplateNotAllowed" xml:space="preserve">
+    <value>Для практического экзамена шаблон теста не используется.</value>
+  </data>
+  <data name="Exam.TemplateRequired" xml:space="preserve">
+    <value>Для теоретического экзамена нужен шаблон теста.</value>
+  </data>
+  <data name="Exam.UserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
+  <data name="Exam.WrongKind" xml:space="preserve">
+    <value>Для этого экзамена нельзя записать результат такого вида.</value>
+  </data>
+  <data name="ExamResult.NotFound" xml:space="preserve">
+    <value>Результат экзамена не найден.</value>
+  </data>
+  <data name="FullName.FirstNameEmpty" xml:space="preserve">
+    <value>Имя не может быть пустым.</value>
+  </data>
+  <data name="FullName.FirstNameTooLong" xml:space="preserve">
+    <value>Имя превышает допустимую длину.</value>
+  </data>
+  <data name="FullName.LastNameEmpty" xml:space="preserve">
+    <value>Фамилия не может быть пустой.</value>
+  </data>
+  <data name="FullName.LastNameTooLong" xml:space="preserve">
+    <value>Фамилия превышает допустимую длину.</value>
+  </data>
+  <data name="FullName.MiddleNameTooLong" xml:space="preserve">
+    <value>Отчество превышает допустимую длину.</value>
+  </data>
+  <data name="GroupEnrollment.NotFound" xml:space="preserve">
+    <value>Зачисление в группу не найдено.</value>
   </data>
   <data name="GroupTopicOpening.NotFound" xml:space="preserve">
     <value>Открытие темы не найдено.</value>
@@ -484,6 +955,30 @@
   <data name="IdentityDocument.NumberTooLong" xml:space="preserve">
     <value>Номер документа слишком длинный.</value>
   </data>
+  <data name="InstructorChange.NotFound" xml:space="preserve">
+    <value>Смена инструктора не найдена.</value>
+  </data>
+  <data name="Lead.BranchIdEmpty" xml:space="preserve">
+    <value>Идентификатор филиала не может быть пустым.</value>
+  </data>
+  <data name="Lead.CategoryNotDefined" xml:space="preserve">
+    <value>Недопустимая желаемая категория прав.</value>
+  </data>
+  <data name="Lead.CommentTooLong" xml:space="preserve">
+    <value>Комментарий превышает допустимую длину.</value>
+  </data>
+  <data name="Lead.ContactNameEmpty" xml:space="preserve">
+    <value>Имя контакта не может быть пустым.</value>
+  </data>
+  <data name="Lead.ContactNameTooLong" xml:space="preserve">
+    <value>Имя контакта превышает допустимую длину.</value>
+  </data>
+  <data name="Lead.ContactRequired" xml:space="preserve">
+    <value>Нужно указать телефон или адрес электронной почты.</value>
+  </data>
+  <data name="Lead.ContractIdEmpty" xml:space="preserve">
+    <value>Идентификатор договора не может быть пустым.</value>
+  </data>
   <data name="Lead.LostCommentTooLong" xml:space="preserve">
     <value>Комментарий слишком длинный.</value>
   </data>
@@ -492,6 +987,18 @@
   </data>
   <data name="Lead.LostReasonNotInList" xml:space="preserve">
     <value>Выбранный пункт не является причиной потери заявки.</value>
+  </data>
+  <data name="Lead.ManagerAlreadyAssigned" xml:space="preserve">
+    <value>Этот менеджер уже назначен на лид.</value>
+  </data>
+  <data name="Lead.ManagerAtLimit" xml:space="preserve">
+    <value>У менеджера уже столько заявок в работе, сколько позволяет его лимит; превысить его может администратор.</value>
+  </data>
+  <data name="Lead.ManagerIdEmpty" xml:space="preserve">
+    <value>Идентификатор менеджера не может быть пустым.</value>
+  </data>
+  <data name="Lead.ManagerOfAnotherBranch" xml:space="preserve">
+    <value>Менеджер работает в другом филиале, чем лид.</value>
   </data>
   <data name="Lead.NextContactNoteTooLong" xml:space="preserve">
     <value>Комментарий к следующему контакту слишком длинный.</value>
@@ -502,17 +1009,68 @@
   <data name="Lead.NoNextContact" xml:space="preserve">
     <value>У заявки нет назначенного контакта.</value>
   </data>
+  <data name="Lead.NotAManager" xml:space="preserve">
+    <value>Ответственным может быть только активный менеджер.</value>
+  </data>
+  <data name="Lead.NotFound" xml:space="preserve">
+    <value>Лид не найден.</value>
+  </data>
+  <data name="Lead.NotLost" xml:space="preserve">
+    <value>Вернуть в работу можно только потерянный лид.</value>
+  </data>
+  <data name="Lead.NotNew" xml:space="preserve">
+    <value>Взять в работу можно только новый лид.</value>
+  </data>
+  <data name="Lead.NotOpen" xml:space="preserve">
+    <value>Изменить можно только новый лид или лид в работе.</value>
+  </data>
   <data name="Lead.SourceHidden" xml:space="preserve">
     <value>Этот источник скрыт и больше не предлагается для новых заявок.</value>
   </data>
   <data name="Lead.SourceNotLeadSource" xml:space="preserve">
     <value>Выбранный пункт не является источником заявок.</value>
   </data>
+  <data name="Lead.StatusNotDefined" xml:space="preserve">
+    <value>Недопустимый статус лида.</value>
+  </data>
+  <data name="Lead.UserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
   <data name="LeadActivity.NotFound" xml:space="preserve">
     <value>Запись журнала лида не найдена.</value>
   </data>
+  <data name="LeadNote.AuthorIdEmpty" xml:space="preserve">
+    <value>Идентификатор автора не может быть пустым.</value>
+  </data>
+  <data name="LeadNote.NotFound" xml:space="preserve">
+    <value>Заметка к лиду не найдена.</value>
+  </data>
+  <data name="LeadNote.TextEmpty" xml:space="preserve">
+    <value>Текст заметки не может быть пустым.</value>
+  </data>
+  <data name="LeadNote.TextTooLong" xml:space="preserve">
+    <value>Текст заметки превышает допустимую длину.</value>
+  </data>
+  <data name="LeadStatusChange.NotFound" xml:space="preserve">
+    <value>Изменение статуса лида не найдено.</value>
+  </data>
+  <data name="LessonAttendance.CommentTooLong" xml:space="preserve">
+    <value>Комментарий превышает допустимую длину.</value>
+  </data>
+  <data name="LessonAttendance.MarkedByUserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
+  <data name="LessonAttendance.NotFound" xml:space="preserve">
+    <value>Отметка посещаемости не найдена.</value>
+  </data>
   <data name="LessonGuest.NotFound" xml:space="preserve">
     <value>Гость занятия не найден.</value>
+  </data>
+  <data name="LicensePlate.Empty" xml:space="preserve">
+    <value>Госномер не может быть пустым.</value>
+  </data>
+  <data name="LicensePlate.InvalidFormat" xml:space="preserve">
+    <value>Госномер должен состоять из 2–15 букв и цифр.</value>
   </data>
   <data name="ListItem.ListNotDefined" xml:space="preserve">
     <value>Указан неизвестный список.</value>
@@ -556,6 +1114,12 @@
   <data name="MedicalCertificate.ValidityOutOfRange" xml:space="preserve">
     <value>Справка должна действовать после даты выдачи и не дольше 10 лет.</value>
   </data>
+  <data name="Money.TooLarge" xml:space="preserve">
+    <value>Сумма превышает максимально допустимое значение.</value>
+  </data>
+  <data name="Money.TooManyDecimalPlaces" xml:space="preserve">
+    <value>В сумме больше знаков после запятой, чем допускает валюта.</value>
+  </data>
   <data name="NonWorkingDay.EndBeforeStart" xml:space="preserve">
     <value>Последний день раньше первого.</value>
   </data>
@@ -568,29 +1132,122 @@
   <data name="NonWorkingDay.TooLong" xml:space="preserve">
     <value>Нерабочих дней подряд — не больше 62.</value>
   </data>
+  <data name="Notification.BodyTooLong" xml:space="preserve">
+    <value>Текст уведомления превышает допустимую длину.</value>
+  </data>
+  <data name="Notification.NotFound" xml:space="preserve">
+    <value>Уведомление не найдено.</value>
+  </data>
+  <data name="Notification.RecipientIdEmpty" xml:space="preserve">
+    <value>Идентификатор получателя не может быть пустым.</value>
+  </data>
+  <data name="Notification.TitleEmpty" xml:space="preserve">
+    <value>Заголовок уведомления не может быть пустым.</value>
+  </data>
+  <data name="Notification.TitleTooLong" xml:space="preserve">
+    <value>Заголовок уведомления превышает допустимую длину.</value>
+  </data>
+  <data name="Notification.TypeNotDefined" xml:space="preserve">
+    <value>Недопустимый тип уведомления.</value>
+  </data>
+  <data name="Paging.PageOutOfRange" xml:space="preserve">
+    <value>Номер страницы должен быть от 1 до 100000.</value>
+  </data>
+  <data name="Paging.PageSizeOutOfRange" xml:space="preserve">
+    <value>Размер страницы должен быть от 1 до 100.</value>
+  </data>
+  <data name="Paging.SearchTooLong" xml:space="preserve">
+    <value>Текст поиска должен содержать не больше 200 символов.</value>
+  </data>
+  <data name="Password.DigitRequired" xml:space="preserve">
+    <value>Пароль должен содержать цифру.</value>
+  </data>
+  <data name="Password.Empty" xml:space="preserve">
+    <value>Пароль не может быть пустым.</value>
+  </data>
+  <data name="Password.LetterRequired" xml:space="preserve">
+    <value>Пароль должен содержать букву.</value>
+  </data>
+  <data name="Password.SameAsCurrent" xml:space="preserve">
+    <value>Новый пароль должен отличаться от текущего.</value>
+  </data>
+  <data name="Password.TooLong" xml:space="preserve">
+    <value>Пароль должен содержать не больше 128 символов.</value>
+  </data>
+  <data name="Password.TooShort" xml:space="preserve">
+    <value>Пароль должен содержать не меньше 8 символов.</value>
+  </data>
+  <data name="Payment.AmountNotPositive" xml:space="preserve">
+    <value>Сумма платежа должна быть больше нуля.</value>
+  </data>
   <data name="Payment.AmountOverDebt" xml:space="preserve">
     <value>Сумма должна быть больше нуля и не больше долга.</value>
   </data>
   <data name="Payment.Cancelled" xml:space="preserve">
     <value>Платёж отменён.</value>
   </data>
+  <data name="Payment.ContractMismatch" xml:space="preserve">
+    <value>Платёж относится к другому договору.</value>
+  </data>
+  <data name="Payment.CurrencyMismatch" xml:space="preserve">
+    <value>Платёж должен быть в валюте договора.</value>
+  </data>
+  <data name="Payment.ExternalReferenceEmpty" xml:space="preserve">
+    <value>Внешний номер платежа не может быть пустым.</value>
+  </data>
+  <data name="Payment.ExternalReferenceTooLong" xml:space="preserve">
+    <value>Внешний номер платежа превышает допустимую длину.</value>
+  </data>
+  <data name="Payment.IdEmpty" xml:space="preserve">
+    <value>Идентификатор платежа не может быть пустым.</value>
+  </data>
+  <data name="Payment.IdTaken" xml:space="preserve">
+    <value>Платёж с таким идентификатором уже записан по другому договору.</value>
+  </data>
   <data name="Payment.MethodNotAccepted" xml:space="preserve">
     <value>Школа не принимает оплату этим способом.</value>
+  </data>
+  <data name="Payment.MethodNotDefined" xml:space="preserve">
+    <value>Недопустимый способ оплаты.</value>
   </data>
   <data name="Payment.NoServiceReceipt" xml:space="preserve">
     <value>Платёжный сервис не отправлял чек предоплаты по этому платежу.</value>
   </data>
-  <data name="Payment.NothingToPay" xml:space="preserve">
-    <value>По договору нечего оплачивать.</value>
+  <data name="Payment.NotConfirmed" xml:space="preserve">
+    <value>Вернуть можно только подтверждённый платёж.</value>
+  </data>
+  <data name="Payment.NotFound" xml:space="preserve">
+    <value>Платёж не найден.</value>
   </data>
   <data name="Payment.NotOnline" xml:space="preserve">
     <value>Это не онлайн-платёж.</value>
   </data>
+  <data name="Payment.NotRegistered" xml:space="preserve">
+    <value>Подтвердить, отменить или изменить можно только зарегистрированный платёж.</value>
+  </data>
+  <data name="Payment.NothingToPay" xml:space="preserve">
+    <value>По договору нечего оплачивать.</value>
+  </data>
   <data name="Payment.OnlineUnavailable" xml:space="preserve">
     <value>Онлайн-оплата сейчас недоступна.</value>
   </data>
+  <data name="Payment.PeriodInvalid" xml:space="preserve">
+    <value>Конец периода не может быть раньше его начала.</value>
+  </data>
   <data name="Payment.ProviderNotDefined" xml:space="preserve">
     <value>Платёжный сервис указан неверно.</value>
+  </data>
+  <data name="Payment.PurposeEmpty" xml:space="preserve">
+    <value>Назначение платежа не может быть пустым.</value>
+  </data>
+  <data name="Payment.PurposeTooLong" xml:space="preserve">
+    <value>Назначение платежа превышает допустимую длину.</value>
+  </data>
+  <data name="Payment.ReasonEmpty" xml:space="preserve">
+    <value>Нужно указать причину.</value>
+  </data>
+  <data name="Payment.ReasonTooLong" xml:space="preserve">
+    <value>Причина превышает допустимую длину.</value>
   </data>
   <data name="Payment.ReceiptNumberTooLong" xml:space="preserve">
     <value>Номер чека слишком длинный.</value>
@@ -606,6 +1263,12 @@
   </data>
   <data name="Payment.SettlementReceiptSent" xml:space="preserve">
     <value>Чек полного расчёта уже отправлен.</value>
+  </data>
+  <data name="Payment.StatusNotDefined" xml:space="preserve">
+    <value>Недопустимый статус платежа.</value>
+  </data>
+  <data name="Payment.UserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
   </data>
   <data name="PaymentGatewaySettings.AccountIdEmpty" xml:space="preserve">
     <value>Укажите идентификатор магазина.</value>
@@ -709,6 +1372,42 @@
   <data name="Permissions.DuplicateChange" xml:space="preserve">
     <value>Каждое право роли можно изменить только один раз в запросе.</value>
   </data>
+  <data name="PhoneNumber.Empty" xml:space="preserve">
+    <value>Номер телефона не может быть пустым.</value>
+  </data>
+  <data name="PhoneNumber.InvalidFormat" xml:space="preserve">
+    <value>Номер телефона должен быть в международном формате E.164, например +79991234567.</value>
+  </data>
+  <data name="Place.AlreadyActive" xml:space="preserve">
+    <value>Место уже используется.</value>
+  </data>
+  <data name="Place.AlreadyInactive" xml:space="preserve">
+    <value>Место уже скрыто.</value>
+  </data>
+  <data name="Place.BranchIdEmpty" xml:space="preserve">
+    <value>Идентификатор филиала не может быть пустым.</value>
+  </data>
+  <data name="Place.CannotModifyInactive" xml:space="preserve">
+    <value>Скрытое место нельзя изменить. Сначала верните его.</value>
+  </data>
+  <data name="Place.DescriptionTooLong" xml:space="preserve">
+    <value>Описание превышает допустимую длину.</value>
+  </data>
+  <data name="Place.KindNotDefined" xml:space="preserve">
+    <value>Недопустимый вид места.</value>
+  </data>
+  <data name="Place.MapLinkNotValid" xml:space="preserve">
+    <value>Ссылка на карту должна быть адресом в интернете.</value>
+  </data>
+  <data name="Place.NameEmpty" xml:space="preserve">
+    <value>Название места не может быть пустым.</value>
+  </data>
+  <data name="Place.NameTooLong" xml:space="preserve">
+    <value>Название места превышает допустимую длину.</value>
+  </data>
+  <data name="Place.NotFound" xml:space="preserve">
+    <value>Место не найдено.</value>
+  </data>
   <data name="Practice.CountOutOfRange" xml:space="preserve">
     <value>За раз можно получить от 1 до 50 вопросов.</value>
   </data>
@@ -724,6 +1423,27 @@
   <data name="Practice.TopicRequired" xml:space="preserve">
     <value>Выберите тему для тренировки.</value>
   </data>
+  <data name="PracticeProfile.InstructorIdEmpty" xml:space="preserve">
+    <value>Идентификатор инструктора не может быть пустым.</value>
+  </data>
+  <data name="PracticeProfile.NoInstructor" xml:space="preserve">
+    <value>У ученика нет своего инструктора.</value>
+  </data>
+  <data name="PracticeProfile.NotFound" xml:space="preserve">
+    <value>Данные о практике не найдены.</value>
+  </data>
+  <data name="PracticeProfile.ReasonEmpty" xml:space="preserve">
+    <value>Нужно указать причину.</value>
+  </data>
+  <data name="PracticeProfile.ReasonTooLong" xml:space="preserve">
+    <value>Причина превышает допустимую длину.</value>
+  </data>
+  <data name="PracticeProfile.SameInstructor" xml:space="preserve">
+    <value>Этот инструктор уже закреплён за учеником.</value>
+  </data>
+  <data name="PracticeProfile.UserIdEmpty" xml:space="preserve">
+    <value>Идентификатор пользователя не может быть пустым.</value>
+  </data>
   <data name="PracticeRecord.NotFound" xml:space="preserve">
     <value>Запись о тренировке не найдена.</value>
   </data>
@@ -735,6 +1455,27 @@
   </data>
   <data name="Pricing.DefaultTemplateHidden" xml:space="preserve">
     <value>Шаблон, с которого начинаются новые договоры, нельзя скрыть — сначала выберите другой.</value>
+  </data>
+  <data name="PrivacyPolicy.ConsentOutdated" xml:space="preserve">
+    <value>Политика обработки персональных данных изменилась. Прочитайте новую редакцию и подтвердите согласие ещё раз.</value>
+  </data>
+  <data name="PrivacyPolicy.ConsentRequired" xml:space="preserve">
+    <value>Нужно согласие на обработку персональных данных.</value>
+  </data>
+  <data name="PrivacyPolicy.NotFound" xml:space="preserve">
+    <value>Автошкола ещё не опубликовала политику обработки персональных данных.</value>
+  </data>
+  <data name="PrivacyPolicy.NotPublished" xml:space="preserve">
+    <value>Автошкола ещё не опубликовала политику обработки персональных данных, поэтому заявки с сайта пока не принимаются.</value>
+  </data>
+  <data name="PrivacyPolicy.TextEmpty" xml:space="preserve">
+    <value>Введите текст политики.</value>
+  </data>
+  <data name="PrivacyPolicy.TextTooLong" xml:space="preserve">
+    <value>Текст политики слишком длинный.</value>
+  </data>
+  <data name="PrivacyPolicy.VersionOutOfRange" xml:space="preserve">
+    <value>Номер версии политики должен быть не меньше единицы.</value>
   </data>
   <data name="PushDevice.InstallationIdEmpty" xml:space="preserve">
     <value>Не указана установка приложения на устройстве.</value>
@@ -750,657 +1491,6 @@
   </data>
   <data name="PushDevice.UserIdEmpty" xml:space="preserve">
     <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="Refund.ExceedsRefundable" xml:space="preserve">
-    <value>Сумма больше, чем можно вернуть из платежей по договору.</value>
-  </data>
-  <data name="Refund.NothingToRefund" xml:space="preserve">
-    <value>По этому платежу возвращать нечего.</value>
-  </data>
-  <data name="Refund.PaymentNotInService" xml:space="preserve">
-    <value>У онлайн-платежа нет номера в платёжном сервисе.</value>
-  </data>
-  <data name="Refund.TerminationDateRequired" xml:space="preserve">
-    <value>Укажите дату расторжения.</value>
-  </data>
-  <data name="Refund.WayNotDefined" xml:space="preserve">
-    <value>Выберите способ возврата.</value>
-  </data>
-  <data name="Request.UnreadableValue" xml:space="preserve">
-    <value>Значение не удалось прочитать.</value>
-  </data>
-  <data name="Request.TooManyRequests" xml:space="preserve">
-    <value>Слишком много запросов. Повторите попытку чуть позже.</value>
-  </data>
-  <data name="Concurrency.Conflict" xml:space="preserve">
-    <value>Данные изменил кто-то другой. Обновите их и повторите попытку.</value>
-  </data>
-  <data name="Contract.AmountNotPositive" xml:space="preserve">
-    <value>Сумма должна быть больше нуля.</value>
-  </data>
-  <data name="Contract.BranchIdEmpty" xml:space="preserve">
-    <value>Идентификатор филиала не может быть пустым.</value>
-  </data>
-  <data name="Contract.ClosedBeforeStart" xml:space="preserve">
-    <value>Договор нельзя закрыть до даты его начала.</value>
-  </data>
-  <data name="Contract.TerminatedInPastBeforeStart" xml:space="preserve">
-    <value>До даты начала договор можно расторгнуть только сегодняшним днём.</value>
-  </data>
-  <data name="Contract.ClosedInFuture" xml:space="preserve">
-    <value>Договор нельзя закрыть будущей датой.</value>
-  </data>
-  <data name="Contract.CourseInactive" xml:space="preserve">
-    <value>Нельзя оформить договор на неактивный курс.</value>
-  </data>
-  <data name="Contract.CurrencyMismatch" xml:space="preserve">
-    <value>Сумма должна быть в валюте договора.</value>
-  </data>
-  <data name="Contract.EndNotAfterStart" xml:space="preserve">
-    <value>Дата окончания должна быть позже даты начала.</value>
-  </data>
-  <data name="Contract.GradeOutOfRange" xml:space="preserve">
-    <value>Оценка должна быть от 1 до 5, не более двух знаков после запятой.</value>
-  </data>
-  <data name="Contract.LessonHoursOutOfRange" xml:space="preserve">
-    <value>Длительность занятия должна быть больше 0 и не больше 12 часов, не более двух знаков после запятой.</value>
-  </data>
-  <data name="Contract.NoTheoryAttendance" xml:space="preserve">
-    <value>Посещаемость теоретических занятий ещё не отмечена.</value>
-  </data>
-  <data name="Contract.NotAStudent" xml:space="preserve">
-    <value>Договор можно оформить только на пользователя с ролью студента.</value>
-  </data>
-  <data name="Contract.NotActive" xml:space="preserve">
-    <value>Изменить можно только действующий договор.</value>
-  </data>
-  <data name="Contract.NotFound" xml:space="preserve">
-    <value>Договор не найден.</value>
-  </data>
-  <data name="Contract.NumberEmpty" xml:space="preserve">
-    <value>Номер договора не может быть пустым.</value>
-  </data>
-  <data name="Contract.NumberTaken" xml:space="preserve">
-    <value>Договор с таким номером уже существует.</value>
-  </data>
-  <data name="Contract.NumberTooLong" xml:space="preserve">
-    <value>Номер договора превышает допустимую длину.</value>
-  </data>
-  <data name="Contract.OutstandingDebt" xml:space="preserve">
-    <value>Договор с задолженностью нельзя завершить.</value>
-  </data>
-  <data name="Contract.PriceNotPositive" xml:space="preserve">
-    <value>Стоимость договора должна быть больше нуля.</value>
-  </data>
-  <data name="Contract.QualityWindowOutOfRange" xml:space="preserve">
-    <value>Окно оценки качества должно быть от 1 до 50 занятий.</value>
-  </data>
-  <data name="Contract.RefundExceedsPaidAmount" xml:space="preserve">
-    <value>Сумма возврата не может превышать оплаченную сумму.</value>
-  </data>
-  <data name="Contract.StatusNotDefined" xml:space="preserve">
-    <value>Недопустимый статус договора.</value>
-  </data>
-  <data name="Contract.StudentInactive" xml:space="preserve">
-    <value>Нельзя оформить договор на деактивированного пользователя.</value>
-  </data>
-  <data name="Contract.TerminationReasonEmpty" xml:space="preserve">
-    <value>Для расторжения договора нужно указать причину.</value>
-  </data>
-  <data name="Contract.TerminationReasonTooLong" xml:space="preserve">
-    <value>Причина расторжения превышает допустимую длину.</value>
-  </data>
-  <data name="Contract.TransmissionNotDefined" xml:space="preserve">
-    <value>Недопустимый тип коробки передач.</value>
-  </data>
-  <data name="Contract.TransmissionUnchanged" xml:space="preserve">
-    <value>В договоре уже указана эта коробка передач.</value>
-  </data>
-  <data name="Course.AlreadyActive" xml:space="preserve">
-    <value>Курс уже активен.</value>
-  </data>
-  <data name="Course.AlreadyInactive" xml:space="preserve">
-    <value>Курс уже деактивирован.</value>
-  </data>
-  <data name="Course.CannotModifyInactive" xml:space="preserve">
-    <value>Деактивированный курс нельзя изменить. Сначала активируйте его.</value>
-  </data>
-  <data name="Course.CategoryNotDefined" xml:space="preserve">
-    <value>Недопустимая категория прав.</value>
-  </data>
-  <data name="Course.DescriptionTooLong" xml:space="preserve">
-    <value>Описание превышает допустимую длину.</value>
-  </data>
-  <data name="Course.DuplicateTopicTitle" xml:space="preserve">
-    <value>В курсе уже есть тема с таким названием.</value>
-  </data>
-  <data name="Course.HoursOutOfRange" xml:space="preserve">
-    <value>Часы теории и практики должны быть от 0 до 1000.</value>
-  </data>
-  <data name="Course.NameEmpty" xml:space="preserve">
-    <value>Название курса не может быть пустым.</value>
-  </data>
-  <data name="Course.NameTooLong" xml:space="preserve">
-    <value>Название курса превышает допустимую длину.</value>
-  </data>
-  <data name="Course.NoHours" xml:space="preserve">
-    <value>В курсе должны быть часы теории или практики.</value>
-  </data>
-  <data name="Course.NotFound" xml:space="preserve">
-    <value>Курс не найден.</value>
-  </data>
-  <data name="Course.PriceNotPositive" xml:space="preserve">
-    <value>Стоимость курса должна быть больше нуля.</value>
-  </data>
-  <data name="Course.TopicInUse" xml:space="preserve">
-    <value>Тема используется в вопросах, занятиях или шаблонах тестов, её нельзя удалить.</value>
-  </data>
-  <data name="Course.TopicNotFound" xml:space="preserve">
-    <value>Тема не найдена в курсе.</value>
-  </data>
-  <data name="Course.TopicPositionOutOfRange" xml:space="preserve">
-    <value>Позиция темы вне допустимого диапазона.</value>
-  </data>
-  <data name="CourseTopic.DescriptionTooLong" xml:space="preserve">
-    <value>Описание темы превышает допустимую длину.</value>
-  </data>
-  <data name="CourseTopic.NotFound" xml:space="preserve">
-    <value>Тема курса не найдена.</value>
-  </data>
-  <data name="CourseTopic.TitleEmpty" xml:space="preserve">
-    <value>Название темы не может быть пустым.</value>
-  </data>
-  <data name="CourseTopic.TitleTooLong" xml:space="preserve">
-    <value>Название темы превышает допустимую длину.</value>
-  </data>
-  <data name="Currency.Empty" xml:space="preserve">
-    <value>Код валюты не может быть пустым.</value>
-  </data>
-  <data name="Currency.InvalidFormat" xml:space="preserve">
-    <value>Код валюты должен состоять из трёх букв по ISO 4217, например RUB.</value>
-  </data>
-  <data name="Currency.NotSupported" xml:space="preserve">
-    <value>Валюта не поддерживается.</value>
-  </data>
-  <data name="Document.AlreadyDeleted" xml:space="preserve">
-    <value>Документ уже удалён.</value>
-  </data>
-  <data name="Document.ContentMismatch" xml:space="preserve">
-    <value>Содержимое файла не соответствует его типу или размеру.</value>
-  </data>
-  <data name="Document.ContentMissing" xml:space="preserve">
-    <value>Не передано содержимое файла.</value>
-  </data>
-  <data name="Document.ContentTypeMismatch" xml:space="preserve">
-    <value>Тип файла не соответствует его расширению.</value>
-  </data>
-  <data name="Document.DescriptionTooLong" xml:space="preserve">
-    <value>Описание превышает допустимую длину.</value>
-  </data>
-  <data name="Document.FileNameEmpty" xml:space="preserve">
-    <value>Имя файла не может быть пустым.</value>
-  </data>
-  <data name="Document.FileNameInvalid" xml:space="preserve">
-    <value>Имя файла не должно содержать путь или управляющие символы.</value>
-  </data>
-  <data name="Document.FileNameTooLong" xml:space="preserve">
-    <value>Имя файла превышает допустимую длину.</value>
-  </data>
-  <data name="Document.FormatNotAllowed" xml:space="preserve">
-    <value>Этот формат файла не разрешён.</value>
-  </data>
-  <data name="Document.ImageRequired" xml:space="preserve">
-    <value>Документ должен быть изображением JPEG, PNG или WebP.</value>
-  </data>
-  <data name="Document.NotFound" xml:space="preserve">
-    <value>Документ не найден.</value>
-  </data>
-  <data name="Document.OwnerKindNotSupported" xml:space="preserve">
-    <value>К записям этого типа нельзя прикреплять документы.</value>
-  </data>
-  <data name="Document.OwnerNotFound" xml:space="preserve">
-    <value>Запись не найдена.</value>
-  </data>
-  <data name="Document.SentInMessage" xml:space="preserve">
-    <value>Документ отправлен в сообщении; удалите сообщение.</value>
-  </data>
-  <data name="Document.SizeOutOfRange" xml:space="preserve">
-    <value>Размер файла должен быть от 1 байта до 20 МБ.</value>
-  </data>
-  <data name="Document.StorageKeyEmpty" xml:space="preserve">
-    <value>Ключ хранилища не может быть пустым.</value>
-  </data>
-  <data name="Document.StorageKeyTooLong" xml:space="preserve">
-    <value>Ключ хранилища превышает допустимую длину.</value>
-  </data>
-  <data name="Document.UploadedByUserIdEmpty" xml:space="preserve">
-    <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="DrivingBooking.NotFound" xml:space="preserve">
-    <value>Запись на занятие не найдена.</value>
-  </data>
-  <data name="DrivingRoute.AlreadyActive" xml:space="preserve">
-    <value>Маршрут уже активен.</value>
-  </data>
-  <data name="DrivingRoute.AlreadyInactive" xml:space="preserve">
-    <value>Маршрут уже деактивирован.</value>
-  </data>
-  <data name="DrivingRoute.AuthorIdEmpty" xml:space="preserve">
-    <value>Идентификатор автора не может быть пустым.</value>
-  </data>
-  <data name="DrivingRoute.CannotModifyInactive" xml:space="preserve">
-    <value>Деактивированный маршрут нельзя изменить. Сначала активируйте его.</value>
-  </data>
-  <data name="DrivingRoute.DescriptionEmpty" xml:space="preserve">
-    <value>Описание маршрута не может быть пустым.</value>
-  </data>
-  <data name="DrivingRoute.DescriptionTooLong" xml:space="preserve">
-    <value>Описание маршрута превышает допустимую длину.</value>
-  </data>
-  <data name="DrivingRoute.NameEmpty" xml:space="preserve">
-    <value>Название маршрута не может быть пустым.</value>
-  </data>
-  <data name="DrivingRoute.NameTooLong" xml:space="preserve">
-    <value>Название маршрута превышает допустимую длину.</value>
-  </data>
-  <data name="DrivingRoute.NotFound" xml:space="preserve">
-    <value>Маршрут не найден.</value>
-  </data>
-  <data name="DrivingRoute.TrainingGroundIdEmpty" xml:space="preserve">
-    <value>Идентификатор площадки не может быть пустым.</value>
-  </data>
-  <data name="DrivingRoute.TrainingGroundInactive" xml:space="preserve">
-    <value>Маршрут может начинаться только с действующей площадки.</value>
-  </data>
-  <data name="DrivingSlot.AlreadyRated" xml:space="preserve">
-    <value>Занятие уже оценено.</value>
-  </data>
-  <data name="DrivingSlot.AlreadyStarted" xml:space="preserve">
-    <value>Занятие уже началось.</value>
-  </data>
-  <data name="DrivingSlot.CategoryMismatch" xml:space="preserve">
-    <value>Автомобиль предназначен для другой категории прав, чем указана в договоре.</value>
-  </data>
-  <data name="DrivingSlot.ContractMismatch" xml:space="preserve">
-    <value>Договор не относится к этой записи.</value>
-  </data>
-  <data name="DrivingSlot.ContractNotActive" xml:space="preserve">
-    <value>Записаться на занятие можно только по действующему договору.</value>
-  </data>
-  <data name="DrivingSlot.DuplicateSkillGrade" xml:space="preserve">
-    <value>Каждый навык можно оценить только один раз.</value>
-  </data>
-  <data name="DrivingSlot.DurationTooLong" xml:space="preserve">
-    <value>Слот не может длиться дольше 4 часов.</value>
-  </data>
-  <data name="DrivingSlot.InstructorIdEmpty" xml:space="preserve">
-    <value>Идентификатор инструктора не может быть пустым.</value>
-  </data>
-  <data name="DrivingSlot.LessonNotCompleted" xml:space="preserve">
-    <value>Оценить можно только проведённое занятие.</value>
-  </data>
-  <data name="DrivingSlot.NotAvailable" xml:space="preserve">
-    <value>Слот недоступен для записи.</value>
-  </data>
-  <data name="DrivingSlot.NotBooked" xml:space="preserve">
-    <value>На слот нет действующей записи.</value>
-  </data>
-  <data name="DrivingSlot.NotFound" xml:space="preserve">
-    <value>Слот вождения не найден.</value>
-  </data>
-  <data name="DrivingSlot.NotOpen" xml:space="preserve">
-    <value>Снять можно только свободный или занятый слот.</value>
-  </data>
-  <data name="DrivingSlot.NotStarted" xml:space="preserve">
-    <value>Занятие ещё не началось.</value>
-  </data>
-  <data name="DrivingSlot.NoteTooLong" xml:space="preserve">
-    <value>Заметка превышает допустимую длину.</value>
-  </data>
-  <data name="DrivingSlot.RatingCommentTooLong" xml:space="preserve">
-    <value>Комментарий превышает допустимую длину.</value>
-  </data>
-  <data name="DrivingSlot.RatingOutOfRange" xml:space="preserve">
-    <value>Оценка должна быть от 1 до 5.</value>
-  </data>
-  <data name="DrivingSlot.ReasonEmpty" xml:space="preserve">
-    <value>Нужно указать причину.</value>
-  </data>
-  <data name="DrivingSlot.ReasonTooLong" xml:space="preserve">
-    <value>Причина превышает допустимую длину.</value>
-  </data>
-  <data name="DrivingSlot.RouteInactive" xml:space="preserve">
-    <value>Для слота нельзя использовать деактивированный маршрут.</value>
-  </data>
-  <data name="DrivingSlot.StartInPast" xml:space="preserve">
-    <value>Слот должен начинаться в будущем.</value>
-  </data>
-  <data name="DrivingSlot.StatusNotDefined" xml:space="preserve">
-    <value>Недопустимый статус слота.</value>
-  </data>
-  <data name="DrivingSlot.StudentBusy" xml:space="preserve">
-    <value>У вас уже есть занятие по вождению на это время.</value>
-  </data>
-  <data name="DrivingSlot.TimeConflict" xml:space="preserve">
-    <value>У инструктора или автомобиля уже есть слот на это время.</value>
-  </data>
-  <data name="DrivingSlot.TooLateToCancel" xml:space="preserve">
-    <value>Отменить это занятие самостоятельно уже нельзя. Обратитесь к инструктору или в автошколу.</value>
-  </data>
-  <data name="DrivingSlot.TrainingGroundInactive" xml:space="preserve">
-    <value>Для слота нельзя использовать деактивированную площадку.</value>
-  </data>
-  <data name="DrivingSlot.TransmissionMismatch" xml:space="preserve">
-    <value>У автомобиля другая коробка передач, чем указана в договоре.</value>
-  </data>
-  <data name="DrivingSlot.UserIdEmpty" xml:space="preserve">
-    <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="DrivingSlot.VehicleInactive" xml:space="preserve">
-    <value>Для слота нельзя использовать деактивированный автомобиль.</value>
-  </data>
-  <data name="Email.Empty" xml:space="preserve">
-    <value>Адрес электронной почты не может быть пустым.</value>
-  </data>
-  <data name="Email.InvalidFormat" xml:space="preserve">
-    <value>Неверный формат адреса электронной почты.</value>
-  </data>
-  <data name="Email.TooLong" xml:space="preserve">
-    <value>Адрес электронной почты превышает допустимую длину.</value>
-  </data>
-  <data name="EntityReference.IdEmpty" xml:space="preserve">
-    <value>Идентификатор объекта не может быть пустым.</value>
-  </data>
-  <data name="EntityReference.KindNotDefined" xml:space="preserve">
-    <value>Недопустимый тип объекта.</value>
-  </data>
-  <data name="Exam.AlreadyRecorded" xml:space="preserve">
-    <value>У студента уже есть результат этого экзамена.</value>
-  </data>
-  <data name="Exam.AttemptAlreadyTaken" xml:space="preserve">
-    <value>По этому договору экзамен уже сдавался.</value>
-  </data>
-  <data name="Exam.CancellationReasonEmpty" xml:space="preserve">
-    <value>Для отмены экзамена нужно указать причину.</value>
-  </data>
-  <data name="Exam.CancellationReasonTooLong" xml:space="preserve">
-    <value>Причина отмены превышает допустимую длину.</value>
-  </data>
-  <data name="Exam.CommentTooLong" xml:space="preserve">
-    <value>Комментарий превышает допустимую длину.</value>
-  </data>
-  <data name="Exam.GroupInactive" xml:space="preserve">
-    <value>Нельзя назначить экзамен деактивированной группе.</value>
-  </data>
-  <data name="Exam.GroupMismatch" xml:space="preserve">
-    <value>Группа не относится к этому экзамену.</value>
-  </data>
-  <data name="Exam.HasResults" xml:space="preserve">
-    <value>Экзамен с результатами нельзя перенести или отменить.</value>
-  </data>
-  <data name="Exam.KindNotDefined" xml:space="preserve">
-    <value>Недопустимый вид экзамена.</value>
-  </data>
-  <data name="Exam.NotFound" xml:space="preserve">
-    <value>Экзамен не найден.</value>
-  </data>
-  <data name="Exam.NotGroupMember" xml:space="preserve">
-    <value>Студент не состоит в группе.</value>
-  </data>
-  <data name="Exam.NotScheduled" xml:space="preserve">
-    <value>Экзамен отменён.</value>
-  </data>
-  <data name="Exam.NotStarted" xml:space="preserve">
-    <value>Экзамен ещё не начался.</value>
-  </data>
-  <data name="Exam.ResultNotFound" xml:space="preserve">
-    <value>У студента нет результата этого экзамена.</value>
-  </data>
-  <data name="Exam.ScheduledInPast" xml:space="preserve">
-    <value>Экзамен должен быть назначен на будущее время.</value>
-  </data>
-  <data name="Exam.ScoreOutOfRange" xml:space="preserve">
-    <value>Балл должен быть от 0 до 1000.</value>
-  </data>
-  <data name="Exam.SessionNotFinished" xml:space="preserve">
-    <value>Попытка теста ещё не завершена.</value>
-  </data>
-  <data name="Exam.SessionNotForExam" xml:space="preserve">
-    <value>Попытка теста не относится к этому экзамену.</value>
-  </data>
-  <data name="Exam.TemplateCategoryMismatch" xml:space="preserve">
-    <value>Шаблон теста предназначен для другой категории прав, чем у группы.</value>
-  </data>
-  <data name="Exam.TemplateInactive" xml:space="preserve">
-    <value>Для экзамена нельзя использовать неактивный шаблон теста.</value>
-  </data>
-  <data name="Exam.TemplateNotAllowed" xml:space="preserve">
-    <value>Для практического экзамена шаблон теста не используется.</value>
-  </data>
-  <data name="Exam.TemplateRequired" xml:space="preserve">
-    <value>Для теоретического экзамена нужен шаблон теста.</value>
-  </data>
-  <data name="Exam.UserIdEmpty" xml:space="preserve">
-    <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="Exam.WrongKind" xml:space="preserve">
-    <value>Для этого экзамена нельзя записать результат такого вида.</value>
-  </data>
-  <data name="ExamResult.NotFound" xml:space="preserve">
-    <value>Результат экзамена не найден.</value>
-  </data>
-  <data name="FullName.FirstNameEmpty" xml:space="preserve">
-    <value>Имя не может быть пустым.</value>
-  </data>
-  <data name="FullName.FirstNameTooLong" xml:space="preserve">
-    <value>Имя превышает допустимую длину.</value>
-  </data>
-  <data name="FullName.LastNameEmpty" xml:space="preserve">
-    <value>Фамилия не может быть пустой.</value>
-  </data>
-  <data name="FullName.LastNameTooLong" xml:space="preserve">
-    <value>Фамилия превышает допустимую длину.</value>
-  </data>
-  <data name="FullName.MiddleNameTooLong" xml:space="preserve">
-    <value>Отчество превышает допустимую длину.</value>
-  </data>
-  <data name="GroupEnrollment.NotFound" xml:space="preserve">
-    <value>Зачисление в группу не найдено.</value>
-  </data>
-  <data name="Lead.BranchIdEmpty" xml:space="preserve">
-    <value>Идентификатор филиала не может быть пустым.</value>
-  </data>
-  <data name="Lead.CategoryNotDefined" xml:space="preserve">
-    <value>Недопустимая желаемая категория прав.</value>
-  </data>
-  <data name="Lead.CommentTooLong" xml:space="preserve">
-    <value>Комментарий превышает допустимую длину.</value>
-  </data>
-  <data name="Lead.ContactNameEmpty" xml:space="preserve">
-    <value>Имя контакта не может быть пустым.</value>
-  </data>
-  <data name="Lead.ContactNameTooLong" xml:space="preserve">
-    <value>Имя контакта превышает допустимую длину.</value>
-  </data>
-  <data name="Lead.ContactRequired" xml:space="preserve">
-    <value>Нужно указать телефон или адрес электронной почты.</value>
-  </data>
-  <data name="Lead.ContractIdEmpty" xml:space="preserve">
-    <value>Идентификатор договора не может быть пустым.</value>
-  </data>
-  <data name="Lead.ManagerAlreadyAssigned" xml:space="preserve">
-    <value>Этот менеджер уже назначен на лид.</value>
-  </data>
-  <data name="Lead.ManagerAtLimit" xml:space="preserve">
-    <value>У менеджера уже столько заявок в работе, сколько позволяет его лимит; превысить его может администратор.</value>
-  </data>
-  <data name="Lead.ManagerIdEmpty" xml:space="preserve">
-    <value>Идентификатор менеджера не может быть пустым.</value>
-  </data>
-  <data name="Lead.ManagerOfAnotherBranch" xml:space="preserve">
-    <value>Менеджер работает в другом филиале, чем лид.</value>
-  </data>
-  <data name="Lead.NotAManager" xml:space="preserve">
-    <value>Ответственным может быть только активный менеджер.</value>
-  </data>
-  <data name="Lead.NotFound" xml:space="preserve">
-    <value>Лид не найден.</value>
-  </data>
-  <data name="Lead.NotLost" xml:space="preserve">
-    <value>Вернуть в работу можно только потерянный лид.</value>
-  </data>
-  <data name="Lead.NotNew" xml:space="preserve">
-    <value>Взять в работу можно только новый лид.</value>
-  </data>
-  <data name="Lead.NotOpen" xml:space="preserve">
-    <value>Изменить можно только новый лид или лид в работе.</value>
-  </data>
-  <data name="Lead.StatusNotDefined" xml:space="preserve">
-    <value>Недопустимый статус лида.</value>
-  </data>
-  <data name="Lead.UserIdEmpty" xml:space="preserve">
-    <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="LeadNote.AuthorIdEmpty" xml:space="preserve">
-    <value>Идентификатор автора не может быть пустым.</value>
-  </data>
-  <data name="LeadNote.NotFound" xml:space="preserve">
-    <value>Заметка к лиду не найдена.</value>
-  </data>
-  <data name="LeadNote.TextEmpty" xml:space="preserve">
-    <value>Текст заметки не может быть пустым.</value>
-  </data>
-  <data name="LeadNote.TextTooLong" xml:space="preserve">
-    <value>Текст заметки превышает допустимую длину.</value>
-  </data>
-  <data name="LeadStatusChange.NotFound" xml:space="preserve">
-    <value>Изменение статуса лида не найдено.</value>
-  </data>
-  <data name="LessonAttendance.CommentTooLong" xml:space="preserve">
-    <value>Комментарий превышает допустимую длину.</value>
-  </data>
-  <data name="LessonAttendance.MarkedByUserIdEmpty" xml:space="preserve">
-    <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="LessonAttendance.NotFound" xml:space="preserve">
-    <value>Отметка посещаемости не найдена.</value>
-  </data>
-  <data name="LicensePlate.Empty" xml:space="preserve">
-    <value>Госномер не может быть пустым.</value>
-  </data>
-  <data name="LicensePlate.InvalidFormat" xml:space="preserve">
-    <value>Госномер должен состоять из 2–15 букв и цифр.</value>
-  </data>
-  <data name="Money.TooLarge" xml:space="preserve">
-    <value>Сумма превышает максимально допустимое значение.</value>
-  </data>
-  <data name="Money.TooManyDecimalPlaces" xml:space="preserve">
-    <value>В сумме больше знаков после запятой, чем допускает валюта.</value>
-  </data>
-  <data name="Notification.BodyTooLong" xml:space="preserve">
-    <value>Текст уведомления превышает допустимую длину.</value>
-  </data>
-  <data name="Notification.NotFound" xml:space="preserve">
-    <value>Уведомление не найдено.</value>
-  </data>
-  <data name="Notification.RecipientIdEmpty" xml:space="preserve">
-    <value>Идентификатор получателя не может быть пустым.</value>
-  </data>
-  <data name="Notification.TitleEmpty" xml:space="preserve">
-    <value>Заголовок уведомления не может быть пустым.</value>
-  </data>
-  <data name="Notification.TitleTooLong" xml:space="preserve">
-    <value>Заголовок уведомления превышает допустимую длину.</value>
-  </data>
-  <data name="Notification.TypeNotDefined" xml:space="preserve">
-    <value>Недопустимый тип уведомления.</value>
-  </data>
-  <data name="Paging.PageOutOfRange" xml:space="preserve">
-    <value>Номер страницы должен быть от 1 до 100000.</value>
-  </data>
-  <data name="Paging.PageSizeOutOfRange" xml:space="preserve">
-    <value>Размер страницы должен быть от 1 до 100.</value>
-  </data>
-  <data name="Paging.SearchTooLong" xml:space="preserve">
-    <value>Текст поиска должен содержать не больше 200 символов.</value>
-  </data>
-  <data name="Password.DigitRequired" xml:space="preserve">
-    <value>Пароль должен содержать цифру.</value>
-  </data>
-  <data name="Password.Empty" xml:space="preserve">
-    <value>Пароль не может быть пустым.</value>
-  </data>
-  <data name="Password.LetterRequired" xml:space="preserve">
-    <value>Пароль должен содержать букву.</value>
-  </data>
-  <data name="Password.SameAsCurrent" xml:space="preserve">
-    <value>Новый пароль должен отличаться от текущего.</value>
-  </data>
-  <data name="Password.TooLong" xml:space="preserve">
-    <value>Пароль должен содержать не больше 128 символов.</value>
-  </data>
-  <data name="Password.TooShort" xml:space="preserve">
-    <value>Пароль должен содержать не меньше 8 символов.</value>
-  </data>
-  <data name="Payment.AmountNotPositive" xml:space="preserve">
-    <value>Сумма платежа должна быть больше нуля.</value>
-  </data>
-  <data name="Payment.ContractMismatch" xml:space="preserve">
-    <value>Платёж относится к другому договору.</value>
-  </data>
-  <data name="Payment.CurrencyMismatch" xml:space="preserve">
-    <value>Платёж должен быть в валюте договора.</value>
-  </data>
-  <data name="Payment.ExternalReferenceEmpty" xml:space="preserve">
-    <value>Внешний номер платежа не может быть пустым.</value>
-  </data>
-  <data name="Payment.ExternalReferenceTooLong" xml:space="preserve">
-    <value>Внешний номер платежа превышает допустимую длину.</value>
-  </data>
-  <data name="Payment.MethodNotDefined" xml:space="preserve">
-    <value>Недопустимый способ оплаты.</value>
-  </data>
-  <data name="Payment.NotConfirmed" xml:space="preserve">
-    <value>Вернуть можно только подтверждённый платёж.</value>
-  </data>
-  <data name="Payment.NotFound" xml:space="preserve">
-    <value>Платёж не найден.</value>
-  </data>
-  <data name="Payment.NotRegistered" xml:space="preserve">
-    <value>Подтвердить, отменить или изменить можно только зарегистрированный платёж.</value>
-  </data>
-  <data name="Payment.PeriodInvalid" xml:space="preserve">
-    <value>Конец периода не может быть раньше его начала.</value>
-  </data>
-  <data name="Payment.PurposeEmpty" xml:space="preserve">
-    <value>Назначение платежа не может быть пустым.</value>
-  </data>
-  <data name="Payment.PurposeTooLong" xml:space="preserve">
-    <value>Назначение платежа превышает допустимую длину.</value>
-  </data>
-  <data name="Payment.ReasonEmpty" xml:space="preserve">
-    <value>Нужно указать причину.</value>
-  </data>
-  <data name="Payment.ReasonTooLong" xml:space="preserve">
-    <value>Причина превышает допустимую длину.</value>
-  </data>
-  <data name="Payment.StatusNotDefined" xml:space="preserve">
-    <value>Недопустимый статус платежа.</value>
-  </data>
-  <data name="Payment.IdEmpty" xml:space="preserve">
-    <value>Идентификатор платежа не может быть пустым.</value>
-  </data>
-  <data name="Payment.IdTaken" xml:space="preserve">
-    <value>Платёж с таким идентификатором уже записан по другому договору.</value>
-  </data>
-  <data name="Payment.UserIdEmpty" xml:space="preserve">
-    <value>Идентификатор пользователя не может быть пустым.</value>
-  </data>
-  <data name="PhoneNumber.Empty" xml:space="preserve">
-    <value>Номер телефона не может быть пустым.</value>
-  </data>
-  <data name="PhoneNumber.InvalidFormat" xml:space="preserve">
-    <value>Номер телефона должен быть в международном формате E.164, например +79991234567.</value>
   </data>
   <data name="Question.AlreadyActive" xml:space="preserve">
     <value>Вопрос уже активен.</value>
@@ -1501,6 +1591,21 @@
   <data name="Question.TopicIdEmpty" xml:space="preserve">
     <value>Идентификатор темы не может быть пустым.</value>
   </data>
+  <data name="Refund.ExceedsRefundable" xml:space="preserve">
+    <value>Сумма больше, чем можно вернуть из платежей по договору.</value>
+  </data>
+  <data name="Refund.NothingToRefund" xml:space="preserve">
+    <value>По этому платежу возвращать нечего.</value>
+  </data>
+  <data name="Refund.PaymentNotInService" xml:space="preserve">
+    <value>У онлайн-платежа нет номера в платёжном сервисе.</value>
+  </data>
+  <data name="Refund.TerminationDateRequired" xml:space="preserve">
+    <value>Укажите дату расторжения.</value>
+  </data>
+  <data name="Refund.WayNotDefined" xml:space="preserve">
+    <value>Выберите способ возврата.</value>
+  </data>
   <data name="Report.BranchIdEmpty" xml:space="preserve">
     <value>Идентификатор филиала не может быть пустым GUID.</value>
   </data>
@@ -1518,6 +1623,12 @@
   </data>
   <data name="Report.PeriodTooLong" xml:space="preserve">
     <value>Отчёт может охватывать не более трёх лет.</value>
+  </data>
+  <data name="Request.TooManyRequests" xml:space="preserve">
+    <value>Слишком много запросов. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="Request.UnreadableValue" xml:space="preserve">
+    <value>Значение не удалось прочитать.</value>
   </data>
   <data name="RolePermission.NotApplicable" xml:space="preserve">
     <value>Это право нельзя изменить для этой роли.</value>
@@ -1545,6 +1656,9 @@
   </data>
   <data name="SchoolSettings.ContractCompletionNotDefined" xml:space="preserve">
     <value>Когда завершается договор — указано неверно.</value>
+  </data>
+  <data name="SchoolSettings.DescriptionTooLong" xml:space="preserve">
+    <value>Описание автошколы слишком длинное.</value>
   </data>
   <data name="SchoolSettings.DuplicateLeadLimitException" xml:space="preserve">
     <value>У менеджера может быть только одно исключение из лимита.</value>
@@ -1579,6 +1693,15 @@
   <data name="SchoolSettings.MedicalCertificateReminderOutOfRange" xml:space="preserve">
     <value>Напоминание о медсправке — от 0 до 90 дней до окончания.</value>
   </data>
+  <data name="SchoolSettings.MissedLessonServiceRequired" xml:space="preserve">
+    <value>Выберите услугу, которая начисляется за пропуск.</value>
+  </data>
+  <data name="SchoolSettings.NameEmpty" xml:space="preserve">
+    <value>Введите название автошколы.</value>
+  </data>
+  <data name="SchoolSettings.NameTooLong" xml:space="preserve">
+    <value>Название автошколы слишком длинное.</value>
+  </data>
   <data name="SchoolSettings.NextContactReminderOutOfRange" xml:space="preserve">
     <value>Напоминание о контакте может приходить не раньше чем за сутки.</value>
   </data>
@@ -1596,6 +1719,9 @@
   </data>
   <data name="SchoolSettings.PaymentReminderOutOfRange" xml:space="preserve">
     <value>Напоминание об оплате — от 0 до 30 дней до срока.</value>
+  </data>
+  <data name="SchoolSettings.PracticeRulesOutOfRange" xml:space="preserve">
+    <value>Одно из правил практики вне допустимых значений.</value>
   </data>
   <data name="SchoolSettings.QualityWindowOutOfRange" xml:space="preserve">
     <value>Окно оценки качества должно быть от 1 до 50 занятий.</value>
@@ -1654,8 +1780,8 @@
   <data name="SkillGrade.GradeOutOfRange" xml:space="preserve">
     <value>Оценка навыка должна быть от 1 до 5.</value>
   </data>
-  <data name="SkillGrade.SkillNotDefined" xml:space="preserve">
-    <value>Недопустимый навык.</value>
+  <data name="SkillGrade.SkillIdEmpty" xml:space="preserve">
+    <value>Идентификатор навыка не может быть пустым.</value>
   </data>
   <data name="StaffTask.AlreadyAssigned" xml:space="preserve">
     <value>Задача уже назначена этому сотруднику.</value>
@@ -1720,6 +1846,9 @@
   <data name="StateExamAttempt.ContractTerminated" xml:space="preserve">
     <value>По расторгнутому договору попытку записать нельзя.</value>
   </data>
+  <data name="StateExamAttempt.IdEmpty" xml:space="preserve">
+    <value>Идентификатор попытки не может быть пустым.</value>
+  </data>
   <data name="StateExamAttempt.NotFound" xml:space="preserve">
     <value>Попытка экзамена в ГИБДД не найдена.</value>
   </data>
@@ -1740,6 +1869,9 @@
   </data>
   <data name="StateExamAttempt.UserIdEmpty" xml:space="preserve">
     <value>Не указан пользователь.</value>
+  </data>
+  <data name="StudentPath.AttemptIdTaken" xml:space="preserve">
+    <value>Попытка с таким идентификатором уже записана по другому договору.</value>
   </data>
   <data name="StudentPath.CertificateNumberTaken" xml:space="preserve">
     <value>Свидетельство с таким номером уже выдано по другому договору.</value>
@@ -2179,29 +2311,23 @@
   <data name="TopicMaterial.UrlNotValid" xml:space="preserve">
     <value>Ссылка должна быть адресом, начинающимся с http или https.</value>
   </data>
-  <data name="TrainingGround.AlreadyActive" xml:space="preserve">
-    <value>Площадка уже активна.</value>
+  <data name="TypicalWeek.DayNotDefined" xml:space="preserve">
+    <value>Недопустимый день недели.</value>
   </data>
-  <data name="TrainingGround.AlreadyInactive" xml:space="preserve">
-    <value>Площадка уже деактивирована.</value>
+  <data name="TypicalWeek.LessonMinutesOutOfRange" xml:space="preserve">
+    <value>Занятие длится от 30 минут до 4 часов.</value>
   </data>
-  <data name="TrainingGround.BranchIdEmpty" xml:space="preserve">
-    <value>Идентификатор филиала не может быть пустым.</value>
+  <data name="TypicalWeek.NotFound" xml:space="preserve">
+    <value>Типовая неделя не найдена.</value>
   </data>
-  <data name="TrainingGround.CannotModifyInactive" xml:space="preserve">
-    <value>Деактивированную площадку нельзя изменить. Сначала активируйте её.</value>
+  <data name="TypicalWeek.TooManyWindows" xml:space="preserve">
+    <value>Слишком много окон в один день.</value>
   </data>
-  <data name="TrainingGround.DescriptionTooLong" xml:space="preserve">
-    <value>Описание превышает допустимую длину.</value>
+  <data name="TypicalWeek.WindowAfterMidnight" xml:space="preserve">
+    <value>Занятие должно закончиться в тот же день.</value>
   </data>
-  <data name="TrainingGround.NameEmpty" xml:space="preserve">
-    <value>Название площадки не может быть пустым.</value>
-  </data>
-  <data name="TrainingGround.NameTooLong" xml:space="preserve">
-    <value>Название площадки превышает допустимую длину.</value>
-  </data>
-  <data name="TrainingGround.NotFound" xml:space="preserve">
-    <value>Площадка не найдена.</value>
+  <data name="TypicalWeek.WindowsOverlap" xml:space="preserve">
+    <value>Окна одного дня пересекаются.</value>
   </data>
   <data name="User.AlreadyActive" xml:space="preserve">
     <value>Пользователь уже активен.</value>
@@ -2305,40 +2431,22 @@
   <data name="Vehicle.YearOutOfRange" xml:space="preserve">
     <value>Год выпуска вне допустимого диапазона.</value>
   </data>
-  <data name="PrivacyPolicy.NotFound" xml:space="preserve">
-    <value>Автошкола ещё не опубликовала политику обработки персональных данных.</value>
+  <data name="WaitingList.DaysEmpty" xml:space="preserve">
+    <value>Выберите хотя бы один день недели.</value>
   </data>
-  <data name="PrivacyPolicy.TextEmpty" xml:space="preserve">
-    <value>Введите текст политики.</value>
+  <data name="WaitingList.NoOffer" xml:space="preserve">
+    <value>Сейчас для ученика не держится окно.</value>
   </data>
-  <data name="PrivacyPolicy.TextTooLong" xml:space="preserve">
-    <value>Текст политики слишком длинный.</value>
+  <data name="WaitingList.NotWaiting" xml:space="preserve">
+    <value>Ученик не стоит в листе ожидания.</value>
   </data>
-  <data name="PrivacyPolicy.VersionOutOfRange" xml:space="preserve">
-    <value>Номер версии политики должен быть не меньше единицы.</value>
+  <data name="WaitingList.TimeNotValid" xml:space="preserve">
+    <value>Конец времени должен быть позже начала.</value>
   </data>
-  <data name="PrivacyPolicy.NotPublished" xml:space="preserve">
-    <value>Автошкола ещё не опубликовала политику обработки персональных данных, поэтому заявки с сайта пока не принимаются.</value>
+  <data name="WaitingList.UntilDateOutOfRange" xml:space="preserve">
+    <value>Последний день — не дальше 90 дней от сегодня.</value>
   </data>
-  <data name="PrivacyPolicy.ConsentRequired" xml:space="preserve">
-    <value>Нужно согласие на обработку персональных данных.</value>
-  </data>
-  <data name="PrivacyPolicy.ConsentOutdated" xml:space="preserve">
-    <value>Политика обработки персональных данных изменилась. Прочитайте новую редакцию и подтвердите согласие ещё раз.</value>
-  </data>
-  <data name="SchoolSettings.NameEmpty" xml:space="preserve">
-    <value>Введите название автошколы.</value>
-  </data>
-  <data name="SchoolSettings.NameTooLong" xml:space="preserve">
-    <value>Название автошколы слишком длинное.</value>
-  </data>
-  <data name="SchoolSettings.DescriptionTooLong" xml:space="preserve">
-    <value>Описание автошколы слишком длинное.</value>
-  </data>
-  <data name="StateExamAttempt.IdEmpty" xml:space="preserve">
-    <value>Идентификатор попытки не может быть пустым.</value>
-  </data>
-  <data name="StudentPath.AttemptIdTaken" xml:space="preserve">
-    <value>Попытка с таким идентификатором уже записана по другому договору.</value>
+  <data name="WaitingListEntry.NotFound" xml:space="preserve">
+    <value>Запись в листе ожидания не найдена.</value>
   </data>
 </root>

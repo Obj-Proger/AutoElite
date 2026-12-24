@@ -31,6 +31,8 @@ internal sealed class StudentCardQueries(
                     && booking.Status != DrivingBookingStatus.Cancelled
                 select booking)
             .AnyAsync(cancellationToken)
+        || await dbContext.Set<PracticeProfile>().AsNoTracking()
+            .AnyAsync(profile => profile.StudentId == studentId && profile.InstructorId == instructorId, cancellationToken)
         || await (
                 from studyGroup in dbContext.Set<StudyGroup>().AsNoTracking()
                 from enrollment in studyGroup.Enrollments

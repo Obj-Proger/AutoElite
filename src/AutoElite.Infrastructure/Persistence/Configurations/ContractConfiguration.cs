@@ -52,6 +52,7 @@ internal sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         });
         builder.Ignore(contract => contract.LegalRepresentative);
         builder.Property(contract => contract.CompletedPracticeHours).HasPrecision(HoursPrecision, Contract.GradeDecimals);
+        builder.Property(contract => contract.BurnedPracticeHours).HasPrecision(HoursPrecision, Contract.GradeDecimals);
         builder.Property(contract => contract.QualityScore).HasPrecision(GradePrecision, Contract.GradeDecimals);
         builder.PrimitiveCollection(contract => contract.RecentGrades)
             .HasField("_recentGrades")

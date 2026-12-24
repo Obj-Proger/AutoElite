@@ -1,5 +1,6 @@
 using AutoElite.Application.StudentCards;
 using AutoElite.Domain.Enums;
+using AutoElite.Domain.Policies;
 using AutoElite.Infrastructure.Persistence.Queries;
 
 namespace AutoElite.Infrastructure.Tests.Persistence;
@@ -53,14 +54,14 @@ public sealed class StudentCardQueriesTests(DatabaseFixture database) : IClassFi
                 LicensePlate.Create("ВС" + string.Concat(Guid.NewGuid().ToString("N").Where(char.IsDigit).Take(8))).Value,
                 "Lada", "Vesta", 2024, LicenseCategory.B, Transmission.Manual, null, _now)
             .Value;
-        DrivingSlot Slot(int day) => DrivingSlot.Offer(instructor.Id, vehicle, null, null, Hours(day, 9, 11), _now).Value;
+        DrivingSlot Slot(int day) => DrivingSlot.Offer(instructor.Id, vehicle, LessonPlace.Unknown, Hours(day, 9, 11), _now).Value;
         var completed = Slot(5);
         completed.Book(contract, _now).IsSuccess.Should().BeTrue();
-        completed.Complete(contract, 2m, [], null, 10, _april.AddDays(5).AddHours(11)).IsSuccess.Should().BeTrue();
+        completed.Complete(contract, new LessonOutcome(2m, []), 10, _april.AddDays(5).AddHours(11)).IsSuccess.Should().BeTrue();
         completed.Rate(4, null, 2, _april.AddDays(5).AddHours(12)).IsSuccess.Should().BeTrue();
         var noShow = Slot(6);
         noShow.Book(contract, _now).IsSuccess.Should().BeTrue();
-        noShow.MarkNoShow(contract, null, _april.AddDays(6).AddHours(9)).IsSuccess.Should().BeTrue();
+        noShow.MarkNoShow(contract, null, null, MissedLessonTerms.None, _april.AddDays(6).AddHours(9)).IsSuccess.Should().BeTrue();
         var booked = Slot(26);
         booked.Book(contract, _now).IsSuccess.Should().BeTrue();
 

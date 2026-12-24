@@ -13,6 +13,24 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="DrivingSkills.CityDriving" xml:space="preserve">
+    <value>Езда по городу</value>
+  </data>
+  <data name="DrivingSkills.GearShifting" xml:space="preserve">
+    <value>Переключение передач</value>
+  </data>
+  <data name="DrivingSkills.Manoeuvring" xml:space="preserve">
+    <value>Манёвры</value>
+  </data>
+  <data name="DrivingSkills.Observation" xml:space="preserve">
+    <value>Наблюдение за дорогой</value>
+  </data>
+  <data name="DrivingSkills.TrafficRules" xml:space="preserve">
+    <value>Правила движения</value>
+  </data>
+  <data name="DrivingSkills.VehicleControl" xml:space="preserve">
+    <value>Управление автомобилем</value>
+  </data>
   <data name="LeadSources.Advertising" xml:space="preserve">
     <value>Реклама</value>
   </data>

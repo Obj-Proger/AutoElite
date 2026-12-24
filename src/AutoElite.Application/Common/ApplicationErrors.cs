@@ -434,12 +434,48 @@ public static class ApplicationErrors
         public static readonly Error PlateTaken = Error.Conflict("Vehicle.PlateTaken", "Another vehicle already has this licence plate.");
     }
 
-    /// <summary>Errors of driving routes that need more than the route to check.</summary>
-    public static class DrivingRoute
+    /// <summary>Errors of the driving practice of students and instructors.</summary>
+    public static class DrivingPractice
     {
-        /// <summary>The route would start from a training ground that is no longer used.</summary>
-        public static readonly Error TrainingGroundInactive = Error.Conflict(
-            "DrivingRoute.TrainingGroundInactive", "A route can start only from a training ground in use.");
+        /// <summary>The user is not an active driving instructor.</summary>
+        public static readonly Error NotADrivingInstructor = Error.Validation(
+            "DrivingPractice.NotADrivingInstructor", "Choose an active driving instructor.");
+
+        /// <summary>The instructor works in another branch.</summary>
+        public static readonly Error InstructorOfAnotherBranch = Error.Conflict(
+            "DrivingPractice.InstructorOfAnotherBranch", "This instructor works in another branch.");
+
+        /// <summary>Only the office changes the own instructor in this school.</summary>
+        public static readonly Error InstructorChangeOff = Error.Conflict(
+            "DrivingPractice.InstructorChangeOff", "The school changes instructors itself. Contact your manager.");
+
+        /// <summary>An instructor tried to give a lesson to another one.</summary>
+        public static readonly Error OnlyOfficeChangesInstructor = Error.Conflict(
+            "DrivingPractice.OnlyOfficeChangesInstructor", "Only the office can give a lesson to another instructor.");
+
+        /// <summary>The student is not the own student of the calling instructor.</summary>
+        public static readonly Error NotYourStudent = Error.Conflict(
+            "DrivingPractice.NotYourStudent", "This is not your student.");
+
+        /// <summary>The student already has an own instructor.</summary>
+        public static readonly Error StudentHasInstructor = Error.Conflict(
+            "DrivingPractice.StudentHasInstructor", "The student already has an instructor.");
+
+        /// <summary>The student has another driving lesson at the new time.</summary>
+        public static readonly Error StudentBusy = Error.Conflict(
+            "DrivingPractice.StudentBusy", "The student already has a driving lesson at this time.");
+
+        /// <summary>The school does not keep the waiting list.</summary>
+        public static readonly Error WaitingListOff = Error.Conflict(
+            "DrivingPractice.WaitingListOff", "The school does not keep the waiting list.");
+
+        /// <summary>The service chosen for missed lessons is hidden.</summary>
+        public static readonly Error MissedLessonServiceHidden = Error.Conflict(
+            "DrivingPractice.MissedLessonServiceHidden", "This service is hidden. Choose another one.");
+
+        /// <summary>The service chosen for missed lessons is sold by the hour, which adds driving hours to the contract.</summary>
+        public static readonly Error MissedLessonServicePerHour = Error.Validation(
+            "DrivingPractice.MissedLessonServicePerHour", "A service sold by the hour adds driving hours. Choose another one.");
     }
 
     /// <summary>Errors of driving slots that need more than the slot to check.</summary>

@@ -1,4 +1,5 @@
 using AutoElite.API.Common;
+using AutoElite.Application.DrivingPractice;
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Permissions.GetRolePermissions;
 using AutoElite.Application.Permissions.UpdateRolePermissions;
@@ -280,4 +281,22 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> UpdateTheory(TheorySettingsDetails settings, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new UpdateTheorySettingsCommand(settings), cancellationToken));
+
+    /// <summary>Reads the rules of booking a lesson: the limits, missed lessons and the waiting list.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The rules.</returns>
+    [HttpGet("practice-rules")]
+    [ProducesResponseType<PracticeRulesDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPracticeRules(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetPracticeRulesQuery(), cancellationToken));
+
+    /// <summary>Changes the rules of booking a lesson; lessons already booked stay as they are.</summary>
+    /// <param name="rules">The rules.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("practice-rules")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> UpdatePracticeRules(PracticeRulesDetails rules, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new UpdatePracticeRulesCommand(rules), cancellationToken));
 }

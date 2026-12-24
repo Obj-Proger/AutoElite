@@ -5,7 +5,6 @@ using AutoElite.Application.Contracts.DrawUpContract;
 using AutoElite.Application.Contracts.TerminateContract;
 using AutoElite.Application.Courses.AddCourseTopic;
 using AutoElite.Application.Courses.CreateCourse;
-using AutoElite.Application.DrivingRoutes.CreateDrivingRoute;
 using AutoElite.Application.Payments.RefundPayment;
 using AutoElite.Application.Payments.RegisterPayment;
 using AutoElite.Application.PrivacyPolicies.PublishPrivacyPolicy;
@@ -15,7 +14,7 @@ using AutoElite.Application.StudyGroups.CreateStudyGroup;
 using AutoElite.Application.StudyGroups.EnrollInStudyGroup;
 using AutoElite.Application.TestTemplates;
 using AutoElite.Application.TestTemplates.CreateTestTemplate;
-using AutoElite.Application.TrainingGrounds.CreateTrainingGround;
+using AutoElite.Application.Places.CreatePlace;
 using AutoElite.Application.Users.GrantRole;
 using AutoElite.Application.Vehicles.DeactivateVehicle;
 using AutoElite.Application.Vehicles.RegisterVehicle;
@@ -62,7 +61,7 @@ internal sealed partial class DemoDataSeeder
         return school.Facts;
     }
 
-    // The school as the administrator sets it up: the branches with their grounds, the vehicles, the courses, the
+    // The school as the administrator sets it up: the branches with their places, the vehicles, the courses, the
     // people and their avatars, the question bank and the tests, and the exam route of the driving instructor.
     private async Task SetUpAsync(DemoSchool school, string password, CancellationToken cancellationToken)
     {
@@ -75,8 +74,8 @@ internal sealed partial class DemoDataSeeder
                 DemoCatalog.TimeZoneId),
             cancellationToken);
         _policyVersion = await SendAsync(administrator, new PublishPrivacyPolicyCommand(DemoCatalog.PrivacyPolicy), cancellationToken);
-        (school.CentralId, school.CentralGroundId) = await CreateBranchAsync(DemoCatalog.Central);
-        (school.NorthId, school.NorthGroundId) = await CreateBranchAsync(DemoCatalog.North);
+        (school.CentralId, school.CentralPlaceId) = await CreateBranchAsync(DemoCatalog.Central);
+        (school.NorthId, school.NorthPlaceId) = await CreateBranchAsync(DemoCatalog.North);
 
         foreach (var vehicle in DemoCatalog.Vehicles)
         {
@@ -131,21 +130,26 @@ internal sealed partial class DemoDataSeeder
         }
 
         await ImportQuestionsAsync(school, cancellationToken);
-        school.RouteId = await SendAsync(school.Driving, new CreateDrivingRouteCommand(
-                "Экзаменационный маршрут",
-                "От автодрома по Волгоградскому проспекту: два нерегулируемых перекрёстка, разворот, пешеходные переходы, "
-                + "парковка у тротуара.",
-                school.CentralGroundId),
+        school.MeetingPlaceId = await SendAsync(administrator, new CreatePlaceCommand(
+                "Метро «Текстильщики»",
+                PlaceKind.MeetingPoint,
+                DemoCatalog.City,
+                "Волгоградский проспект, 42, выход 4",
+                "https://yandex.ru/maps/?text=метро%20Текстильщики",
+                "Машина ждёт у выхода 4, на парковке у остановки.",
+                school.CentralId),
             cancellationToken);
 
-        async Task<(Guid BranchId, Guid GroundId)> CreateBranchAsync(DemoBranch branch)
+        async Task<(Guid BranchId, Guid PlaceId)> CreateBranchAsync(DemoBranch branch)
         {
             var branchId = await SendAsync(administrator, new CreateBranchCommand(
                 branch.Name, DemoCatalog.City, branch.Address, branch.Phone, DemoCatalog.TimeZoneId), cancellationToken);
-            var groundId = await SendAsync(administrator, new CreateTrainingGroundCommand(
-                branch.GroundName, DemoCatalog.City, branch.GroundAddress, branch.GroundDescription, branchId), cancellationToken);
+            var placeId = await SendAsync(administrator, new CreatePlaceCommand(
+                    branch.GroundName, PlaceKind.TrainingGround, DemoCatalog.City, branch.GroundAddress, null, branch.GroundDescription,
+                    branchId),
+                cancellationToken);
 
-            return (branchId, groundId);
+            return (branchId, placeId);
         }
 
         Task<DemoCaller> RegisterStaffAsync(DemoPerson person) =>
@@ -271,8 +275,9 @@ internal sealed partial class DemoDataSeeder
         }
 
         await PlanTheoryAsync(school, timeline, cancellationToken);
+        await ChooseInstructorsAsync(school, timeline, cancellationToken);
         await PlanPastDrivingAsync(school, timeline, cancellationToken);
-        await OfferStartedDrivingAsync(school, cancellationToken);
+        await OfferStartedDrivingAsync(school, timeline, cancellationToken);
         await PlanExamsAsync(school, timeline, cancellationToken);
         PlanTests(school, timeline, cancellationToken);
         PlanPractice(school, timeline, cancellationToken);

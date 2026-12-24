@@ -26,7 +26,8 @@ internal sealed class GetAvailableDrivingSlotsQueryHandler(
             return Result.Success<IReadOnlyList<DrivingSlotItem>>([]);
 
         var filter = new AvailableDrivingSlotFilter(
-            periodResult.Value, timeProvider.GetUtcNow().UtcDateTime, contract.Category, contract.Transmission, query.InstructorId);
+            periodResult.Value, timeProvider.GetUtcNow().UtcDateTime, contract.Category, contract.Transmission, query.InstructorId,
+            contract.StudentId);
         var scope = contract.BranchId is { } branchId ? DataScope.ForBranch(branchId) : DataScope.SchoolWide;
 
         return Result.Success(await slotQueries.GetAvailableAsync(filter, scope, cancellationToken));

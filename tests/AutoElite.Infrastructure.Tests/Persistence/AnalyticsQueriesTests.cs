@@ -1,6 +1,7 @@
 using System.Globalization;
 using AutoElite.Application.Analytics;
 using AutoElite.Domain.Enums;
+using AutoElite.Domain.Policies;
 using AutoElite.Infrastructure.Persistence.Queries;
 
 namespace AutoElite.Infrastructure.Tests.Persistence;
@@ -184,22 +185,23 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
                 .Value;
 
         DrivingSlot Slot(User slotInstructor, int day) =>
-            DrivingSlot.Offer(slotInstructor.Id, vehicle, null, null, Hours(day, 9, 11), _now).Value;
+            DrivingSlot.Offer(slotInstructor.Id, vehicle, LessonPlace.Unknown, Hours(day, 9, 11), _now).Value;
 
         var completed = Slot(instructor, 10);
         completed.Book(contract, _now).IsSuccess.Should().BeTrue();
-        completed.Complete(contract, 1.5m, [], null, 10, new DateTime(2026, 3, 10, 11, 0, 0, DateTimeKind.Utc))
+        completed.Complete(contract, new LessonOutcome(1.5m, []), 10, new DateTime(2026, 3, 10, 11, 0, 0, DateTimeKind.Utc))
             .IsSuccess.Should().BeTrue();
         completed.Rate(5, null, 2, new DateTime(2026, 3, 10, 12, 0, 0, DateTimeKind.Utc)).IsSuccess.Should().BeTrue();
         var cancelled = Slot(instructor, 11);
         cancelled.Book(contract, _now).IsSuccess.Should().BeTrue();
-        cancelled.CancelBooking(instructor.Id, "Ремонт автомобиля", TimeSpan.Zero, _now).IsSuccess.Should().BeTrue();
+        cancelled.CancelBooking(contract, instructor.Id, "Ремонт автомобиля", MissedLessonTerms.None, _now).IsSuccess.Should().BeTrue();
         var noShow = Slot(instructor, 12);
         noShow.Book(contract, _now).IsSuccess.Should().BeTrue();
-        noShow.MarkNoShow(contract, null, new DateTime(2026, 3, 12, 9, 0, 0, DateTimeKind.Utc)).IsSuccess.Should().BeTrue();
+        noShow.MarkNoShow(contract, null, null, MissedLessonTerms.None, new DateTime(2026, 3, 12, 9, 0, 0, DateTimeKind.Utc))
+            .IsSuccess.Should().BeTrue();
         var outsiderSlot = Slot(outsider, 13);
         outsiderSlot.Book(contract, _now).IsSuccess.Should().BeTrue();
-        outsiderSlot.Complete(contract, 2m, [], null, 10, new DateTime(2026, 3, 13, 11, 0, 0, DateTimeKind.Utc))
+        outsiderSlot.Complete(contract, new LessonOutcome(2m, []), 10, new DateTime(2026, 3, 13, 11, 0, 0, DateTimeKind.Utc))
             .IsSuccess.Should().BeTrue();
         var held = TheoryLesson.Schedule(group, course, topicId, instructor.Id, Hours(14, 10, 12), _now).Value;
         held.MarkAttendance(group, contract, true, null, instructor.Id, new DateTime(2026, 3, 14, 12, 0, 0, DateTimeKind.Utc))

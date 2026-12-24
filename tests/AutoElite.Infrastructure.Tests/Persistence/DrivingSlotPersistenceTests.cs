@@ -2,6 +2,7 @@ using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.DrivingSlots;
 using AutoElite.Domain.Common;
 using AutoElite.Domain.Enums;
+using AutoElite.Domain.Policies;
 using AutoElite.Infrastructure.Persistence.Queries;
 using AutoElite.Infrastructure.Persistence.Repositories;
 
@@ -45,7 +46,7 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
     }
 
     private static DrivingSlot Slot(Scene scene, TimeInterval time, Guid? instructorId = null, Vehicle? vehicle = null) =>
-        DrivingSlot.Offer(instructorId ?? scene.Instructor.Id, vehicle ?? scene.Vehicle, null, null, time, Now).Value;
+        DrivingSlot.Offer(instructorId ?? scene.Instructor.Id, vehicle ?? scene.Vehicle, LessonPlace.Unknown, time, Now).Value;
 
     private async Task ChangeAsync(Guid slotId, Func<DrivingSlot, Contract, Result> change)
     {
@@ -66,12 +67,13 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         await SaveAsync(slot);
         SkillGrade[] grades =
         [
-            SkillGrade.Create(DrivingSkill.VehicleControl, 4).Value,
-            SkillGrade.Create(DrivingSkill.GearShifting, 5).Value
+            SkillGrade.Create(BuiltInListItems.VehicleControl.Id, 4).Value,
+            SkillGrade.Create(BuiltInListItems.GearShifting.Id, 5).Value
         ];
 
         await ChangeAsync(slot.Id, (tracked, contract) =>
-            tracked.Complete(contract, 2m, grades, "Уверенно", 10, _lessonDay.AddHours(11)));
+            tracked.Complete(
+                contract, new LessonOutcome(2m, grades, "Уверенно", "Спокойные улицы", 41_300), 10, _lessonDay.AddHours(11)));
 
         await using var context = database.CreateContext();
         var loaded = await new DrivingSlotRepository(context).GetByIdAsync(slot.Id, CancellationToken);
@@ -81,6 +83,12 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         booking.ActualHours.Should().Be(2m);
         booking.SkillGrades.Should().Equal(grades);
         booking.InstructorNote.Should().Be("Уверенно");
+        booking.ColleagueNote.Should().Be("Спокойные улицы");
+        booking.OdometerKm.Should().Be(41_300);
+        var details = await new DrivingSlotQueries(context).GetDetailsAsync(slot.Id, CancellationToken);
+        details!.Bookings.Single().SkillGrades.Select(grade => (grade.SkillId, grade.Grade))
+            .Should().Equal((BuiltInListItems.VehicleControl.Id, 4), (BuiltInListItems.GearShifting.Id, 5));
+        details.Bookings.Single().SkillGrades.Should().OnlyContain(grade => grade.SkillName.Length > 0);
         (await new ContractRepository(context).GetByIdAsync(scene.Contract.Id, CancellationToken))!
             .CompletedPracticeHours.Should().Be(2m);
     }
@@ -95,11 +103,13 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         await using var context = database.CreateContext();
         var slots = new DrivingSlotRepository(context);
 
-        (await slots.HasOverlapAsync(scene.Instructor.Id, Guid.CreateVersion7(), Hours(10, 12, day: 1), CancellationToken))
+        (await slots.HasOverlapAsync(scene.Instructor.Id, Guid.CreateVersion7(), Hours(10, 12, day: 1), null, CancellationToken))
             .Should().BeTrue();
-        (await slots.HasOverlapAsync(Guid.CreateVersion7(), scene.Vehicle.Id, Hours(10, 12, day: 1), CancellationToken))
+        (await slots.HasOverlapAsync(Guid.CreateVersion7(), scene.Vehicle.Id, Hours(10, 12, day: 1), null, CancellationToken))
             .Should().BeTrue();
-        (await slots.HasOverlapAsync(scene.Instructor.Id, scene.Vehicle.Id, Hours(11, 12, day: 1), CancellationToken))
+        (await slots.HasOverlapAsync(scene.Instructor.Id, scene.Vehicle.Id, Hours(11, 12, day: 1), null, CancellationToken))
+            .Should().BeFalse();
+        (await slots.HasOverlapAsync(scene.Instructor.Id, scene.Vehicle.Id, Hours(10, 12, day: 1), slot.Id, CancellationToken))
             .Should().BeFalse();
         (await slots.StudentHasBookingAtAsync(scene.Student.Id, Hours(10, 12, day: 1), Guid.CreateVersion7(), CancellationToken))
             .Should().BeTrue();
@@ -168,7 +178,7 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         var free = Slot(scene, Hours(13, 14, day: 5));
         booked.Book(scene.Contract, Now).IsSuccess.Should().BeTrue();
         cancelled.Book(scene.Contract, Now).IsSuccess.Should().BeTrue();
-        cancelled.CancelBooking(null, "Заболел", TimeSpan.FromHours(24), Now).IsSuccess.Should().BeTrue();
+        cancelled.CancelBooking(scene.Contract, null, "Заболел", MissedLessonTerms.None, Now).IsSuccess.Should().BeTrue();
         await SaveAsync(booked, cancelled, free);
         Guid photoId;
         await using (var writer = database.CreateContext())
@@ -184,7 +194,7 @@ public sealed class DrivingSlotPersistenceTests(DatabaseFixture database) : ICla
         var schedule = await queries.GetScheduleAsync(
             new DrivingScheduleFilter(day, scene.Instructor.Id, null), DataScope.SchoolWide, CancellationToken);
         var available = await queries.GetAvailableAsync(
-            new AvailableDrivingSlotFilter(day, Now, LicenseCategory.B, Transmission.Manual, scene.Instructor.Id),
+            new AvailableDrivingSlotFilter(day, Now, LicenseCategory.B, Transmission.Manual, scene.Instructor.Id, scene.Student.Id),
             DataScope.SchoolWide, CancellationToken);
         var ofStudent = await queries.GetOfStudentAsync(scene.Student.Id, day, CancellationToken);
         var details = await queries.GetDetailsAsync(cancelled.Id, CancellationToken);

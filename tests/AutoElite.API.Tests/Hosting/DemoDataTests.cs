@@ -84,7 +84,7 @@ public sealed class DemoDataTests(ApiFactory api)
             using var newcomer = await SignInAsync("student3");
             using var driving = await SignInAsync("driving");
             using var manager = await SignInAsync("manager");
-            (await first.GetJsonAsync($"/api/v1/me/driving-lessons?{Period(0, 60)}")).GetArrayLength().Should().Be(5);
+            (await first.GetJsonAsync($"/api/v1/me/driving-lessons?{Period(0, 60)}")).GetArrayLength().Should().Be(2);
             (await newcomer.GetJsonAsync($"/api/v1/me/driving-lessons?{Period(0, 60)}")).GetArrayLength().Should().Be(1);
             (await first.GetJsonAsync($"/api/v1/me/theory-lessons?{Period(0, 60)}")).GetArrayLength().Should().Be(9);
             (await first.GetJsonAsync($"/api/v1/me/driving-lessons?{Period(-30, 0)}")).EnumerateArray()

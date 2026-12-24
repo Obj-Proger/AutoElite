@@ -1,7 +1,10 @@
+using AutoElite.Application.DrivingPractice;
+
 namespace AutoElite.Application.DrivingSlots.GetMyDrivingLessons;
 
 /// <summary>Checks the period and reads the caller's lessons.</summary>
-internal sealed class GetMyDrivingLessonsQueryHandler(IDrivingSlotQueries slotQueries, ICurrentUser currentUser)
+internal sealed class GetMyDrivingLessonsQueryHandler(
+    IDrivingSlotQueries slotQueries, IPracticeProfileRepository profileRepository, ICurrentUser currentUser)
     : IQueryHandler<GetMyDrivingLessonsQuery, IReadOnlyList<StudentDrivingLessonItem>>
 {
     /// <inheritdoc />
@@ -12,7 +15,14 @@ internal sealed class GetMyDrivingLessonsQueryHandler(IDrivingSlotQueries slotQu
         if (periodResult.IsFailure)
             return Result.Failure<IReadOnlyList<StudentDrivingLessonItem>>(periodResult.Error);
 
-        return Result.Success(
-            await slotQueries.GetOfStudentAsync(currentUser.GetRequiredUserId(), periodResult.Value, cancellationToken));
+        var studentId = currentUser.GetRequiredUserId();
+        var lessons = await slotQueries.GetOfStudentAsync(studentId, periodResult.Value, cancellationToken);
+        var profiles = await profileRepository.GetOfStudentAsync(studentId, cancellationToken);
+
+        return Result.Success<IReadOnlyList<StudentDrivingLessonItem>>(
+        [
+            .. lessons.Select(lesson => StudentView.Of(
+                lesson, profiles.FirstOrDefault(profile => profile.ContractId == lesson.Booking.ContractId)))
+        ]);
     }
 }

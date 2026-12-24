@@ -1,13 +1,15 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.DrivingSlots;
+using AutoElite.Application.Lists;
 using AutoElite.Domain.Enums;
 using AutoElite.Infrastructure.Persistence.Configurations;
 
 namespace AutoElite.Infrastructure.Persistence.Queries;
 
 /// <summary>
-/// Reads driving slots with their instructor, vehicle, ground, route and bookings, without tracking. A slot belongs to
+/// Reads driving slots with their instructor, vehicle, place and bookings, without tracking. A slot belongs to
 /// the branch of its vehicle, and a slot with a shared vehicle is in every scope.
 /// </summary>
 internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivingSlotQueries
@@ -41,7 +43,10 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
             .Where(row => row.Status == DrivingSlotStatus.Available
                 && row.StartUtc > filter.StartsAfterUtc
                 && row.Category == filter.Category
-                && row.Transmission == filter.Transmission);
+                && row.Transmission == filter.Transmission
+                && (row.HeldForStudentId == null
+                    || row.HeldForStudentId == filter.StudentId
+                    || row.HeldUntilUtc <= filter.StartsAfterUtc));
         if (filter.InstructorId is { } instructorId)
             rows = rows.Where(row => row.InstructorId == instructorId);
 
@@ -61,6 +66,27 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
             .ToListAsync(cancellationToken);
         var bookings = await BookingsAsync(
             [.. slots.Select(slot => slot.Id)], booking => booking.StudentId == studentId, cancellationToken);
+
+        return
+        [
+            .. slots.SelectMany(slot =>
+                bookings[slot.Id].Select(booking => new StudentDrivingLessonItem(ToItem(slot), booking)))
+        ];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<StudentDrivingLessonItem>> GetOfContractAsync(
+        Guid contractId, CancellationToken cancellationToken = default)
+    {
+        var ofContract = dbContext.Set<DrivingBooking>();
+        var slots = await Rows()
+            .Where(row => ofContract.Any(booking =>
+                EF.Property<Guid>(booking, DrivingSlotConfiguration.SlotKey) == row.Id && booking.ContractId == contractId))
+            .OrderByDescending(row => row.StartUtc)
+            .ThenBy(row => row.Id)
+            .ToListAsync(cancellationToken);
+        var bookings = await BookingsAsync(
+            [.. slots.Select(slot => slot.Id)], booking => booking.ContractId == contractId, cancellationToken);
 
         return
         [
@@ -113,9 +139,15 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
                     student.FullName.LastName,
                     student.FullName.FirstName,
                     student.FullName.MiddleName,
-                    student.PhotoDocumentId
+                    student.PhotoDocumentId,
+                    // A charge that was taken back is no longer on the contract and has no name here.
+                    ChargedService = contract.Services
+                        .Where(line => line.Id == booking.ChargedServiceLineId)
+                        .Select(line => line.Name)
+                        .FirstOrDefault()
                 })
             .ToListAsync(cancellationToken);
+        var skillNames = await SkillNamesAsync(cancellationToken);
 
         return rows
             .GroupBy(row => row.SlotId)
@@ -123,38 +155,58 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
                 group => group.Key,
                 group => group.Select(row => ToItem(
                         row.Booking, row.Number, PersonNames.Format(row.LastName, row.FirstName, row.MiddleName)!,
-                        row.PhotoDocumentId))
+                        row.PhotoDocumentId, row.ChargedService, skillNames))
                     .ToList());
     }
 
     private static DrivingBookingItem ToItem(
-        DrivingBooking booking, string contractNumber, string studentName, Guid? studentPhotoDocumentId) =>
+        DrivingBooking booking,
+        string contractNumber,
+        string studentName,
+        Guid? studentPhotoDocumentId,
+        string? chargedService,
+        IReadOnlyDictionary<Guid, string> skillNames) =>
         new(
             booking.Id, booking.ContractId, contractNumber, booking.StudentId, studentName, studentPhotoDocumentId,
             booking.Status,
-            booking.BookedAtUtc, booking.CancelledAtUtc, booking.CancelledByUserId, booking.CancellationReason,
-            booking.ActualHours, [.. booking.SkillGrades.Select(grade => new SkillGradeItem(grade.Skill, grade.Grade))],
-            booking.AverageGrade, booking.InstructorNote, booking.CompletedAtUtc, booking.StudentRating,
-            booking.StudentComment);
+            booking.BookedAtUtc, booking.BookedByUserId is { } bookedBy && bookedBy != booking.StudentId, booking.BookingComment,
+            booking.CancelledAtUtc, booking.CancelledByUserId, booking.CancellationReason, booking.IsLateCancellation,
+            booking.BurnedHours, chargedService, booking.ForgivenAtUtc, booking.ForgivenessReason, booking.ActualHours,
+            [
+                .. booking.SkillGrades.Select(grade => new SkillGradeItem(
+                    grade.SkillId, skillNames.GetValueOrDefault(grade.SkillId) ?? string.Empty, grade.Grade))
+            ],
+            booking.AverageGrade, booking.InstructorNote, booking.ColleagueNote, booking.OdometerKm, booking.CompletedAtUtc,
+            booking.StudentRating, booking.StudentComment);
+
+    /// <summary>The names of the skills in the reader's language.</summary>
+    private async Task<Dictionary<Guid, string>> SkillNamesAsync(CancellationToken cancellationToken)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var skills = await dbContext.Set<ListItem>().AsNoTracking()
+            .Where(item => item.List == SchoolList.DrivingSkills)
+            .ToListAsync(cancellationToken);
+
+        return skills.ToDictionary(skill => skill.Id, skill => ListItemName.Of(skill).In(culture));
+    }
 
     private static DrivingSlotItem ToItem(SlotRow row) =>
         new(
             row.Id, row.InstructorId,
             PersonNames.Format(row.InstructorLastName, row.InstructorFirstName, row.InstructorMiddleName)!,
+            row.InstructorPhotoDocumentId,
             row.VehicleId, row.VehiclePlate.Value,
             row.VehicleModel is null ? row.VehicleMake : $"{row.VehicleMake} {row.VehicleModel}",
-            row.Category, row.Transmission, row.BranchId, row.TrainingGroundId, row.TrainingGroundName,
-            row.TrainingGroundCity is null ? null : $"{row.TrainingGroundCity}, {row.TrainingGroundStreet}",
-            row.RouteId, row.RouteName, row.StartUtc, row.EndUtc, row.Status);
+            row.Category, row.Transmission, row.BranchId, row.PlaceId, row.PlaceName,
+            row.PlaceCity is null ? null : $"{row.PlaceCity}, {row.PlaceStreet}",
+            row.PlaceMapLink, row.StartUtc, row.EndUtc, row.Status, row.HeldForStudentId, row.HeldUntilUtc);
 
     private IQueryable<SlotRow> Rows() =>
         from slot in dbContext.Set<DrivingSlot>().AsNoTracking()
         join instructor in dbContext.Set<User>() on slot.InstructorId equals instructor.Id
         join vehicle in dbContext.Set<Vehicle>() on slot.VehicleId equals vehicle.Id
-        join ground in dbContext.Set<TrainingGround>() on slot.TrainingGroundId equals (Guid?)ground.Id into grounds
-        from ground in grounds.DefaultIfEmpty()
-        join route in dbContext.Set<DrivingRoute>() on slot.RouteId equals (Guid?)route.Id into routes
-        from route in routes.DefaultIfEmpty()
+        join place in dbContext.Set<Place>() on slot.PlaceId equals (Guid?)place.Id into places
+        from place in places.DefaultIfEmpty()
         select new SlotRow
         {
             Id = slot.Id,
@@ -162,6 +214,7 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
             InstructorLastName = instructor.FullName.LastName,
             InstructorFirstName = instructor.FullName.FirstName,
             InstructorMiddleName = instructor.FullName.MiddleName,
+            InstructorPhotoDocumentId = instructor.PhotoDocumentId,
             VehicleId = slot.VehicleId,
             VehiclePlate = vehicle.Plate,
             VehicleMake = vehicle.Make,
@@ -169,15 +222,16 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
             Category = slot.Category,
             Transmission = slot.Transmission,
             BranchId = vehicle.BranchId,
-            TrainingGroundId = slot.TrainingGroundId,
-            TrainingGroundName = ground == null ? null : ground.Name,
-            TrainingGroundCity = ground == null ? null : ground.Address.City,
-            TrainingGroundStreet = ground == null ? null : ground.Address.Street,
-            RouteId = slot.RouteId,
-            RouteName = route == null ? null : route.Name,
+            PlaceId = slot.PlaceId,
+            PlaceName = place == null ? slot.PlaceText : place.Name,
+            PlaceCity = place == null ? null : place.Address.City,
+            PlaceStreet = place == null ? null : place.Address.Street,
+            PlaceMapLink = place == null ? null : place.MapLink,
             StartUtc = slot.Time.StartUtc,
             EndUtc = slot.Time.EndUtc,
-            Status = slot.Status
+            Status = slot.Status,
+            HeldForStudentId = slot.HeldForStudentId,
+            HeldUntilUtc = slot.HeldUntilUtc
         };
 
     /// <summary>The columns of a slot that the read models are built from.</summary>
@@ -193,6 +247,8 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
 
         public string? InstructorMiddleName { get; init; }
 
+        public Guid? InstructorPhotoDocumentId { get; init; }
+
         public Guid VehicleId { get; init; }
 
         public LicensePlate VehiclePlate { get; init; } = null!;
@@ -207,22 +263,24 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
 
         public Guid? BranchId { get; init; }
 
-        public Guid? TrainingGroundId { get; init; }
+        public Guid? PlaceId { get; init; }
 
-        public string? TrainingGroundName { get; init; }
+        public string? PlaceName { get; init; }
 
-        public string? TrainingGroundCity { get; init; }
+        public string? PlaceCity { get; init; }
 
-        public string? TrainingGroundStreet { get; init; }
+        public string? PlaceStreet { get; init; }
 
-        public Guid? RouteId { get; init; }
-
-        public string? RouteName { get; init; }
+        public string? PlaceMapLink { get; init; }
 
         public DateTime StartUtc { get; init; }
 
         public DateTime EndUtc { get; init; }
 
         public DrivingSlotStatus Status { get; init; }
+
+        public Guid? HeldForStudentId { get; init; }
+
+        public DateTime? HeldUntilUtc { get; init; }
     }
 }

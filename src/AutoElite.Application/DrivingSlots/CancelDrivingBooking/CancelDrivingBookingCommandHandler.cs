@@ -1,16 +1,17 @@
 using AutoElite.Application.Contracts;
-using AutoElite.Application.Settings;
+using AutoElite.Application.DrivingPractice;
 
 namespace AutoElite.Application.DrivingSlots.CancelDrivingBooking;
 
 /// <summary>
-/// Checks that the caller may cancel the booking and cancels it under the school's cancellation notice. A manager cancels
-/// a student's booking only while the school allows managers to manage bookings.
+/// Checks that the caller may cancel the booking, cancels it on the terms of the school and offers the window to the
+/// waiting list. A manager cancels a student's booking only while the school allows managers to manage bookings.
 /// </summary>
 internal sealed class CancelDrivingBookingCommandHandler(
     IDrivingSlotRepository slotRepository,
     IContractRepository contractRepository,
-    SchoolSettingsProvider settingsProvider,
+    MissedLessons missedLessons,
+    WindowOffers windowOffers,
     ICurrentUser currentUser,
     IPermissions permissions,
     TimeProvider timeProvider) : ICommandHandler<CancelDrivingBookingCommand>
@@ -28,10 +29,18 @@ internal sealed class CancelDrivingBookingCommandHandler(
         if (access is not null)
             return Result.Failure(access);
 
-        var settings = await settingsProvider.GetAsync(cancellationToken);
+        var contractResult = await BookedContract.LoadAsync(slot, contractRepository, cancellationToken);
+        if (contractResult.IsFailure)
+            return contractResult;
 
-        return slot.CancelBooking(
-            currentUser.GetRequiredUserId(), command.Reason, settings.StudentCancellationNotice, timeProvider.GetUtcNow().UtcDateTime);
+        var contract = contractResult.Value;
+        var result = slot.CancelBooking(
+            contract, currentUser.GetRequiredUserId(), command.Reason, await missedLessons.TermsAsync(cancellationToken),
+            timeProvider.GetUtcNow().UtcDateTime);
+        if (result.IsSuccess)
+            await windowOffers.OfferAsync([slot], contract.StudentId, cancellationToken);
+
+        return result;
     }
 
     /// <summary>Decides whether the caller may cancel the booking of the slot.</summary>

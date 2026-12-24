@@ -7,9 +7,10 @@ namespace AutoElite.Application.Tests.TestDoubles;
 internal sealed class FakeDrivingSlotRepository : InMemoryRepository<DrivingSlot>, IDrivingSlotRepository
 {
     public Task<bool> HasOverlapAsync(
-        Guid instructorId, Guid vehicleId, TimeInterval time, CancellationToken cancellationToken = default) =>
+        Guid instructorId, Guid vehicleId, TimeInterval time, Guid? exceptSlotId = null, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.Any(slot =>
-            slot.Status != DrivingSlotStatus.Withdrawn
+            slot.Id != exceptSlotId
+            && slot.Status != DrivingSlotStatus.Withdrawn
             && (slot.InstructorId == instructorId || slot.VehicleId == vehicleId)
             && slot.Time.Overlaps(time)));
 
@@ -26,6 +27,15 @@ internal sealed class FakeDrivingSlotRepository : InMemoryRepository<DrivingSlot
         Task.FromResult<IReadOnlyList<DrivingSlot>>([
             .. Items.Where(slot =>
                 slot.Status == DrivingSlotStatus.Booked && slot.CurrentBooking!.ContractId == contractId && slot.Time.StartUtc > afterUtc)
+        ]);
+
+    public Task<IReadOnlyList<DrivingSlot>> GetAvailableStartingBetweenAsync(
+        DateTime afterUtc, DateTime untilUtc, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DrivingSlot>>([
+            .. Items
+                .Where(slot => slot.Status == DrivingSlotStatus.Available
+                    && slot.Time.StartUtc > afterUtc && slot.Time.StartUtc <= untilUtc)
+                .OrderBy(slot => slot.Time.StartUtc)
         ]);
 
     public Task<IReadOnlyList<DrivingSlot>> GetBookedStartingBetweenAsync(

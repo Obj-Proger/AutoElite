@@ -182,6 +182,51 @@ internal static class NotificationTexts
     /// </summary>
     public const string PaymentRefunded = "PaymentRefunded";
 
+    /// <summary>The student learns who their own instructor is: {0} the instructor.</summary>
+    public const string OwnInstructorChosen = "OwnInstructorChosen";
+
+    /// <summary>The student is left without an own instructor: {0} the reason.</summary>
+    public const string OwnInstructorReleased = "OwnInstructorReleased";
+
+    /// <summary>An instructor gets a student of their own: {0} the student.</summary>
+    public const string OwnStudentAssigned = "OwnStudentAssigned";
+
+    /// <summary>A student is no longer the own student of an instructor: {0} the student.</summary>
+    public const string OwnStudentLeft = "OwnStudentLeft";
+
+    /// <summary>The same with a reason: {0} the student, {1} the reason.</summary>
+    public const string OwnStudentLeftWithReason = "OwnStudentLeftWithReason";
+
+    /// <summary>The curator learns of a new own instructor: {0} the student, {1} the instructor.</summary>
+    public const string StudentInstructorChanged = "StudentInstructorChanged";
+
+    /// <summary>The curator learns that a student has no own instructor: {0} the student, {1} the reason.</summary>
+    public const string StudentInstructorReleased = "StudentInstructorReleased";
+
+    /// <summary>A window is held for a student of the waiting list: {0} the start, {1} the instructor, {2} until when.</summary>
+    public const string DrivingWindowHeld = "DrivingWindowHeld";
+
+    /// <summary>A window that starts soon is shown to the waiting list: {0} the start, {1} the instructor.</summary>
+    public const string DrivingWindowForAll = "DrivingWindowForAll";
+
+    /// <summary>The student learns that a lesson moved: {0} the old start, {1} the new one, {2} the instructor.</summary>
+    public const string DrivingLessonMoved = "DrivingLessonMoved";
+
+    /// <summary>An instructor learns that a lesson moved: {0} the student, {1} the old start, {2} the new one, {3} the instructor.</summary>
+    public const string DrivingLessonMovedInstructor = "DrivingLessonMovedInstructor";
+
+    /// <summary>Hours were written off for a missed lesson: {0} the start, {1} the hours.</summary>
+    public const string MissedLessonBurned = "MissedLessonBurned";
+
+    /// <summary>A service was charged for a missed lesson: {0} the start, {1} the service.</summary>
+    public const string MissedLessonCharged = "MissedLessonCharged";
+
+    /// <summary>The school returned the hours: {0} the start, {1} the hours.</summary>
+    public const string MissedHoursReturned = "MissedHoursReturned";
+
+    /// <summary>The school took the charge back: {0} the start.</summary>
+    public const string MissedChargeReturned = "MissedChargeReturned";
+
     /// <summary>Gets the notification text resources.</summary>
     internal static ResourceManager Resources { get; } =
         new("AutoElite.Application.Common.Localization.NotificationTexts", typeof(NotificationTexts).Assembly);

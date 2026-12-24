@@ -58,11 +58,8 @@
   <data name="DrivingBooking.NotFound" xml:space="preserve">
     <value>Driving lesson booking was not found.</value>
   </data>
-  <data name="DrivingRoute.NotFound" xml:space="preserve">
-    <value>Driving route was not found.</value>
-  </data>
   <data name="DrivingSlot.NotFound" xml:space="preserve">
-    <value>Driving slot was not found.</value>
+    <value>The driving window was not found.</value>
   </data>
   <data name="Exam.NotFound" xml:space="preserve">
     <value>Exam was not found.</value>
@@ -75,6 +72,9 @@
   </data>
   <data name="GroupTopicOpening.NotFound" xml:space="preserve">
     <value>Topic opening was not found.</value>
+  </data>
+  <data name="InstructorChange.NotFound" xml:space="preserve">
+    <value>The change of the instructor was not found.</value>
   </data>
   <data name="Lead.NotFound" xml:space="preserve">
     <value>Lead was not found.</value>
@@ -115,8 +115,17 @@
   <data name="PaymentScheduleTemplate.NotFound" xml:space="preserve">
     <value>Payment schedule template was not found.</value>
   </data>
+  <data name="Place.NotFound" xml:space="preserve">
+    <value>The place was not found.</value>
+  </data>
+  <data name="PracticeProfile.NotFound" xml:space="preserve">
+    <value>The practice profile was not found.</value>
+  </data>
   <data name="PracticeRecord.NotFound" xml:space="preserve">
     <value>Practice record was not found.</value>
+  </data>
+  <data name="PrivacyPolicy.NotFound" xml:space="preserve">
+    <value>The school has not published its privacy policy yet.</value>
   </data>
   <data name="PushDevice.NotFound" xml:space="preserve">
     <value>Device was not found.</value>
@@ -166,8 +175,8 @@
   <data name="TopicMaterial.NotFound" xml:space="preserve">
     <value>Material was not found.</value>
   </data>
-  <data name="TrainingGround.NotFound" xml:space="preserve">
-    <value>Training ground was not found.</value>
+  <data name="TypicalWeek.NotFound" xml:space="preserve">
+    <value>The typical week was not found.</value>
   </data>
   <data name="User.NotFound" xml:space="preserve">
     <value>User was not found.</value>
@@ -178,7 +187,7 @@
   <data name="Vehicle.NotFound" xml:space="preserve">
     <value>Vehicle was not found.</value>
   </data>
-  <data name="PrivacyPolicy.NotFound" xml:space="preserve">
-    <value>The school has not published its privacy policy yet.</value>
+  <data name="WaitingListEntry.NotFound" xml:space="preserve">
+    <value>The entry of the waiting list was not found.</value>
   </data>
 </root>

@@ -42,6 +42,11 @@ internal sealed class FakeDrivingSlotQueries : IDrivingSlotQueries
         return Task.FromResult<IReadOnlyList<StudentDrivingLessonItem>>([.. StudentLessons]);
     }
 
+    public Task<IReadOnlyList<StudentDrivingLessonItem>> GetOfContractAsync(
+        Guid contractId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<StudentDrivingLessonItem>>(
+            [.. StudentLessons.Where(lesson => lesson.Booking.ContractId == contractId)]);
+
     public Task<DrivingSlotDetails?> GetDetailsAsync(Guid slotId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_details.GetValueOrDefault(slotId));
 }

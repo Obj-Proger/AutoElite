@@ -67,11 +67,11 @@ internal sealed class DemoSchool(TimeZoneInfo zone, DateOnly today, DateOnly sta
     /// <summary>Gets or sets the northern branch.</summary>
     public Guid NorthId { get; set; }
 
-    /// <summary>Gets or sets the training ground of the central branch.</summary>
-    public Guid CentralGroundId { get; set; }
+    /// <summary>Gets or sets the place of the central branch.</summary>
+    public Guid CentralPlaceId { get; set; }
 
-    /// <summary>Gets or sets the training ground of the northern branch.</summary>
-    public Guid NorthGroundId { get; set; }
+    /// <summary>Gets or sets the place of the northern branch.</summary>
+    public Guid NorthPlaceId { get; set; }
 
     /// <summary>Gets or sets the course of category B.</summary>
     public Guid CourseB { get; set; }
@@ -79,8 +79,8 @@ internal sealed class DemoSchool(TimeZoneInfo zone, DateOnly today, DateOnly sta
     /// <summary>Gets or sets the template of the mock exam.</summary>
     public Guid ExamTemplateId { get; set; }
 
-    /// <summary>Gets or sets the exam route of the driving instructor of the central branch.</summary>
-    public Guid RouteId { get; set; }
+    /// <summary>Gets or sets the meeting point of the central branch at the underground.</summary>
+    public Guid MeetingPlaceId { get; set; }
 
     /// <summary>Gets or sets the family discount of the catalog.</summary>
     public Guid FamilyDiscountId { get; set; }

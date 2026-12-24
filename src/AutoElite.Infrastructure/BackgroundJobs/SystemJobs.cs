@@ -1,4 +1,5 @@
 using AutoElite.Application.Common.Messaging;
+using AutoElite.Application.DrivingPractice;
 using AutoElite.Application.Leads.AssignWaitingLeads;
 using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
@@ -79,6 +80,20 @@ internal sealed class SystemJobs(IDispatcher dispatcher)
     [DisableConcurrentExecution(OverlapTimeoutSeconds)]
     public Task SendMedicalCertificateRemindersAsync(CancellationToken cancellationToken) =>
         SendAsync(new SendMedicalCertificateRemindersCommand(), cancellationToken);
+
+    /// <summary>Offers the free driving windows to the students of the waiting list.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task RunWaitingListAsync(CancellationToken cancellationToken) =>
+        SendAsync(new RunWaitingListCommand(), cancellationToken);
+
+    /// <summary>Opens the driving windows of the typical weeks of instructors.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task OpenTypicalWeeksAsync(CancellationToken cancellationToken) =>
+        SendAsync(new OpenTypicalWeeksCommand(), cancellationToken);
 
     private async Task SendAsync(ICommand command, CancellationToken cancellationToken)
     {

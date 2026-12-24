@@ -1,12 +1,13 @@
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
+using AutoElite.Domain.Policies;
 using AutoElite.Domain.ValueObjects;
 
 namespace AutoElite.Domain.Entities;
 
 /// <summary>
-/// A period a driving instructor offers for a practical lesson, with a vehicle and optionally a training ground and a
-/// route, and the bookings students made for it.
+/// A window a driving instructor offers for a practical lesson, with a vehicle and optionally a place to meet, and the
+/// bookings students made for it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -49,17 +50,26 @@ public sealed class DrivingSlot : AuditableEntity
     /// <summary>Gets the gearbox of the vehicle, copied when the slot was offered.</summary>
     public Transmission Transmission { get; private set; }
 
-    /// <summary>Gets the identifier of the training ground, or <see langword="null"/> if the lesson starts elsewhere.</summary>
-    public Guid? TrainingGroundId { get; private set; }
+    /// <summary>Gets the place of the catalogue the lesson starts at, if chosen.</summary>
+    public Guid? PlaceId { get; private set; }
 
-    /// <summary>Gets the identifier of the planned route, or <see langword="null"/> if none is planned.</summary>
-    public Guid? RouteId { get; private set; }
+    /// <summary>Gets the place in the instructor's own words, if it is not in the catalogue.</summary>
+    public string? PlaceText { get; private set; }
 
     /// <summary>Gets when the lesson takes place.</summary>
     public TimeInterval Time { get; private set; } = null!;
 
     /// <summary>Gets the slot status.</summary>
     public DrivingSlotStatus Status { get; private set; }
+
+    /// <summary>Gets the student from the waiting list the free slot is held for, if any.</summary>
+    public Guid? HeldForStudentId { get; private set; }
+
+    /// <summary>Gets until when the free slot is held, in UTC.</summary>
+    public DateTime? HeldUntilUtc { get; private set; }
+
+    /// <summary>Gets the length of the slot in hours.</summary>
+    public decimal Hours => decimal.Round((decimal)Time.Duration.TotalHours, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>Gets all bookings of the slot, including cancelled ones, in the order they were made.</summary>
     public IReadOnlyList<DrivingBooking> Bookings => _bookings.AsReadOnly();
@@ -71,15 +81,15 @@ public sealed class DrivingSlot : AuditableEntity
     public DrivingBooking? CurrentBooking =>
         _bookings.Find(booking => booking.Status is not DrivingBookingStatus.Cancelled);
 
-    private DrivingSlot(Guid id, Guid instructorId, Vehicle vehicle, Guid? trainingGroundId, Guid? routeId, TimeInterval time)
+    private DrivingSlot(Guid id, Guid instructorId, Vehicle vehicle, LessonPlace place, TimeInterval time)
         : base(id)
     {
         InstructorId = instructorId;
         VehicleId = vehicle.Id;
         Category = vehicle.Category;
         Transmission = vehicle.Transmission;
-        TrainingGroundId = trainingGroundId;
-        RouteId = routeId;
+        PlaceId = place.PlaceId;
+        PlaceText = place.Text;
         Time = time;
         Status = DrivingSlotStatus.Available;
     }
@@ -92,14 +102,15 @@ public sealed class DrivingSlot : AuditableEntity
     /// <summary>Offers a new slot for booking.</summary>
     /// <param name="instructorId">The driving instructor; checking the role is up to the caller.</param>
     /// <param name="vehicle">The vehicle; it must be active. Its category and gearbox are copied.</param>
-    /// <param name="trainingGround">The training ground, if any; it must be active.</param>
-    /// <param name="route">The planned route, if any; it must be active.</param>
+    /// <param name="place">Where the lesson starts.</param>
     /// <param name="time">When the lesson takes place; it must start in the future and last at most <see cref="MaxDuration"/>.</param>
     /// <param name="utcNow">The current UTC time.</param>
     /// <returns>The slot, or the first validation failure encountered.</returns>
     public static Result<DrivingSlot> Offer(
-        Guid instructorId, Vehicle vehicle, TrainingGround? trainingGround, DrivingRoute? route, TimeInterval time, DateTime utcNow)
+        Guid instructorId, Vehicle vehicle, LessonPlace place, TimeInterval time, DateTime utcNow)
     {
+        ArgumentNullException.ThrowIfNull(place);
+
         var instructorResult = Guard.NotEmpty(instructorId, DomainErrors.DrivingSlot.InstructorIdEmpty);
         if (instructorResult.IsFailure)
             return Result.Failure<DrivingSlot>(instructorResult.Error);
@@ -107,27 +118,23 @@ public sealed class DrivingSlot : AuditableEntity
         if (!vehicle.IsActive)
             return Result.Failure<DrivingSlot>(DomainErrors.DrivingSlot.VehicleInactive);
 
-        if (trainingGround is { IsActive: false })
-            return Result.Failure<DrivingSlot>(DomainErrors.DrivingSlot.TrainingGroundInactive);
+        var timeResult = ValidateTime(time, utcNow);
+        if (timeResult.IsFailure)
+            return Result.Failure<DrivingSlot>(timeResult.Error);
 
-        if (route is { IsActive: false })
-            return Result.Failure<DrivingSlot>(DomainErrors.DrivingSlot.RouteInactive);
-
-        if (time.StartUtc <= utcNow)
-            return Result.Failure<DrivingSlot>(DomainErrors.DrivingSlot.StartInPast);
-
-        if (time.Duration > MaxDuration)
-            return Result.Failure<DrivingSlot>(DomainErrors.DrivingSlot.DurationTooLong);
-
-        return new DrivingSlot(Guid.CreateVersion7(), instructorId, vehicle, trainingGround?.Id, route?.Id, time);
+        return new DrivingSlot(Guid.CreateVersion7(), instructorId, vehicle, place, time);
     }
 
     /// <summary>Books the slot for the student of a contract and raises <see cref="DrivingLessonBookedDomainEvent"/>.</summary>
     /// <param name="contract">The student's contract; it must be active and for the vehicle's licence category and gearbox.</param>
     /// <param name="utcNow">The current UTC time; the lesson must not have started.</param>
     /// <param name="bookedByUserId">The staff member who books for the student; <see langword="null"/> when the student books.</param>
-    /// <returns>The booking, or a failure if the slot is not available or has started, or the contract does not fit.</returns>
-    public Result<DrivingBooking> Book(Contract contract, DateTime utcNow, Guid? bookedByUserId = null)
+    /// <param name="comment">What the staff member tells the student about the lesson, if anything.</param>
+    /// <returns>
+    /// The booking, or a failure if the slot is not available, is held for another student or has started, or the
+    /// contract does not fit.
+    /// </returns>
+    public Result<DrivingBooking> Book(Contract contract, DateTime utcNow, Guid? bookedByUserId = null, string? comment = null)
     {
         if (Status != DrivingSlotStatus.Available)
             return Result.Failure<DrivingBooking>(DomainErrors.DrivingSlot.NotAvailable);
@@ -144,8 +151,16 @@ public sealed class DrivingSlot : AuditableEntity
         if (contract.Transmission != Transmission)
             return Result.Failure<DrivingBooking>(DomainErrors.DrivingSlot.TransmissionMismatch);
 
-        var booking = DrivingBooking.Create(contract.Id, contract.StudentId, utcNow);
+        if (IsHeldAt(utcNow) && HeldForStudentId != contract.StudentId)
+            return Result.Failure<DrivingBooking>(DomainErrors.DrivingSlot.HeldForAnother);
+
+        var commentResult = Guard.OptionalText(comment, MaxReasonLength, DomainErrors.DrivingSlot.BookingCommentTooLong);
+        if (commentResult.IsFailure)
+            return Result.Failure<DrivingBooking>(commentResult.Error);
+
+        var booking = DrivingBooking.Create(contract.Id, contract.StudentId, utcNow, bookedByUserId, commentResult.Value);
         _bookings.Add(booking);
+        ReleaseHold();
         Status = DrivingSlotStatus.Booked;
         RaiseDomainEvent(new DrivingLessonBookedDomainEvent(
             Id, booking.Id, InstructorId, contract.StudentId, Time.StartUtc, utcNow, bookedByUserId));
@@ -153,37 +168,149 @@ public sealed class DrivingSlot : AuditableEntity
         return booking;
     }
 
+    /// <summary>Tells whether the free slot is held for a student from the waiting list.</summary>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns><see langword="true"/> while the hold lasts.</returns>
+    public bool IsHeldAt(DateTime utcNow) => HeldForStudentId is not null && HeldUntilUtc > utcNow;
+
+    /// <summary>Holds the free slot for a student from the waiting list, so that nobody else books it meanwhile.</summary>
+    /// <param name="studentId">The student.</param>
+    /// <param name="untilUtc">Until when, in UTC.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the slot is not free, has started or is held already.</returns>
+    public Result HoldFor(Guid studentId, DateTime untilUtc, DateTime utcNow)
+    {
+        if (Status != DrivingSlotStatus.Available)
+            return Result.Failure(DomainErrors.DrivingSlot.NotAvailable);
+
+        if (utcNow >= Time.StartUtc)
+            return Result.Failure(DomainErrors.DrivingSlot.AlreadyStarted);
+
+        if (IsHeldAt(utcNow))
+            return Result.Failure(DomainErrors.DrivingSlot.HeldForAnother);
+
+        HeldForStudentId = studentId;
+        HeldUntilUtc = untilUtc;
+
+        return Result.Success();
+    }
+
+    /// <summary>Lets everyone book the slot again.</summary>
+    public void ReleaseHold()
+    {
+        HeldForStudentId = null;
+        HeldUntilUtc = null;
+    }
+
+    /// <summary>Changes where the lesson starts.</summary>
+    /// <param name="place">The new place.</param>
+    /// <returns>A failure if the slot is completed or withdrawn.</returns>
+    public Result ChangePlace(LessonPlace place)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+
+        if (Status is not (DrivingSlotStatus.Available or DrivingSlotStatus.Booked))
+            return Result.Failure(DomainErrors.DrivingSlot.NotOpen);
+
+        PlaceId = place.PlaceId;
+        PlaceText = place.Text;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Moves the slot to another time, instructor or vehicle, and raises <see cref="DrivingLessonMovedDomainEvent"/> if it
+    /// is booked.
+    /// </summary>
+    /// <param name="instructorId">The instructor after the move; checking the role is up to the caller.</param>
+    /// <param name="vehicle">The vehicle after the move; for a booked lesson, of the same category and gearbox.</param>
+    /// <param name="time">The time after the move; it must start in the future.</param>
+    /// <param name="movedByUserId">The staff member who moves the lesson.</param>
+    /// <param name="utcNow">The current UTC time; the lesson must not have started.</param>
+    /// <returns>A failure if the slot is over, or a value does not fit.</returns>
+    public Result Move(Guid instructorId, Vehicle vehicle, TimeInterval time, Guid movedByUserId, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(vehicle);
+        ArgumentNullException.ThrowIfNull(time);
+
+        if (Status is not (DrivingSlotStatus.Available or DrivingSlotStatus.Booked))
+            return Result.Failure(DomainErrors.DrivingSlot.NotOpen);
+
+        if (utcNow >= Time.StartUtc)
+            return Result.Failure(DomainErrors.DrivingSlot.AlreadyStarted);
+
+        if (instructorId == Guid.Empty)
+            return Result.Failure(DomainErrors.DrivingSlot.InstructorIdEmpty);
+
+        if (!vehicle.IsActive)
+            return Result.Failure(DomainErrors.DrivingSlot.VehicleInactive);
+
+        if (Status == DrivingSlotStatus.Booked && vehicle.Category != Category)
+            return Result.Failure(DomainErrors.DrivingSlot.CategoryMismatch);
+
+        if (Status == DrivingSlotStatus.Booked && vehicle.Transmission != Transmission)
+            return Result.Failure(DomainErrors.DrivingSlot.TransmissionMismatch);
+
+        var timeResult = ValidateTime(time, utcNow);
+        if (timeResult.IsFailure)
+            return timeResult;
+
+        var (previousInstructorId, previousStartUtc) = (InstructorId, Time.StartUtc);
+        InstructorId = instructorId;
+        VehicleId = vehicle.Id;
+        Category = vehicle.Category;
+        Transmission = vehicle.Transmission;
+        Time = time;
+        ReleaseHold();
+
+        if (CurrentBooking is { } booking)
+        {
+            RaiseDomainEvent(new DrivingLessonMovedDomainEvent(
+                Id, booking.StudentId, previousInstructorId, instructorId, previousStartUtc, time.StartUtc, movedByUserId, utcNow));
+        }
+
+        return Result.Success();
+    }
+
     /// <summary>
     /// Cancels the active booking before the lesson starts, frees the slot and raises
-    /// <see cref="DrivingBookingCancelledDomainEvent"/>.
+    /// <see cref="DrivingBookingCancelledDomainEvent"/>. A student who cancels later than the school allows bears what the
+    /// school set for it; staff cancel without a consequence.
     /// </summary>
+    /// <param name="contract">The contract of the active booking.</param>
     /// <param name="cancelledByUserId">The student, instructor or staff member cancelling; <see langword="null"/> for the system.</param>
     /// <param name="reason">Why the booking is cancelled. Required.</param>
-    /// <param name="studentCancellationNotice">
-    /// How long before the start the student may still cancel (a school setting); later only staff can cancel.
-    /// </param>
+    /// <param name="terms">Until when a student cancels freely and what follows later.</param>
     /// <param name="utcNow">The current UTC time; the lesson must not have started.</param>
-    /// <returns>
-    /// A failure if there is no active booking, the lesson has started, the student cancels too late, or an argument
-    /// is invalid.
-    /// </returns>
-    public Result CancelBooking(Guid? cancelledByUserId, string? reason, TimeSpan studentCancellationNotice, DateTime utcNow)
+    /// <returns>A failure if there is no active booking, the lesson has started, or an argument is invalid.</returns>
+    public Result CancelBooking(
+        Contract contract, Guid? cancelledByUserId, string? reason, MissedLessonTerms terms, DateTime utcNow)
     {
+        ArgumentNullException.ThrowIfNull(contract);
+        ArgumentNullException.ThrowIfNull(terms);
+
         if (Status != DrivingSlotStatus.Booked)
             return Result.Failure(DomainErrors.DrivingSlot.NotBooked);
 
         if (utcNow >= Time.StartUtc)
             return Result.Failure(DomainErrors.DrivingSlot.AlreadyStarted);
 
+        var booking = CurrentBooking!;
+        if (booking.ContractId != contract.Id)
+            return Result.Failure(DomainErrors.DrivingSlot.ContractMismatch);
+
         var argumentsResult = ValidateCancellation(cancelledByUserId, reason);
         if (argumentsResult.IsFailure)
             return argumentsResult;
 
-        if (cancelledByUserId == CurrentBooking!.StudentId && Time.StartUtc - utcNow < studentCancellationNotice)
-            return Result.Failure(DomainErrors.DrivingSlot.TooLateToCancel);
-
         CancelActiveBooking(cancelledByUserId, argumentsResult.Value, utcNow);
         Status = DrivingSlotStatus.Available;
+
+        if (cancelledByUserId == booking.StudentId && Time.StartUtc - utcNow < terms.FreeCancellationNotice)
+        {
+            booking.MarkCancelledLate();
+            Apply(terms, contract, booking, isNoShow: false, utcNow);
+        }
 
         return Result.Success();
     }
@@ -209,69 +336,117 @@ public sealed class DrivingSlot : AuditableEntity
             CancelActiveBooking(withdrawnByUserId, argumentsResult.Value, utcNow);
 
         Status = DrivingSlotStatus.Withdrawn;
+        ReleaseHold();
 
         return Result.Success();
     }
 
     /// <summary>
-    /// Completes the lesson: records the actual hours, the skill grades and a note, adds the hours and the average grade
+    /// Completes the lesson: records the actual hours, the skill grades and the notes, adds the hours and the average grade
     /// to the contract, and raises <see cref="DrivingLessonCompletedDomainEvent"/> so the student is invited to rate it.
     /// </summary>
     /// <param name="contract">The contract of the active booking.</param>
-    /// <param name="actualHours">The actual length of the lesson; the contract checks the range.</param>
-    /// <param name="skillGrades">The grades per skill, at most one per skill; may be empty.</param>
-    /// <param name="instructorNote">An optional note for the student and the school.</param>
+    /// <param name="outcome">The hours, the grades and the notes.</param>
     /// <param name="qualityWindowSize">The school's quality window, passed to the contract.</param>
     /// <param name="utcNow">The current UTC time; the lesson must have started.</param>
     /// <returns>A failure if there is no active booking, the lesson has not started, or an argument or the contract rejects the change.</returns>
-    public Result Complete(
-        Contract contract,
-        decimal actualHours,
-        IReadOnlyCollection<SkillGrade> skillGrades,
-        string? instructorNote,
-        int qualityWindowSize,
-        DateTime utcNow)
+    public Result Complete(Contract contract, LessonOutcome outcome, int qualityWindowSize, DateTime utcNow)
     {
+        ArgumentNullException.ThrowIfNull(contract);
+        ArgumentNullException.ThrowIfNull(outcome);
+
         var bookingResult = GetActiveBookingForLessonOutcome(contract.Id, utcNow);
         if (bookingResult.IsFailure)
             return bookingResult;
 
-        if (skillGrades.Select(grade => grade.Skill).Distinct().Count() != skillGrades.Count)
+        if (outcome.SkillGrades.Select(grade => grade.SkillId).Distinct().Count() != outcome.SkillGrades.Count)
             return Result.Failure(DomainErrors.DrivingSlot.DuplicateSkillGrade);
 
-        var noteResult = Guard.OptionalText(instructorNote, MaxNoteLength, DomainErrors.DrivingSlot.NoteTooLong);
-        if (noteResult.IsFailure)
-            return Result.Failure(noteResult.Error);
+        if (outcome.OdometerKm is < 0 or > LessonOutcome.MaxOdometerKm)
+            return Result.Failure(DomainErrors.DrivingSlot.OdometerOutOfRange);
 
-        var contractResult = contract.RecordPracticeLesson(actualHours, DrivingBooking.AverageOf(skillGrades), qualityWindowSize);
+        var notesResult = ValidateNotes(outcome.StudentNote, outcome.ColleagueNote);
+        if (notesResult.IsFailure)
+            return notesResult;
+
+        var contractResult = contract.RecordPracticeLesson(
+            outcome.ActualHours, DrivingBooking.AverageOf(outcome.SkillGrades), qualityWindowSize);
         if (contractResult.IsFailure)
             return contractResult;
 
         var booking = bookingResult.Value;
-        booking.Complete(actualHours, skillGrades, noteResult.Value, utcNow);
+        booking.Complete(outcome with { StudentNote = notesResult.Value.Student, ColleagueNote = notesResult.Value.Colleague }, utcNow);
         Status = DrivingSlotStatus.Completed;
         RaiseDomainEvent(new DrivingLessonCompletedDomainEvent(Id, booking.Id, InstructorId, booking.StudentId, utcNow));
 
         return Result.Success();
     }
 
-    /// <summary>Records that the student did not show up. Nothing is added to the contract.</summary>
+    /// <summary>
+    /// Records that the student did not show up. They bear what the school set for it, and nothing counts as driven.
+    /// </summary>
     /// <param name="contract">The contract of the active booking.</param>
-    /// <param name="instructorNote">An optional note.</param>
+    /// <param name="studentNote">A note the student reads, if any.</param>
+    /// <param name="colleagueNote">A note only instructors and staff read, if any.</param>
+    /// <param name="terms">What follows a no-show.</param>
     /// <param name="utcNow">The current UTC time; the lesson must have started.</param>
     /// <returns>A failure if there is no active booking, the lesson has not started, or the note is too long.</returns>
-    public Result MarkNoShow(Contract contract, string? instructorNote, DateTime utcNow)
+    public Result MarkNoShow(
+        Contract contract, string? studentNote, string? colleagueNote, MissedLessonTerms terms, DateTime utcNow)
     {
+        ArgumentNullException.ThrowIfNull(contract);
+        ArgumentNullException.ThrowIfNull(terms);
+
         var bookingResult = GetActiveBookingForLessonOutcome(contract.Id, utcNow);
         if (bookingResult.IsFailure)
             return bookingResult;
 
-        var noteResult = Guard.OptionalText(instructorNote, MaxNoteLength, DomainErrors.DrivingSlot.NoteTooLong);
-        if (noteResult.IsFailure)
-            return Result.Failure(noteResult.Error);
+        var notesResult = ValidateNotes(studentNote, colleagueNote);
+        if (notesResult.IsFailure)
+            return notesResult;
 
-        bookingResult.Value.MarkNoShow(noteResult.Value, utcNow);
+        var booking = bookingResult.Value;
+        booking.MarkNoShow(notesResult.Value.Student, notesResult.Value.Colleague, utcNow);
         Status = DrivingSlotStatus.Completed;
+        Apply(terms, contract, booking, isNoShow: true, utcNow);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Takes back what followed a missed lesson: returns the hours written off, or takes the charged service off the
+    /// contract, and raises <see cref="MissedLessonForgivenDomainEvent"/>.
+    /// </summary>
+    /// <param name="bookingId">The booking of the missed lesson.</param>
+    /// <param name="contract">Its contract; it must be active.</param>
+    /// <param name="forgivenByUserId">The staff member who decides so.</param>
+    /// <param name="reason">Why. Required.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if nothing followed or it was taken back before, or the contract rejects the change.</returns>
+    public Result ForgiveMissedLesson(Guid bookingId, Contract contract, Guid forgivenByUserId, string? reason, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(contract);
+
+        var booking = _bookings.Find(item => item.Id == bookingId);
+        if (booking is null || booking.ContractId != contract.Id)
+            return Result.Failure(DomainErrors.DrivingSlot.ContractMismatch);
+
+        if (!booking.HasConsequence)
+            return Result.Failure(DomainErrors.DrivingSlot.NothingToForgive);
+
+        var reasonResult = ValidateCancellation(forgivenByUserId, reason);
+        if (reasonResult.IsFailure)
+            return reasonResult;
+
+        var contractResult = booking.BurnedHours is { } hours
+            ? contract.ReturnPracticeHours(hours)
+            : contract.TakeOffCharge(booking.ChargedServiceLineId!.Value);
+        if (contractResult.IsFailure)
+            return contractResult;
+
+        booking.Forgive(forgivenByUserId, reasonResult.Value, utcNow);
+        RaiseDomainEvent(new MissedLessonForgivenDomainEvent(
+            Id, booking.Id, contract.Id, booking.StudentId, booking.BurnedHours, Time.StartUtc, utcNow));
 
         return Result.Success();
     }
@@ -324,12 +499,52 @@ public sealed class DrivingSlot : AuditableEntity
         return booking;
     }
 
+    // A closed contract cannot change any more, so nothing follows on it.
+    private void Apply(MissedLessonTerms terms, Contract contract, DrivingBooking booking, bool isNoShow, DateTime utcNow)
+    {
+        string? chargedService = null;
+        if (terms.Consequence == MissedLessonConsequence.BurnHours && contract.BurnPracticeHours(Hours).IsSuccess)
+        {
+            booking.BurnHours(Hours);
+        }
+        else if (terms is { Consequence: MissedLessonConsequence.ChargeService, Service: { } service }
+            && contract.Charge(service, utcNow) is { IsSuccess: true } line)
+        {
+            booking.ChargeService(line.Value.Id);
+            chargedService = service.Name;
+        }
+
+        RaiseDomainEvent(new DrivingLessonMissedDomainEvent(
+            Id, booking.Id, contract.Id, booking.StudentId, isNoShow, booking.BurnedHours, chargedService, Time.StartUtc, utcNow));
+    }
+
     private void CancelActiveBooking(Guid? cancelledByUserId, string reason, DateTime utcNow)
     {
         var booking = CurrentBooking!;
         booking.Cancel(cancelledByUserId, reason, utcNow);
         RaiseDomainEvent(new DrivingBookingCancelledDomainEvent(
             Id, booking.Id, InstructorId, booking.StudentId, cancelledByUserId, reason, Time.StartUtc, utcNow));
+    }
+
+    private static Result ValidateTime(TimeInterval time, DateTime utcNow)
+    {
+        if (time.StartUtc <= utcNow)
+            return Result.Failure(DomainErrors.DrivingSlot.StartInPast);
+
+        return time.Duration > MaxDuration ? Result.Failure(DomainErrors.DrivingSlot.DurationTooLong) : Result.Success();
+    }
+
+    private static Result<(string? Student, string? Colleague)> ValidateNotes(string? studentNote, string? colleagueNote)
+    {
+        var studentResult = Guard.OptionalText(studentNote, MaxNoteLength, DomainErrors.DrivingSlot.NoteTooLong);
+        if (studentResult.IsFailure)
+            return Result.Failure<(string?, string?)>(studentResult.Error);
+
+        var colleagueResult = Guard.OptionalText(colleagueNote, MaxNoteLength, DomainErrors.DrivingSlot.NoteTooLong);
+
+        return colleagueResult.IsFailure
+            ? Result.Failure<(string?, string?)>(colleagueResult.Error)
+            : Result.Success((studentResult.Value, colleagueResult.Value));
     }
 
     private static Result<string> ValidateCancellation(Guid? userId, string? reason)

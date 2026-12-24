@@ -33,6 +33,9 @@ internal static class ListItemUses
     {
         SchoolList.LeadSources => dbContext.Set<Lead>().Where(lead => lead.SourceId == itemId).Select(lead => lead.Id),
         SchoolList.LostReasons => dbContext.Set<Lead>().Where(lead => lead.LostReasonId == itemId).Select(lead => lead.Id),
+        SchoolList.DrivingSkills => dbContext.Set<DrivingBooking>()
+            .Where(booking => booking.SkillGrades.Any(grade => grade.SkillId == itemId))
+            .Select(booking => booking.Id),
         _ => throw new ArgumentOutOfRangeException(nameof(list), list, "The list is not known.")
     };
 }

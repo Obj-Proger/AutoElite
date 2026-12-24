@@ -29,6 +29,11 @@ public interface IDrivingSlotQueries
     Task<IReadOnlyList<StudentDrivingLessonItem>> GetOfStudentAsync(
         Guid studentId, TimeInterval period, CancellationToken cancellationToken = default);
 
+    /// <summary>Reads the bookings of a contract, cancelled ones included, the latest first.</summary>
+    /// <param name="contractId">The identifier of the contract.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<StudentDrivingLessonItem>> GetOfContractAsync(Guid contractId, CancellationToken cancellationToken = default);
+
     /// <summary>Reads the card of a slot.</summary>
     /// <param name="slotId">The identifier of the slot.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>

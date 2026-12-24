@@ -1,7 +1,7 @@
 using AutoElite.Application.Common.Authorization;
-using AutoElite.Application.DrivingRoutes;
-using AutoElite.Application.TrainingGrounds;
+using AutoElite.Application.Places;
 using AutoElite.Application.Vehicles;
+using AutoElite.Domain.Enums;
 
 namespace AutoElite.Infrastructure.Persistence.Queries;
 
@@ -56,132 +56,58 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
     }
 }
 
-/// <summary>Reads training grounds without tracking.</summary>
-internal sealed class TrainingGroundQueries(AutoEliteDbContext dbContext) : ITrainingGroundQueries
+/// <summary>Reads places without tracking.</summary>
+internal sealed class PlaceQueries(AutoEliteDbContext dbContext, TimeProvider timeProvider) : IPlaceQueries
 {
+    /// <summary>How many days back the lessons at a place are counted.</summary>
+    private const int UsageDays = 30;
+
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TrainingGroundItem>> GetListAsync(
+    public async Task<IReadOnlyList<PlaceItem>> GetListAsync(
         Guid? branchId, bool? isActive, DataScope scope, CancellationToken cancellationToken = default)
     {
-        var grounds = dbContext.Set<TrainingGround>().AsNoTracking();
+        var places = dbContext.Set<Place>().AsNoTracking();
         if (!scope.IsSchoolWide)
-            grounds = grounds.Where(ground => ground.BranchId == null || scope.BranchIds.Contains(ground.BranchId.Value));
+            places = places.Where(place => place.BranchId == null || scope.BranchIds.Contains(place.BranchId.Value));
 
         if (branchId is { } branch)
-            grounds = grounds.Where(ground => ground.BranchId == branch);
+            places = places.Where(place => place.BranchId == branch);
 
         if (isActive is { } active)
-            grounds = grounds.Where(ground => ground.IsActive == active);
+            places = places.Where(place => place.IsActive == active);
 
-        return await Items(grounds).ToListAsync(cancellationToken);
+        return await Items(places).ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<TrainingGroundItem?> GetAsync(Guid groundId, CancellationToken cancellationToken = default) =>
-        Items(dbContext.Set<TrainingGround>().AsNoTracking().Where(ground => ground.Id == groundId))
+    public Task<PlaceItem?> GetAsync(Guid placeId, CancellationToken cancellationToken = default) =>
+        Items(dbContext.Set<Place>().AsNoTracking().Where(place => place.Id == placeId))
             .FirstOrDefaultAsync(cancellationToken);
 
-    private IQueryable<TrainingGroundItem> Items(IQueryable<TrainingGround> grounds) =>
-        from ground in grounds
-        join branch in dbContext.Set<Branch>() on ground.BranchId equals (Guid?)branch.Id into branches
-        from branch in branches.DefaultIfEmpty()
-        orderby ground.Name, ground.Id
-        select new TrainingGroundItem(
-            ground.Id,
-            ground.Name,
-            ground.Address.City,
-            ground.Address.Street,
-            ground.Description,
-            ground.BranchId,
-            branch == null ? null : branch.Name,
-            ground.IsActive);
-}
-
-/// <summary>
-/// Reads driving routes without tracking; a route belongs to the branch of its ground, and a route without a ground or
-/// on a shared ground is in every scope.
-/// </summary>
-internal sealed class DrivingRouteQueries(AutoEliteDbContext dbContext) : IDrivingRouteQueries
-{
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<DrivingRouteItem>> GetListAsync(
-        DrivingRouteListFilter filter, DataScope scope, CancellationToken cancellationToken = default)
+    private IQueryable<PlaceItem> Items(IQueryable<Place> places)
     {
-        var rows = Rows();
-        if (!scope.IsSchoolWide)
-            rows = rows.Where(row => row.BranchId == null || scope.BranchIds.Contains(row.BranchId.Value));
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var monthAgo = now.AddDays(-UsageDays);
 
-        if (filter.AuthorId is { } authorId)
-            rows = rows.Where(row => row.AuthorId == authorId);
-
-        if (filter.TrainingGroundId is { } groundId)
-            rows = rows.Where(row => row.TrainingGroundId == groundId);
-
-        if (filter.IsActive is { } isActive)
-            rows = rows.Where(row => row.IsActive == isActive);
-
-        var found = await rows.OrderBy(row => row.Name).ThenBy(row => row.Id).ToListAsync(cancellationToken);
-
-        return [.. found.Select(ToItem)];
-    }
-
-    /// <inheritdoc />
-    public async Task<DrivingRouteItem?> GetAsync(Guid routeId, CancellationToken cancellationToken = default)
-    {
-        var row = await Rows().FirstOrDefaultAsync(found => found.Id == routeId, cancellationToken);
-
-        return row is null ? null : ToItem(row);
-    }
-
-    private static DrivingRouteItem ToItem(RouteRow row) =>
-        new(
-            row.Id, row.Name, row.Description, row.AuthorId,
-            PersonNames.Format(row.AuthorLastName, row.AuthorFirstName, row.AuthorMiddleName)!, row.TrainingGroundId,
-            row.TrainingGroundName, row.BranchId, row.IsActive);
-
-    private IQueryable<RouteRow> Rows() =>
-        from route in dbContext.Set<DrivingRoute>().AsNoTracking()
-        join author in dbContext.Set<User>() on route.AuthorId equals author.Id
-        join ground in dbContext.Set<TrainingGround>() on route.TrainingGroundId equals (Guid?)ground.Id into grounds
-        from ground in grounds.DefaultIfEmpty()
-        select new RouteRow
-        {
-            Id = route.Id,
-            Name = route.Name,
-            Description = route.Description,
-            AuthorId = route.AuthorId,
-            AuthorLastName = author.FullName.LastName,
-            AuthorFirstName = author.FullName.FirstName,
-            AuthorMiddleName = author.FullName.MiddleName,
-            TrainingGroundId = route.TrainingGroundId,
-            TrainingGroundName = ground == null ? null : ground.Name,
-            BranchId = ground == null ? null : ground.BranchId,
-            IsActive = route.IsActive
-        };
-
-    /// <summary>The columns of a route that the read model is built from.</summary>
-    private sealed class RouteRow
-    {
-        public Guid Id { get; init; }
-
-        public string Name { get; init; } = null!;
-
-        public string Description { get; init; } = null!;
-
-        public Guid AuthorId { get; init; }
-
-        public string AuthorLastName { get; init; } = null!;
-
-        public string AuthorFirstName { get; init; } = null!;
-
-        public string? AuthorMiddleName { get; init; }
-
-        public Guid? TrainingGroundId { get; init; }
-
-        public string? TrainingGroundName { get; init; }
-
-        public Guid? BranchId { get; init; }
-
-        public bool IsActive { get; init; }
+        return
+            from place in places
+            join branch in dbContext.Set<Branch>() on place.BranchId equals (Guid?)branch.Id into branches
+            from branch in branches.DefaultIfEmpty()
+            orderby place.Name, place.Id
+            select new PlaceItem(
+                place.Id,
+                place.Name,
+                place.Kind,
+                place.Address.City,
+                place.Address.Street,
+                place.MapLink,
+                place.Description,
+                place.BranchId,
+                branch == null ? null : branch.Name,
+                place.IsActive,
+                dbContext.Set<DrivingSlot>().Count(slot => slot.PlaceId == place.Id
+                    && slot.Time.StartUtc > monthAgo
+                    && slot.Time.StartUtc <= now
+                    && (slot.Status == DrivingSlotStatus.Booked || slot.Status == DrivingSlotStatus.Completed)));
     }
 }

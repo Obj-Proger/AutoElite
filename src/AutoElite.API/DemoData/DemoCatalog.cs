@@ -1,11 +1,11 @@
 namespace AutoElite.API.DemoData;
 
-/// <summary>A branch of the demo school with its training ground.</summary>
+/// <summary>A branch of the demo school with its place.</summary>
 /// <param name="Name">The name of the branch.</param>
 /// <param name="Address">The address of the office.</param>
 /// <param name="Phone">The phone of the office.</param>
-/// <param name="GroundName">The name of the training ground.</param>
-/// <param name="GroundAddress">The address of the training ground.</param>
+/// <param name="GroundName">The name of the place.</param>
+/// <param name="GroundAddress">The address of the place.</param>
 /// <param name="GroundDescription">What the ground has.</param>
 internal sealed record DemoBranch(
     string Name, string Address, string Phone, string GroundName, string GroundAddress, string GroundDescription);

@@ -3,7 +3,6 @@ using AutoElite.Client.Offline;
 using AutoElite.Client.Offline.Actions;
 using Microsoft.Data.Sqlite;
 using LeadRequest = AutoElite.Client.Api.Models.SubmitLeadRequestCommand;
-using Skill = AutoElite.Client.Api.Models.DrivingSkill;
 
 namespace AutoElite.API.Tests.Client.Offline;
 
@@ -59,6 +58,14 @@ public sealed class OfflineDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void GradeKeptByTheNameOfTheSkill_IsReadAsTheItemOfTheList()
+    {
+        var kept = System.Text.Json.JsonSerializer.Deserialize<DrivingSkillGrade>("""{"skill":"CityDriving","grade":4}""");
+
+        kept.Should().Be(new DrivingSkillGrade(AutoElite.Domain.Entities.BuiltInListItems.CityDriving.Id, 4));
+    }
+
+    [Fact]
     public async Task QueuedActions_OutliveTheApplication()
     {
         var booking = new BookDrivingSlot(Guid.NewGuid(), Guid.NewGuid());
@@ -68,7 +75,10 @@ public sealed class OfflineDatabaseTests : IDisposable
             Guid.NewGuid(),
             1.75m,
             "Уверенно на перекрёстках",
-            [new DrivingSkillGrade(Skill.CityDriving, 5), new DrivingSkillGrade(Skill.GearShifting, 3)]);
+            [new DrivingSkillGrade(Guid.NewGuid(), 5), new DrivingSkillGrade(Guid.NewGuid(), 3)],
+            "Нервничает в потоке",
+            41_300,
+            [Guid.NewGuid()]);
         var attendance = new MarkTheoryAttendance(
             Guid.NewGuid(),
             [new TheoryAttendanceMark(Guid.NewGuid(), IsPresent: true), new TheoryAttendanceMark(Guid.NewGuid(), false, "Болел")]);

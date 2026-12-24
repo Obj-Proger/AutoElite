@@ -61,11 +61,36 @@ public static class BuiltInListItems
     public static readonly BuiltInListItem OtherReason = new(
         new Guid("0193c0de-0002-7000-8000-000000000005"), SchoolList.LostReasons, "Other", 6);
 
+    /// <summary>Starting, stopping, speed and distance.</summary>
+    public static readonly BuiltInListItem VehicleControl = new(
+        new Guid("0193c0de-0003-7000-8000-000000000001"), SchoolList.DrivingSkills, "VehicleControl", 1);
+
+    /// <summary>Shifting gears.</summary>
+    public static readonly BuiltInListItem GearShifting = new(
+        new Guid("0193c0de-0003-7000-8000-000000000002"), SchoolList.DrivingSkills, "GearShifting", 2);
+
+    /// <summary>Manoeuvres on a training ground and in traffic.</summary>
+    public static readonly BuiltInListItem Manoeuvring = new(
+        new Guid("0193c0de-0003-7000-8000-000000000003"), SchoolList.DrivingSkills, "Manoeuvring", 3);
+
+    /// <summary>Following the traffic rules.</summary>
+    public static readonly BuiltInListItem TrafficRules = new(
+        new Guid("0193c0de-0003-7000-8000-000000000004"), SchoolList.DrivingSkills, "TrafficRules", 4);
+
+    /// <summary>Mirrors and watching the road.</summary>
+    public static readonly BuiltInListItem Observation = new(
+        new Guid("0193c0de-0003-7000-8000-000000000005"), SchoolList.DrivingSkills, "Observation", 5);
+
+    /// <summary>Driving in the city.</summary>
+    public static readonly BuiltInListItem CityDriving = new(
+        new Guid("0193c0de-0003-7000-8000-000000000006"), SchoolList.DrivingSkills, "CityDriving", 6);
+
     /// <summary>Gets every built-in item, list by list in their initial order.</summary>
     public static IReadOnlyList<BuiltInListItem> All { get; } =
     [
         Website, PhoneCall, WalkIn, Referral, SocialMedia, Advertising, OtherSource,
-        TooExpensive, OtherSchool, NoAnswer, ChangedMind, ScheduleMismatch, OtherReason
+        TooExpensive, OtherSchool, NoAnswer, ChangedMind, ScheduleMismatch, OtherReason,
+        VehicleControl, GearShifting, Manoeuvring, TrafficRules, Observation, CityDriving
     ];
 }
 

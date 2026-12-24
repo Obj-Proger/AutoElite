@@ -1,5 +1,4 @@
 using AutoElite.Application.Common.Authorization;
-using AutoElite.Application.DrivingRoutes;
 using AutoElite.Application.Vehicles;
 using AutoElite.Domain.Enums;
 using AutoElite.Infrastructure.Persistence.Queries;
@@ -20,8 +19,9 @@ public sealed class DrivingResourcePersistenceTests(DatabaseFixture database) : 
         Vehicle.Register(plate, "Lada", "Vesta", 2023, LicenseCategory.B, transmission, branchId, FixedClock.Default.UtcNow)
             .Value;
 
-    private static TrainingGround NewGround(string name, Guid? branchId) =>
-        TrainingGround.Create(name, Address.Create("Екатеринбург", "ул. Автодромная, 5").Value, "Площадка", branchId).Value;
+    private static Place NewPlace(string name, Guid? branchId) =>
+        Place.Create(
+            name, PlaceKind.TrainingGround, Address.Create("Екатеринбург", "ул. Автодромная, 5").Value, null, "Площадка", branchId).Value;
 
     private async Task SaveAsync(params object[] records)
     {
@@ -79,50 +79,22 @@ public sealed class DrivingResourcePersistenceTests(DatabaseFixture database) : 
     }
 
     [Fact]
-    public async Task Grounds_AreReadWithTheirAddressAndBranch()
+    public async Task Places_AreReadWithTheirAddressBranchAndLessonsOfTheMonth()
     {
         var branch = TrainingRecords.NewBranch();
-        var ground = NewGround($"Автодром {Guid.NewGuid():N}", branch.Id);
-        await SaveAsync(branch, ground);
+        var place = NewPlace($"Автодром {Guid.NewGuid():N}", branch.Id);
+        await SaveAsync(branch, place);
         await using var context = database.CreateContext();
-        var queries = new TrainingGroundQueries(context);
+        var queries = new PlaceQueries(context, TimeProvider.System);
 
-        var item = await queries.GetAsync(ground.Id, CancellationToken);
+        var item = await queries.GetAsync(place.Id, CancellationToken);
         var ofBranch = await queries.GetListAsync(branch.Id, true, DataScope.SchoolWide, CancellationToken);
 
         item!.City.Should().Be("Екатеринбург");
         item.Street.Should().Be("ул. Автодромная, 5");
+        item.Kind.Should().Be(PlaceKind.TrainingGround);
+        item.LessonsInMonth.Should().Be(0);
         item.BranchName.Should().Be(branch.Name);
-        ofBranch.Select(found => found.Id).Should().Equal(ground.Id);
-    }
-
-    [Fact]
-    public async Task Routes_TakeTheBranchOfTheirGroundAndShowSharedOnesInEveryScope()
-    {
-        var author = TrainingRecords.Person("Маршрутов");
-        var branch = TrainingRecords.NewBranch();
-        var otherBranch = TrainingRecords.NewBranch();
-        var ground = NewGround("Площадка филиала", branch.Id);
-        var otherGround = NewGround("Площадка другого филиала", otherBranch.Id);
-        var sharedGround = NewGround("Общая площадка", null);
-        var onGround = DrivingRoute.Create("Город", "Центр и кольцо", author.Id, ground.Id).Value;
-        var onOtherGround = DrivingRoute.Create("Трасса", "Объездная", author.Id, otherGround.Id).Value;
-        var onSharedGround = DrivingRoute.Create("Парковка", "Задний ход", author.Id, sharedGround.Id).Value;
-        var withoutGround = DrivingRoute.Create("Экзамен", "Маршрут ГИБДД", author.Id, null).Value;
-        await SaveAsync(
-            author, branch, otherBranch, ground, otherGround, sharedGround, onGround, onOtherGround, onSharedGround,
-            withoutGround);
-        await using var context = database.CreateContext();
-        var queries = new DrivingRouteQueries(context);
-
-        var scoped = await queries.GetListAsync(
-            new DrivingRouteListFilter(author.Id, null, null), DataScope.ForBranch(branch.Id), CancellationToken);
-        var item = await queries.GetAsync(onGround.Id, CancellationToken);
-
-        scoped.Select(route => route.Name).Should().Equal("Город", "Парковка", "Экзамен");
-        item!.AuthorName.Should().Be("Маршрутов Иван Петрович");
-        item.TrainingGroundName.Should().Be("Площадка филиала");
-        item.BranchId.Should().Be(branch.Id);
-        (await queries.GetAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
+        ofBranch.Select(found => found.Id).Should().Equal(place.Id);
     }
 }

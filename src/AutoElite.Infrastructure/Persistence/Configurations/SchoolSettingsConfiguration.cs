@@ -49,6 +49,10 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
         builder.Ignore(settings => settings.AdmissionRules);
         builder.Ignore(settings => settings.StateExamRules);
         builder.Ignore(settings => settings.TheoryRules);
+        builder.Ignore(settings => settings.PracticeRules);
         builder.HasOne<AdditionalService>().WithMany().HasForeignKey(settings => settings.ExamRetakeServiceId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<AdditionalService>().WithMany()
+            .HasForeignKey(settings => settings.MissedLessonServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -1,4 +1,6 @@
 using AutoElite.Application.Contracts;
+using AutoElite.Application.DrivingPractice;
+using AutoElite.Application.Lists;
 using AutoElite.Application.Settings;
 
 namespace AutoElite.Application.DrivingSlots.CompleteDrivingLesson;
@@ -7,6 +9,8 @@ namespace AutoElite.Application.DrivingSlots.CompleteDrivingLesson;
 internal sealed class CompleteDrivingLessonCommandHandler(
     DrivingSlotAccess slotAccess,
     IContractRepository contractRepository,
+    DrivingContractAccess contractAccess,
+    IListItemRepository listRepository,
     SchoolSettingsProvider settingsProvider,
     TimeProvider timeProvider) : ICommandHandler<CompleteDrivingLessonCommand>
 {
@@ -17,7 +21,7 @@ internal sealed class CompleteDrivingLessonCommandHandler(
         if (slotResult.IsFailure)
             return slotResult;
 
-        var gradesResult = CreateGrades(command.Grades ?? []);
+        var gradesResult = await CreateGradesAsync(command.Grades ?? [], cancellationToken);
         if (gradesResult.IsFailure)
             return gradesResult;
 
@@ -28,17 +32,30 @@ internal sealed class CompleteDrivingLessonCommandHandler(
 
         var settings = await settingsProvider.GetAsync(cancellationToken);
 
-        return slot.Complete(
-            contractResult.Value, command.ActualHours, gradesResult.Value, command.Note, settings.QualityWindowSize,
-            timeProvider.GetUtcNow().UtcDateTime);
+        var outcome = new LessonOutcome(
+            command.ActualHours, gradesResult.Value, command.Note, command.ColleagueNote, command.OdometerKm);
+        var result = slot.Complete(
+            contractResult.Value, outcome, settings.QualityWindowSize, timeProvider.GetUtcNow().UtcDateTime);
+
+        // The instructor opens grades to the student in the same form that records them.
+        if (result.IsSuccess && command.OpenSkillIds is { } openSkillIds)
+            (await contractAccess.ProfileAsync(contractResult.Value, cancellationToken)).OpenSkills(openSkillIds);
+
+        return result;
     }
 
-    private static Result<IReadOnlyList<SkillGrade>> CreateGrades(IReadOnlyList<SkillGradeInput> inputs)
+    private async Task<Result<IReadOnlyList<SkillGrade>>> CreateGradesAsync(
+        IReadOnlyList<SkillGradeInput> inputs, CancellationToken cancellationToken)
     {
+        // A skill hidden since the form was opened still counts: the lesson may have been recorded without a connection.
+        var skills = inputs.Count == 0 ? [] : await listRepository.GetListAsync(SchoolList.DrivingSkills, cancellationToken);
+        if (inputs.Any(input => skills.All(skill => skill.Id != input.SkillId)))
+            return Result.Failure<IReadOnlyList<SkillGrade>>(ApplicationErrors.NotFound<ListItem>());
+
         var grades = new List<SkillGrade>(inputs.Count);
         foreach (var input in inputs)
         {
-            var gradeResult = SkillGrade.Create(input.Skill, input.Grade);
+            var gradeResult = SkillGrade.Create(input.SkillId, input.Grade);
             if (gradeResult.IsFailure)
                 return Result.Failure<IReadOnlyList<SkillGrade>>(gradeResult.Error);
 

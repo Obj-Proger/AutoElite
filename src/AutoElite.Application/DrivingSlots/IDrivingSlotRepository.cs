@@ -10,8 +10,10 @@ public interface IDrivingSlotRepository : IRepository<DrivingSlot>
     /// <param name="instructorId">The instructor of the slot.</param>
     /// <param name="vehicleId">The vehicle of the slot.</param>
     /// <param name="time">The time of the slot.</param>
+    /// <param name="exceptSlotId">The slot being moved, left out; <see langword="null"/> for a new slot.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    Task<bool> HasOverlapAsync(Guid instructorId, Guid vehicleId, TimeInterval time, CancellationToken cancellationToken = default);
+    Task<bool> HasOverlapAsync(
+        Guid instructorId, Guid vehicleId, TimeInterval time, Guid? exceptSlotId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Determines whether the student has a booking that is not cancelled in another slot, not withdrawn, that
@@ -36,5 +38,12 @@ public interface IDrivingSlotRepository : IRepository<DrivingSlot>
     /// <param name="untilUtc">Only lessons that start no later than this UTC time.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<DrivingSlot>> GetBookedStartingBetweenAsync(
+        DateTime afterUtc, DateTime untilUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Loads the available slots that start after one UTC time and no later than another, the earliest first.</summary>
+    /// <param name="afterUtc">Only slots that start later than this UTC time.</param>
+    /// <param name="untilUtc">Only slots that start no later than this UTC time.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<DrivingSlot>> GetAvailableStartingBetweenAsync(
         DateTime afterUtc, DateTime untilUtc, CancellationToken cancellationToken = default);
 }

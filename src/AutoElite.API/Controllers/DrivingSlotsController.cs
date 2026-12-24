@@ -3,11 +3,13 @@ using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.DrivingSlots.BookDrivingSlot;
 using AutoElite.Application.DrivingSlots.CancelDrivingBooking;
 using AutoElite.Application.DrivingSlots.CompleteDrivingLesson;
+using AutoElite.Application.DrivingSlots.ForgiveMissedLesson;
 using AutoElite.Application.DrivingSlots.GetAvailableDrivingSlots;
 using AutoElite.Application.DrivingSlots.GetDrivingSchedule;
 using AutoElite.Application.DrivingSlots.GetDrivingSlot;
 using AutoElite.Application.DrivingSlots.GetMyDrivingLessons;
 using AutoElite.Application.DrivingSlots.MarkDrivingNoShow;
+using AutoElite.Application.DrivingSlots.MoveDrivingSlot;
 using AutoElite.Application.DrivingSlots.OfferDrivingSlot;
 using AutoElite.Application.DrivingSlots.RateDrivingLesson;
 using AutoElite.Application.DrivingSlots.WithdrawDrivingSlot;
@@ -81,10 +83,11 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
         Respond(await dispatcher.Send(new GetDrivingSlotQuery(slotId), cancellationToken));
 
     /// <summary>
-    /// Offers a slot of the signed-in instructor that starts in the future and lasts at most 4 hours. The slot takes the
-    /// licence category and the gearbox of the vehicle.
+    /// Offers a slot that starts in the future and lasts at most 4 hours; the slot takes the licence category and the
+    /// gearbox of the vehicle. An instructor offers their own; the office names the instructor. With a contract the
+    /// student is booked at once.
     /// </summary>
-    /// <param name="command">The vehicle, the time, the training ground and the route.</param>
+    /// <param name="command">The vehicle, the time, the place, the instructor and the contract to book.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     /// <returns>The identifier of the slot.</returns>
     [HttpPost]
@@ -95,8 +98,8 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
         RespondCreated(await dispatcher.Send(command, cancellationToken), nameof(GetSlot), "slotId");
 
     /// <summary>
-    /// Withdraws an available or booked slot of the signed-in instructor, with the reason; a booking of the slot is
-    /// cancelled and its student is notified.
+    /// Withdraws an available or booked slot, with the reason; a booking of the slot is cancelled and its student is
+    /// notified. An instructor withdraws their own slots, the office those of its branches.
     /// </summary>
     /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
     /// <param name="command">The reason.</param>
@@ -109,11 +112,12 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
         Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
 
     /// <summary>
-    /// Books an available slot for an active contract of the signed-in student whose licence category and gearbox match
-    /// the vehicle.
+    /// Books an available slot for an active contract whose licence category and gearbox match the vehicle. A student
+    /// books within the limits of the school; the student's own instructor and the office, without them, with a place and
+    /// a comment.
     /// </summary>
     /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
-    /// <param name="command">The contract.</param>
+    /// <param name="command">The contract, and from the staff the place and the comment.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPost("{slotId:guid}/book")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -124,8 +128,8 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
 
     /// <summary>
     /// Cancels the booking of a slot before the lesson starts, with the reason; the slot becomes available again. A
-    /// student cancels their own booking until the notice the school sets; the instructor of the slot and the staff of
-    /// the contract, until the start.
+    /// student who cancels later than the school asks for bears what the school set for a missed lesson; a cancellation
+    /// by the staff costs the student nothing.
     /// </summary>
     /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
     /// <param name="command">The reason.</param>
@@ -139,11 +143,50 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
         Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
 
     /// <summary>
-    /// Completes a booked lesson of the signed-in instructor that has started, with the actual hours, the skill grades
-    /// and a note; the hours count towards the practice of the contract.
+    /// Moves a slot that has not started to another time and, by the office, to another instructor or vehicle; the student
+    /// and both instructors are notified.
     /// </summary>
     /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
-    /// <param name="command">The hours, the grades and the note.</param>
+    /// <param name="command">The new time, instructor and vehicle.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{slotId:guid}/move")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> Move(Guid slotId, MoveDrivingSlotCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
+
+    /// <summary>Changes where a slot that has not ended starts: a place of the school, or one typed by hand.</summary>
+    /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
+    /// <param name="command">The place, or neither to leave it open.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{slotId:guid}/place")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> ChangePlace(
+        Guid slotId, ChangeDrivingSlotPlaceCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
+
+    /// <summary>Takes back what followed a missed lesson: the burned hours return, or the charged service is removed.</summary>
+    /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
+    /// <param name="bookingId">The missed booking; it takes the place of the one in the body.</param>
+    /// <param name="command">The reason.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPost("{slotId:guid}/bookings/{bookingId:guid}/forgive")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> Forgive(
+        Guid slotId, Guid bookingId, ForgiveMissedLessonCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { SlotId = slotId, BookingId = bookingId }, cancellationToken));
+
+    /// <summary>
+    /// Completes a booked lesson of the signed-in instructor that has started, with the actual hours, the skill grades,
+    /// the notes for the student and for colleagues and the odometer; the hours count towards the practice of the contract.
+    /// </summary>
+    /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
+    /// <param name="command">The hours, the grades, the notes and the skills whose grades the student sees.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     [HttpPost("{slotId:guid}/complete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -153,8 +196,8 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
         Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
 
     /// <summary>
-    /// Records that the student did not come to a booked lesson of the signed-in instructor that has started; no hours
-    /// are counted.
+    /// Records that the student did not come to a booked lesson of the signed-in instructor that has started; what
+    /// follows is set by the school.
     /// </summary>
     /// <param name="slotId">The slot; it takes the place of the one in the body.</param>
     /// <param name="command">The note, if any; an empty object for none.</param>

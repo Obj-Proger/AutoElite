@@ -78,6 +78,18 @@ public enum NotificationType
     /// <summary>A student the manager curates reported an attempt at the exam in the traffic police.</summary>
     StateExamReported = 25,
 
+    /// <summary>A student got, changed or lost their own driving instructor.</summary>
+    OwnInstructorChanged = 26,
+
+    /// <summary>A free driving window is offered to the student from the waiting list.</summary>
+    DrivingWindowOffered = 27,
+
+    /// <summary>A booked driving lesson was moved.</summary>
+    DrivingLessonMoved = 28,
+
+    /// <summary>A missed driving lesson cost the student something, or the school took it back.</summary>
+    DrivingLessonMissed = 29,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }

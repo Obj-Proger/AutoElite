@@ -12,7 +12,8 @@ public interface IStudentCardQueries
 
     /// <summary>
     /// Determines whether an instructor teaches a student: the student booked a slot of the driving instructor, the
-    /// booking not cancelled, or is enrolled, not withdrawn, in an active group of the theory instructor.
+    /// booking not cancelled, chose the instructor as their own, or is enrolled, not withdrawn, in an active group of the
+    /// theory instructor.
     /// </summary>
     /// <param name="studentId">The student.</param>
     /// <param name="instructorId">The instructor.</param>

@@ -25,8 +25,9 @@ public class DrivingSlotQueryHandlerTests
         new() { UserId = studentId, Roles = new HashSet<UserRole> { UserRole.Student } };
 
     private static DrivingSlotItem Slot(Guid instructorId, Guid? branchId = null) => new(
-        Guid.CreateVersion7(), instructorId, "Sidorov Sergey", Guid.CreateVersion7(), "A123BC66", "Lada Vesta", LicenseCategory.B,
-        Transmission.Manual, branchId, null, null, null, null, null, _from.AddHours(10), _from.AddHours(12), DrivingSlotStatus.Available);
+        Guid.CreateVersion7(), instructorId, "Sidorov Sergey", null, Guid.CreateVersion7(), "A123BC66", "Lada Vesta", LicenseCategory.B,
+        Transmission.Manual, branchId, null, null, null, null, _from.AddHours(10), _from.AddHours(12),
+        DrivingSlotStatus.Available, null, null);
 
     private ContractDetails SeedContract(
         Guid studentId,
@@ -124,7 +125,7 @@ public class DrivingSlotQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         _queries.LastAvailableCall.Should().Be((
-            new AvailableDrivingSlotFilter(_period, TestData.Now, LicenseCategory.B, Transmission.Automatic, instructorId),
+            new AvailableDrivingSlotFilter(_period, TestData.Now, LicenseCategory.B, Transmission.Automatic, instructorId, studentId),
             DataScope.ForBranch(branchId)));
     }
 
@@ -167,7 +168,7 @@ public class DrivingSlotQueryHandlerTests
     {
         var studentId = Guid.CreateVersion7();
 
-        var result = await new GetMyDrivingLessonsQueryHandler(_queries, Student(studentId))
+        var result = await new GetMyDrivingLessonsQueryHandler(_queries, new FakePracticeProfileRepository(), Student(studentId))
             .Handle(new GetMyDrivingLessonsQuery(_from, _to), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();

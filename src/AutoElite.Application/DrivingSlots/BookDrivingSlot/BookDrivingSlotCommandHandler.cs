@@ -1,49 +1,73 @@
 using AutoElite.Application.Contracts;
+using AutoElite.Application.DrivingPractice;
+using AutoElite.Application.Places;
 
 namespace AutoElite.Application.DrivingSlots.BookDrivingSlot;
 
 /// <summary>
-/// Checks that the contract is the caller's own or, for a manager or an administrator, inside their branch scope, and
-/// that its student is free at that time, and books the slot. A manager books for a student only while the school
-/// allows managers to manage bookings.
+/// Books the window for the caller's own contract within the limits of booking, or for a student of the staff without
+/// them. In both cases the student must be free at that time, and a window held for another student is refused.
 /// </summary>
 internal sealed class BookDrivingSlotCommandHandler(
     IDrivingSlotRepository slotRepository,
     IContractRepository contractRepository,
+    IRepository<Place> placeRepository,
+    StudentBookings studentBookings,
+    StaffBookings staffBookings,
+    WindowOffers windowOffers,
     ICurrentUser currentUser,
-    IPermissions permissions,
     TimeProvider timeProvider) : ICommandHandler<BookDrivingSlotCommand>
 {
-    private static readonly UserRole[] _staffRoles = [UserRole.Administrator, UserRole.Manager];
-
     /// <inheritdoc />
     public async Task<Result> Handle(BookDrivingSlotCommand command, CancellationToken cancellationToken)
     {
-        var callerId = currentUser.GetRequiredUserId();
         var contract = await contractRepository.GetByIdAsync(command.ContractId, cancellationToken);
         if (contract is null)
             return Result.Failure(ApplicationErrors.NotFound<Contract>());
 
-        // A contract of another student is not found for a student, as one outside the scope is for the staff.
-        var isOwn = contract.StudentId == callerId;
-        var isStaff = currentUser.IsInRole(UserRole.Manager) || currentUser.IsInRole(UserRole.Administrator);
-        if (!isOwn && !(isStaff && DataScope.For(currentUser).Includes(contract.BranchId)))
+        var slot = await slotRepository.GetByIdAsync(command.SlotId, cancellationToken);
+        if (contract.StudentId == currentUser.GetRequiredUserId())
+            return await BookOwnAsync(contract, slot, command.Comment, cancellationToken);
+
+        // Anyone else without a right to the contract learns nothing about it, the slot included.
+        if (!currentUser.IsInAnyRole(UserRole.DrivingInstructor, UserRole.Manager, UserRole.Administrator))
             return Result.Failure(ApplicationErrors.NotFound<Contract>());
 
-        if (!isOwn && !await permissions.AllowsAsync(Permission.ManageDrivingBookings, _staffRoles, cancellationToken))
-            return Result.Failure(ApplicationErrors.Auth.PermissionNotGranted);
-
-        var slot = await slotRepository.GetByIdAsync(command.SlotId, cancellationToken);
         if (slot is null)
             return Result.Failure(ApplicationErrors.NotFound<DrivingSlot>());
 
-        var bookingResult = slot.Book(contract, timeProvider.GetUtcNow().UtcDateTime, isOwn ? null : callerId);
+        var bookingResult = await staffBookings.BookAsync(slot, contract.Id, command.Comment, cancellationToken);
+        if (bookingResult.IsFailure || (command.PlaceId is null && string.IsNullOrWhiteSpace(command.PlaceText)))
+            return bookingResult;
+
+        var placeResult = await PlaceChecks.LoadAsync(
+            placeRepository, command.PlaceId, command.PlaceText, DataScope.For(currentUser), cancellationToken);
+
+        return placeResult.IsFailure ? placeResult : slot.ChangePlace(placeResult.Value);
+    }
+
+    private async Task<Result> BookOwnAsync(
+        Contract contract, DrivingSlot? slot, string? comment, CancellationToken cancellationToken)
+    {
+        if (slot is null)
+            return Result.Failure(ApplicationErrors.NotFound<DrivingSlot>());
+
+        // The state is read before the booking: afterwards it would count itself.
+        var limits = await studentBookings.CheckAsync(contract, slot, null, cancellationToken);
+
+        var bookingResult = slot.Book(contract, timeProvider.GetUtcNow().UtcDateTime, null, comment);
         if (bookingResult.IsFailure)
             return bookingResult;
 
         // Checked after the domain rules, so that a slot that cannot be booked anyway reports why.
-        return await slotRepository.StudentHasBookingAtAsync(contract.StudentId, slot.Time, slot.Id, cancellationToken)
-            ? Result.Failure(ApplicationErrors.DrivingSlot.StudentBusy)
-            : Result.Success();
+        if (await slotRepository.StudentHasBookingAtAsync(contract.StudentId, slot.Time, slot.Id, cancellationToken))
+            return Result.Failure(ApplicationErrors.DrivingSlot.StudentBusy);
+
+        if (limits.IsFailure)
+            return limits;
+
+        await windowOffers.OnBookedAsync(contract, slot, cancellationToken);
+
+        return Result.Success();
     }
 }

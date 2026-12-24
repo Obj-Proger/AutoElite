@@ -20,6 +20,14 @@ internal sealed class ListItemQueries(AutoEliteDbContext dbContext) : IListItemQ
 
     private async Task<Dictionary<Guid, int>> UsesAsync(SchoolList list, CancellationToken cancellationToken)
     {
+        if (list == SchoolList.DrivingSkills)
+        {
+            return await dbContext.Set<DrivingBooking>().AsNoTracking()
+                .SelectMany(booking => booking.SkillGrades)
+                .GroupBy(grade => grade.SkillId)
+                .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+        }
+
         var leads = dbContext.Set<Lead>().AsNoTracking();
         var counts = list switch
         {

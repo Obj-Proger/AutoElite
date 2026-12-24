@@ -19,10 +19,11 @@ internal sealed class DrivingSlotConfiguration : IEntityTypeConfiguration<Drivin
         builder.ComplexProperty(slot => slot.Time, time => time.MapTime());
         builder.HasOne<User>().WithMany().HasForeignKey(slot => slot.InstructorId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Vehicle>().WithMany().HasForeignKey(slot => slot.VehicleId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<TrainingGround>().WithMany()
-            .HasForeignKey(slot => slot.TrainingGroundId)
+        builder.HasOne<Place>().WithMany()
+            .HasForeignKey(slot => slot.PlaceId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<DrivingRoute>().WithMany().HasForeignKey(slot => slot.RouteId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(slot => slot.PlaceText).HasMaxLength(LessonPlace.MaxTextLength);
+        builder.HasOne<User>().WithMany().HasForeignKey(slot => slot.HeldForStudentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(slot => slot.Status);
 
         builder.HasMany(slot => slot.Bookings).WithOne().HasForeignKey(SlotKey).OnDelete(DeleteBehavior.Cascade);
@@ -43,6 +44,10 @@ internal sealed class DrivingBookingConfiguration : IEntityTypeConfiguration<Dri
 
         builder.Property(booking => booking.CancellationReason).HasMaxLength(DrivingSlot.MaxReasonLength);
         builder.Property(booking => booking.InstructorNote).HasMaxLength(DrivingSlot.MaxNoteLength);
+        builder.Property(booking => booking.ColleagueNote).HasMaxLength(DrivingSlot.MaxNoteLength);
+        builder.Property(booking => booking.BookingComment).HasMaxLength(DrivingSlot.MaxReasonLength);
+        builder.Property(booking => booking.ForgivenessReason).HasMaxLength(DrivingSlot.MaxReasonLength);
+        builder.Property(booking => booking.BurnedHours).HasPrecision(HoursPrecision, Contract.GradeDecimals);
         builder.Property(booking => booking.StudentComment).HasMaxLength(DrivingSlot.MaxNoteLength);
         builder.Property(booking => booking.ActualHours).HasPrecision(HoursPrecision, Contract.GradeDecimals);
         builder.OwnsMany(booking => booking.SkillGrades, grades =>
@@ -50,7 +55,7 @@ internal sealed class DrivingBookingConfiguration : IEntityTypeConfiguration<Dri
             grades.ToJson();
 
             // Get-only properties of a value object are not mapped by convention; the constructor needs them.
-            grades.Property(grade => grade.Skill);
+            grades.Property(grade => grade.SkillId);
             grades.Property(grade => grade.Grade);
         });
         builder.Navigation(booking => booking.SkillGrades).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -60,5 +65,7 @@ internal sealed class DrivingBookingConfiguration : IEntityTypeConfiguration<Dri
         builder.HasOne<User>().WithMany()
             .HasForeignKey(booking => booking.CancelledByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(booking => booking.BookedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(booking => booking.ForgivenByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

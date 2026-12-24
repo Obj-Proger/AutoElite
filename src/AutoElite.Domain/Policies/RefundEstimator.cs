@@ -42,7 +42,8 @@ public static class RefundEstimator
         var planned = Math.Max(attended, plannedTheoryLessons);
         var theoryUsed = planned == 0 ? 0m : Round(theoryPrice * attended / planned, currency);
 
-        var practiceDone = Math.Max(0m, contract.CompletedPracticeHours);
+        // Hours written off for missed lessons are spent as well: the instructor and the vehicle waited for the student.
+        var practiceDone = Math.Max(0m, contract.CompletedPracticeHours + contract.BurnedPracticeHours);
         var practiceUsed = coursePracticeHours <= 0
             ? 0m
             : Round(practicePrice * Math.Min(practiceDone, coursePracticeHours) / coursePracticeHours, currency);
@@ -72,7 +73,7 @@ public static class RefundEstimator
 /// <summary>A hint of how much of a contract's paid amount can be returned.</summary>
 /// <param name="Paid">What was paid and not yet returned.</param>
 /// <param name="Theory">The theory: its price on the contract, the lessons attended out of the course's, and their cost.</param>
-/// <param name="Practice">The driving: its price on the contract, the hours done out of the course's, and their cost.</param>
+/// <param name="Practice">The driving: its price on the contract, the hours driven and written off out of the course's, and their cost.</param>
 /// <param name="ServicesProvided">The cost of the additional services already provided.</param>
 /// <param name="Refundable">What can be returned: the paid amount less the three costs, never below zero.</param>
 public sealed record RefundEstimate(

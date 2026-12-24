@@ -550,37 +550,6 @@ public static class DomainErrors
         public static readonly Error AlreadyDeleted = new("Document.AlreadyDeleted", "The document is already deleted.", ErrorType.Conflict);
     }
 
-    /// <summary>Errors related to the <see cref="Entities.DrivingRoute"/> aggregate.</summary>
-    public static class DrivingRoute
-    {
-        /// <summary>The name is null, empty, or whitespace.</summary>
-        public static readonly Error NameEmpty = new("DrivingRoute.NameEmpty", "Route name cannot be empty.", ErrorType.Validation);
-
-        /// <summary>The name exceeds the maximum allowed length.</summary>
-        public static readonly Error NameTooLong = new("DrivingRoute.NameTooLong", "Route name exceeds the maximum allowed length.", ErrorType.Validation);
-
-        /// <summary>The description is null, empty, or whitespace.</summary>
-        public static readonly Error DescriptionEmpty = new("DrivingRoute.DescriptionEmpty", "Route description cannot be empty.", ErrorType.Validation);
-
-        /// <summary>The description exceeds the maximum allowed length.</summary>
-        public static readonly Error DescriptionTooLong = new("DrivingRoute.DescriptionTooLong", "Route description exceeds the maximum allowed length.", ErrorType.Validation);
-
-        /// <summary>The author identifier is an empty GUID.</summary>
-        public static readonly Error AuthorIdEmpty = new("DrivingRoute.AuthorIdEmpty", "Author ID cannot be an empty GUID.", ErrorType.Validation);
-
-        /// <summary>The training ground identifier was provided but is an empty GUID.</summary>
-        public static readonly Error TrainingGroundIdEmpty = new("DrivingRoute.TrainingGroundIdEmpty", "Training ground ID cannot be an empty GUID.", ErrorType.Validation);
-
-        /// <summary>The route is already active, so activating it again is not a valid transition.</summary>
-        public static readonly Error AlreadyActive = new("DrivingRoute.AlreadyActive", "Route is already active.", ErrorType.Conflict);
-
-        /// <summary>The route is already inactive, so deactivating it again is not a valid transition.</summary>
-        public static readonly Error AlreadyInactive = new("DrivingRoute.AlreadyInactive", "Route is already inactive.", ErrorType.Conflict);
-
-        /// <summary>The operation modifies an inactive route, which is not allowed.</summary>
-        public static readonly Error CannotModifyInactive = new("DrivingRoute.CannotModifyInactive", "An inactive route cannot be modified. Reactivate it first.", ErrorType.Conflict);
-    }
-
     /// <summary>Errors related to the <see cref="Entities.DrivingSlot"/> aggregate.</summary>
     public static class DrivingSlot
     {
@@ -590,11 +559,8 @@ public static class DomainErrors
         /// <summary>The vehicle is out of service.</summary>
         public static readonly Error VehicleInactive = new("DrivingSlot.VehicleInactive", "An inactive vehicle cannot be used for a slot.", ErrorType.Conflict);
 
-        /// <summary>The training ground is no longer used.</summary>
-        public static readonly Error TrainingGroundInactive = new("DrivingSlot.TrainingGroundInactive", "An inactive training ground cannot be used for a slot.", ErrorType.Conflict);
-
-        /// <summary>The route is no longer used.</summary>
-        public static readonly Error RouteInactive = new("DrivingSlot.RouteInactive", "An inactive route cannot be used for a slot.", ErrorType.Conflict);
+        /// <summary>The place is no longer used.</summary>
+        public static readonly Error PlaceInactive = new("DrivingSlot.PlaceInactive", "An inactive place cannot be used for a slot.", ErrorType.Conflict);
 
         /// <summary>The slot would start at or before the current time.</summary>
         public static readonly Error StartInPast = new("DrivingSlot.StartInPast", "A slot must start in the future.", ErrorType.Validation);
@@ -656,8 +622,65 @@ public static class DomainErrors
         /// <summary>The vehicle's gearbox differs from the one the contract trains on.</summary>
         public static readonly Error TransmissionMismatch = new("DrivingSlot.TransmissionMismatch", "The vehicle has a different transmission than the contract.", ErrorType.Conflict);
 
-        /// <summary>The student cancels later than the school allows; only staff can cancel now.</summary>
-        public static readonly Error TooLateToCancel = new("DrivingSlot.TooLateToCancel", "It is too late to cancel this lesson yourself; contact the instructor or the school.", ErrorType.Conflict);
+        /// <summary>The place in the instructor's own words is too long.</summary>
+        public static readonly Error PlaceTextTooLong = new(
+            "DrivingSlot.PlaceTextTooLong", "The place exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The window is held for a student from the waiting list.</summary>
+        public static readonly Error HeldForAnother = new(
+            "DrivingSlot.HeldForAnother", "The window is held for another student from the waiting list.", ErrorType.Conflict);
+
+        /// <summary>The comment to the student is too long.</summary>
+        public static readonly Error BookingCommentTooLong = new(
+            "DrivingSlot.BookingCommentTooLong", "Comment exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The odometer reading is below zero or too high.</summary>
+        public static readonly Error OdometerOutOfRange = new(
+            "DrivingSlot.OdometerOutOfRange", "The odometer reading is not valid.", ErrorType.Validation);
+
+        /// <summary>The missed lesson cost nothing, or it was taken back before.</summary>
+        public static readonly Error NothingToForgive = new(
+            "DrivingSlot.NothingToForgive", "Nothing was written off or charged for this lesson, or it has been returned already.", ErrorType.Conflict);
+
+        /// <summary>The window is later than booking is open for.</summary>
+        public static readonly Error BookingNotOpenYet = new(
+            "DrivingSlot.BookingNotOpenYet", "Booking is not open that far ahead yet.", ErrorType.Conflict);
+
+        /// <summary>The student has as many lessons ahead as allowed.</summary>
+        public static readonly Error TooManyActiveBookings = new(
+            "DrivingSlot.TooManyActiveBookings", "You already have as many lessons ahead as the school allows. Book the next one after a lesson.", ErrorType.Conflict);
+
+        /// <summary>The student would drive too many hours in a day.</summary>
+        public static readonly Error DayLimitReached = new(
+            "DrivingSlot.DayLimitReached", "That would be more driving hours in a day than the school allows.", ErrorType.Conflict);
+
+        /// <summary>The student would drive too many hours in a week.</summary>
+        public static readonly Error WeekLimitReached = new(
+            "DrivingSlot.WeekLimitReached", "That would be more driving hours in a week than the school allows.", ErrorType.Conflict);
+
+        /// <summary>The contract has too few driving hours left.</summary>
+        public static readonly Error NoHoursLeft = new(
+            "DrivingSlot.NoHoursLeft", "The contract has not enough driving hours left. Extra hours can be bought at the school.", ErrorType.Conflict);
+
+        /// <summary>The payments do not cover the hours yet.</summary>
+        public static readonly Error HoursNotPaid = new(
+            "DrivingSlot.HoursNotPaid", "Only paid hours can be booked. Pay the next part to book the lesson.", ErrorType.Conflict);
+
+        /// <summary>A payment is overdue.</summary>
+        public static readonly Error OverdueDebt = new(
+            "DrivingSlot.OverdueDebt", "Booking is closed until the overdue payment is made.", ErrorType.Conflict);
+
+        /// <summary>Only the own instructor may be booked, and none is chosen.</summary>
+        public static readonly Error OwnInstructorNotChosen = new(
+            "DrivingSlot.OwnInstructorNotChosen", "Choose your instructor first.", ErrorType.Conflict);
+
+        /// <summary>The window is of another instructor, which the school does not allow.</summary>
+        public static readonly Error OwnInstructorOnly = new(
+            "DrivingSlot.OwnInstructorOnly", "The school lets you book only with your own instructor.", ErrorType.Conflict);
+
+        /// <summary>Another instructor is allowed only when the own one has no windows.</summary>
+        public static readonly Error OwnInstructorHasWindows = new(
+            "DrivingSlot.OwnInstructorHasWindows", "Your own instructor has free windows in the coming days. Book with them.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.Email"/> validation.</summary>
@@ -1406,16 +1429,99 @@ public static class DomainErrors
         /// <summary>A rule of the theory is out of range.</summary>
         public static readonly Error TheoryRulesOutOfRange = new(
             "SchoolSettings.TheoryRulesOutOfRange", "A rule of the theory is out of range.", ErrorType.Validation);
+
+        /// <summary>A rule of the practice is out of range.</summary>
+        public static readonly Error PracticeRulesOutOfRange = new(
+            "SchoolSettings.PracticeRulesOutOfRange", "A rule of the driving practice is out of range.", ErrorType.Validation);
+
+        /// <summary>Missed lessons are charged, but no service is chosen.</summary>
+        public static readonly Error MissedLessonServiceRequired = new(
+            "SchoolSettings.MissedLessonServiceRequired", "Choose the service to charge for a missed lesson.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="ValueObjects.SkillGrade"/> validation.</summary>
     public static class SkillGrade
     {
-        /// <summary>The skill is not a defined <see cref="Enums.DrivingSkill"/> value.</summary>
-        public static readonly Error SkillNotDefined = new("SkillGrade.SkillNotDefined", "Skill is not valid.", ErrorType.Validation);
 
         /// <summary>The grade is outside 1..5.</summary>
         public static readonly Error GradeOutOfRange = new("SkillGrade.GradeOutOfRange", "Skill grade must be between 1 and 5.", ErrorType.Validation);
+
+        /// <summary>The skill identifier is an empty GUID.</summary>
+        public static readonly Error SkillIdEmpty = new(
+            "SkillGrade.SkillIdEmpty", "Skill ID cannot be an empty GUID.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.PracticeProfile"/> aggregate.</summary>
+    public static class PracticeProfile
+    {
+        /// <summary>The instructor identifier is an empty GUID.</summary>
+        public static readonly Error InstructorIdEmpty = new(
+            "PracticeProfile.InstructorIdEmpty", "Instructor ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The identifier of the user making the change is an empty GUID.</summary>
+        public static readonly Error UserIdEmpty = new(
+            "PracticeProfile.UserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The instructor is the student's own already.</summary>
+        public static readonly Error SameInstructor = new(
+            "PracticeProfile.SameInstructor", "This instructor is already the student's own.", ErrorType.Conflict);
+
+        /// <summary>The student has no own instructor.</summary>
+        public static readonly Error NoInstructor = new(
+            "PracticeProfile.NoInstructor", "The student has no own instructor.", ErrorType.Conflict);
+
+        /// <summary>No reason was given.</summary>
+        public static readonly Error ReasonEmpty = new("PracticeProfile.ReasonEmpty", "A reason is required.", ErrorType.Validation);
+
+        /// <summary>The reason is too long.</summary>
+        public static readonly Error ReasonTooLong = new(
+            "PracticeProfile.ReasonTooLong", "Reason exceeds the maximum allowed length.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.TypicalWeek"/> aggregate.</summary>
+    public static class TypicalWeek
+    {
+        /// <summary>The length of a lesson is out of range.</summary>
+        public static readonly Error LessonMinutesOutOfRange = new(
+            "TypicalWeek.LessonMinutesOutOfRange", "A lesson lasts from 30 minutes to 4 hours.", ErrorType.Validation);
+
+        /// <summary>The day of the week is not defined.</summary>
+        public static readonly Error DayNotDefined = new(
+            "TypicalWeek.DayNotDefined", "The day of the week is not valid.", ErrorType.Validation);
+
+        /// <summary>A day has too many windows.</summary>
+        public static readonly Error TooManyWindows = new(
+            "TypicalWeek.TooManyWindows", "There are too many windows on one day.", ErrorType.Validation);
+
+        /// <summary>A window would end after midnight.</summary>
+        public static readonly Error WindowAfterMidnight = new(
+            "TypicalWeek.WindowAfterMidnight", "A lesson must end on the day it starts.", ErrorType.Validation);
+
+        /// <summary>Two windows of a day overlap.</summary>
+        public static readonly Error WindowsOverlap = new(
+            "TypicalWeek.WindowsOverlap", "Windows of one day overlap.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to the <see cref="Entities.WaitingListEntry"/> aggregate.</summary>
+    public static class WaitingList
+    {
+        /// <summary>The student no longer waits.</summary>
+        public static readonly Error NotWaiting = new(
+            "WaitingList.NotWaiting", "The student is not in the waiting list.", ErrorType.Conflict);
+
+        /// <summary>No window is held for the student.</summary>
+        public static readonly Error NoOffer = new("WaitingList.NoOffer", "No window is held for the student.", ErrorType.Conflict);
+
+        /// <summary>No day of the week is chosen.</summary>
+        public static readonly Error DaysEmpty = new("WaitingList.DaysEmpty", "Choose at least one day of the week.", ErrorType.Validation);
+
+        /// <summary>The time ends before it begins.</summary>
+        public static readonly Error TimeNotValid = new(
+            "WaitingList.TimeNotValid", "The end of the time must be later than the beginning.", ErrorType.Validation);
+
+        /// <summary>The last day is in the past or too far ahead.</summary>
+        public static readonly Error UntilDateOutOfRange = new(
+            "WaitingList.UntilDateOutOfRange", "The last day must be within 90 days from today.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.StaffTask"/> aggregate.</summary>
@@ -1821,29 +1927,37 @@ public static class DomainErrors
         public static readonly Error EndNotAfterStart = new("TimeInterval.EndNotAfterStart", "End must be later than start.", ErrorType.Validation);
     }
 
-    /// <summary>Errors related to the <see cref="Entities.TrainingGround"/> aggregate.</summary>
-    public static class TrainingGround
+    /// <summary>Errors related to the <see cref="Entities.Place"/> aggregate.</summary>
+    public static class Place
     {
         /// <summary>The name is null, empty, or whitespace.</summary>
-        public static readonly Error NameEmpty = new("TrainingGround.NameEmpty", "Training ground name cannot be empty.", ErrorType.Validation);
+        public static readonly Error NameEmpty = new("Place.NameEmpty", "Place name cannot be empty.", ErrorType.Validation);
 
         /// <summary>The name exceeds the maximum allowed length.</summary>
-        public static readonly Error NameTooLong = new("TrainingGround.NameTooLong", "Training ground name exceeds the maximum allowed length.", ErrorType.Validation);
+        public static readonly Error NameTooLong = new("Place.NameTooLong", "Place name exceeds the maximum allowed length.", ErrorType.Validation);
 
         /// <summary>The description exceeds the maximum allowed length.</summary>
-        public static readonly Error DescriptionTooLong = new("TrainingGround.DescriptionTooLong", "Description exceeds the maximum allowed length.", ErrorType.Validation);
+        public static readonly Error DescriptionTooLong = new("Place.DescriptionTooLong", "Description exceeds the maximum allowed length.", ErrorType.Validation);
 
         /// <summary>The branch identifier was provided but is an empty GUID.</summary>
-        public static readonly Error BranchIdEmpty = new("TrainingGround.BranchIdEmpty", "Branch ID cannot be an empty GUID.", ErrorType.Validation);
+        public static readonly Error BranchIdEmpty = new("Place.BranchIdEmpty", "Branch ID cannot be an empty GUID.", ErrorType.Validation);
 
-        /// <summary>The training ground is already active, so activating it again is not a valid transition.</summary>
-        public static readonly Error AlreadyActive = new("TrainingGround.AlreadyActive", "Training ground is already active.", ErrorType.Conflict);
+        /// <summary>The place is already active, so activating it again is not a valid transition.</summary>
+        public static readonly Error AlreadyActive = new("Place.AlreadyActive", "Place is already active.", ErrorType.Conflict);
 
-        /// <summary>The training ground is already inactive, so deactivating it again is not a valid transition.</summary>
-        public static readonly Error AlreadyInactive = new("TrainingGround.AlreadyInactive", "Training ground is already inactive.", ErrorType.Conflict);
+        /// <summary>The place is already inactive, so deactivating it again is not a valid transition.</summary>
+        public static readonly Error AlreadyInactive = new("Place.AlreadyInactive", "Place is already inactive.", ErrorType.Conflict);
 
-        /// <summary>The operation modifies an inactive training ground, which is not allowed.</summary>
-        public static readonly Error CannotModifyInactive = new("TrainingGround.CannotModifyInactive", "An inactive training ground cannot be modified. Reactivate it first.", ErrorType.Conflict);
+        /// <summary>The operation modifies an inactive place, which is not allowed.</summary>
+        public static readonly Error CannotModifyInactive = new("Place.CannotModifyInactive", "An inactive place cannot be modified. Reactivate it first.", ErrorType.Conflict);
+
+        /// <summary>The kind is not a defined value.</summary>
+        public static readonly Error KindNotDefined = new(
+            "Place.KindNotDefined", "The kind of the place is not valid.", ErrorType.Validation);
+
+        /// <summary>The map link is not a web address.</summary>
+        public static readonly Error MapLinkNotValid = new(
+            "Place.MapLinkNotValid", "The map link must be a web address.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to the <see cref="Entities.User"/> entity.</summary>

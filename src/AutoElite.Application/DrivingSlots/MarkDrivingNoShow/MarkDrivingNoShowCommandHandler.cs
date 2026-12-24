@@ -1,4 +1,5 @@
 using AutoElite.Application.Contracts;
+using AutoElite.Application.DrivingPractice;
 
 namespace AutoElite.Application.DrivingSlots.MarkDrivingNoShow;
 
@@ -6,6 +7,7 @@ namespace AutoElite.Application.DrivingSlots.MarkDrivingNoShow;
 internal sealed class MarkDrivingNoShowCommandHandler(
     DrivingSlotAccess slotAccess,
     IContractRepository contractRepository,
+    MissedLessons missedLessons,
     TimeProvider timeProvider) : ICommandHandler<MarkDrivingNoShowCommand>
 {
     /// <inheritdoc />
@@ -20,6 +22,8 @@ internal sealed class MarkDrivingNoShowCommandHandler(
         if (contractResult.IsFailure)
             return contractResult;
 
-        return slot.MarkNoShow(contractResult.Value, command.Note, timeProvider.GetUtcNow().UtcDateTime);
+        return slot.MarkNoShow(
+            contractResult.Value, command.Note, command.ColleagueNote, await missedLessons.TermsAsync(cancellationToken),
+            timeProvider.GetUtcNow().UtcDateTime);
     }
 }

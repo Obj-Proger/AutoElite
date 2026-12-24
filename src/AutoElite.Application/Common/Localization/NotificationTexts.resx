@@ -43,11 +43,35 @@
   <data name="DrivingLessonBookedForStudent.Title" xml:space="preserve">
     <value>Driving lesson booked for you</value>
   </data>
+  <data name="DrivingLessonMoved.Body" xml:space="preserve">
+    <value>Your driving lesson moved from {0:MMMM d 'at' h:mm tt} to {1:MMMM d 'at' h:mm tt}, instructor {2}.</value>
+  </data>
+  <data name="DrivingLessonMoved.Title" xml:space="preserve">
+    <value>Lesson moved</value>
+  </data>
+  <data name="DrivingLessonMovedInstructor.Body" xml:space="preserve">
+    <value>{0}: the lesson moved from {1:MMMM d 'at' h:mm tt} to {2:MMMM d 'at' h:mm tt}, instructor {3}.</value>
+  </data>
+  <data name="DrivingLessonMovedInstructor.Title" xml:space="preserve">
+    <value>Lesson moved</value>
+  </data>
   <data name="DrivingLessonReminder.Body" xml:space="preserve">
     <value>Your driving lesson is on {0:MMMM d 'at' h:mm tt}.</value>
   </data>
   <data name="DrivingLessonReminder.Title" xml:space="preserve">
     <value>Lesson reminder</value>
+  </data>
+  <data name="DrivingWindowForAll.Body" xml:space="preserve">
+    <value>Driving on {0:MMMM d 'at' h:mm tt} with {1}. Everybody sees it, so be the first to book.</value>
+  </data>
+  <data name="DrivingWindowForAll.Title" xml:space="preserve">
+    <value>A window opened</value>
+  </data>
+  <data name="DrivingWindowHeld.Body" xml:space="preserve">
+    <value>Driving on {0:MMMM d 'at' h:mm tt} with {1}. Held for you until {2:h:mm tt}.</value>
+  </data>
+  <data name="DrivingWindowHeld.Title" xml:space="preserve">
+    <value>A window for you</value>
   </data>
   <data name="EnrolledInGroup.Body" xml:space="preserve">
     <value>Group {0}. Classes start on {1:MMMM d, yyyy}.</value>
@@ -133,6 +157,30 @@
   <data name="MedicalCertificateEndsCurator.Title" xml:space="preserve">
     <value>Medical certificate of a student ends</value>
   </data>
+  <data name="MissedChargeReturned.Body" xml:space="preserve">
+    <value>The school removed the charge for the lesson on {0:MMMM d 'at' h:mm tt}.</value>
+  </data>
+  <data name="MissedChargeReturned.Title" xml:space="preserve">
+    <value>Charge removed</value>
+  </data>
+  <data name="MissedHoursReturned.Body" xml:space="preserve">
+    <value>The school returned the hours for the lesson on {0:MMMM d 'at' h:mm tt}: {1:0.##}.</value>
+  </data>
+  <data name="MissedHoursReturned.Title" xml:space="preserve">
+    <value>Hours returned</value>
+  </data>
+  <data name="MissedLessonBurned.Body" xml:space="preserve">
+    <value>The lesson on {0:MMMM d 'at' h:mm tt} was missed or cancelled late. Hours written off: {1:0.##}.</value>
+  </data>
+  <data name="MissedLessonBurned.Title" xml:space="preserve">
+    <value>Hours written off</value>
+  </data>
+  <data name="MissedLessonCharged.Body" xml:space="preserve">
+    <value>The lesson on {0:MMMM d 'at' h:mm tt} was missed or cancelled late. Charged: {1}.</value>
+  </data>
+  <data name="MissedLessonCharged.Title" xml:space="preserve">
+    <value>Service charged</value>
+  </data>
   <data name="NewDirectMessages.Body" xml:space="preserve">
     <value>{0} sent you new messages.</value>
   </data>
@@ -150,6 +198,36 @@
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>New lead</value>
+  </data>
+  <data name="OwnInstructorChosen.Body" xml:space="preserve">
+    <value>Your driving instructor is {0}. Book their free windows.</value>
+  </data>
+  <data name="OwnInstructorChosen.Title" xml:space="preserve">
+    <value>Your instructor</value>
+  </data>
+  <data name="OwnInstructorReleased.Body" xml:space="preserve">
+    <value>Your instructor no longer teaches you. Reason: {0}. Choose another one or contact the school.</value>
+  </data>
+  <data name="OwnInstructorReleased.Title" xml:space="preserve">
+    <value>Choose a new instructor</value>
+  </data>
+  <data name="OwnStudentAssigned.Body" xml:space="preserve">
+    <value>{0} is now your driving student.</value>
+  </data>
+  <data name="OwnStudentAssigned.Title" xml:space="preserve">
+    <value>New student</value>
+  </data>
+  <data name="OwnStudentLeft.Body" xml:space="preserve">
+    <value>{0} is no longer your student. Booked lessons stay as they are.</value>
+  </data>
+  <data name="OwnStudentLeft.Title" xml:space="preserve">
+    <value>Student changed the instructor</value>
+  </data>
+  <data name="OwnStudentLeftWithReason.Body" xml:space="preserve">
+    <value>{0} is no longer your student. Reason: {1}. Booked lessons stay as they are.</value>
+  </data>
+  <data name="OwnStudentLeftWithReason.Title" xml:space="preserve">
+    <value>Student changed the instructor</value>
   </data>
   <data name="PaymentConfirmed.Body" xml:space="preserve">
     <value>Your payment of {0} under contract {1} has been confirmed.</value>
@@ -222,6 +300,18 @@
   </data>
   <data name="StudentHandedOver.Title" xml:space="preserve">
     <value>A new student</value>
+  </data>
+  <data name="StudentInstructorChanged.Body" xml:space="preserve">
+    <value>Student: {0}. New instructor: {1}.</value>
+  </data>
+  <data name="StudentInstructorChanged.Title" xml:space="preserve">
+    <value>Instructor changed</value>
+  </data>
+  <data name="StudentInstructorReleased.Body" xml:space="preserve">
+    <value>{0} has no instructor now. Reason: {1}.</value>
+  </data>
+  <data name="StudentInstructorReleased.Title" xml:space="preserve">
+    <value>Student without an instructor</value>
   </data>
   <data name="TaskAssigned.Body" xml:space="preserve">
     <value>{0}. Due {1:MMMM d 'at' h:mm tt}.</value>

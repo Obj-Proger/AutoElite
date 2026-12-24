@@ -1,4 +1,6 @@
 using AutoElite.Application.Common.Events;
+using AutoElite.Application.Contracts;
+using AutoElite.Application.DrivingPractice;
 
 namespace AutoElite.Application.DrivingSlots.ContractClosure;
 
@@ -10,7 +12,11 @@ namespace AutoElite.Application.DrivingSlots.ContractClosure;
 /// The cancellation has no user, which marks it as made by the system; the notification of the student is worded
 /// from the event, and <see cref="Reason"/> stays in the booking for the staff.
 /// </remarks>
-internal sealed class CancelBookingsWhenContractClosedHandler(IDrivingSlotRepository slotRepository)
+internal sealed class CancelBookingsWhenContractClosedHandler(
+    IDrivingSlotRepository slotRepository,
+    IContractRepository contractRepository,
+    IWaitingListRepository waitingListRepository,
+    WindowOffers windowOffers)
     : IDomainEventHandler<ContractClosedDomainEvent>
 {
     /// <summary>The reason recorded on the cancelled bookings.</summary>
@@ -22,8 +28,21 @@ internal sealed class CancelBookingsWhenContractClosedHandler(IDrivingSlotReposi
         var slots = await slotRepository.GetBookedForContractAfterAsync(
             domainEvent.ContractId, domainEvent.OccurredOnUtc, cancellationToken);
 
+        var contract = await contractRepository.GetByIdAsync(domainEvent.ContractId, cancellationToken);
+        if (contract is null)
+            return;
+
+        // The student waits for no window any more.
+        if (await waitingListRepository.GetOpenOfContractAsync(domainEvent.ContractId, cancellationToken) is { } waiting)
+        {
+            await windowOffers.PassAsync(waiting, cancellationToken);
+            waiting.Leave();
+        }
+
         // Cancelling at the time of closing keeps the history right even if the event is delivered late.
         foreach (var slot in slots)
-            slot.CancelBooking(null, Reason, TimeSpan.Zero, domainEvent.OccurredOnUtc);
+            slot.CancelBooking(contract, null, Reason, MissedLessonTerms.None, domainEvent.OccurredOnUtc);
+
+        await windowOffers.OfferAsync(slots, domainEvent.StudentId, cancellationToken);
     }
 }

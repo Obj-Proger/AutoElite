@@ -9,6 +9,6 @@ internal sealed class CompleteDrivingLessonCommandValidator : AbstractValidator<
     public CompleteDrivingLessonCommandValidator()
     {
         RuleForEach(command => command.Grades!)
-            .ValidatedBy(input => SkillGrade.Create(input.Skill, input.Grade));
+            .ValidatedBy(input => SkillGrade.Create(input.SkillId, input.Grade));
     }
 }

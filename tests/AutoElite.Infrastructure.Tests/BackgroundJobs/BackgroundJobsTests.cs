@@ -1,4 +1,6 @@
 using AutoElite.Application.Common.Messaging;
+using AutoElite.Application.DrivingPractice;
+using AutoElite.Application.Leads.AssignWaitingLeads;
 using AutoElite.Application.Leads.AssignWaitingLeads;
 using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
@@ -33,7 +35,9 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId,
         RecurringJobsRegistrar.SendPaymentRemindersJobId,
         RecurringJobsRegistrar.RefreshStudentStagesJobId,
-        RecurringJobsRegistrar.SendMedicalCertificateRemindersJobId
+        RecurringJobsRegistrar.SendMedicalCertificateRemindersJobId,
+        RecurringJobsRegistrar.RunWaitingListJobId,
+        RecurringJobsRegistrar.OpenTypicalWeeksJobId
     ];
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -50,16 +54,20 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         await jobs.AssignWaitingLeadsAsync(CancellationToken);
         await jobs.RefreshStudentStagesAsync(CancellationToken);
         await jobs.SendMedicalCertificateRemindersAsync(CancellationToken);
+        await jobs.RunWaitingListAsync(CancellationToken);
+        await jobs.OpenTypicalWeeksAsync(CancellationToken);
         dispatcher.Result = Result.Failure(Error.Failure("Test.Failed", "The command failed."));
         var failing = () => jobs.SendRemindersAsync(CancellationToken);
 
-        dispatcher.Sent.Should().HaveCount(6);
+        dispatcher.Sent.Should().HaveCount(8);
         dispatcher.Sent[0].Should().BeOfType<SendRemindersCommand>();
         dispatcher.Sent[1].Should().BeOfType<RemindOverdueStaffTasksCommand>();
         dispatcher.Sent[2].Should().BeOfType<RemindLeadContactsCommand>();
         dispatcher.Sent[3].Should().BeOfType<AssignWaitingLeadsCommand>();
         dispatcher.Sent[4].Should().BeOfType<RefreshStudentStagesCommand>();
         dispatcher.Sent[5].Should().BeOfType<SendMedicalCertificateRemindersCommand>();
+        dispatcher.Sent[6].Should().BeOfType<RunWaitingListCommand>();
+        dispatcher.Sent[7].Should().BeOfType<OpenTypicalWeeksCommand>();
         await failing.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Test.Failed*");
     }
 
@@ -115,6 +123,7 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         scheduled[RecurringJobsRegistrar.SendRemindersJobId].Job.Method.Name.Should().Be(nameof(SystemJobs.SendRemindersAsync));
         scheduled[RecurringJobsRegistrar.RemindLeadContactsJobId].Cron.Should().Be(Cron.Minutely());
         scheduled[RecurringJobsRegistrar.AssignWaitingLeadsJobId].Cron.Should().Be(Cron.Minutely());
+        scheduled[RecurringJobsRegistrar.RunWaitingListJobId].Cron.Should().Be(Cron.Minutely());
         scheduled[RecurringJobsRegistrar.CleanUpJobId].Job.Type.Should().Be<MaintenanceJobs>();
         scheduled[RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId].Cron.Should().Be(Cron.MinuteInterval(5));
         scheduled[RecurringJobsRegistrar.ReconcileOnlinePaymentsJobId].Job.Method.Name

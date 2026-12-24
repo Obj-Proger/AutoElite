@@ -17,7 +17,7 @@ graduation, in one self-hosted application.
 | CRM | Leads from the public form, statuses, notes, a limit of leads in progress per manager, conversion into a contract |
 | Courses, contracts, groups | Course catalog by licence category, contracts, payments due, study groups |
 | Theory | Lesson schedule, attendance, learning materials |
-| Practice | Vehicles, training grounds, routes, driving slots and bookings, skill grades |
+| Practice | Vehicles, places to meet, driving windows and bookings, typical weeks, waiting list, skills |
 | Testing and exams | Traffic-rules question bank, test templates, timed attempts, theory and practical exams |
 | Communication | Personal and group chats (encrypted at rest), in-app notifications, reminders |
 | Finance | Payments, refunds, online card payments, multi-currency amounts |

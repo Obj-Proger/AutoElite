@@ -44,7 +44,7 @@ public class SendRemindersTests
                 LicensePlate.Create("A123BC66").Value, "Lada", "Vesta", 2024, LicenseCategory.B, Transmission.Manual, null, _now)
             .Value;
         var slot = DrivingSlot.Offer(
-                _instructor.Id, vehicle, null, null, TimeInterval.Create(startUtc, startUtc.AddHours(2)).Value, bookedAtUtc.AddHours(-1))
+                _instructor.Id, vehicle, LessonPlace.Unknown, TimeInterval.Create(startUtc, startUtc.AddHours(2)).Value, bookedAtUtc.AddHours(-1))
             .Value;
         slot.Book(_contract, bookedAtUtc).IsSuccess.Should().BeTrue();
         _slots.Seed(slot);

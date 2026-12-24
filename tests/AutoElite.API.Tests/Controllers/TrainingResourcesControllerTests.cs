@@ -4,7 +4,7 @@ using AutoElite.Domain.Enums;
 
 namespace AutoElite.API.Tests.Controllers;
 
-/// <summary>The courses, the vehicles, the training grounds and the driving routes of the school.</summary>
+/// <summary>The courses, the vehicles, and the places of the school.</summary>
 [Collection(nameof(ApiCollection))]
 public sealed class TrainingResourcesControllerTests(ApiFactory api)
 {
@@ -73,24 +73,28 @@ public sealed class TrainingResourcesControllerTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Instructor_DescribesARouteFromATrainingGround()
+    public async Task Administrator_KeepsTheCatalogueOfPlaces_WhichInstructorsRead()
     {
         using var admin = await api.SignedInClientAsync(UserRole.Administrator);
-        var (instructor, instructorUser) = await api.SignInAsync(UserRole.DrivingInstructor);
-        using var instructorClient = instructor;
-        var ground = new { Name = $"Автодром {Guid.NewGuid():N}", City = "Екатеринбург", Street = "ул. Мира, 5" };
-        var groundId = await admin.CreateAsync("/api/v1/training-grounds", ground);
+        using var instructor = await api.SignedInClientAsync(UserRole.DrivingInstructor);
+        var place = new
+        {
+            Name = $"Метро {Guid.NewGuid():N}",
+            Kind = PlaceKind.MeetingPoint,
+            City = "Екатеринбург",
+            Street = "ул. Мира, 5",
+            MapLink = "https://yandex.ru/maps/-/abc"
+        };
 
-        var routeId = await instructor.CreateAsync(
-            "/api/v1/driving-routes",
-            new { Name = "Круг по центру", Description = "Перекрёстки и разворот", TrainingGroundId = groundId });
-        var route = await admin.GetJsonAsync($"/api/v1/driving-routes/{routeId}");
-        using var closed = await admin.PostAsync($"/api/v1/driving-routes/{routeId}/deactivate", null, CancellationToken);
-        var active = await instructor.GetJsonAsync($"/api/v1/driving-routes?authorId={instructorUser.UserId}&isActive=true");
+        var placeId = await admin.CreateAsync("/api/v1/places", place);
+        var read = await instructor.GetJsonAsync($"/api/v1/places/{placeId}");
+        using var closed = await admin.PostAsync($"/api/v1/places/{placeId}/deactivate", null, CancellationToken);
+        var active = await instructor.GetJsonAsync("/api/v1/places?isActive=true");
 
-        route.GetProperty("authorId").GetGuid().Should().Be(instructorUser.UserId);
-        route.GetProperty("trainingGroundId").GetGuid().Should().Be(groundId);
+        read.GetProperty("kind").GetString().Should().Be(nameof(PlaceKind.MeetingPoint));
+        read.GetProperty("mapLink").GetString().Should().Be(place.MapLink);
+        read.GetProperty("lessonsInMonth").GetInt32().Should().Be(0);
         closed.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        active.EnumerateArray().Should().BeEmpty();
+        active.EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).Should().NotContain(placeId);
     }
 }

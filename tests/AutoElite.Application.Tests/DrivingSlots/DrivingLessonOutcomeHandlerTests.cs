@@ -1,9 +1,7 @@
-using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.DrivingSlots.CompleteDrivingLesson;
 using AutoElite.Application.DrivingSlots.ContractClosure;
 using AutoElite.Application.DrivingSlots.MarkDrivingNoShow;
 using AutoElite.Application.DrivingSlots.RateDrivingLesson;
-using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
@@ -13,24 +11,29 @@ namespace AutoElite.Application.Tests.DrivingSlots;
 public class DrivingLessonOutcomeHandlerTests
 {
     private static readonly DateTime _start = DrivingSlotFixture.SlotStart;
-    private static readonly FixedTimeProvider _duringTheLesson = new(new DateTimeOffset(_start.AddHours(1)));
+    private static readonly DateTime _duringTheLesson = _start.AddHours(1);
 
     private readonly DrivingSlotFixture _fixture = new();
 
-    private Task<Result> Complete(DrivingSlot slot, FakeCurrentUser? caller = null, IReadOnlyList<SkillGradeInput>? grades = null) =>
-        new CompleteDrivingLessonCommandHandler(
-                new DrivingSlotAccess(_fixture.Slots, caller ?? _fixture.Instructor), _fixture.Contracts,
-                new SchoolSettingsProvider(_fixture.Settings), _duringTheLesson)
-            .Handle(new CompleteDrivingLessonCommand(slot.Id, 1.5m, grades ?? [], "Good start"), TestContext.Current.CancellationToken);
+    private static SkillGradeInput Grade(BuiltInListItem skill, int grade) => new(skill.Id, grade);
+
+    private Task<Result> Complete(
+        DrivingSlot slot,
+        FakeCurrentUser? caller = null,
+        IReadOnlyList<SkillGradeInput>? grades = null,
+        IReadOnlyList<Guid>? openSkillIds = null) =>
+        _fixture.Send(
+            new CompleteDrivingLessonCommand(slot.Id, 1.5m, grades ?? [], "Good start", "Calm streets only", 41_300, openSkillIds),
+            caller ?? _fixture.Instructor,
+            _duringTheLesson);
 
     private Task<Result> Rate(DrivingSlot slot, FakeCurrentUser caller, int rating = 5) =>
-        new RateDrivingLessonCommandHandler(_fixture.Slots, new SchoolSettingsProvider(_fixture.Settings), caller, _duringTheLesson)
-            .Handle(new RateDrivingLessonCommand(slot.Id, rating, null), TestContext.Current.CancellationToken);
+        _fixture.Send(new RateDrivingLessonCommand(slot.Id, rating, null), caller, _duringTheLesson);
 
     private async Task<DrivingSlot> SeedCompletedSlot()
     {
         var slot = _fixture.SeedBookedSlot();
-        await Complete(slot, grades: [new SkillGradeInput(DrivingSkill.VehicleControl, 4)]);
+        await Complete(slot, grades: [Grade(BuiltInListItems.VehicleControl, 4)]);
 
         return slot;
     }
@@ -41,7 +44,7 @@ public class DrivingLessonOutcomeHandlerTests
         var slot = _fixture.SeedBookedSlot();
 
         var result = await Complete(
-            slot, grades: [new SkillGradeInput(DrivingSkill.VehicleControl, 4), new SkillGradeInput(DrivingSkill.TrafficRules, 5)]);
+            slot, grades: [Grade(BuiltInListItems.VehicleControl, 4), Grade(BuiltInListItems.TrafficRules, 5)]);
 
         result.IsSuccess.Should().BeTrue();
         slot.Status.Should().Be(DrivingSlotStatus.Completed);
@@ -49,6 +52,8 @@ public class DrivingLessonOutcomeHandlerTests
         booking.ActualHours.Should().Be(1.5m);
         booking.AverageGrade.Should().Be(4.5m);
         booking.InstructorNote.Should().Be("Good start");
+        booking.ColleagueNote.Should().Be("Calm streets only");
+        booking.OdometerKm.Should().Be(41_300);
         _fixture.Contract.CompletedPracticeHours.Should().Be(1.5m);
     }
 
@@ -70,10 +75,32 @@ public class DrivingLessonOutcomeHandlerTests
         var slot = _fixture.SeedBookedSlot();
 
         var result = await Complete(
-            slot, grades: [new SkillGradeInput(DrivingSkill.VehicleControl, 4), new SkillGradeInput(DrivingSkill.VehicleControl, 5)]);
+            slot, grades: [Grade(BuiltInListItems.VehicleControl, 4), Grade(BuiltInListItems.VehicleControl, 5)]);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.DuplicateSkillGrade);
         _fixture.Contract.CompletedPracticeHours.Should().Be(0m);
+    }
+
+    [Fact]
+    public async Task Complete_SkillOfAnotherList_ReturnsListItemNotFound()
+    {
+        var slot = _fixture.SeedBookedSlot();
+
+        var result = await Complete(slot, grades: [Grade(BuiltInListItems.Website, 4)]);
+
+        result.Error.Should().Be(ApplicationErrors.NotFound<ListItem>());
+        slot.Status.Should().Be(DrivingSlotStatus.Booked);
+    }
+
+    [Fact]
+    public async Task Complete_WithOpenSkills_ShowsTheStudentTheirGrades()
+    {
+        var slot = _fixture.SeedBookedSlot();
+
+        await Complete(slot, grades: [Grade(BuiltInListItems.VehicleControl, 4)], openSkillIds: [BuiltInListItems.VehicleControl.Id]);
+
+        _fixture.Profiles.Items.Should().ContainSingle()
+            .Which.OpenSkillIds.Should().Equal(BuiltInListItems.VehicleControl.Id);
     }
 
     [Fact]
@@ -100,7 +127,7 @@ public class DrivingLessonOutcomeHandlerTests
     [Fact]
     public void CompleteValidator_GradeOutOfRange_ReportsIt()
     {
-        var command = new CompleteDrivingLessonCommand(Guid.CreateVersion7(), 1m, [new SkillGradeInput(DrivingSkill.Observation, 6)]);
+        var command = new CompleteDrivingLessonCommand(Guid.CreateVersion7(), 1m, [Grade(BuiltInListItems.Observation, 6)]);
 
         var result = new CompleteDrivingLessonCommandValidator().Validate(command);
 
@@ -108,18 +135,17 @@ public class DrivingLessonOutcomeHandlerTests
     }
 
     [Fact]
-    public async Task MarkNoShow_StartedLesson_CompletesTheSlotWithoutHours()
+    public async Task MarkNoShow_StartedLesson_BurnsTheHoursOfTheLesson()
     {
         var slot = _fixture.SeedBookedSlot();
 
-        var result = await new MarkDrivingNoShowCommandHandler(
-                new DrivingSlotAccess(_fixture.Slots, _fixture.Instructor), _fixture.Contracts, _duringTheLesson)
-            .Handle(new MarkDrivingNoShowCommand(slot.Id, "Did not answer the phone"), TestContext.Current.CancellationToken);
+        var result = await _fixture.Send(new MarkDrivingNoShowCommand(slot.Id, "Did not answer the phone"), _fixture.Instructor, _duringTheLesson);
 
         result.IsSuccess.Should().BeTrue();
         slot.Status.Should().Be(DrivingSlotStatus.Completed);
         slot.CurrentBooking!.Status.Should().Be(DrivingBookingStatus.NoShow);
         _fixture.Contract.CompletedPracticeHours.Should().Be(0m);
+        _fixture.Contract.BurnedPracticeHours.Should().Be(2m);
     }
 
     [Fact]
@@ -162,9 +188,8 @@ public class DrivingLessonOutcomeHandlerTests
         var future = _fixture.SeedBookedSlot(_start);
         var closedAt = TestData.Now.AddHours(2);
 
-        await new CancelBookingsWhenContractClosedHandler(_fixture.Slots).Handle(
-            new ContractClosedDomainEvent(_fixture.Contract.Id, _fixture.Contract.StudentId, ContractStatus.Terminated, closedAt),
-            TestContext.Current.CancellationToken);
+        await _fixture.Publish(
+            new ContractClosedDomainEvent(_fixture.Contract.Id, _fixture.Contract.StudentId, ContractStatus.Terminated, closedAt));
 
         started.Status.Should().Be(DrivingSlotStatus.Booked);
         future.Status.Should().Be(DrivingSlotStatus.Available);

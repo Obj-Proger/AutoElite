@@ -68,7 +68,8 @@ public class ListHandlerTests
 
         result.Value.Should().Equal(
             new SchoolListSummary(SchoolList.LeadSources, 7, 1, 1),
-            new SchoolListSummary(SchoolList.LostReasons, 6, 0, 0));
+            new SchoolListSummary(SchoolList.LostReasons, 6, 0, 0),
+            new SchoolListSummary(SchoolList.DrivingSkills, 6, 0, 0));
     }
 
     [Fact]

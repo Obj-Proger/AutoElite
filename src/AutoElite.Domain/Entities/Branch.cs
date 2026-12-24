@@ -3,7 +3,7 @@ using AutoElite.Domain.ValueObjects;
 namespace AutoElite.Domain.Entities;
 
 /// <summary>
-/// A branch (office) of the driving school. Leads, contracts, groups, training grounds and staff can be tied to it.
+/// A branch (office) of the driving school. Leads, contracts, groups, places and staff can be tied to it.
 /// </summary>
 /// <remarks>
 /// Lessons and other instants are stored in UTC; the branch's time zone is used to show them in local time

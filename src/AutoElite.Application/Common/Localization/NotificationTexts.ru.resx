@@ -43,11 +43,35 @@
   <data name="DrivingLessonBookedForStudent.Title" xml:space="preserve">
     <value>Вас записали на вождение</value>
   </data>
+  <data name="DrivingLessonMoved.Body" xml:space="preserve">
+    <value>Вождение перенесено с {0:d MMMM 'в' HH:mm} на {1:d MMMM 'в' HH:mm}, инструктор {2}.</value>
+  </data>
+  <data name="DrivingLessonMoved.Title" xml:space="preserve">
+    <value>Занятие перенесено</value>
+  </data>
+  <data name="DrivingLessonMovedInstructor.Body" xml:space="preserve">
+    <value>{0}: вождение перенесено с {1:d MMMM 'в' HH:mm} на {2:d MMMM 'в' HH:mm}, инструктор {3}.</value>
+  </data>
+  <data name="DrivingLessonMovedInstructor.Title" xml:space="preserve">
+    <value>Занятие перенесено</value>
+  </data>
   <data name="DrivingLessonReminder.Body" xml:space="preserve">
     <value>Занятие по вождению {0:d MMMM 'в' HH:mm}.</value>
   </data>
   <data name="DrivingLessonReminder.Title" xml:space="preserve">
     <value>Напоминание о занятии</value>
+  </data>
+  <data name="DrivingWindowForAll.Body" xml:space="preserve">
+    <value>Вождение {0:d MMMM 'в' HH:mm}, инструктор {1}. Окно видят все, запишитесь первым.</value>
+  </data>
+  <data name="DrivingWindowForAll.Title" xml:space="preserve">
+    <value>Освободилось окно</value>
+  </data>
+  <data name="DrivingWindowHeld.Body" xml:space="preserve">
+    <value>Вождение {0:d MMMM 'в' HH:mm}, инструктор {1}. Держим для вас до {2:HH:mm}.</value>
+  </data>
+  <data name="DrivingWindowHeld.Title" xml:space="preserve">
+    <value>Для вас есть окно</value>
   </data>
   <data name="EnrolledInGroup.Body" xml:space="preserve">
     <value>Группа «{0}». Начало занятий — {1:d MMMM yyyy}.</value>
@@ -133,6 +157,30 @@
   <data name="MedicalCertificateEndsCurator.Title" xml:space="preserve">
     <value>Заканчивается медсправка ученика</value>
   </data>
+  <data name="MissedChargeReturned.Body" xml:space="preserve">
+    <value>Автошкола отменила начисление за занятие {0:d MMMM 'в' HH:mm}.</value>
+  </data>
+  <data name="MissedChargeReturned.Title" xml:space="preserve">
+    <value>Начисление отменено</value>
+  </data>
+  <data name="MissedHoursReturned.Body" xml:space="preserve">
+    <value>Автошкола вернула часы за занятие {0:d MMMM 'в' HH:mm}: {1:0.##}.</value>
+  </data>
+  <data name="MissedHoursReturned.Title" xml:space="preserve">
+    <value>Часы возвращены</value>
+  </data>
+  <data name="MissedLessonBurned.Body" xml:space="preserve">
+    <value>Занятие {0:d MMMM 'в' HH:mm} пропущено или отменено поздно. Списано часов: {1:0.##}.</value>
+  </data>
+  <data name="MissedLessonBurned.Title" xml:space="preserve">
+    <value>Часы сгорели</value>
+  </data>
+  <data name="MissedLessonCharged.Body" xml:space="preserve">
+    <value>Занятие {0:d MMMM 'в' HH:mm} пропущено или отменено поздно. Начислено: {1}.</value>
+  </data>
+  <data name="MissedLessonCharged.Title" xml:space="preserve">
+    <value>Начислена услуга</value>
+  </data>
   <data name="NewDirectMessages.Body" xml:space="preserve">
     <value>{0} пишет вам в личном чате.</value>
   </data>
@@ -150,6 +198,36 @@
   </data>
   <data name="NewLead.Title" xml:space="preserve">
     <value>Новая заявка</value>
+  </data>
+  <data name="OwnInstructorChosen.Body" xml:space="preserve">
+    <value>Ваш инструктор по вождению — {0}. Записывайтесь к нему на свободные окна.</value>
+  </data>
+  <data name="OwnInstructorChosen.Title" xml:space="preserve">
+    <value>Ваш инструктор</value>
+  </data>
+  <data name="OwnInstructorReleased.Body" xml:space="preserve">
+    <value>Инструктор больше не ведёт ваше обучение. Причина: {0}. Выберите другого инструктора или обратитесь в автошколу.</value>
+  </data>
+  <data name="OwnInstructorReleased.Title" xml:space="preserve">
+    <value>Нужен новый инструктор</value>
+  </data>
+  <data name="OwnStudentAssigned.Body" xml:space="preserve">
+    <value>{0} теперь ваш ученик по вождению.</value>
+  </data>
+  <data name="OwnStudentAssigned.Title" xml:space="preserve">
+    <value>Новый ученик</value>
+  </data>
+  <data name="OwnStudentLeft.Body" xml:space="preserve">
+    <value>{0} больше не ваш ученик. Записанные занятия остаются в силе.</value>
+  </data>
+  <data name="OwnStudentLeft.Title" xml:space="preserve">
+    <value>Ученик сменил инструктора</value>
+  </data>
+  <data name="OwnStudentLeftWithReason.Body" xml:space="preserve">
+    <value>{0} больше не ваш ученик. Причина: {1}. Записанные занятия остаются в силе.</value>
+  </data>
+  <data name="OwnStudentLeftWithReason.Title" xml:space="preserve">
+    <value>Ученик сменил инструктора</value>
   </data>
   <data name="PaymentConfirmed.Body" xml:space="preserve">
     <value>Ваш платёж на сумму {0} по договору {1} подтверждён.</value>
@@ -222,6 +300,18 @@
   </data>
   <data name="StudentHandedOver.Title" xml:space="preserve">
     <value>Новый ученик</value>
+  </data>
+  <data name="StudentInstructorChanged.Body" xml:space="preserve">
+    <value>Ученик: {0}. Новый инструктор: {1}.</value>
+  </data>
+  <data name="StudentInstructorChanged.Title" xml:space="preserve">
+    <value>Смена инструктора</value>
+  </data>
+  <data name="StudentInstructorReleased.Body" xml:space="preserve">
+    <value>{0} остался без инструктора. Причина: {1}.</value>
+  </data>
+  <data name="StudentInstructorReleased.Title" xml:space="preserve">
+    <value>Ученик без инструктора</value>
   </data>
   <data name="TaskAssigned.Body" xml:space="preserve">
     <value>«{0}». Срок — {1:d MMMM 'в' HH:mm}.</value>

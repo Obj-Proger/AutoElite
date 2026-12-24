@@ -18,13 +18,13 @@ public class DrivingSlotTests
     private static readonly Course _course =
         Course.Create("Category B", LicenseCategory.B, Money.Create(45000m, _rub).Value, 134, 56, null).Value;
 
-    private static readonly TimeSpan _notice = TimeSpan.FromHours(24);
+    private static readonly MissedLessonTerms _terms = new(MissedLessonConsequence.BurnHours, TimeSpan.FromHours(24));
 
     private static readonly SkillGrade[] _grades =
     [
-        SkillGrade.Create(DrivingSkill.VehicleControl, 4).Value,
-        SkillGrade.Create(DrivingSkill.Manoeuvring, 3).Value,
-        SkillGrade.Create(DrivingSkill.TrafficRules, 5).Value
+        SkillGrade.Create(BuiltInListItems.VehicleControl.Id, 4).Value,
+        SkillGrade.Create(BuiltInListItems.Manoeuvring.Id, 3).Value,
+        SkillGrade.Create(BuiltInListItems.TrafficRules.Id, 5).Value
     ];
 
     private static TimeInterval Interval(DateTime start, double hours = 1.5) =>
@@ -38,7 +38,7 @@ public class DrivingSlotTests
     }
 
     private static DrivingSlot OfferSlot() =>
-        DrivingSlot.Offer(_instructorId, _vehicle, null, null, Interval(_lessonStart), _now).Value;
+        DrivingSlot.Offer(_instructorId, _vehicle, LessonPlace.Unknown, Interval(_lessonStart), _now).Value;
 
     private static DrivingSlot BookedSlot(Contract contract)
     {
@@ -51,7 +51,7 @@ public class DrivingSlotTests
     private static DrivingSlot CompletedSlot(Contract contract)
     {
         var slot = BookedSlot(contract);
-        slot.Complete(contract, 1.5m, _grades, null, QualityWindow, _afterLesson);
+        slot.Complete(contract, new LessonOutcome(1.5m, _grades), QualityWindow, _afterLesson);
 
         return slot;
     }
@@ -59,10 +59,9 @@ public class DrivingSlotTests
     [Fact]
     public void Offer_ValidData_ReturnsAvailableSlotWithGivenValues()
     {
-        var ground = TrainingGround.Create("North ground", Address.Create("Yekaterinburg", "Shefskaya 2").Value, null, null).Value;
-        var route = DrivingRoute.Create("Exam route", "Lenina - Malysheva", _instructorId, null).Value;
+        var place = LessonPlace.Create(null, "  By the school  ").Value;
 
-        var result = DrivingSlot.Offer(_instructorId, _vehicle, ground, route, Interval(_lessonStart), _now);
+        var result = DrivingSlot.Offer(_instructorId, _vehicle, place, Interval(_lessonStart), _now);
 
         result.IsSuccess.Should().BeTrue();
         var slot = result.Value;
@@ -70,8 +69,9 @@ public class DrivingSlotTests
         slot.VehicleId.Should().Be(_vehicle.Id);
         slot.Category.Should().Be(LicenseCategory.B);
         slot.Transmission.Should().Be(Transmission.Manual);
-        slot.TrainingGroundId.Should().Be(ground.Id);
-        slot.RouteId.Should().Be(route.Id);
+        slot.PlaceId.Should().BeNull();
+        slot.PlaceText.Should().Be("By the school");
+        slot.Hours.Should().Be(1.5m);
         slot.Time.Should().Be(Interval(_lessonStart));
         slot.Status.Should().Be(DrivingSlotStatus.Available);
         slot.CurrentBooking.Should().BeNull();
@@ -80,7 +80,7 @@ public class DrivingSlotTests
     [Fact]
     public void Offer_EmptyInstructorId_ReturnsInstructorIdEmptyError()
     {
-        var result = DrivingSlot.Offer(Guid.Empty, _vehicle, null, null, Interval(_lessonStart), _now);
+        var result = DrivingSlot.Offer(Guid.Empty, _vehicle, LessonPlace.Unknown, Interval(_lessonStart), _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.InstructorIdEmpty);
     }
@@ -91,37 +91,15 @@ public class DrivingSlotTests
         var vehicle = Vehicle.Register(LicensePlate.Create("В456ОР96").Value, "Kia", null, 2020, LicenseCategory.B, Transmission.Manual, null, _now).Value;
         vehicle.Deactivate();
 
-        var result = DrivingSlot.Offer(_instructorId, vehicle, null, null, Interval(_lessonStart), _now);
+        var result = DrivingSlot.Offer(_instructorId, vehicle, LessonPlace.Unknown, Interval(_lessonStart), _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.VehicleInactive);
     }
 
     [Fact]
-    public void Offer_InactiveGround_ReturnsTrainingGroundInactiveError()
-    {
-        var ground = TrainingGround.Create("Old ground", Address.Create("Yekaterinburg", "Shefskaya 2").Value, null, null).Value;
-        ground.Deactivate();
-
-        var result = DrivingSlot.Offer(_instructorId, _vehicle, ground, null, Interval(_lessonStart), _now);
-
-        result.Error.Should().Be(DomainErrors.DrivingSlot.TrainingGroundInactive);
-    }
-
-    [Fact]
-    public void Offer_InactiveRoute_ReturnsRouteInactiveError()
-    {
-        var route = DrivingRoute.Create("Old route", "Lenina", _instructorId, null).Value;
-        route.Deactivate();
-
-        var result = DrivingSlot.Offer(_instructorId, _vehicle, null, route, Interval(_lessonStart), _now);
-
-        result.Error.Should().Be(DomainErrors.DrivingSlot.RouteInactive);
-    }
-
-    [Fact]
     public void Offer_StartAtCurrentTime_ReturnsStartInPastError()
     {
-        var result = DrivingSlot.Offer(_instructorId, _vehicle, null, null, Interval(_now), _now);
+        var result = DrivingSlot.Offer(_instructorId, _vehicle, LessonPlace.Unknown, Interval(_now), _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.StartInPast);
     }
@@ -131,7 +109,7 @@ public class DrivingSlotTests
     [InlineData(4.25, false)]
     public void Offer_Duration_IsLimitedToFourHours(double hours, bool expectedSuccess)
     {
-        var result = DrivingSlot.Offer(_instructorId, _vehicle, null, null, Interval(_lessonStart, hours), _now);
+        var result = DrivingSlot.Offer(_instructorId, _vehicle, LessonPlace.Unknown, Interval(_lessonStart, hours), _now);
 
         result.IsSuccess.Should().Be(expectedSuccess);
     }
@@ -206,7 +184,7 @@ public class DrivingSlotTests
         var booking = slot.CurrentBooking!;
         slot.ClearDomainEvents();
 
-        var result = slot.CancelBooking(_studentUserId, "  Feeling unwell  ", _notice, _now);
+        var result = slot.CancelBooking(contract, _studentUserId, "  Feeling unwell  ", _terms, _now);
 
         result.IsSuccess.Should().BeTrue();
         slot.Status.Should().Be(DrivingSlotStatus.Available);
@@ -222,8 +200,9 @@ public class DrivingSlotTests
     [Fact]
     public void CancelBooking_ThenBookAgain_KeepsCancelledBookingAsHistory()
     {
-        var slot = BookedSlot(CreateContract());
-        slot.CancelBooking(_studentUserId, "Feeling unwell", _notice, _now);
+        var contract = CreateContract();
+        var slot = BookedSlot(contract);
+        slot.CancelBooking(contract, _studentUserId, "Feeling unwell", _terms, _now);
 
         var result = slot.Book(CreateContract(), _now);
 
@@ -235,7 +214,7 @@ public class DrivingSlotTests
     [Fact]
     public void CancelBooking_AvailableSlot_ReturnsNotBookedError()
     {
-        var result = OfferSlot().CancelBooking(_studentUserId, "Feeling unwell", _notice, _now);
+        var result = OfferSlot().CancelBooking(CreateContract(), _studentUserId, "Feeling unwell", _terms, _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.NotBooked);
     }
@@ -243,9 +222,10 @@ public class DrivingSlotTests
     [Fact]
     public void CancelBooking_AfterStart_ReturnsAlreadyStartedError()
     {
-        var slot = BookedSlot(CreateContract());
+        var contract = CreateContract();
+        var slot = BookedSlot(contract);
 
-        var result = slot.CancelBooking(_studentUserId, "Feeling unwell", _notice, _lessonStart);
+        var result = slot.CancelBooking(contract, _studentUserId, "Feeling unwell", _terms, _lessonStart);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.AlreadyStarted);
         slot.Status.Should().Be(DrivingSlotStatus.Booked);
@@ -256,9 +236,10 @@ public class DrivingSlotTests
     [InlineData("   ")]
     public void CancelBooking_EmptyReason_ReturnsReasonEmptyError(string? reason)
     {
-        var slot = BookedSlot(CreateContract());
+        var contract = CreateContract();
+        var slot = BookedSlot(contract);
 
-        var result = slot.CancelBooking(_studentUserId, reason, _notice, _now);
+        var result = slot.CancelBooking(contract, _studentUserId, reason, _terms, _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.ReasonEmpty);
         slot.Status.Should().Be(DrivingSlotStatus.Booked);
@@ -267,9 +248,10 @@ public class DrivingSlotTests
     [Fact]
     public void CancelBooking_EmptyUserId_ReturnsUserIdEmptyError()
     {
-        var slot = BookedSlot(CreateContract());
+        var contract = CreateContract();
+        var slot = BookedSlot(contract);
 
-        var result = slot.CancelBooking(Guid.Empty, "Feeling unwell", _notice, _now);
+        var result = slot.CancelBooking(contract, Guid.Empty, "Feeling unwell", _terms, _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.UserIdEmpty);
     }
@@ -332,7 +314,7 @@ public class DrivingSlotTests
         var slot = BookedSlot(contract);
         slot.ClearDomainEvents();
 
-        var result = slot.Complete(contract, 1.5m, _grades, "  Work on parking  ", QualityWindow, _afterLesson);
+        var result = slot.Complete(contract, new LessonOutcome(1.5m, _grades, "  Work on parking  "), QualityWindow, _afterLesson);
 
         result.IsSuccess.Should().BeTrue();
         slot.Status.Should().Be(DrivingSlotStatus.Completed);
@@ -355,7 +337,7 @@ public class DrivingSlotTests
         var contract = CreateContract();
         var slot = BookedSlot(contract);
 
-        slot.Complete(contract, 2m, [], null, QualityWindow, _afterLesson);
+        slot.Complete(contract, new LessonOutcome(2m, []), QualityWindow, _afterLesson);
 
         slot.CurrentBooking!.AverageGrade.Should().BeNull();
         contract.CompletedPracticeHours.Should().Be(2m);
@@ -368,7 +350,7 @@ public class DrivingSlotTests
         var contract = CreateContract();
         var slot = BookedSlot(contract);
 
-        var result = slot.Complete(contract, 1.5m, _grades, null, QualityWindow, _lessonStart.AddTicks(-1));
+        var result = slot.Complete(contract, new LessonOutcome(1.5m, _grades), QualityWindow, _lessonStart.AddTicks(-1));
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.NotStarted);
     }
@@ -376,7 +358,7 @@ public class DrivingSlotTests
     [Fact]
     public void Complete_AvailableSlot_ReturnsNotBookedError()
     {
-        var result = OfferSlot().Complete(CreateContract(), 1.5m, _grades, null, QualityWindow, _afterLesson);
+        var result = OfferSlot().Complete(CreateContract(), new LessonOutcome(1.5m, _grades), QualityWindow, _afterLesson);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.NotBooked);
     }
@@ -388,7 +370,7 @@ public class DrivingSlotTests
         var otherContract = CreateContract();
         var slot = BookedSlot(contract);
 
-        var result = slot.Complete(otherContract, 1.5m, _grades, null, QualityWindow, _afterLesson);
+        var result = slot.Complete(otherContract, new LessonOutcome(1.5m, _grades), QualityWindow, _afterLesson);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.ContractMismatch);
         otherContract.CompletedPracticeHours.Should().Be(0m);
@@ -399,9 +381,9 @@ public class DrivingSlotTests
     {
         var contract = CreateContract();
         var slot = BookedSlot(contract);
-        SkillGrade[] grades = [SkillGrade.Create(DrivingSkill.Manoeuvring, 3).Value, SkillGrade.Create(DrivingSkill.Manoeuvring, 4).Value];
+        SkillGrade[] grades = [SkillGrade.Create(BuiltInListItems.Manoeuvring.Id, 3).Value, SkillGrade.Create(BuiltInListItems.Manoeuvring.Id, 4).Value];
 
-        var result = slot.Complete(contract, 1.5m, grades, null, QualityWindow, _afterLesson);
+        var result = slot.Complete(contract, new LessonOutcome(1.5m, grades), QualityWindow, _afterLesson);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.DuplicateSkillGrade);
     }
@@ -412,7 +394,7 @@ public class DrivingSlotTests
         var contract = CreateContract();
         var slot = BookedSlot(contract);
 
-        var result = slot.Complete(contract, 0m, _grades, null, QualityWindow, _afterLesson);
+        var result = slot.Complete(contract, new LessonOutcome(0m, _grades), QualityWindow, _afterLesson);
 
         result.Error.Should().Be(DomainErrors.Contract.LessonHoursOutOfRange);
         slot.Status.Should().Be(DrivingSlotStatus.Booked);
@@ -426,7 +408,7 @@ public class DrivingSlotTests
         var contract = CreateContract();
         var slot = BookedSlot(contract);
 
-        var result = slot.Complete(contract, 1.5m, _grades, new string('a', 2001), QualityWindow, _afterLesson);
+        var result = slot.Complete(contract, new LessonOutcome(1.5m, _grades, new string('a', 2001)), QualityWindow, _afterLesson);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.NoteTooLong);
         contract.CompletedPracticeHours.Should().Be(0m);
@@ -438,7 +420,7 @@ public class DrivingSlotTests
         var contract = CreateContract();
         var slot = BookedSlot(contract);
 
-        var result = slot.MarkNoShow(contract, "Did not answer the phone", _afterLesson);
+        var result = slot.MarkNoShow(contract, "Did not answer the phone", null, MissedLessonTerms.None, _afterLesson);
 
         result.IsSuccess.Should().BeTrue();
         slot.Status.Should().Be(DrivingSlotStatus.Completed);
@@ -453,7 +435,7 @@ public class DrivingSlotTests
         var contract = CreateContract();
         var slot = BookedSlot(contract);
 
-        var result = slot.MarkNoShow(contract, null, _now);
+        var result = slot.MarkNoShow(contract, null, null, MissedLessonTerms.None, _now);
 
         result.Error.Should().Be(DomainErrors.DrivingSlot.NotStarted);
     }
@@ -513,7 +495,7 @@ public class DrivingSlotTests
     {
         var contract = CreateContract();
         var slot = BookedSlot(contract);
-        slot.MarkNoShow(contract, null, _afterLesson);
+        slot.MarkNoShow(contract, null, null, MissedLessonTerms.None, _afterLesson);
 
         var result = slot.Rate(5, null, LowRatingThreshold, _afterLesson);
 
@@ -554,35 +536,12 @@ public class DrivingSlotTests
     }
 
     [Fact]
-    public void CancelBooking_ByStudentWithEnoughNotice_Cancels()
-    {
-        var contract = CreateContract();
-        var slot = BookedSlot(contract);
-
-        var result = slot.CancelBooking(contract.StudentId, "Exam at university", _notice, _lessonStart - _notice);
-
-        result.IsSuccess.Should().BeTrue();
-        slot.Status.Should().Be(DrivingSlotStatus.Available);
-    }
-
-    [Fact]
-    public void CancelBooking_ByStudentTooLate_ReturnsTooLateToCancelError()
-    {
-        var contract = CreateContract();
-        var slot = BookedSlot(contract);
-
-        var result = slot.CancelBooking(contract.StudentId, "Overslept", _notice, _lessonStart - _notice + TimeSpan.FromMinutes(1));
-
-        result.Error.Should().Be(DomainErrors.DrivingSlot.TooLateToCancel);
-        slot.Status.Should().Be(DrivingSlotStatus.Booked);
-    }
-
-    [Fact]
     public void CancelBooking_ByStaffLate_Cancels()
     {
-        var slot = BookedSlot(CreateContract());
+        var contract = CreateContract();
+        var slot = BookedSlot(contract);
 
-        var result = slot.CancelBooking(_instructorId, "Vehicle broke down", _notice, _lessonStart.AddMinutes(-10));
+        var result = slot.CancelBooking(contract, _instructorId, "Vehicle broke down", _terms, _lessonStart.AddMinutes(-10));
 
         result.IsSuccess.Should().BeTrue();
     }

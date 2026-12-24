@@ -11,8 +11,5 @@ internal sealed class VehicleRepository(AutoEliteDbContext dbContext) : Reposito
         Aggregates.AnyAsync(vehicle => vehicle.Plate == plate && vehicle.Id != exceptVehicleId, cancellationToken);
 }
 
-/// <summary>Loads and adds training grounds.</summary>
-internal sealed class TrainingGroundRepository(AutoEliteDbContext dbContext) : Repository<TrainingGround>(dbContext);
-
-/// <summary>Loads and adds driving routes.</summary>
-internal sealed class DrivingRouteRepository(AutoEliteDbContext dbContext) : Repository<DrivingRoute>(dbContext);
+/// <summary>Loads and adds places.</summary>
+internal sealed class PlaceRepository(AutoEliteDbContext dbContext) : Repository<Place>(dbContext);

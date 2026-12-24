@@ -44,7 +44,7 @@ public class ResourceErrorLocalizerTests
     {
         var localized = _localizer.Localize(ApplicationErrors.NotFound<DrivingSlot>(), _english);
 
-        localized.Message.Should().Be("Driving slot was not found.");
+        localized.Message.Should().Be("The driving window was not found.");
     }
 
     [Fact]

@@ -1,9 +1,7 @@
-using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.DrivingSlots.BookDrivingSlot;
 using AutoElite.Application.DrivingSlots.CancelDrivingBooking;
 using AutoElite.Application.DrivingSlots.OfferDrivingSlot;
 using AutoElite.Application.DrivingSlots.WithdrawDrivingSlot;
-using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
@@ -15,46 +13,37 @@ public class DrivingSlotCommandHandlerTests
     private static readonly DateTime _start = DrivingSlotFixture.SlotStart;
 
     private readonly DrivingSlotFixture _fixture = new();
-    private readonly FakeRolePermissionRepository _choices = new();
-
-    private static FakeCurrentUser DrivingInstructor(Guid? branchId) => new()
-    {
-        UserId = Guid.CreateVersion7(),
-        BranchId = branchId,
-        Roles = new HashSet<UserRole> { UserRole.DrivingInstructor }
-    };
 
     private Task<Result<Guid>> Offer(
-        DateTime start, FakeCurrentUser? caller = null, Guid? vehicleId = null, Guid? groundId = null, Guid? routeId = null) =>
-        new OfferDrivingSlotCommandHandler(
-                _fixture.Slots, _fixture.Vehicles, _fixture.Grounds, _fixture.Routes, caller ?? _fixture.Instructor, TestData.Clock())
-            .Handle(
-                new OfferDrivingSlotCommand(vehicleId ?? _fixture.Vehicle.Id, start, start.AddHours(2), groundId, routeId),
-                TestContext.Current.CancellationToken);
+        DateTime start,
+        FakeCurrentUser? caller = null,
+        Guid? vehicleId = null,
+        Guid? placeId = null,
+        string? placeText = null,
+        Guid? instructorId = null,
+        Guid? contractId = null) =>
+        _fixture.Send(
+            new OfferDrivingSlotCommand(
+                vehicleId ?? _fixture.Vehicle.Id, start, start.AddHours(2), placeId, placeText, instructorId, contractId),
+            caller ?? _fixture.Instructor);
 
     private Task<Result> Book(DrivingSlot slot, FakeCurrentUser? caller = null, Guid? contractId = null) =>
-        new BookDrivingSlotCommandHandler(
-                _fixture.Slots, _fixture.Contracts, caller ?? _fixture.Student, _choices.For(caller ?? _fixture.Student), TestData.Clock())
-            .Handle(new BookDrivingSlotCommand(slot.Id, contractId ?? _fixture.Contract.Id), TestContext.Current.CancellationToken);
+        _fixture.Send(new BookDrivingSlotCommand(slot.Id, contractId ?? _fixture.Contract.Id), caller ?? _fixture.Student);
 
     private Task<Result> Cancel(DrivingSlot slot, FakeCurrentUser caller, DateTime? now = null) =>
-        new CancelDrivingBookingCommandHandler(
-                _fixture.Slots, _fixture.Contracts, new SchoolSettingsProvider(_fixture.Settings), caller, _choices.For(caller),
-                new FixedTimeProvider(new DateTimeOffset(now ?? TestData.Now)))
-            .Handle(new CancelDrivingBookingCommand(slot.Id, "Feeling unwell"), TestContext.Current.CancellationToken);
+        _fixture.Send(new CancelDrivingBookingCommand(slot.Id, "Feeling unwell"), caller, now);
 
     [Fact]
     public async Task Offer_FreeTime_OffersTheSlotWithTheVehicleCategoryAndGearbox()
     {
-        var result = await Offer(_start, groundId: _fixture.Ground.Id, routeId: _fixture.Route.Id);
+        var result = await Offer(_start, placeId: _fixture.Place.Id);
 
         var slot = _fixture.Slots.Items.Should().ContainSingle().Which;
         slot.Id.Should().Be(result.Value);
         slot.InstructorId.Should().Be(_fixture.Instructor.UserId!.Value);
         slot.Category.Should().Be(LicenseCategory.B);
         slot.Transmission.Should().Be(Transmission.Manual);
-        slot.TrainingGroundId.Should().Be(_fixture.Ground.Id);
-        slot.RouteId.Should().Be(_fixture.Route.Id);
+        slot.PlaceId.Should().Be(_fixture.Place.Id);
         slot.Status.Should().Be(DrivingSlotStatus.Available);
     }
 
@@ -104,7 +93,7 @@ public class DrivingSlotCommandHandlerTests
         var vehicle = DrivingSlotFixture.CreateVehicle("B456CD96", Guid.CreateVersion7());
         _fixture.Vehicles.Seed(vehicle);
 
-        var result = await Offer(_start, DrivingInstructor(Guid.CreateVersion7()), vehicle.Id);
+        var result = await Offer(_start, _fixture.SeedInstructor("far@example.com", Guid.CreateVersion7()), vehicle.Id);
 
         result.Error.Should().Be(ApplicationErrors.NotFound<Vehicle>());
     }
@@ -120,26 +109,65 @@ public class DrivingSlotCommandHandlerTests
     }
 
     [Fact]
-    public async Task Offer_GroundNoLongerUsed_ReturnsTrainingGroundInactive()
+    public async Task Offer_PlaceNoLongerUsed_ReturnsPlaceInactive()
     {
-        _fixture.Ground.Deactivate();
+        _fixture.Place.Deactivate();
 
-        var result = await Offer(_start, groundId: _fixture.Ground.Id);
+        var result = await Offer(_start, placeId: _fixture.Place.Id);
 
-        result.Error.Should().Be(DomainErrors.DrivingSlot.TrainingGroundInactive);
+        result.Error.Should().Be(DomainErrors.DrivingSlot.PlaceInactive);
     }
 
     [Fact]
-    public async Task Offer_RouteFromAGroundOfAnotherBranch_ReturnsDrivingRouteNotFound()
+    public async Task Offer_PlaceOfAnotherBranch_ReturnsPlaceNotFound()
     {
-        var ground = TrainingGround.Create("Far ground", Address.Create("Tyumen", "Respubliki 1").Value, null, Guid.CreateVersion7()).Value;
-        _fixture.Grounds.Seed(ground);
-        var route = DrivingRoute.Create("Far route", "Bridges", Guid.CreateVersion7(), ground.Id).Value;
-        _fixture.Routes.Seed(route);
+        var place = Place.Create(
+            "Far place", PlaceKind.MeetingPoint, Address.Create("Tyumen", "Respubliki 1").Value, null, null, Guid.CreateVersion7()).Value;
+        _fixture.Places.Seed(place);
 
-        var result = await Offer(_start, DrivingInstructor(Guid.CreateVersion7()), routeId: route.Id);
+        var result = await Offer(_start, _fixture.SeedInstructor("far@example.com", Guid.CreateVersion7()), placeId: place.Id);
 
-        result.Error.Should().Be(ApplicationErrors.NotFound<DrivingRoute>());
+        result.Error.Should().Be(ApplicationErrors.NotFound<Place>());
+    }
+
+    [Fact]
+    public async Task Offer_PlaceTypedByHand_KeepsTheText()
+    {
+        await Offer(_start, placeText: "  At the student's house ");
+
+        _fixture.Slots.Items.Should().ContainSingle().Which.PlaceText.Should().Be("At the student's house");
+    }
+
+    [Fact]
+    public async Task Offer_ManagerForAnInstructorWithAStudent_BooksAtOnce()
+    {
+        var manager = TestData.Manager(null);
+
+        var result = await Offer(_start, manager, instructorId: _fixture.Instructor.UserId, contractId: _fixture.Contract.Id);
+
+        result.IsSuccess.Should().BeTrue();
+        var slot = _fixture.Slots.Items.Should().ContainSingle().Which;
+        slot.InstructorId.Should().Be(_fixture.Instructor.UserId!.Value);
+        slot.CurrentBooking!.BookedByUserId.Should().Be(manager.UserId);
+    }
+
+    [Fact]
+    public async Task Offer_ManagerForAStudentsAccount_ReturnsNotADrivingInstructor()
+    {
+        var result = await Offer(_start, TestData.Manager(null), instructorId: _fixture.Student.UserId);
+
+        result.Error.Should().Be(ApplicationErrors.DrivingPractice.NotADrivingInstructor);
+    }
+
+    [Fact]
+    public async Task Offer_InstructorNamesAnother_ReturnsNotADrivingInstructor()
+    {
+        var other = _fixture.SeedInstructor("other@example.com");
+
+        var result = await Offer(_start, instructorId: other.UserId);
+
+        result.IsFailure.Should().BeTrue();
+        _fixture.Slots.Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -155,9 +183,7 @@ public class DrivingSlotCommandHandlerTests
     {
         var slot = _fixture.SeedBookedSlot();
 
-        var result = await new WithdrawDrivingSlotCommandHandler(
-                new DrivingSlotAccess(_fixture.Slots, _fixture.Instructor), _fixture.Instructor, TestData.Clock())
-            .Handle(new WithdrawDrivingSlotCommand(slot.Id, "Car in repair"), TestContext.Current.CancellationToken);
+        var result = await _fixture.Send(new WithdrawDrivingSlotCommand(slot.Id, "Car in repair"), _fixture.Instructor);
 
         result.IsSuccess.Should().BeTrue();
         slot.Status.Should().Be(DrivingSlotStatus.Withdrawn);
@@ -168,11 +194,9 @@ public class DrivingSlotCommandHandlerTests
     public async Task Withdraw_SlotOfAnotherInstructor_ReturnsDrivingSlotNotFound()
     {
         var slot = _fixture.SeedSlot();
-        var stranger = DrivingInstructor(null);
+        var stranger = _fixture.SeedInstructor("stranger@example.com");
 
-        var result = await new WithdrawDrivingSlotCommandHandler(
-                new DrivingSlotAccess(_fixture.Slots, stranger), stranger, TestData.Clock())
-            .Handle(new WithdrawDrivingSlotCommand(slot.Id, "Mine now"), TestContext.Current.CancellationToken);
+        var result = await _fixture.Send(new WithdrawDrivingSlotCommand(slot.Id, "Mine now"), stranger);
 
         result.Error.Should().Be(ApplicationErrors.NotFound<DrivingSlot>());
         slot.Status.Should().Be(DrivingSlotStatus.Available);
@@ -228,7 +252,7 @@ public class DrivingSlotCommandHandlerTests
     {
         var branchId = Guid.CreateVersion7();
         var contract = _fixture.SeedContract("branch@example.com", Transmission.Manual, branchId);
-        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+        _fixture.Choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
         var slot = _fixture.SeedSlot();
 
         var result = await Book(slot, TestData.Manager(branchId), contract.Id);
@@ -240,7 +264,7 @@ public class DrivingSlotCommandHandlerTests
     [Fact]
     public async Task Book_StudentWhileManagersMayNotManageBookings_BooksTheSlot()
     {
-        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+        _fixture.Choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
         var slot = _fixture.SeedSlot();
 
         var result = await Book(slot);
@@ -315,13 +339,15 @@ public class DrivingSlotCommandHandlerTests
     }
 
     [Fact]
-    public async Task Cancel_StudentWithinTheDefaultNotice_ReturnsTooLateToCancel()
+    public async Task Cancel_StudentWithinTheDefaultNotice_CancelsAndBurnsTheHours()
     {
         var slot = _fixture.SeedBookedSlot();
 
         var result = await Cancel(slot, _fixture.Student, _start.AddHours(-23));
 
-        result.Error.Should().Be(DomainErrors.DrivingSlot.TooLateToCancel);
+        result.IsSuccess.Should().BeTrue();
+        slot.Bookings.Should().ContainSingle().Which.BurnedHours.Should().Be(2m);
+        _fixture.Contract.BurnedPracticeHours.Should().Be(2m);
     }
 
     [Fact]
@@ -332,6 +358,7 @@ public class DrivingSlotCommandHandlerTests
         var result = await Cancel(slot, _fixture.Instructor, _start.AddHours(-1));
 
         result.IsSuccess.Should().BeTrue();
+        _fixture.Contract.BurnedPracticeHours.Should().Be(0m);
     }
 
     [Fact]
@@ -354,7 +381,7 @@ public class DrivingSlotCommandHandlerTests
         var contract = _fixture.SeedContract("branch@example.com", Transmission.Manual, branchId);
         var slot = _fixture.SeedSlot();
         slot.Book(contract, TestData.Now);
-        _choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
+        _fixture.Choices.With(UserRole.Manager, Permission.ManageDrivingBookings, false);
 
         var result = await Cancel(slot, TestData.Manager(branchId), _start.AddHours(-1));
 
