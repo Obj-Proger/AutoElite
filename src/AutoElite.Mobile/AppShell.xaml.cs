@@ -77,6 +77,13 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Routes.Summary, typeof(SummaryPage));
         Routing.RegisterRoute(Routes.Practice, typeof(PracticePage));
         Routing.RegisterRoute(Routes.PracticeSession, typeof(PracticeSessionPage));
+        Routing.RegisterRoute(Routes.Vehicles, typeof(VehiclesPage));
+        Routing.RegisterRoute(Routes.Vehicle, typeof(VehiclePage));
+        Routing.RegisterRoute(Routes.JournalEntry, typeof(JournalEntryPage));
+        Routing.RegisterRoute(Routes.NewTask, typeof(NewTaskPage));
+        Routing.RegisterRoute(Routes.MyPay, typeof(MyPayPage));
+        Routing.RegisterRoute(Routes.Absence, typeof(AbsencePage));
+        Routing.RegisterRoute(Routes.LessonsToMove, typeof(LessonsToMovePage));
         sessions.SessionEnded += (_, _) => Dispatcher.Dispatch(async () => await Routes.GoToAsync(Routes.SignIn));
     }
 

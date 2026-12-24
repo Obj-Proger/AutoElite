@@ -66,6 +66,36 @@ public static class AppCounts
         _ => AppTexts.Format("Count.MoreSkillMany", count)
     };
 
+    /// <summary>Gives a number of lessons, such as "3 lessons".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Lessons(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.LessonOne", count),
+        Form.Few => AppTexts.Format("Count.LessonFew", count),
+        _ => AppTexts.Format("Count.LessonMany", count)
+    };
+
+    /// <summary>Gives a number of booked lessons of students, such as "2 booked lessons".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Bookings(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.BookingOne", count),
+        Form.Few => AppTexts.Format("Count.BookingFew", count),
+        _ => AppTexts.Format("Count.BookingMany", count)
+    };
+
+    /// <summary>Gives a number of comments, such as "2 comments".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Comments(int count) => FormOf(count) switch
+    {
+        Form.One => AppTexts.Format("Count.CommentOne", count),
+        Form.Few => AppTexts.Format("Count.CommentFew", count),
+        _ => AppTexts.Format("Count.CommentMany", count)
+    };
+
     // The form of the word for the number, by the rules of the language of the application.
     private static Form FormOf(int count)
     {

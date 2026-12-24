@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    x:Class="AutoElite.Mobile.Pages.ChoiceChipsView"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:Name="chips"
+    x:DataType="pages:ChoiceChipsView">
+
+    <FlexLayout Wrap="Wrap" Margin="0,0,-8,-8" BindableLayout.ItemsSource="{Binding Choices, Source={x:Reference chips}}">
+        <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="pages:ChoiceEntry">
+                <Border Style="{StaticResource Chip}" SemanticProperties.Description="{Binding Name}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ChooseCommand}" />
+                    </Border.GestureRecognizers>
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsChosen}" Value="True">
+                            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+                            <Setter Property="BackgroundColor" Value="{DynamicResource Highlight}" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <HorizontalStackLayout Spacing="6">
+                        <Label FontFamily="TextSemiBold" FontSize="14" Text="{Binding Name}" VerticalOptions="Center" />
+                        <Label
+                            FontSize="14"
+                            TextColor="{DynamicResource TextMuted}"
+                            Text="{Binding Count}"
+                            IsVisible="{Binding HasCount}"
+                            VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+            </DataTemplate>
+        </BindableLayout.ItemTemplate>
+    </FlexLayout>
+
+</ContentView>

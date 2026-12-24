@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.NewTaskPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:NewTaskViewModel"
+    Title="{l:Text Tasks.NewTitle}">
+
+    <!-- What to do and by when; from the office also who does it and whether it is checked. -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,12,20,32" Spacing="14" MaximumWidthRequest="560">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.What}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Title}" MaxLength="200" />
+                    </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.Details}" />
+                    <Border Style="{StaticResource Field}">
+                        <controls:GrowingEditor Text="{Binding Description}" Placeholder="{l:Text Journal.Optional}" MaxLength="4000" />
+                    </Border>
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasPeople}">
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.Assignee}" />
+                        <Border Style="{StaticResource Field}">
+                            <Picker Title="{l:Text Tasks.Assignee}" ItemsSource="{Binding People}" SelectedIndex="{Binding PersonIndex}" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,120" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.Due}" />
+                        <Label Grid.Column="1" Style="{StaticResource Caption}" Text="{l:Text Tasks.DueTime}" />
+                        <Border Grid.Row="1" Style="{StaticResource Field}">
+                            <DatePicker Date="{Binding Day}" MinimumDate="{Binding Today}" Format="d MMMM yyyy" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}">
+                            <TimePicker Time="{Binding Time}" Format="HH:mm" />
+                        </Border>
+                    </Grid>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.Priority}" />
+                    <pages:ChoiceChipsView Choices="{Binding Priorities}" />
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.Repeat}" Margin="0,8,0,0" />
+                    <Border Style="{StaticResource Field}">
+                        <Picker Title="{l:Text Tasks.Repeat}" ItemsSource="{Binding Recurrences}" SelectedIndex="{Binding RecurrenceIndex}" />
+                    </Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasPeople}" Margin="0,6,0,0">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Style="{StaticResource BodyLarge}" Text="{l:Text Tasks.Review}" />
+                            <Label Style="{StaticResource Caption}" Text="{l:Text Tasks.ReviewHint}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding NeedsReview}" VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
+            <Button Text="{l:Text Tasks.Set}" Command="{Binding SaveCommand}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

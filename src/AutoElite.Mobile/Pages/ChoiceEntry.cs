@@ -15,4 +15,18 @@ public sealed class ChoiceEntry : ViewModel
         get;
         set => SetProperty(ref field, value);
     }
+
+    /// <summary>Gets or sets how many entries the choice has, or <see langword="null"/> to show no number.</summary>
+    public string? Count
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasCount));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether there is a number to show.</summary>
+    public bool HasCount => !string.IsNullOrEmpty(Count);
 }

@@ -33,6 +33,12 @@
                     <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
                     <controls:MenuRow Icon="car" Title="{l:Text Lists.DrivingSkills}" Command="{Binding SkillsCommand}" />
                     <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
+                    <controls:MenuRow Icon="file-text" Title="{l:Text Lists.VehiclePapers}" Command="{Binding VehiclePapersCommand}" />
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
+                    <controls:MenuRow Icon="wrench" Title="{l:Text Lists.VehicleWorks}" Command="{Binding VehicleWorksCommand}" />
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
+                    <controls:MenuRow Icon="clipboard-check" Title="{l:Text Lists.StaffPapers}" Command="{Binding StaffPapersCommand}" />
+                    <BoxView HeightRequest="1" Color="{DynamicResource Border}" Margin="50,0,0,0" />
                     <controls:MenuRow Icon="shield" Title="{l:Text SchoolSettings.Permissions}" Command="{Binding PermissionsCommand}" />
                 </VerticalStackLayout>
             </Border>

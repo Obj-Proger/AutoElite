@@ -34,6 +34,8 @@ public sealed partial class HomeViewModel : ViewModel
     private readonly StudentTheory _theory;
     private readonly PracticeBook _practice;
     private readonly OfficeMoney _money;
+    private readonly FleetBook _fleet;
+    private readonly LessonReplacements _replacements;
     private readonly PushRegistration _push;
     private readonly Chats _chats;
     private ScheduleEntry? _driving;
@@ -57,6 +59,8 @@ public sealed partial class HomeViewModel : ViewModel
     /// <param name="money">The payments and debts the office follows.</param>
     /// <param name="push">The push notifications of the device, registered once the user is signed in.</param>
     /// <param name="chats">The chats, for the office chat of a student with their manager.</param>
+    /// <param name="fleet">The cars of the school.</param>
+    /// <param name="replacements">The lessons to move.</param>
     public HomeViewModel(
         UserSession session,
         StudentSchedule schedule,
@@ -73,7 +77,9 @@ public sealed partial class HomeViewModel : ViewModel
         PracticeBook practice,
         OfficeMoney money,
         PushRegistration push,
-        Chats chats)
+        Chats chats,
+        FleetBook fleet,
+        LessonReplacements replacements)
     {
         _session = session;
         _schedule = schedule;
@@ -92,7 +98,11 @@ public sealed partial class HomeViewModel : ViewModel
         _money = money;
         _push = push;
         _chats = chats;
+        _fleet = fleet;
+        _replacements = replacements;
         OpenTasksCommand = new Command(async () => await Routes.OpenAsync(Routes.Tasks));
+        OpenVehiclesCommand = new Command(async () => await OpenVehiclesAsync());
+        OpenToMoveCommand = new Command(async () => await Routes.OpenAsync(Routes.LessonsToMove));
         OpenLeadsCommand = new Command(async () => await Routes.GoToAsync(Routes.Leads));
         OpenWaitingCommand = new Command(async () => await Routes.OpenAsync(Routes.Money));
         OpenSummaryCommand = new Command(async () => await Routes.OpenAsync(Routes.Summary));
@@ -555,9 +565,11 @@ public sealed partial class HomeViewModel : ViewModel
     {
         DateTimeOffset? offlineSince = null;
         var lines = new List<string>();
+        Guid? userId = null;
         try
         {
             var profile = await _session.GetProfileAsync(CancellationToken.None);
+            userId = profile.Value.Id;
             IsStudent = profile.Value.Roles?.Contains(UserRole.Student) == true;
             IsDrivingInstructor = profile.Value.Roles?.Contains(UserRole.DrivingInstructor) == true;
             IsTheoryInstructor = profile.Value.Roles?.Contains(UserRole.TheoryInstructor) == true;
@@ -615,10 +627,14 @@ public sealed partial class HomeViewModel : ViewModel
         if (IsStaff)
             await CountTasksAsync();
 
+        if (IsManager || IsDrivingInstructor)
+            await CountVehiclesAsync(userId);
+
         if (IsManager)
         {
             await CountLeadsAsync();
             await CountMoneyAsync();
+            await CountToMoveAsync();
         }
 
         await ConnectAsync();
@@ -635,14 +651,13 @@ public sealed partial class HomeViewModel : ViewModel
     {
         try
         {
-            var (open, _) = await _tasks.ReadOpenAsync(CancellationToken.None);
-            var now = _timeProvider.GetUtcNow();
-            var overdue = open.Count(task => task.DueAtUtc < now);
-            TasksCount = open.Count.ToString(CultureInfo.CurrentCulture);
+            var counts = (await _tasks.ReadCountsAsync(CancellationToken.None)).Value;
+            var (open, overdue) = (counts.Mine ?? 0, counts.MineOverdue ?? 0);
+            TasksCount = open.ToString(CultureInfo.CurrentCulture);
             TasksTone = overdue > 0 ? StatusTone.Danger : StatusTone.Neutral;
-            TasksSummary = open.Count == 0
+            TasksSummary = open == 0
                 ? AppTexts.Get("Home.NoTasks")
-                : overdue > 0 ? AppTexts.Format("Home.TasksOverdue", open.Count, overdue) : AppTexts.Format("Home.Tasks", open.Count);
+                : overdue > 0 ? AppTexts.Format("Home.TasksOverdue", open, overdue) : AppTexts.Format("Home.Tasks", open);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {

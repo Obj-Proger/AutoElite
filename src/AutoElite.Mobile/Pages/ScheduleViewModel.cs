@@ -32,6 +32,7 @@ public sealed class ScheduleViewModel : ViewModel
     private readonly LessonEntries _entries;
     private readonly PracticeBook _practice;
     private readonly ExamBook _exams;
+    private readonly LessonReplacements _replacements;
     private readonly TimeProvider _timeProvider;
     private ScheduleEntry? _chosen;
     private DateOnly? _loadedWeek;
@@ -49,6 +50,7 @@ public sealed class ScheduleViewModel : ViewModel
     /// <param name="entries">Makes the cards of the lessons, with what the user can do with them.</param>
     /// <param name="practice">The instructors whose columns the office sees.</param>
     /// <param name="exams">The exams of the student or of the groups of the instructor.</param>
+    /// <param name="replacements">The lessons to move.</param>
     /// <param name="timeProvider">The clock.</param>
     public ScheduleViewModel(
         UserSession session,
@@ -60,6 +62,7 @@ public sealed class ScheduleViewModel : ViewModel
         LessonEntries entries,
         PracticeBook practice,
         ExamBook exams,
+        LessonReplacements replacements,
         TimeProvider timeProvider)
     {
         _session = session;
@@ -72,6 +75,8 @@ public sealed class ScheduleViewModel : ViewModel
         _entries.Changed = ReloadAsync;
         _practice = practice;
         _exams = exams;
+        _replacements = replacements;
+        OpenToMoveCommand = new Command(async () => await Routes.OpenAsync(Routes.LessonsToMove));
         _timeProvider = timeProvider;
         SelectedDay = Today;
         PreviousCommand = new Command(async () => await MoveAsync(-1));
@@ -279,6 +284,23 @@ public sealed class ScheduleViewModel : ViewModel
             return !Entries.Any(entry => DayOf(entry.Start) >= first && DayOf(entry.Start) < last);
         }
     }
+
+    /// <summary>Gets how many booked lessons need another car, instructor or time, or <see langword="null"/>.</summary>
+    public string? ToMove
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasToMove));
+        }
+    }
+
+    /// <summary>Gets a value indicating whether there are lessons to move.</summary>
+    public bool HasToMove => ToMove is not null;
+
+    /// <summary>Gets the command that opens the lessons to move.</summary>
+    public Command OpenToMoveCommand { get; }
 
     /// <summary>Gets whether the week is from the device, or that it could not be read, or <see langword="null"/>.</summary>
     public string? Notice
@@ -649,7 +671,10 @@ public sealed class ScheduleViewModel : ViewModel
 
             offlineSince = Earliest(offlineSince, await ReadExamsAsync(week, roles, entries));
             if (IsManagerOnly(roles))
+            {
                 _people = await ReadPeopleAsync(entries);
+                await CountToMoveAsync();
+            }
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
@@ -689,6 +714,20 @@ public sealed class ScheduleViewModel : ViewModel
         (roles.Contains(UserRole.Manager) || roles.Contains(UserRole.Administrator))
         && !roles.Contains(UserRole.DrivingInstructor)
         && !roles.Contains(UserRole.TheoryInstructor);
+
+    // Shows how many lessons are to be moved; the schedule is shown without the number when it cannot be read.
+    private async Task CountToMoveAsync()
+    {
+        try
+        {
+            var count = (await _replacements.ReadAsync(CancellationToken.None)).Value.Count;
+            ToMove = count > 0 ? AppTexts.Format("Schedule.ToMove", AppCounts.Lessons(count)) : null;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // The number read before stays.
+        }
+    }
 
     // The instructors with their columns, the driving ones first; one who no longer works keeps a column while the week has
     // their lessons.

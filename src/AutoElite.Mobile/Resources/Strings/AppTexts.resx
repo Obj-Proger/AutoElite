@@ -13,6 +13,84 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Absence.ApprovalHint" xml:space="preserve">
+    <value>An administrator approves a vacation. You will be notified of the decision.</value>
+  </data>
+  <data name="Absence.Approved" xml:space="preserve">
+    <value>approved</value>
+  </data>
+  <data name="Absence.Ask" xml:space="preserve">
+    <value>Send for approval</value>
+  </data>
+  <data name="Absence.CallOff" xml:space="preserve">
+    <value>Call off</value>
+  </data>
+  <data name="Absence.CalledOff" xml:space="preserve">
+    <value>Called off.</value>
+  </data>
+  <data name="Absence.Cancelled" xml:space="preserve">
+    <value>called off</value>
+  </data>
+  <data name="Absence.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="Absence.Declined" xml:space="preserve">
+    <value>declined</value>
+  </data>
+  <data name="Absence.Earlier" xml:space="preserve">
+    <value>Your absences</value>
+  </data>
+  <data name="Absence.Entered" xml:space="preserve">
+    <value>Entered. The schedule has been updated.</value>
+  </data>
+  <data name="Absence.From" xml:space="preserve">
+    <value>First day</value>
+  </data>
+  <data name="Absence.NothingPlanned" xml:space="preserve">
+    <value>Nothing is planned for these days.</value>
+  </data>
+  <data name="Absence.Now" xml:space="preserve">
+    <value>now</value>
+  </data>
+  <data name="Absence.OpenTasks" xml:space="preserve">
+    <value>Open tasks due by then: {0}</value>
+  </data>
+  <data name="Absence.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Absence.Over" xml:space="preserve">
+    <value>over</value>
+  </data>
+  <data name="Absence.Requested" xml:space="preserve">
+    <value>waits for a decision</value>
+  </data>
+  <data name="Absence.Sent" xml:space="preserve">
+    <value>Sent. An administrator will decide.</value>
+  </data>
+  <data name="Absence.SickLeave" xml:space="preserve">
+    <value>Sick leave</value>
+  </data>
+  <data name="Absence.StandIn" xml:space="preserve">
+    <value>{0} takes over</value>
+  </data>
+  <data name="Absence.Tell" xml:space="preserve">
+    <value>Tell the school</value>
+  </data>
+  <data name="Absence.TheoryLessons" xml:space="preserve">
+    <value>Theory lessons that need another teacher or time: {0}</value>
+  </data>
+  <data name="Absence.Title" xml:space="preserve">
+    <value>Absence</value>
+  </data>
+  <data name="Absence.Until" xml:space="preserve">
+    <value>Last day</value>
+  </data>
+  <data name="Absence.Vacation" xml:space="preserve">
+    <value>Vacation</value>
+  </data>
+  <data name="Absence.Windows" xml:space="preserve">
+    <value>On these days: {0} and {1}. The windows will close, the bookings will be moved.</value>
+  </data>
   <data name="Action.Attendance" xml:space="preserve">
     <value>Marking attendance</value>
   </data>
@@ -40,6 +118,9 @@
   <data name="Action.NoShow" xml:space="preserve">
     <value>Marking a missed lesson</value>
   </data>
+  <data name="Action.Odometer" xml:space="preserve">
+    <value>Mileage of a car</value>
+  </data>
   <data name="Action.Other" xml:space="preserve">
     <value>An action</value>
   </data>
@@ -49,8 +130,14 @@
   <data name="Action.Rating" xml:space="preserve">
     <value>Rating a lesson</value>
   </data>
+  <data name="Action.StaffTask" xml:space="preserve">
+    <value>Marking a task done</value>
+  </data>
   <data name="Action.StateExam" xml:space="preserve">
     <value>the result of the traffic police exam</value>
+  </data>
+  <data name="Action.VehicleEvent" xml:space="preserve">
+    <value>Entry of the journal of a car</value>
   </data>
   <data name="Admission.Admit" xml:space="preserve">
     <value>Admit by hand</value>
@@ -562,6 +649,24 @@
   <data name="Contracts.Unavailable" xml:space="preserve">
     <value>The contracts could not be read: no connection to the school.</value>
   </data>
+  <data name="Count.BookingFew" xml:space="preserve">
+    <value>{0} booked students</value>
+  </data>
+  <data name="Count.BookingMany" xml:space="preserve">
+    <value>{0} booked students</value>
+  </data>
+  <data name="Count.BookingOne" xml:space="preserve">
+    <value>{0} booked student</value>
+  </data>
+  <data name="Count.CommentFew" xml:space="preserve">
+    <value>{0} comments</value>
+  </data>
+  <data name="Count.CommentMany" xml:space="preserve">
+    <value>{0} comments</value>
+  </data>
+  <data name="Count.CommentOne" xml:space="preserve">
+    <value>{0} comment</value>
+  </data>
   <data name="Count.DayFew" xml:space="preserve">
     <value>{0} days</value>
   </data>
@@ -579,6 +684,15 @@
   </data>
   <data name="Count.FreeWindowOne" xml:space="preserve">
     <value>{0} free window</value>
+  </data>
+  <data name="Count.LessonFew" xml:space="preserve">
+    <value>{0} lessons</value>
+  </data>
+  <data name="Count.LessonMany" xml:space="preserve">
+    <value>{0} lessons</value>
+  </data>
+  <data name="Count.LessonOne" xml:space="preserve">
+    <value>{0} lesson</value>
   </data>
   <data name="Count.MinuteFew" xml:space="preserve">
     <value>{0} minutes</value>
@@ -666,6 +780,9 @@
   </data>
   <data name="Exam.Corrected" xml:space="preserve">
     <value>corrected</value>
+  </data>
+  <data name="Exam.Examiner" xml:space="preserve">
+    <value>examiner {0}</value>
   </data>
   <data name="Exam.Kind" xml:space="preserve">
     <value>Exam</value>
@@ -769,6 +886,126 @@
   <data name="Files.Megabytes" xml:space="preserve">
     <value>{0} MB</value>
   </data>
+  <data name="Fleet.AddEntry" xml:space="preserve">
+    <value>Add an entry</value>
+  </data>
+  <data name="Fleet.AtKm" xml:space="preserve">
+    <value>at {0}</value>
+  </data>
+  <data name="Fleet.Ended" xml:space="preserve">
+    <value>ended {0}</value>
+  </data>
+  <data name="Fleet.Enter" xml:space="preserve">
+    <value>Record</value>
+  </data>
+  <data name="Fleet.InKm" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
+  <data name="Fleet.InKmOr" xml:space="preserve">
+    <value>in {0} or {1}</value>
+  </data>
+  <data name="Fleet.InWork" xml:space="preserve">
+    <value>in work</value>
+  </data>
+  <data name="Fleet.Journal" xml:space="preserve">
+    <value>Journal</value>
+  </data>
+  <data name="Fleet.Km" xml:space="preserve">
+    <value>{0} km</value>
+  </data>
+  <data name="Fleet.KmUnit" xml:space="preserve">
+    <value>km</value>
+  </data>
+  <data name="Fleet.LastDay" xml:space="preserve">
+    <value>today is the last day</value>
+  </data>
+  <data name="Fleet.LateKm" xml:space="preserve">
+    <value>overdue by {0}</value>
+  </data>
+  <data name="Fleet.NoInstructor" xml:space="preserve">
+    <value>not assigned</value>
+  </data>
+  <data name="Fleet.NoJournal" xml:space="preserve">
+    <value>There are no entries yet.</value>
+  </data>
+  <data name="Fleet.NoPapers" xml:space="preserve">
+    <value>No papers entered</value>
+  </data>
+  <data name="Fleet.NoTerm" xml:space="preserve">
+    <value>no end date</value>
+  </data>
+  <data name="Fleet.Odometer" xml:space="preserve">
+    <value>Mileage</value>
+  </data>
+  <data name="Fleet.OdometerAt" xml:space="preserve">
+    <value>recorded {0}</value>
+  </data>
+  <data name="Fleet.OdometerBelow" xml:space="preserve">
+    <value>The mileage cannot be lower than the recorded one: {0}.</value>
+  </data>
+  <data name="Fleet.OdometerFirst" xml:space="preserve">
+    <value>How many kilometres the odometer shows.</value>
+  </data>
+  <data name="Fleet.OdometerNow" xml:space="preserve">
+    <value>Now {0}. The mileage only grows.</value>
+  </data>
+  <data name="Fleet.OdometerTitle" xml:space="preserve">
+    <value>Mileage of the car</value>
+  </data>
+  <data name="Fleet.OdometerToday" xml:space="preserve">
+    <value>today, {0}</value>
+  </data>
+  <data name="Fleet.OdometerUnknown" xml:space="preserve">
+    <value>not recorded</value>
+  </data>
+  <data name="Fleet.Offline" xml:space="preserve">
+    <value>No connection. Data as of {0}.</value>
+  </data>
+  <data name="Fleet.PaperEnded" xml:space="preserve">
+    <value>{0} ended {1}</value>
+  </data>
+  <data name="Fleet.PaperUntil" xml:space="preserve">
+    <value>{0} until {1}</value>
+  </data>
+  <data name="Fleet.Papers" xml:space="preserve">
+    <value>Papers</value>
+  </data>
+  <data name="Fleet.PapersFine" xml:space="preserve">
+    <value>Papers in order</value>
+  </data>
+  <data name="Fleet.Refused" xml:space="preserve">
+    <value>The school did not accept the mileage. Look at the current one and try again.</value>
+  </data>
+  <data name="Fleet.RepairFrom" xml:space="preserve">
+    <value>repair from {0}</value>
+  </data>
+  <data name="Fleet.RepairLate" xml:space="preserve">
+    <value>was due back {0}</value>
+  </data>
+  <data name="Fleet.RepairUntil" xml:space="preserve">
+    <value>in repair until {0}</value>
+  </data>
+  <data name="Fleet.Retired" xml:space="preserve">
+    <value>out of service</value>
+  </data>
+  <data name="Fleet.Services" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="Fleet.Title" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="Fleet.Until" xml:space="preserve">
+    <value>until {0}</value>
+  </data>
+  <data name="Fleet.UntilLeft" xml:space="preserve">
+    <value>until {0}, {1} left</value>
+  </data>
+  <data name="Fleet.Waiting" xml:space="preserve">
+    <value>will be sent once there is a connection</value>
+  </data>
+  <data name="Fleet.WholeJournal" xml:space="preserve">
+    <value>Show the whole journal</value>
+  </data>
   <data name="Home.Book" xml:space="preserve">
     <value>Book a driving lesson</value>
   </data>
@@ -777,6 +1014,9 @@
   </data>
   <data name="Home.Empty" xml:space="preserve">
     <value>No lessons in the next two months.</value>
+  </data>
+  <data name="Home.MyVehicle" xml:space="preserve">
+    <value>My car</value>
   </data>
   <data name="Home.NoDebts" xml:space="preserve">
     <value>No one owes money</value>
@@ -814,6 +1054,15 @@
   <data name="Home.TasksOverdue" xml:space="preserve">
     <value>Open: {0}, overdue: {1}</value>
   </data>
+  <data name="Home.ToMove" xml:space="preserve">
+    <value>No car or instructor at that time</value>
+  </data>
+  <data name="Home.VehiclesFine" xml:space="preserve">
+    <value>Papers and service are in order</value>
+  </data>
+  <data name="Home.VehiclesNeed" xml:space="preserve">
+    <value>Papers, service or repair</value>
+  </data>
   <data name="InstructorChoice.OwnFirst" xml:space="preserve">
     <value>Anyone, the own instructor first</value>
   </data>
@@ -822,6 +1071,39 @@
   </data>
   <data name="InstructorChoice.OwnUnlessFull" xml:space="preserve">
     <value>Another one if the own has no windows</value>
+  </data>
+  <data name="Journal.ChooseWork" xml:space="preserve">
+    <value>Choose the work.</value>
+  </data>
+  <data name="Journal.Comment" xml:space="preserve">
+    <value>Comment</value>
+  </data>
+  <data name="Journal.Cost" xml:space="preserve">
+    <value>Cost</value>
+  </data>
+  <data name="Journal.Day" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Journal.FilesOnSite" xml:space="preserve">
+    <value>Photos and receipts are attached to the entry on the site.</value>
+  </data>
+  <data name="Journal.InvalidCost" xml:space="preserve">
+    <value>Enter the cost as a number.</value>
+  </data>
+  <data name="Journal.Odometer" xml:space="preserve">
+    <value>Mileage, km</value>
+  </data>
+  <data name="Journal.Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Journal.Refused" xml:space="preserve">
+    <value>The school did not accept the entry. Check the date and the mileage.</value>
+  </data>
+  <data name="Journal.Title" xml:space="preserve">
+    <value>Entry of the journal</value>
+  </data>
+  <data name="Journal.Work" xml:space="preserve">
+    <value>Planned work</value>
   </data>
   <data name="Lead.AddNote" xml:space="preserve">
     <value>Add the note</value>
@@ -1135,6 +1417,9 @@
   <data name="Lists.Hint" xml:space="preserve">
     <value>Tap an item to rename, move, hide or delete it. An item in use can only be hidden: old records keep it, new ones no longer offer it. A cleared name of a standard item brings the standard name back.</value>
   </data>
+  <data name="Lists.InRecords" xml:space="preserve">
+    <value>Records: {0}</value>
+  </data>
   <data name="Lists.LeadSources" xml:space="preserve">
     <value>Lead sources</value>
   </data>
@@ -1143,6 +1428,9 @@
   </data>
   <data name="Lists.Name" xml:space="preserve">
     <value>Name</value>
+  </data>
+  <data name="Lists.NewPaper" xml:space="preserve">
+    <value>New kind of paper</value>
   </data>
   <data name="Lists.NewReason" xml:space="preserve">
     <value>New reason</value>
@@ -1153,8 +1441,14 @@
   <data name="Lists.NewSource" xml:space="preserve">
     <value>New source</value>
   </data>
+  <data name="Lists.NewWork" xml:space="preserve">
+    <value>New work</value>
+  </data>
   <data name="Lists.NotUsed" xml:space="preserve">
     <value>none</value>
+  </data>
+  <data name="Lists.PapersLead" xml:space="preserve">
+    <value>What is kept for a vehicle: reminders come before a paper ends.</value>
   </data>
   <data name="Lists.ReasonsLead" xml:space="preserve">
     <value>Why a lead is lost: the manager chooses one when declining a lead.</value>
@@ -1174,6 +1468,12 @@
   <data name="Lists.SourcesLead" xml:space="preserve">
     <value>Where leads come from: the new lead form offers these, analytics counts by them.</value>
   </data>
+  <data name="Lists.StaffPapers" xml:space="preserve">
+    <value>Staff documents</value>
+  </data>
+  <data name="Lists.StaffPapersLead" xml:space="preserve">
+    <value>What is kept for a member of the staff: reminders come before a document ends.</value>
+  </data>
   <data name="Lists.System" xml:space="preserve">
     <value>system</value>
   </data>
@@ -1182,6 +1482,15 @@
   </data>
   <data name="Lists.UsedBy" xml:space="preserve">
     <value>Leads: {0}</value>
+  </data>
+  <data name="Lists.VehiclePapers" xml:space="preserve">
+    <value>Vehicle papers</value>
+  </data>
+  <data name="Lists.VehicleWorks" xml:space="preserve">
+    <value>Vehicle works</value>
+  </data>
+  <data name="Lists.WorksLead" xml:space="preserve">
+    <value>They are chosen in the maintenance of a vehicle and in the entries of its journal.</value>
   </data>
   <data name="Material.Article" xml:space="preserve">
     <value>Article</value>
@@ -2518,6 +2827,9 @@
   <data name="Profile.Title" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="Profile.Work" xml:space="preserve">
+    <value>Work</value>
+  </data>
   <data name="Programme.Part" xml:space="preserve">
     <value>{0} · {1}–{2} of {3}</value>
   </data>
@@ -2683,11 +2995,23 @@
   <data name="Refusal.Forbidden" xml:space="preserve">
     <value>not allowed</value>
   </data>
+  <data name="Refusal.NoTask" xml:space="preserve">
+    <value>the task is gone or is no longer yours</value>
+  </data>
+  <data name="Refusal.NoVehicle" xml:space="preserve">
+    <value>the car is no longer available to you</value>
+  </data>
   <data name="Refusal.NotFound" xml:space="preserve">
     <value>the lesson no longer exists</value>
   </data>
+  <data name="Refusal.OdometerBelow" xml:space="preserve">
+    <value>the mileage is lower than the recorded one</value>
+  </data>
   <data name="Refusal.Other" xml:space="preserve">
     <value>refused by the school</value>
+  </data>
+  <data name="Refusal.TaskChanged" xml:space="preserve">
+    <value>the task has changed meanwhile</value>
   </data>
   <data name="Refusal.TooLateToCancel" xml:space="preserve">
     <value>it is too late to cancel the booking: the lesson is too close or has changed</value>
@@ -2706,6 +3030,63 @@
   </data>
   <data name="Role.TheoryInstructor" xml:space="preserve">
     <value>Theory instructor</value>
+  </data>
+  <data name="Salary.Academic" xml:space="preserve">
+    <value>{0} ac. h</value>
+  </data>
+  <data name="Salary.Addition" xml:space="preserve">
+    <value>Addition</value>
+  </data>
+  <data name="Salary.Burnt" xml:space="preserve">
+    <value>Lost by students</value>
+  </data>
+  <data name="Salary.Closed" xml:space="preserve">
+    <value>the month is closed</value>
+  </data>
+  <data name="Salary.Correction" xml:space="preserve">
+    <value>Correction of a closed month</value>
+  </data>
+  <data name="Salary.Deduction" xml:space="preserve">
+    <value>Deduction</value>
+  </data>
+  <data name="Salary.Driving" xml:space="preserve">
+    <value>Driving</value>
+  </data>
+  <data name="Salary.Exams" xml:space="preserve">
+    <value>Exams</value>
+  </data>
+  <data name="Salary.Fixed" xml:space="preserve">
+    <value>Salary</value>
+  </data>
+  <data name="Salary.Mark" xml:space="preserve">
+    <value>Mark the lessons</value>
+  </data>
+  <data name="Salary.Next" xml:space="preserve">
+    <value>Next month</value>
+  </data>
+  <data name="Salary.NoRate" xml:space="preserve">
+    <value>{0}, no rate set</value>
+  </data>
+  <data name="Salary.Nothing" xml:space="preserve">
+    <value>Nothing has been counted for this month yet.</value>
+  </data>
+  <data name="Salary.Open" xml:space="preserve">
+    <value>the month is still open</value>
+  </data>
+  <data name="Salary.Previous" xml:space="preserve">
+    <value>Previous month</value>
+  </data>
+  <data name="Salary.Theory" xml:space="preserve">
+    <value>Theory</value>
+  </data>
+  <data name="Salary.Title" xml:space="preserve">
+    <value>My hours</value>
+  </data>
+  <data name="Salary.Total" xml:space="preserve">
+    <value>Pay</value>
+  </data>
+  <data name="Salary.Unmarked" xml:space="preserve">
+    <value>Not marked: {0}. Complete them so that the hours count.</value>
   </data>
   <data name="Schedule.AllInstructors" xml:space="preserve">
     <value>All instructors</value>
@@ -2760,6 +3141,9 @@
   </data>
   <data name="Schedule.Title" xml:space="preserve">
     <value>Schedule</value>
+  </data>
+  <data name="Schedule.ToMove" xml:space="preserve">
+    <value>To move: {0}</value>
   </data>
   <data name="Schedule.Today" xml:space="preserve">
     <value>Today</value>
@@ -3661,6 +4045,15 @@
   <data name="Tab.Study" xml:space="preserve">
     <value>Studies</value>
   </data>
+  <data name="Task.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Task.Comment" xml:space="preserve">
+    <value>Write a comment</value>
+  </data>
+  <data name="Task.Comments" xml:space="preserve">
+    <value>Comments</value>
+  </data>
   <data name="Task.Complete" xml:space="preserve">
     <value>Mark done</value>
   </data>
@@ -3676,8 +4069,17 @@
   <data name="Task.Done" xml:space="preserve">
     <value>done</value>
   </data>
-  <data name="Task.Due" xml:space="preserve">
-    <value>Due {0}</value>
+  <data name="Task.DueOn" xml:space="preserve">
+    <value>{0} by {1}</value>
+  </data>
+  <data name="Task.DueToday" xml:space="preserve">
+    <value>today by {0}</value>
+  </data>
+  <data name="Task.HandOver" xml:space="preserve">
+    <value>Hand over</value>
+  </data>
+  <data name="Task.HandOverTo" xml:space="preserve">
+    <value>Hand over to</value>
   </data>
   <data name="Task.InProgress" xml:space="preserve">
     <value>in progress</value>
@@ -3688,23 +4090,80 @@
   <data name="Task.New" xml:space="preserve">
     <value>new</value>
   </data>
-  <data name="Task.Overdue" xml:space="preserve">
-    <value>overdue</value>
+  <data name="Task.OnReview" xml:space="preserve">
+    <value>being checked</value>
+  </data>
+  <data name="Task.Once" xml:space="preserve">
+    <value>does not repeat</value>
   </data>
   <data name="Task.Reopen" xml:space="preserve">
     <value>Open again</value>
   </data>
+  <data name="Task.Return" xml:space="preserve">
+    <value>Send back</value>
+  </data>
+  <data name="Task.ReturnReason" xml:space="preserve">
+    <value>What is still to be done? You may leave it empty.</value>
+  </data>
+  <data name="Task.Send" xml:space="preserve">
+    <value>Send</value>
+  </data>
   <data name="Task.Start" xml:space="preserve">
     <value>Start</value>
+  </data>
+  <data name="Task.Subject" xml:space="preserve">
+    <value>What the task is about</value>
+  </data>
+  <data name="Task.System" xml:space="preserve">
+    <value>the system</value>
   </data>
   <data name="Task.Title" xml:space="preserve">
     <value>Task</value>
   </data>
+  <data name="Task.ToReview" xml:space="preserve">
+    <value>Send to a check</value>
+  </data>
+  <data name="Task.Watchers" xml:space="preserve">
+    <value>watched by {0}</value>
+  </data>
   <data name="Task.Weekly" xml:space="preserve">
     <value>every week</value>
   </data>
+  <data name="Tasks.Add" xml:space="preserve">
+    <value>New task</value>
+  </data>
+  <data name="Tasks.Assignee" xml:space="preserve">
+    <value>Who does it</value>
+  </data>
+  <data name="Tasks.Completed" xml:space="preserve">
+    <value>Done: {0}</value>
+  </data>
+  <data name="Tasks.Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
   <data name="Tasks.Done" xml:space="preserve">
     <value>Done</value>
+  </data>
+  <data name="Tasks.Due" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Tasks.DueTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Tasks.High" xml:space="preserve">
+    <value>Important</value>
+  </data>
+  <data name="Tasks.Later" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="Tasks.Mine" xml:space="preserve">
+    <value>Mine</value>
+  </data>
+  <data name="Tasks.MissingTitle" xml:space="preserve">
+    <value>Write what is to be done.</value>
+  </data>
+  <data name="Tasks.NewTitle" xml:space="preserve">
+    <value>New task</value>
   </data>
   <data name="Tasks.NoneDone" xml:space="preserve">
     <value>No tasks done yet.</value>
@@ -3712,14 +4171,65 @@
   <data name="Tasks.NoneOpen" xml:space="preserve">
     <value>No open tasks.</value>
   </data>
+  <data name="Tasks.NoneSet" xml:space="preserve">
+    <value>You have given no open tasks.</value>
+  </data>
+  <data name="Tasks.NoneWatched" xml:space="preserve">
+    <value>You watch no open tasks.</value>
+  </data>
+  <data name="Tasks.Normal" xml:space="preserve">
+    <value>Ordinary</value>
+  </data>
+  <data name="Tasks.NotCompleted" xml:space="preserve">
+    <value>The school did not accept the mark: the task has changed meanwhile.</value>
+  </data>
   <data name="Tasks.Offline" xml:space="preserve">
     <value>No connection. The data is as of {0}.</value>
   </data>
-  <data name="Tasks.Open" xml:space="preserve">
-    <value>Open</value>
+  <data name="Tasks.Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Tasks.Priority" xml:space="preserve">
+    <value>Importance</value>
+  </data>
+  <data name="Tasks.Repeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="Tasks.Review" xml:space="preserve">
+    <value>Check before closing</value>
+  </data>
+  <data name="Tasks.ReviewHint" xml:space="preserve">
+    <value>It is sent to you for a check, and you close it</value>
+  </data>
+  <data name="Tasks.SentToReview" xml:space="preserve">
+    <value>Sent to a check: {0}</value>
+  </data>
+  <data name="Tasks.Set" xml:space="preserve">
+    <value>Give the task</value>
+  </data>
+  <data name="Tasks.SetByMe" xml:space="preserve">
+    <value>Given</value>
+  </data>
+  <data name="Tasks.SetBySystem" xml:space="preserve">
+    <value>set by the system</value>
+  </data>
+  <data name="Tasks.ThisWeek" xml:space="preserve">
+    <value>This week</value>
   </data>
   <data name="Tasks.Title" xml:space="preserve">
     <value>Tasks</value>
+  </data>
+  <data name="Tasks.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Tasks.Urgent" xml:space="preserve">
+    <value>Urgent</value>
+  </data>
+  <data name="Tasks.Watched" xml:space="preserve">
+    <value>Watched</value>
+  </data>
+  <data name="Tasks.What" xml:space="preserve">
+    <value>What to do</value>
   </data>
   <data name="Test.AnswerNotSent" xml:space="preserve">
     <value>No connection: the answer was not sent. Choose it again.</value>
@@ -3795,6 +4305,87 @@
   </data>
   <data name="Tests.Unavailable" xml:space="preserve">
     <value>Tests need a connection to the school. Try again when the device is online.</value>
+  </data>
+  <data name="ToMove.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="ToMove.AskStudent" xml:space="preserve">
+    <value>Ask the student to choose</value>
+  </data>
+  <data name="ToMove.AskSubmit" xml:space="preserve">
+    <value>Cancel and tell</value>
+  </data>
+  <data name="ToMove.AskText" xml:space="preserve">
+    <value>The booking will be cancelled, the hours do not burn. The student will read:</value>
+  </data>
+  <data name="ToMove.Asked" xml:space="preserve">
+    <value>Asked to choose another time: {0}.</value>
+  </data>
+  <data name="ToMove.Away" xml:space="preserve">
+    <value>{0} is away</value>
+  </data>
+  <data name="ToMove.AwayUntil" xml:space="preserve">
+    <value>{0} is away until {1}</value>
+  </data>
+  <data name="ToMove.ChooseTime" xml:space="preserve">
+    <value>Choose the time myself</value>
+  </data>
+  <data name="ToMove.DefaultReason" xml:space="preserve">
+    <value>The car or the instructor is not available that day. Please choose another time.</value>
+  </data>
+  <data name="ToMove.Empty" xml:space="preserve">
+    <value>All booked lessons take place as planned.</value>
+  </data>
+  <data name="ToMove.Hint" xml:space="preserve">
+    <value>The student learns about the change when you confirm it. The hours do not burn.</value>
+  </data>
+  <data name="ToMove.InRepair" xml:space="preserve">
+    <value>{0} in repair</value>
+  </data>
+  <data name="ToMove.InRepairUntil" xml:space="preserve">
+    <value>{0} in repair until {1}</value>
+  </data>
+  <data name="ToMove.Instructor" xml:space="preserve">
+    <value>Instructor</value>
+  </data>
+  <data name="ToMove.InstructorFree" xml:space="preserve">
+    <value>Free at that time: {0}</value>
+  </data>
+  <data name="ToMove.NoInsurance" xml:space="preserve">
+    <value>{0}: insurance ended</value>
+  </data>
+  <data name="ToMove.NoLicence" xml:space="preserve">
+    <value>{0}: licence ended</value>
+  </data>
+  <data name="ToMove.NoneFits" xml:space="preserve">
+    <value>No replacement at this time</value>
+  </data>
+  <data name="ToMove.OtherTime" xml:space="preserve">
+    <value>Another time</value>
+  </data>
+  <data name="ToMove.OutOfService" xml:space="preserve">
+    <value>{0} out of service</value>
+  </data>
+  <data name="ToMove.Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="ToMove.Replaced" xml:space="preserve">
+    <value>Done. Notified: {0}.</value>
+  </data>
+  <data name="ToMove.Searching" xml:space="preserve">
+    <value>Looking for a replacement…</value>
+  </data>
+  <data name="ToMove.StandInFree" xml:space="preserve">
+    <value>{0}, the named stand-in</value>
+  </data>
+  <data name="ToMove.Title" xml:space="preserve">
+    <value>To move</value>
+  </data>
+  <data name="ToMove.Vehicle" xml:space="preserve">
+    <value>Car</value>
+  </data>
+  <data name="ToMove.VehicleFree" xml:space="preserve">
+    <value>{0} {1} is free</value>
   </data>
   <data name="Today.AddressCopied" xml:space="preserve">
     <value>The maps could not be opened. The address is copied: {0}</value>
@@ -4026,6 +4617,36 @@
   </data>
   <data name="TypicalWeek.WillOpen" xml:space="preserve">
     <value>{0} will open now, from {1} to {2}.</value>
+  </data>
+  <data name="VehicleEvent.Accident" xml:space="preserve">
+    <value>Accident</value>
+  </data>
+  <data name="VehicleEvent.Maintenance" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="VehicleEvent.Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="VehicleEvent.Repair" xml:space="preserve">
+    <value>Repair</value>
+  </data>
+  <data name="VehicleEvent.Tyres" xml:space="preserve">
+    <value>Tyres</value>
+  </data>
+  <data name="Vehicles.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Vehicles.Attention" xml:space="preserve">
+    <value>Attention</value>
+  </data>
+  <data name="Vehicles.NoAttention" xml:space="preserve">
+    <value>Everything is in order: papers, service and repairs.</value>
+  </data>
+  <data name="Vehicles.None" xml:space="preserve">
+    <value>There are no cars in work.</value>
+  </data>
+  <data name="Vehicles.Title" xml:space="preserve">
+    <value>Cars</value>
   </data>
   <data name="Waiting.AnyDay" xml:space="preserve">
     <value>any day</value>

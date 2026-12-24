@@ -230,6 +230,24 @@
                             ShowsChevron="True"
                             Command="{Binding OpenTasksCommand}" />
                         <controls:ListRow
+                            Icon="calendar-x"
+                            Tone="Warning"
+                            Title="{l:Text ToMove.Title}"
+                            Subtitle="{l:Text Home.ToMove}"
+                            Trailing="{Binding ToMoveCount}"
+                            ShowsChevron="True"
+                            Command="{Binding OpenToMoveCommand}"
+                            IsVisible="{Binding HasToMove}" />
+                        <controls:ListRow
+                            Icon="car"
+                            Tone="{Binding VehiclesTone}"
+                            Title="{Binding VehiclesTitle}"
+                            Subtitle="{Binding VehiclesSummary}"
+                            Trailing="{Binding VehiclesCount}"
+                            ShowsChevron="True"
+                            Command="{Binding OpenVehiclesCommand}"
+                            IsVisible="{Binding HasVehicles}" />
+                        <controls:ListRow
                             Icon="wallet"
                             Tone="Warning"
                             Title="{l:Text Money.Waiting}"

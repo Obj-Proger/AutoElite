@@ -130,7 +130,10 @@ public sealed class ExamViewModel : ViewModel, IQueryAttributable
 
         Title = ExamTexts.TitleOf(exam);
         // As the lessons of the schedule give their day, which the exam stands among.
-        Details = LessonTexts.DetailsOf(LessonTexts.StartOf(scheduledAt), exam.GroupName);
+        Details = LessonTexts.DetailsOf(
+            LessonTexts.TimeOf(scheduledAt, scheduledAt + ExamTexts.LengthOf(exam)),
+            exam.GroupName,
+            exam.ExaminerName is { } examiner ? AppTexts.Format("Exam.Examiner", PracticeTexts.ShortName(examiner)) : null);
         State = isCancelled
             ? LessonTexts.DetailsOf(AppTexts.Get("Lesson.Cancelled"), exam.CancellationReason)
             : !hasBegun ? AppTexts.Get("Exam.NotBegun")

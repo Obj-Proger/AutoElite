@@ -200,6 +200,14 @@
                 <Label Style="{StaticResource Caption}" Text="{l:Text Schedule.OfferHint}" IsVisible="{Binding ShowsPlanHint}" />
             </VerticalStackLayout>
 
+            <controls:ListRow
+                Icon="calendar-x"
+                Tone="Warning"
+                Title="{Binding ToMove}"
+                Subtitle="{l:Text Home.ToMove}"
+                ShowsChevron="True"
+                Command="{Binding OpenToMoveCommand}"
+                IsVisible="{Binding HasToMove}" />
             <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
         </controls:PageColumn>
 

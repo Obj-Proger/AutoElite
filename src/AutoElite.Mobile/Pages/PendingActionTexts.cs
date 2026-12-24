@@ -26,11 +26,18 @@ internal static class PendingActionTexts
             RemoveLeadContact => AppTexts.Get("Action.LeadContactRemoved"),
             RegisterContractPayment => AppTexts.Get("Action.Payment"),
             RecordStateExamAttempt => AppTexts.Get("Action.StateExam"),
+            RecordVehicleOdometer => AppTexts.Get("Action.Odometer"),
+            RecordVehicleEvent => AppTexts.Get("Action.VehicleEvent"),
+            CompleteStaffTask => AppTexts.Get("Action.StaffTask"),
             _ => AppTexts.Get("Action.Other")
         };
         var why = action.RejectedWithStatusCode switch
         {
+            404 when action.Action is CompleteStaffTask => AppTexts.Get("Refusal.NoTask"),
+            404 when action.Action is RecordVehicleOdometer or RecordVehicleEvent => AppTexts.Get("Refusal.NoVehicle"),
             404 => AppTexts.Get("Refusal.NotFound"),
+            400 when action.Action is RecordVehicleOdometer => AppTexts.Get("Refusal.OdometerBelow"),
+            409 when action.Action is CompleteStaffTask => AppTexts.Get("Refusal.TaskChanged"),
             409 when action.Action is CancelDrivingBooking => AppTexts.Get("Refusal.TooLateToCancel"),
             409 => AppTexts.Get("Refusal.Conflict"),
             403 => AppTexts.Get("Refusal.Forbidden"),

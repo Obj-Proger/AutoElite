@@ -18,6 +18,9 @@ public sealed class SchoolSettingsViewModel : ViewModel
         SourcesCommand = new Command(async () => await OpenListAsync(SchoolList.LeadSources));
         ReasonsCommand = new Command(async () => await OpenListAsync(SchoolList.LostReasons));
         SkillsCommand = new Command(async () => await OpenListAsync(SchoolList.DrivingSkills));
+        VehiclePapersCommand = new Command(async () => await OpenListAsync(SchoolList.VehiclePapers));
+        VehicleWorksCommand = new Command(async () => await OpenListAsync(SchoolList.VehicleWorks));
+        StaffPapersCommand = new Command(async () => await OpenListAsync(SchoolList.StaffPapers));
         PermissionsCommand = new Command(async () => await Routes.OpenAsync(Routes.RolePermissions));
     }
 
@@ -38,6 +41,15 @@ public sealed class SchoolSettingsViewModel : ViewModel
 
     /// <summary>Gets the command that opens the skills an instructor grades.</summary>
     public Command SkillsCommand { get; }
+
+    /// <summary>Gets the command that opens the kinds of papers of a car.</summary>
+    public Command VehiclePapersCommand { get; }
+
+    /// <summary>Gets the command that opens the kinds of work done on a car.</summary>
+    public Command VehicleWorksCommand { get; }
+
+    /// <summary>Gets the command that opens the kinds of papers of the staff.</summary>
+    public Command StaffPapersCommand { get; }
 
     /// <summary>Gets the command that opens what each role may do.</summary>
     public Command PermissionsCommand { get; }

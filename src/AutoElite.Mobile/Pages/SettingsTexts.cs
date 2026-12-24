@@ -149,6 +149,9 @@ internal static class SettingsTexts
     {
         SchoolList.LostReasons => AppTexts.Get("Lists.LostReasons"),
         SchoolList.DrivingSkills => AppTexts.Get("Lists.DrivingSkills"),
+        SchoolList.VehiclePapers => AppTexts.Get("Lists.VehiclePapers"),
+        SchoolList.VehicleWorks => AppTexts.Get("Lists.VehicleWorks"),
+        SchoolList.StaffPapers => AppTexts.Get("Lists.StaffPapers"),
         _ => AppTexts.Get("Lists.LeadSources")
     };
 
@@ -159,6 +162,9 @@ internal static class SettingsTexts
     {
         SchoolList.LostReasons => AppTexts.Get("Lists.ReasonsLead"),
         SchoolList.DrivingSkills => AppTexts.Get("Lists.SkillsLead"),
+        SchoolList.VehiclePapers => AppTexts.Get("Lists.PapersLead"),
+        SchoolList.VehicleWorks => AppTexts.Get("Lists.WorksLead"),
+        SchoolList.StaffPapers => AppTexts.Get("Lists.StaffPapersLead"),
         _ => AppTexts.Get("Lists.SourcesLead")
     };
 
@@ -169,6 +175,8 @@ internal static class SettingsTexts
     {
         SchoolList.LostReasons => AppTexts.Get("Lists.NewReason"),
         SchoolList.DrivingSkills => AppTexts.Get("Lists.NewSkill"),
+        SchoolList.VehiclePapers or SchoolList.StaffPapers => AppTexts.Get("Lists.NewPaper"),
+        SchoolList.VehicleWorks => AppTexts.Get("Lists.NewWork"),
         _ => AppTexts.Get("Lists.NewSource")
     };
 

@@ -109,14 +109,14 @@ public sealed class LessonEntries(
             Kind = AppTexts.Get("Exam.Kind"),
             Category = exam.Status == ExamStatus.Cancelled ? ScheduleCategory.Inactive : ScheduleCategory.Exam,
             Title = ExamTexts.TitleOf(exam),
-            Time = LessonTexts.TimeOf(start, start + ExamTexts.ShownLength),
+            Time = LessonTexts.TimeOf(start, start + ExamTexts.LengthOf(exam)),
             Details = exam.GroupName ?? string.Empty,
             Status = exam.Status == ExamStatus.Cancelled
                 ? LessonTexts.DetailsOf(AppTexts.Get("Lesson.Cancelled"), exam.CancellationReason)
                 : item.Result is { } result ? ExamTexts.ResultOf(result) : null,
             Actions = actions,
             Start = start,
-            End = start + ExamTexts.ShownLength
+            End = start + ExamTexts.LengthOf(exam)
         };
     }
 
@@ -135,8 +135,9 @@ public sealed class LessonEntries(
             Kind = AppTexts.Get("Exam.Kind"),
             Category = isCancelled ? ScheduleCategory.Inactive : ScheduleCategory.Exam,
             Title = ExamTexts.TitleOf(exam),
-            Time = LessonTexts.TimeOf(start, start + ExamTexts.ShownLength),
-            Details = exam.GroupName ?? string.Empty,
+            Time = LessonTexts.TimeOf(start, start + ExamTexts.LengthOf(exam)),
+            Details = LessonTexts.DetailsOf(
+                exam.GroupName, exam.ExaminerName is { } examiner ? PracticeTexts.ShortName(examiner) : null),
             Status = isCancelled
                 ? LessonTexts.DetailsOf(AppTexts.Get("Lesson.Cancelled"), exam.CancellationReason)
                 : AppTexts.Format("Exam.ResultCount", exam.ResultCount ?? 0),
@@ -148,7 +149,7 @@ public sealed class LessonEntries(
                         Routes.Exam, new Dictionary<string, object> { [ExamViewModel.ExamParameter] = examId })))
             ],
             Start = start,
-            End = start + ExamTexts.ShownLength
+            End = start + ExamTexts.LengthOf(exam)
         };
     }
 

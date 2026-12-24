@@ -160,7 +160,12 @@ public sealed class NotificationsViewModel : ViewModel
         NotificationType.PaymentConfirmed => ("wallet", StatusTone.Success),
         NotificationType.PaymentRefunded => ("wallet", StatusTone.Warning),
         NotificationType.NewMessage => ("message-circle", StatusTone.Neutral),
-        NotificationType.TaskAssigned => ("check", StatusTone.Accent),
+        NotificationType.TaskAssigned or NotificationType.TaskChanged => ("check", StatusTone.Accent),
+        NotificationType.DrivingLessonsToMove => ("calendar-x", StatusTone.Warning),
+        NotificationType.VehiclePaperExpiring or NotificationType.StaffPaperExpiring => ("file-text", StatusTone.Warning),
+        NotificationType.VehicleMaintenanceDue => ("wrench", StatusTone.Warning),
+        NotificationType.AbsenceRequested or NotificationType.AbsenceDecided => ("plane", StatusTone.Accent),
+        NotificationType.StandInNamed => ("users", StatusTone.Accent),
         NotificationType.TaskOverdue => ("triangle-alert", StatusTone.Danger),
         NotificationType.NewLead or NotificationType.LeadAssigned => ("inbox", StatusTone.Accent),
         _ => ("bell", StatusTone.Neutral)
@@ -178,7 +183,11 @@ public sealed class NotificationsViewModel : ViewModel
         NotificationType.DrivingWindowOffered or NotificationType.OwnInstructorChanged => Routes.GoToAsync(Routes.Home),
         NotificationType.ExamResult => Routes.GoToAsync(Routes.Main + "/study"),
         NotificationType.PaymentConfirmed or NotificationType.PaymentRefunded => Routes.OpenAsync(Routes.Contracts),
-        NotificationType.TaskAssigned or NotificationType.TaskOverdue => Routes.OpenAsync(Routes.Tasks),
+        NotificationType.TaskAssigned or NotificationType.TaskOverdue or NotificationType.TaskChanged
+            or NotificationType.StandInNamed => Routes.OpenAsync(Routes.Tasks),
+        NotificationType.DrivingLessonsToMove => Routes.OpenAsync(Routes.LessonsToMove),
+        NotificationType.VehiclePaperExpiring or NotificationType.VehicleMaintenanceDue => Routes.OpenAsync(Routes.Vehicles),
+        NotificationType.AbsenceDecided => Routes.OpenAsync(Routes.Absence),
         NotificationType.NewLead or NotificationType.LeadAssigned => Routes.GoToAsync(Routes.Leads),
         _ => Task.CompletedTask
     };

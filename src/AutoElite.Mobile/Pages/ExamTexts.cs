@@ -6,8 +6,10 @@ namespace AutoElite.Mobile.Pages;
 /// <summary>How an exam and a result read in the application.</summary>
 internal static class ExamTexts
 {
-    /// <summary>The length of an exam on the schedule, which knows only when it starts.</summary>
-    public static readonly TimeSpan ShownLength = TimeSpan.FromHours(1);
+    /// <summary>Gives how long an exam lasts.</summary>
+    /// <param name="exam">The exam.</param>
+    /// <returns>The length planned for it.</returns>
+    public static TimeSpan LengthOf(ExamItem exam) => TimeSpan.FromMinutes(exam.DurationMinutes ?? 60);
 
     /// <summary>Gives the title of an exam: the test of a theory exam, or that it is a practice one.</summary>
     /// <param name="exam">The exam.</param>

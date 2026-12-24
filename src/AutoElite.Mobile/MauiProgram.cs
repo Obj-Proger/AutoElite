@@ -81,6 +81,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<ExamBook>();
         builder.Services.AddSingleton<DocumentFiles>();
         builder.Services.AddSingleton<StaffTasks>();
+        builder.Services.AddSingleton<FleetBook>();
+        builder.Services.AddSingleton<OwnWork>();
+        builder.Services.AddSingleton<LessonReplacements>();
         builder.Services.AddSingleton<StudentDocuments>();
         builder.Services.AddSingleton<StudentContracts>();
         builder.Services.AddSingleton<StudentPathBook>();
@@ -223,6 +226,20 @@ public static class MauiProgram
         builder.Services.AddTransient<PracticeViewModel>();
         builder.Services.AddTransient<PracticeSessionPage>();
         builder.Services.AddTransient<PracticeSessionViewModel>();
+        builder.Services.AddTransient<VehiclesPage>();
+        builder.Services.AddTransient<VehiclesViewModel>();
+        builder.Services.AddTransient<VehiclePage>();
+        builder.Services.AddTransient<VehicleViewModel>();
+        builder.Services.AddTransient<JournalEntryPage>();
+        builder.Services.AddTransient<JournalEntryViewModel>();
+        builder.Services.AddTransient<NewTaskPage>();
+        builder.Services.AddTransient<NewTaskViewModel>();
+        builder.Services.AddTransient<MyPayPage>();
+        builder.Services.AddTransient<MyPayViewModel>();
+        builder.Services.AddTransient<AbsencePage>();
+        builder.Services.AddTransient<AbsenceViewModel>();
+        builder.Services.AddTransient<LessonsToMovePage>();
+        builder.Services.AddTransient<LessonsToMoveViewModel>();
 
 #if DEBUG
         builder.Logging.AddDebug();

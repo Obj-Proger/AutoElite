@@ -1,5 +1,8 @@
 using System.Globalization;
 using AutoElite.Client.Api.Models;
+using AutoElite.Client.Offline;
+using AutoElite.Client.Offline.Actions;
+using AutoElite.Mobile.Controls;
 using AutoElite.Mobile.Localization;
 using AutoElite.Mobile.Schedule;
 using Microsoft.Kiota.Abstractions;
@@ -7,29 +10,47 @@ using Microsoft.Kiota.Abstractions;
 namespace AutoElite.Mobile.Pages;
 
 /// <summary>
-/// The tasks the school gives the user: the open ones, the earliest due first, with the overdue ones marked, or those
-/// done; from the API or, without a network, from the device. A task opens with its description and what to do with it.
+/// The tasks of the user: those given to them, those they gave and those they watch, by when they are due, and the ones
+/// done; from the API or, without a network, from the device. A task is marked done right in the list, without a network
+/// too, and opens with its description and comments.
 /// </summary>
-/// <param name="tasks">The tasks of the user.</param>
-/// <param name="timeProvider">The clock.</param>
-public sealed class TasksViewModel(StaffTasks tasks, TimeProvider timeProvider) : ViewModel
+public sealed class TasksViewModel : ViewModel
 {
-    /// <summary>Gets a value indicating whether the tasks done are shown, rather than the open ones.</summary>
-    public bool ShowsDone
+    private readonly StaffTasks _tasks;
+    private readonly OfflineQueue _queue;
+    private readonly OfflineSynchronizer _synchronizer;
+    private readonly TimeProvider _timeProvider;
+
+    // The tasks shown: a view of the open ones, or nothing for those done.
+    private StaffTaskView? _view = StaffTaskView.Mine;
+
+    /// <summary>Initializes a new instance of the <see cref="TasksViewModel"/> class.</summary>
+    /// <param name="tasks">The tasks of the staff.</param>
+    /// <param name="queue">The actions that wait to be sent.</param>
+    /// <param name="synchronizer">Sends the actions.</param>
+    /// <param name="timeProvider">The clock.</param>
+    public TasksViewModel(StaffTasks tasks, OfflineQueue queue, OfflineSynchronizer synchronizer, TimeProvider timeProvider)
     {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-                OnPropertyChanged(nameof(ShowsOpen));
-        }
+        _tasks = tasks;
+        _queue = queue;
+        _synchronizer = synchronizer;
+        _timeProvider = timeProvider;
+        Choices =
+        [
+            Choice(AppTexts.Get("Tasks.Mine"), StaffTaskView.Mine),
+            Choice(AppTexts.Get("Tasks.SetByMe"), StaffTaskView.SetByMe),
+            Choice(AppTexts.Get("Tasks.Watched"), StaffTaskView.Watched),
+            Choice(AppTexts.Get("Tasks.Done"), null)
+        ];
+        Choices[0].IsChosen = true;
+        NewCommand = new Command(async () => await Routes.OpenAsync(Routes.NewTask));
     }
 
-    /// <summary>Gets a value indicating whether the open tasks are shown.</summary>
-    public bool ShowsOpen => !ShowsDone;
+    /// <summary>Gets the choice of the tasks shown.</summary>
+    public IReadOnlyList<ChoiceEntry> Choices { get; }
 
-    /// <summary>Gets the tasks shown.</summary>
-    public IReadOnlyList<TaskEntry> Items
+    /// <summary>Gets the tasks shown, by when they are due.</summary>
+    public IReadOnlyList<TaskGroup> Groups
     {
         get;
         private set => SetProperty(ref field, value);
@@ -46,47 +67,43 @@ public sealed class TasksViewModel(StaffTasks tasks, TimeProvider timeProvider) 
     public string? Notice
     {
         get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-                OnPropertyChanged(nameof(HasNotice));
-        }
+        private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Gets a value indicating whether there is a notice.</summary>
-    public bool HasNotice => Notice is not null;
+    /// <summary>Gets what became of the task just marked done, or <see langword="null"/>.</summary>
+    public string? Done
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
-    /// <summary>Gets the command that shows the open tasks.</summary>
-    public Command ShowOpenCommand => field ??= new Command(async () => await ShowAsync(done: false));
-
-    /// <summary>Gets the command that shows the tasks done.</summary>
-    public Command ShowDoneCommand => field ??= new Command(async () => await ShowAsync(done: true));
+    /// <summary>Gets the command that opens a new task.</summary>
+    public Command NewCommand { get; }
 
     /// <summary>Reads the tasks shown, each time the page appears.</summary>
     /// <returns>A task that completes when the page shows them.</returns>
     public async Task LoadAsync()
     {
-        var now = timeProvider.GetUtcNow();
+        var view = _view;
         try
         {
-            IReadOnlyList<StaffTaskListItem> items;
-            DateTimeOffset? offlineSince;
-            if (ShowsDone)
-            {
-                var done = await tasks.ReadMineAsync(StaffTaskStatus.Done, CancellationToken.None);
-                items = [.. done.Value.OrderByDescending(task => task.DueAtUtc)];
-                offlineSince = done.IsFromCache ? done.SavedAt : null;
-            }
-            else
-            {
-                (items, offlineSince) = await tasks.ReadOpenAsync(CancellationToken.None);
-            }
+            var tasks = view is { } open
+                ? await _tasks.ReadOpenAsync(open, CancellationToken.None)
+                : await _tasks.ReadDoneAsync(CancellationToken.None);
+            var waiting = (await _queue.ListAsync(CancellationToken.None))
+                .Where(action => !action.IsRejected)
+                .Select(action => action.Action)
+                .OfType<CompleteStaffTask>()
+                .Select(action => action.TaskId)
+                .ToHashSet();
+            if (view != _view)
+                return;
 
-            Items = [.. items.Where(task => task.Id is not null).Select(task => Entry(task, now))];
-            Notice = offlineSince is { } savedAt
-                ? AppTexts.Format("Tasks.Offline", savedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
+            Show([.. tasks.Value.Where(task => task.Id is { } id && (view is null || !waiting.Contains(id)))]);
+            Notice = tasks.IsFromCache
+                ? AppTexts.Format("Tasks.Offline", tasks.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
-            EmptyText = Items.Count == 0 ? (ShowsDone ? AppTexts.Get("Tasks.NoneDone") : AppTexts.Get("Tasks.NoneOpen")) : null;
+            await CountAsync(waiting.Count);
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
@@ -94,25 +111,97 @@ public sealed class TasksViewModel(StaffTasks tasks, TimeProvider timeProvider) 
         }
     }
 
-    private static TaskEntry Entry(StaffTaskListItem task, DateTimeOffset now)
+    private ChoiceEntry Choice(string name, StaffTaskView? view) =>
+        new() { Name = name, ChooseCommand = new Command(async () => await ShowAsync(view)) };
+
+    private async Task ShowAsync(StaffTaskView? view)
+    {
+        _view = view;
+        for (var index = 0; index < Choices.Count; index++)
+            Choices[index].IsChosen = index == IndexOf(view);
+        Groups = [];
+        (EmptyText, Done) = (null, null);
+        await LoadAsync();
+    }
+
+    private static int IndexOf(StaffTaskView? view) => view switch
+    {
+        StaffTaskView.Mine => 0,
+        StaffTaskView.SetByMe => 1,
+        StaffTaskView.Watched => 2,
+        _ => 3
+    };
+
+    // The numbers of the choices, without the tasks marked done that wait to be sent.
+    private async Task CountAsync(int waiting)
+    {
+        var counts = (await _tasks.ReadCountsAsync(CancellationToken.None)).Value;
+        Choices[0].Count = Math.Max(0, (counts.Mine ?? 0) - waiting).ToString(CultureInfo.CurrentCulture);
+        Choices[1].Count = (counts.SetByMe ?? 0).ToString(CultureInfo.CurrentCulture);
+        Choices[2].Count = (counts.Watched ?? 0).ToString(CultureInfo.CurrentCulture);
+    }
+
+    private void Show(List<StaffTaskListItem> tasks)
+    {
+        var now = _timeProvider.GetLocalNow();
+        Groups = _view is null
+            ? tasks.Count == 0 ? [] : [GroupOf(null, tasks, now)]
+            :
+            [
+                .. tasks.GroupBy(task => TaskTexts.TermOf(task.DueAtUtc, now))
+                    .OrderBy(group => group.Key)
+                    .Select(group => GroupOf(group.Key, [.. group.OrderBy(task => task.DueAtUtc)], now))
+            ];
+        EmptyText = tasks.Count > 0 ? null : _view switch
+        {
+            StaffTaskView.Mine => AppTexts.Get("Tasks.NoneOpen"),
+            StaffTaskView.SetByMe => AppTexts.Get("Tasks.NoneSet"),
+            StaffTaskView.Watched => AppTexts.Get("Tasks.NoneWatched"),
+            _ => AppTexts.Get("Tasks.NoneDone")
+        };
+    }
+
+    private TaskGroup GroupOf(TaskTerm? term, List<StaffTaskListItem> tasks, DateTimeOffset now) => new(
+        term is { } value ? TaskTexts.TermName(value) : null,
+        term == TaskTerm.Overdue ? StatusTone.Danger : StatusTone.Neutral,
+        [.. tasks.Select((task, index) => EntryOf(task, term, index > 0, now))]);
+
+    private TaskEntry EntryOf(StaffTaskListItem task, TaskTerm? term, bool hasLine, DateTimeOffset now)
     {
         var taskId = task.Id!.Value;
+        var title = task.Title ?? string.Empty;
+        var canComplete = _view == StaffTaskView.Mine && task.Status is StaffTaskStatus.New or StaffTaskStatus.InProgress;
 
         return new TaskEntry
         {
-            Title = task.Title ?? string.Empty,
-            Due = TaskTexts.DueOf(task.DueAtUtc, task.Recurrence),
-            Status = TaskTexts.StatusOf(task.Status, task.DueAtUtc, now),
-            IsOverdue = task.Status != StaffTaskStatus.Done && task.DueAtUtc < now,
+            Title = title,
+            Details = LessonTexts.DetailsOf(
+                _view is StaffTaskView.SetByMe or StaffTaskView.Watched ? PracticeTexts.ShortName(task.AssigneeName) : null,
+                task.SubjectName,
+                task.IsSetBySystem == true ? AppTexts.Get("Tasks.SetBySystem") : null,
+                task.Status is StaffTaskStatus.InProgress or StaffTaskStatus.OnReview ? TaskTexts.StatusOf(task.Status).Text : null,
+                task.CommentCount is > 0 and var comments ? AppCounts.Comments(comments) : null),
+            Due = TaskTexts.ShortDueOf(task.DueAtUtc, now),
+            DueTone = term == TaskTerm.Overdue ? StatusTone.Danger : StatusTone.Neutral,
+            IsUrgent = task.Priority == TaskPriority.Urgent,
+            IsImportant = task.Priority == TaskPriority.High,
+            HasLine = hasLine,
+            CompleteCommand = canComplete
+                ? new Command(async () => await CompleteAsync(taskId, title, task.NeedsReview == true))
+                : null,
             OpenCommand = new Command(async () => await Routes.OpenAsync(
                 Routes.StaffTask, new Dictionary<string, object> { [TaskViewModel.TaskParameter] = taskId }))
         };
     }
 
-    private async Task ShowAsync(bool done)
+    private async Task CompleteAsync(Guid taskId, string title, bool needsReview)
     {
-        ShowsDone = done;
-        Items = [];
+        Done = null;
+        var result = await _synchronizer.SubmitAsync(new CompleteStaffTask(taskId), CancellationToken.None);
         await LoadAsync();
+        if (result.Rejected > 0)
+            Notice = AppTexts.Get("Tasks.NotCompleted");
+        else
+            Done = needsReview ? AppTexts.Format("Tasks.SentToReview", title) : AppTexts.Format("Tasks.Completed", title);
     }
 }

@@ -212,6 +212,27 @@ internal static class Routes
     /// <summary>A practice of the questions, opened from its hub with a <see cref="PracticeRequest"/>.</summary>
     public const string PracticeSession = "practice-session";
 
+    /// <summary>The cars of the school, or those of the instructor.</summary>
+    public const string Vehicles = "vehicles";
+
+    /// <summary>A car with its papers, services and journal.</summary>
+    public const string Vehicle = "vehicle";
+
+    /// <summary>A new entry of the journal of a car.</summary>
+    public const string JournalEntry = "journal-entry";
+
+    /// <summary>A new task.</summary>
+    public const string NewTask = "new-task";
+
+    /// <summary>The hours and the pay of the user.</summary>
+    public const string MyPay = "my-pay";
+
+    /// <summary>The absences of the user, and entering one.</summary>
+    public const string Absence = "absence";
+
+    /// <summary>The booked lessons that need another car, instructor or time.</summary>
+    public const string LessonsToMove = "lessons-to-move";
+
     // How often and how long a navigation waits for one that the shell is still finishing.
     private const int NavigationAttempts = 20;
     private static readonly TimeSpan _navigationRetryDelay = TimeSpan.FromMilliseconds(50);

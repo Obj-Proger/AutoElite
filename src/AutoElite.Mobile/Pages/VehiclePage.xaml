@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.VehiclePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:VehicleViewModel"
+    Title="{l:Text Fleet.Title}">
+
+    <!--
+        A car: its name and state, the mileage with the button that writes down a new one, the papers that need attention,
+        the services by the plan with how near they are, all papers, then the journal with adding to it.
+    -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,12,20,32" Spacing="14" MaximumWidthRequest="840">
+            <controls:NoticeBanner Text="{Binding Notice}" Tone="Warning" />
+
+            <VerticalStackLayout Spacing="14" IsVisible="{Binding IsRead}">
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+                        <controls:IconTile Icon="car" Tone="Accent" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <Label FontFamily="DisplaySemiBold" FontSize="18" Text="{Binding Name}" />
+                            <Label Style="{StaticResource Caption}" Text="{Binding Details}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="6">
+                            <controls:StatusPill Text="{Binding Status}" Tone="{Binding StatusTone}" />
+                            <controls:ToneLabel Text="{Binding Repair}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Style="{StaticResource Title}" Text="{l:Text Fleet.Odometer}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <HorizontalStackLayout Spacing="6">
+                                    <Label FontFamily="DisplaySemiBold" FontSize="26" Text="{Binding Odometer}" />
+                                    <Label
+                                        Style="{StaticResource Caption}"
+                                        Text="{l:Text Fleet.KmUnit}"
+                                        IsVisible="{Binding HasOdometer}"
+                                        VerticalOptions="End"
+                                        Margin="0,0,0,5" />
+                                </HorizontalStackLayout>
+                                <controls:ToneLabel Text="{Binding OdometerNote}" />
+                            </VerticalStackLayout>
+                            <Button
+                                Grid.Column="1"
+                                Text="{l:Text Fleet.Enter}"
+                                Command="{Binding OdometerCommand}"
+                                IsVisible="{Binding CanWrite}"
+                                VerticalOptions="Center" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <controls:NoticeBanner Text="{Binding EndedPapers}" Tone="Danger" />
+                <controls:NoticeBanner Text="{Binding SoonPapers}" Tone="Warning" />
+
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasServices}">
+                    <VerticalStackLayout Spacing="14">
+                        <Label Style="{StaticResource Title}" Text="{l:Text Fleet.Services}" />
+                        <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Services}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="pages:ServiceEntry">
+                                    <VerticalStackLayout Spacing="6">
+                                        <Label Style="{StaticResource BodyLarge}" Text="{Binding Name}" />
+                                        <ProgressBar Progress="{Binding Share}" />
+                                        <controls:ToneLabel Text="{Binding Left}" Tone="{Binding Tone}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}" IsVisible="{Binding HasPapers}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Style="{StaticResource Title}" Text="{l:Text Fleet.Papers}" />
+                        <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Papers}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="pages:PaperEntry">
+                                    <VerticalStackLayout Spacing="12">
+                                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" IsVisible="{Binding HasLine}" />
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Style="{StaticResource BodyLarge}" Text="{Binding Name}" />
+                                            <controls:ToneLabel Text="{Binding Term}" Tone="{Binding Tone}" />
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Style="{StaticResource Title}" Text="{l:Text Fleet.Journal}" />
+                        <Label Style="{StaticResource Secondary}" Text="{l:Text Fleet.NoJournal}" IsVisible="{Binding HasNoJournal}" />
+                        <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Journal}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="pages:JournalEntry">
+                                    <VerticalStackLayout Spacing="12">
+                                        <BoxView HeightRequest="1" Color="{DynamicResource Border}" IsVisible="{Binding HasLine}" />
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <controls:IconTile Icon="{Binding Icon}" Tone="{Binding Tone}" VerticalOptions="Start" />
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                <Label Style="{StaticResource BodyLarge}" Text="{Binding Title}" />
+                                                <Label Style="{StaticResource Caption}" Text="{Binding Details}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button
+                            Style="{StaticResource LinkButton}"
+                            Text="{l:Text Fleet.WholeJournal}"
+                            Command="{Binding ShowAllCommand}"
+                            IsVisible="{Binding HasMore}"
+                            HorizontalOptions="Start"
+                            Margin="-8,0,0,0" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{l:Text Fleet.AddEntry}"
+                    Command="{Binding AddCommand}"
+                    IsVisible="{Binding CanWrite}" />
+            </VerticalStackLayout>
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

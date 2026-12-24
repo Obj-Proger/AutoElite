@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="AutoElite.Mobile.Pages.JournalEntryPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:AutoElite.Mobile.Controls"
+    xmlns:l="clr-namespace:AutoElite.Mobile.Localization"
+    xmlns:pages="clr-namespace:AutoElite.Mobile.Pages"
+    x:DataType="pages:JournalEntryViewModel"
+    Title="{l:Text Journal.Title}">
+
+    <!-- The kind of the entry, then its day, work, mileage, details and cost. -->
+    <ScrollView>
+        <controls:PageColumn Padding="20,12,20,32" Spacing="14" MaximumWidthRequest="560">
+            <Label FontFamily="TextSemiBold" FontSize="17" Text="{Binding Vehicle}" />
+            <pages:ChoiceChipsView Choices="{Binding Kinds}" />
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Journal.Day}" />
+                    <Border Style="{StaticResource Field}">
+                        <DatePicker Date="{Binding Day}" MaximumDate="{Binding Today}" Format="d MMMM yyyy" />
+                    </Border>
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasWork}">
+                        <Label Style="{StaticResource Caption}" Text="{l:Text Journal.Work}" />
+                        <Border Style="{StaticResource Field}">
+                            <Picker Title="{l:Text Journal.Work}" ItemsSource="{Binding Works}" SelectedIndex="{Binding WorkIndex}" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Journal.Odometer}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Odometer}" Placeholder="{Binding OdometerHint}" Keyboard="Numeric" MaxLength="9" />
+                    </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Journal.Comment}" />
+                    <Border Style="{StaticResource Field}">
+                        <controls:GrowingEditor Text="{Binding Comment}" Placeholder="{l:Text Journal.Optional}" MaxLength="1000" />
+                    </Border>
+                    <Label Style="{StaticResource Caption}" Text="{l:Text Journal.Cost}" />
+                    <Border Style="{StaticResource Field}">
+                        <Entry Text="{Binding Cost}" Placeholder="{l:Text Journal.Optional}" Keyboard="Numeric" MaxLength="12" />
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:NoticeBanner Text="{Binding Message}" Tone="Danger" />
+            <Button Text="{l:Text Profile.Save}" Command="{Binding SaveCommand}" />
+            <Label Style="{StaticResource Caption}" Text="{l:Text Journal.FilesOnSite}" />
+        </controls:PageColumn>
+    </ScrollView>
+
+</ContentPage>

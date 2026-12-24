@@ -41,6 +41,8 @@ public sealed class ProfileViewModel : ViewModel
         PersonalCommand = new Command(async () => await Routes.OpenAsync(Routes.Personal));
         SecurityCommand = new Command(async () => await Routes.OpenAsync(Routes.Security));
         ContractsCommand = new Command(async () => await Routes.OpenAsync(Routes.Contracts));
+        PayCommand = new Command(async () => await Routes.OpenAsync(Routes.MyPay));
+        AbsenceCommand = new Command(async () => await Routes.OpenAsync(Routes.Absence));
         DocumentsCommand = new Command(async () => await Routes.OpenAsync(Routes.Documents));
         SchoolSettingsCommand = new Command(async () => await Routes.OpenAsync(Routes.SchoolSettings));
         LanguageCommand = new Command(async () => await ChooseLanguageAsync());
@@ -92,6 +94,13 @@ public sealed class ProfileViewModel : ViewModel
         private set => SetProperty(ref field, value);
     }
 
+    /// <summary>Gets a value indicating whether the user works at the school, and so has hours and absences.</summary>
+    public bool IsStaff
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the user administers the school and so edits its settings.</summary>
     public bool IsAdministrator
     {
@@ -120,6 +129,12 @@ public sealed class ProfileViewModel : ViewModel
 
     /// <summary>Gets the command that opens the contracts of a student.</summary>
     public Command ContractsCommand { get; }
+
+    /// <summary>Gets the command that opens the hours and the pay of the user.</summary>
+    public Command PayCommand { get; }
+
+    /// <summary>Gets the command that opens the absences of the user.</summary>
+    public Command AbsenceCommand { get; }
 
     /// <summary>Gets the command that opens the documents of a student.</summary>
     public Command DocumentsCommand { get; }
@@ -218,6 +233,7 @@ public sealed class ProfileViewModel : ViewModel
         Roles = string.Join(" · ", (profile.Roles ?? []).OfType<UserRole>().Select(RoleTexts.Of));
         IsStudent = (profile.Roles ?? []).Contains(UserRole.Student);
         IsAdministrator = (profile.Roles ?? []).Contains(UserRole.Administrator);
+        IsStaff = (profile.Roles ?? []).Exists(role => role is not (null or UserRole.Student));
     }
 
     // Runs a change of the account and reads the profile again; a refusal or no network becomes the message.

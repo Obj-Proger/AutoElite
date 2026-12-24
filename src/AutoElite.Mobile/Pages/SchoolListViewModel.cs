@@ -126,7 +126,9 @@ public sealed class SchoolListViewModel : ViewModel, IQueryAttributable
             .. item.IsHidden == true ? [AppTexts.Get("Lists.Hidden")] : Array.Empty<string>()
         ];
         var usage = item.UsageCount is > 0
-            ? AppTexts.Format("Lists.UsedBy", item.UsageCount.Value)
+            ? _list is SchoolList.LeadSources or SchoolList.LostReasons
+                ? AppTexts.Format("Lists.UsedBy", item.UsageCount.Value)
+                : AppTexts.Format("Lists.InRecords", item.UsageCount.Value)
             : AppTexts.Get("Lists.NotUsed");
 
         return new ListItemRow(
