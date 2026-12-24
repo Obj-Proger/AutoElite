@@ -4096,6 +4096,9 @@
   <data name="Task.Once" xml:space="preserve">
     <value>does not repeat</value>
   </data>
+  <data name="Task.OnlyListed" xml:space="preserve">
+    <value>No connection. The description and the comments will load later.</value>
+  </data>
   <data name="Task.Reopen" xml:space="preserve">
     <value>Open again</value>
   </data>
@@ -4325,7 +4328,7 @@
     <value>{0} is away</value>
   </data>
   <data name="ToMove.AwayUntil" xml:space="preserve">
-    <value>{0} is away until {1}</value>
+    <value>{0} is away, back on {1}</value>
   </data>
   <data name="ToMove.ChooseTime" xml:space="preserve">
     <value>Choose the time myself</value>

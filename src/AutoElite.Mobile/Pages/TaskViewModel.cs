@@ -20,11 +20,15 @@ public sealed class TaskViewModel : ViewModel, IQueryAttributable
     /// <summary>The navigation parameter that carries the identifier of the task.</summary>
     public const string TaskParameter = "task";
 
+    /// <summary>The navigation parameter that carries the <see cref="ListedTask"/> the page opens from.</summary>
+    public const string ListedParameter = "listed";
+
     private readonly StaffTasks _tasks;
     private readonly OfflineSynchronizer _synchronizer;
     private readonly UserSession _session;
     private readonly TimeProvider _timeProvider;
     private Guid _taskId;
+    private ListedTask? _listed;
     private StaffTaskDetails? _task;
 
     /// <summary>Initializes a new instance of the <see cref="TaskViewModel"/> class.</summary>
@@ -270,6 +274,8 @@ public sealed class TaskViewModel : ViewModel, IQueryAttributable
         ArgumentNullException.ThrowIfNull(query);
         if (query.TryGetValue(TaskParameter, out var value) && value is Guid taskId)
             _taskId = taskId;
+        if (query.TryGetValue(ListedParameter, out var listed))
+            _listed = listed as ListedTask;
     }
 
     /// <summary>Reads the task.</summary>
@@ -284,6 +290,13 @@ public sealed class TaskViewModel : ViewModel, IQueryAttributable
             Message = task.IsFromCache
                 ? AppTexts.Format("Tasks.Offline", task.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
+            IsRead = true;
+        }
+        catch (Exception exception) when (!IsRead && _listed is not null && exception is (HttpRequestException or TaskCanceledException))
+        {
+            // A task that was never opened with a network shows what the list says, enough to mark it done.
+            Show(_listed!.ToDetails(), isOffice: false);
+            Message = AppTexts.Get("Task.OnlyListed");
             IsRead = true;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)

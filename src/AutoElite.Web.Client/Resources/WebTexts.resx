@@ -2843,7 +2843,7 @@
     <value>Away</value>
   </data>
   <data name="LessonsToMove.AwayUntil" xml:space="preserve">
-    <value>Away until {0}</value>
+    <value>Away, back on {0}</value>
   </data>
   <data name="LessonsToMove.Banner" xml:space="preserve">
     <value>To move: {0}. The car is in repair or the instructor is away.</value>

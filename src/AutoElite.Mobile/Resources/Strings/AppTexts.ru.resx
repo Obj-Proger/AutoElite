@@ -4096,6 +4096,9 @@
   <data name="Task.Once" xml:space="preserve">
     <value>не повторять</value>
   </data>
+  <data name="Task.OnlyListed" xml:space="preserve">
+    <value>Нет связи. Описание и комментарии загрузятся позже.</value>
+  </data>
   <data name="Task.Reopen" xml:space="preserve">
     <value>Вернуть в работу</value>
   </data>
@@ -4325,7 +4328,7 @@
     <value>{0} отсутствует</value>
   </data>
   <data name="ToMove.AwayUntil" xml:space="preserve">
-    <value>{0} отсутствует до {1}</value>
+    <value>{0} отсутствует, вернётся {1}</value>
   </data>
   <data name="ToMove.ChooseTime" xml:space="preserve">
     <value>Выбрать время самому</value>

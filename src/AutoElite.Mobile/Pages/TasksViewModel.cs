@@ -190,7 +190,12 @@ public sealed class TasksViewModel : ViewModel
                 ? new Command(async () => await CompleteAsync(taskId, title, task.NeedsReview == true))
                 : null,
             OpenCommand = new Command(async () => await Routes.OpenAsync(
-                Routes.StaffTask, new Dictionary<string, object> { [TaskViewModel.TaskParameter] = taskId }))
+                Routes.StaffTask,
+                new Dictionary<string, object>
+                {
+                    [TaskViewModel.TaskParameter] = taskId,
+                    [TaskViewModel.ListedParameter] = new ListedTask(task, canComplete)
+                }))
         };
     }
 

@@ -2843,7 +2843,7 @@
     <value>Отсутствует</value>
   </data>
   <data name="LessonsToMove.AwayUntil" xml:space="preserve">
-    <value>Отсутствует до {0}</value>
+    <value>Отсутствует, вернётся {0}</value>
   </data>
   <data name="LessonsToMove.Banner" xml:space="preserve">
     <value>Требуют переноса: {0}. Машина в ремонте или инструктор отсутствует.</value>
