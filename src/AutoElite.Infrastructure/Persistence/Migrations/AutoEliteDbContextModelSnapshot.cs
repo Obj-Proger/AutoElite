@@ -2442,6 +2442,222 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.ToTable("notifications", (string)null);
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("EnteredByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entered_by_user_id");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("reason");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pay_adjustments");
+
+                    b.HasIndex("EnteredByUserId")
+                        .HasDatabaseName("ix_pay_adjustments_entered_by_user_id");
+
+                    b.HasIndex("Month")
+                        .HasDatabaseName("ix_pay_adjustments_month");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_pay_adjustments_user_id");
+
+                    b.ToTable("pay_adjustments", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<Guid>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pay_periods");
+
+                    b.HasIndex("ClosedByUserId")
+                        .HasDatabaseName("ix_pay_periods_closed_by_user_id");
+
+                    b.HasIndex("Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pay_periods_month");
+
+                    b.ToTable("pay_periods", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayRate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BurntPercent")
+                        .HasColumnType("integer")
+                        .HasColumnName("burnt_percent");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal?>("DrivingHour")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("driving_hour");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<decimal?>("MonthlySalary")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("monthly_salary");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<decimal?>("TheoryHour")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("theory_hour");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pay_rates");
+
+                    b.HasIndex("UserId", "StartsOn")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pay_rates_user_id_starts_on");
+
+                    b.ToTable("pay_rates", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayStatement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PayPeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pay_period_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pay_statements");
+
+                    b.HasIndex("PayPeriodId")
+                        .HasDatabaseName("ix_pay_statements_pay_period_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_pay_statements_user_id");
+
+                    b.ToTable("pay_statements", (string)null);
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6741,6 +6957,96 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_notifications_user_recipient_id");
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayAdjustment", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("EnteredByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pay_adjustments_user_entered_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pay_adjustments_user_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayPeriod", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClosedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pay_periods_user_closed_by_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayRate", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pay_rates_user_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayStatement", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.PayPeriod", null)
+                        .WithMany("Statements")
+                        .HasForeignKey("PayPeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pay_statements_pay_periods_pay_period_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pay_statements_user_user_id");
+
+                    b.OwnsMany("AutoElite.Domain.ValueObjects.PayLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("PayStatementId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<decimal>("Amount");
+
+                            b1.Property<DateOnly?>("ForMonth");
+
+                            b1.Property<decimal?>("Hours");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(64);
+
+                            b1.Property<string>("Note");
+
+                            b1.Property<decimal?>("Rate");
+
+                            b1.HasKey("PayStatementId", "__synthesizedOrdinal");
+
+                            b1.ToTable("pay_statements");
+
+                            b1
+                                .ToJson("lines")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PayStatementId")
+                                .HasConstraintName("fk_pay_statements_pay_statements_pay_statement_id");
+                        });
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("AutoElite.Domain.Entities.Contract", null)
@@ -7467,6 +7773,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Navigation("Notes");
 
                     b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.PayPeriod", b =>
+                {
+                    b.Navigation("Statements");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.PracticeProfile", b =>

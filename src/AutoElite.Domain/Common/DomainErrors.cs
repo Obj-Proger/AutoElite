@@ -2202,6 +2202,34 @@ public static class DomainErrors
             "StaffAbsence.Over", "The absence is over.", ErrorType.Conflict);
     }
 
+    /// <summary>Errors related to the hours and the pay of the staff.</summary>
+    public static class Pay
+    {
+        /// <summary>Choose the staff member.</summary>
+        public static readonly Error UserIdEmpty = new(
+            "Pay.UserIdEmpty", "Choose the staff member.", ErrorType.Validation);
+
+        /// <summary>A rate cannot be below zero or this large, and the share is from 0 to 100 percent.</summary>
+        public static readonly Error RateOutOfRange = new(
+            "Pay.RateOutOfRange", "A rate cannot be below zero or this large, and the share is from 0 to 100 percent.", ErrorType.Validation);
+
+        /// <summary>Enter an amount other than zero, with at most two decimals.</summary>
+        public static readonly Error AdjustmentOutOfRange = new(
+            "Pay.AdjustmentOutOfRange", "Enter an amount other than zero, with at most two decimals.", ErrorType.Validation);
+
+        /// <summary>Give the reason.</summary>
+        public static readonly Error ReasonRequired = new(
+            "Pay.ReasonRequired", "Give the reason.", ErrorType.Validation);
+
+        /// <summary>The reason is too long.</summary>
+        public static readonly Error ReasonTooLong = new(
+            "Pay.ReasonTooLong", "The reason is too long.", ErrorType.Validation);
+
+        /// <summary>The month is not over yet.</summary>
+        public static readonly Error MonthNotOver = new(
+            "Pay.MonthNotOver", "The month is not over yet.", ErrorType.Conflict);
+    }
+
     /// <summary>Errors related to <see cref="Entities.VehicleEvent"/>.</summary>
     public static class VehicleEvent
     {

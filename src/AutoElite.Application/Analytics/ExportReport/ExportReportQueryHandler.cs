@@ -51,7 +51,7 @@ internal sealed class ExportReportQueryHandler(
 
         var content = await reportRenderer.RenderAsync(document, query.Format, cancellationToken);
 
-        return new ReportFile(FileName(query), ContentType(query.Format), content);
+        return ReportFile.Of(FileName(query), query.Format, content);
     }
 
     private static string FileName(ExportReportQuery query)
@@ -64,13 +64,9 @@ internal sealed class ExportReportQueryHandler(
             ReportKind.InstructorWorkload => "instructor-workload",
             _ => "staff-activity"
         };
-        var extension = query.Format == ReportFormat.Pdf ? "pdf" : "xlsx";
 
-        return string.Create(CultureInfo.InvariantCulture, $"{name}-{query.From:yyyy-MM-dd}-{query.To:yyyy-MM-dd}.{extension}");
+        return string.Create(CultureInfo.InvariantCulture, $"{name}-{query.From:yyyy-MM-dd}-{query.To:yyyy-MM-dd}");
     }
-
-    private static string ContentType(ReportFormat format) =>
-        format == ReportFormat.Pdf ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private async Task<IReadOnlyList<string>> DetailsAsync(
         ExportReportQuery query, ReportScope scope, CultureInfo culture, CancellationToken cancellationToken)

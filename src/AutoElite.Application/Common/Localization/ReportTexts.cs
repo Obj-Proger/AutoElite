@@ -136,6 +136,33 @@ internal static class ReportTexts
     /// <summary>A column header.</summary>
     public const string ColumnTasksOverdue = "Column.TasksOverdue";
 
+    /// <summary>The title of the pay of a month; {0} is the month.</summary>
+    public const string PayTitle = "Pay.Title";
+
+    /// <summary>A line of a report: the month is closed; {0} is the day, {1} the currency.</summary>
+    public const string PayClosed = "Pay.Closed";
+
+    /// <summary>A line of a report: the month is open; {0} is the currency.</summary>
+    public const string PayOpen = "Pay.Open";
+
+    /// <summary>A row of a report with the sums.</summary>
+    public const string Total = "Total";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnBurntHours = "Column.BurntHours";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnSalary = "Column.Salary";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnLessonsPay = "Column.LessonsPay";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnAdjustments = "Column.Adjustments";
+
+    /// <summary>A column header.</summary>
+    public const string ColumnDue = "Column.Due";
+
     /// <summary>A column header.</summary>
     public const string ColumnTime = "Column.Time";
 

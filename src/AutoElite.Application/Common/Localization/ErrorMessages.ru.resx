@@ -1186,6 +1186,51 @@
   <data name="Password.TooShort" xml:space="preserve">
     <value>Пароль должен содержать не меньше 8 символов.</value>
   </data>
+  <data name="Pay.AdjustmentOutOfRange" xml:space="preserve">
+    <value>Укажите сумму, не равную нулю, не точнее копеек.</value>
+  </data>
+  <data name="Pay.Hidden" xml:space="preserve">
+    <value>Автошкола не показывает это сотрудникам.</value>
+  </data>
+  <data name="Pay.MonthClosed" xml:space="preserve">
+    <value>Этот месяц уже закрыт.</value>
+  </data>
+  <data name="Pay.MonthNotOver" xml:space="preserve">
+    <value>Месяц ещё не закончился.</value>
+  </data>
+  <data name="Pay.NotNextMonth" xml:space="preserve">
+    <value>Закрывайте месяцы по порядку.</value>
+  </data>
+  <data name="Pay.PayNotCounted" xml:space="preserve">
+    <value>Автошкола считает только часы, без оплаты.</value>
+  </data>
+  <data name="Pay.RateOutOfRange" xml:space="preserve">
+    <value>Ставка не может быть отрицательной или такой большой, а доля — от 0 до 100 %.</value>
+  </data>
+  <data name="Pay.ReasonRequired" xml:space="preserve">
+    <value>Укажите причину.</value>
+  </data>
+  <data name="Pay.ReasonTooLong" xml:space="preserve">
+    <value>Причина слишком длинная.</value>
+  </data>
+  <data name="Pay.UnmarkedLessons" xml:space="preserve">
+    <value>В этом месяце есть занятия без отметки.</value>
+  </data>
+  <data name="Pay.UserIdEmpty" xml:space="preserve">
+    <value>Выберите сотрудника.</value>
+  </data>
+  <data name="PayAdjustment.NotFound" xml:space="preserve">
+    <value>Доплата или вычет не найдены.</value>
+  </data>
+  <data name="PayPeriod.NotFound" xml:space="preserve">
+    <value>Закрытый месяц не найден.</value>
+  </data>
+  <data name="PayRate.NotFound" xml:space="preserve">
+    <value>Ставка не найдена.</value>
+  </data>
+  <data name="PayStatement.NotFound" xml:space="preserve">
+    <value>Расчёт за месяц не найден.</value>
+  </data>
   <data name="Payment.AmountNotPositive" xml:space="preserve">
     <value>Сумма платежа должна быть больше нуля.</value>
   </data>

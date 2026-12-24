@@ -1,5 +1,6 @@
 using System.Globalization;
 using AutoElite.Application.Common.Localization;
+using AutoElite.Application.Pay;
 
 namespace AutoElite.Application.Analytics;
 
@@ -112,6 +113,45 @@ internal static class ReportDocuments
             [.. staff.Select(row => Row(row.Name, row.Assigned, row.Completed, row.Overdue))]);
 
         return new ReportDocument(Text(ReportTexts.StaffActivityTitle, culture), details, [table], culture);
+    }
+
+    /// <summary>Lays out the hours and the pay of the staff for a month.</summary>
+    /// <param name="pay">The month.</param>
+    /// <param name="details">The lines under the title.</param>
+    /// <param name="culture">The culture of the reader.</param>
+    public static ReportDocument Pay(PayMonthDetails pay, IReadOnlyList<string> details, CultureInfo culture)
+    {
+        static decimal Sum(PaySheet sheet, params PayLineKind[] kinds) =>
+            sheet.Lines.Where(line => kinds.Contains(line.Kind)).Sum(line => line.Amount);
+
+        List<(ReportColumn Column, Func<PaySheet, decimal> Value)> columns =
+        [
+            (Column(ReportTexts.ColumnDrivingHours, ReportValueKind.Number, culture), sheet => sheet.DrivingHours),
+            (Column(ReportTexts.ColumnTheoryHours, ReportValueKind.Number, culture), sheet => sheet.TheoryHours),
+            (Column(ReportTexts.ColumnBurntHours, ReportValueKind.Number, culture), sheet => sheet.BurntHours)
+        ];
+        if (pay.CountsPay)
+        {
+            columns.AddRange(
+            [
+                (Column(ReportTexts.ColumnLessonsPay, ReportValueKind.Money, culture),
+                    sheet => Sum(sheet, PayLineKind.Driving, PayLineKind.Theory, PayLineKind.Burnt)),
+                (Column(ReportTexts.ColumnSalary, ReportValueKind.Money, culture), sheet => Sum(sheet, PayLineKind.Salary)),
+                (Column(ReportTexts.ColumnAdjustments, ReportValueKind.Money, culture),
+                    sheet => Sum(sheet, PayLineKind.Adjustment, PayLineKind.Correction)),
+                (Column(ReportTexts.ColumnDue, ReportValueKind.Money, culture), sheet => sheet.Total ?? 0)
+            ]);
+        }
+
+        ReportTable table = new(
+            null,
+            [Column(ReportTexts.ColumnStaffMember, ReportValueKind.Text, culture), .. columns.Select(column => column.Column)],
+            [
+                .. pay.Staff.Select(sheet => Row([sheet.Name, .. columns.Select(column => (object)column.Value(sheet))])),
+                Row([Text(ReportTexts.Total, culture), .. columns.Select(column => (object)pay.Staff.Sum(column.Value))])
+            ]);
+
+        return new ReportDocument(ReportTexts.Format(ReportTexts.PayTitle, culture, pay.Month), details, [table], culture);
     }
 
     private static string Text(string key, CultureInfo culture) => ReportTexts.Format(key, culture);

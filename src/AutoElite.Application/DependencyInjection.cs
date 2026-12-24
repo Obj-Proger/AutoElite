@@ -14,6 +14,7 @@ using AutoElite.Application.Leads;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Notifications.DrivingLessons;
 using AutoElite.Application.Notifications.StaffTasks;
+using AutoElite.Application.Pay;
 using AutoElite.Application.Payments;
 using AutoElite.Application.Payments.Online;
 using AutoElite.Application.Payments.Refunds;
@@ -108,6 +109,8 @@ public static class DependencyInjection
         services.AddScoped<StaffAbsences>();
         services.AddScoped<StaffPapers>();
         services.AddScoped<StaffViews>();
+        services.AddScoped<PayRoll>();
+        services.AddScoped<PaySheets>();
         services.AddScoped<VehiclePapers>();
         services.AddScoped<VehicleJournal>();
         services.AddScoped<FleetViews>();

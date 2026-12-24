@@ -25,4 +25,8 @@ public sealed record UserListItem(
     string? BranchName,
     bool IsActive,
     bool HasAcceptedInvitation,
-    IReadOnlyList<UserRole> Roles);
+    IReadOnlyList<UserRole> Roles)
+{
+    /// <summary>Formats the full name: "last first middle".</summary>
+    internal string FullName() => MiddleName is null ? $"{LastName} {FirstName}" : $"{LastName} {FirstName} {MiddleName}";
+}

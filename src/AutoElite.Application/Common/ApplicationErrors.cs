@@ -445,6 +445,25 @@ public static class ApplicationErrors
             "Staff.AbsenceOverlaps", "Another absence is already entered for some of these days.");
     }
 
+    /// <summary>Errors of the hours and the pay that need more than one record to check.</summary>
+    public static class Pay
+    {
+        /// <summary>This month is closed.</summary>
+        public static readonly Error MonthClosed = Error.Conflict("Pay.MonthClosed", "This month is closed.");
+
+        /// <summary>Close the months one after another.</summary>
+        public static readonly Error NotNextMonth = Error.Conflict("Pay.NotNextMonth", "Close the months one after another.");
+
+        /// <summary>The school counts only the hours.</summary>
+        public static readonly Error PayNotCounted = Error.Conflict("Pay.PayNotCounted", "The school counts only the hours.");
+
+        /// <summary>Some lessons of the month are not marked yet.</summary>
+        public static readonly Error UnmarkedLessons = Error.Conflict("Pay.UnmarkedLessons", "Some lessons of the month are not marked yet.");
+
+        /// <summary>The school does not show this to the staff.</summary>
+        public static readonly Error Hidden = Error.Forbidden("Pay.Hidden", "The school does not show this to the staff.");
+    }
+
     /// <summary>Errors of the fleet that need more than the vehicle to check.</summary>
     public static class Vehicle
     {

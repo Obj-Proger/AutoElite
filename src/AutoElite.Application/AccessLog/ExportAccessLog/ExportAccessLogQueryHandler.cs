@@ -55,12 +55,7 @@ internal sealed class ExportAccessLogQueryHandler(
         var document = new ReportDocument(
             ReportTexts.Format(ReportTexts.AccessLogTitle, culture), details, [new ReportTable(null, columns, rows)], culture);
         var content = await reportRenderer.RenderAsync(document, query.Format, cancellationToken);
-        var extension = query.Format == ReportFormat.Pdf ? "pdf" : "xlsx";
-        var contentType = query.Format == ReportFormat.Pdf
-            ? "application/pdf"
-            : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-        return new ReportFile(
-            string.Create(CultureInfo.InvariantCulture, $"access-log-{createdAt:yyyy-MM-dd}.{extension}"), contentType, content);
+        return ReportFile.Of(string.Create(CultureInfo.InvariantCulture, $"access-log-{createdAt:yyyy-MM-dd}"), query.Format, content);
     }
 }

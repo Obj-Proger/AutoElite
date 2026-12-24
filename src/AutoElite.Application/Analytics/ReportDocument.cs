@@ -60,4 +60,14 @@ public sealed record ReportColumn(string Header, ReportValueKind Kind);
 /// <param name="FileName">The file name with its extension.</param>
 /// <param name="ContentType">The content type.</param>
 /// <param name="Content">The content.</param>
-public sealed record ReportFile(string FileName, string ContentType, byte[] Content);
+public sealed record ReportFile(string FileName, string ContentType, byte[] Content)
+{
+    /// <summary>Names a rendered report by its format.</summary>
+    /// <param name="name">The file name without its extension.</param>
+    /// <param name="format">The format.</param>
+    /// <param name="content">The content.</param>
+    /// <returns>The file.</returns>
+    internal static ReportFile Of(string name, ReportFormat format, byte[] content) => format == ReportFormat.Pdf
+        ? new ReportFile($"{name}.pdf", "application/pdf", content)
+        : new ReportFile($"{name}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", content);
+}

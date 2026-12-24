@@ -1,4 +1,5 @@
 using System.Reflection;
+using AutoElite.Application.Analytics;
 using AutoElite.Application.Common.Abstractions;
 using AutoElite.Application.Contracts;
 using AutoElite.Application.Courses;
@@ -8,6 +9,7 @@ using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.DrivingSlots.ContractClosure;
 using AutoElite.Application.Lists;
 using AutoElite.Application.Notifications;
+using AutoElite.Application.Pay;
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Pricing;
 using AutoElite.Application.Settings;
@@ -33,6 +35,7 @@ internal sealed class DrivingSlotFixture
 
     public DrivingSlotFixture()
     {
+        Pay = new FakePayQueries(PayRates, PayAdjustments, PayPeriods);
         Reader = new FakeDrivingPracticeReader(Slots);
         Roles = new FakeUserRoleRepository(Users);
         Vehicles.Seed(Vehicle);
@@ -58,6 +61,16 @@ internal sealed class DrivingSlotFixture
     public FakeStaffQueries StaffQueries { get; } = new();
 
     public FakeTheoryLessonQueries TheoryLessons { get; } = new();
+
+    public FakePayRateRepository PayRates { get; } = new();
+
+    public FakePayAdjustmentRepository PayAdjustments { get; } = new();
+
+    public FakePayPeriodRepository PayPeriods { get; } = new();
+
+    public FakePayQueries Pay { get; }
+
+    public FakeReportRenderer Reports { get; } = new();
 
     public FakeVehicleEventRepository VehicleEvents { get; } = new();
 
@@ -216,6 +229,11 @@ internal sealed class DrivingSlotFixture
         services.AddSingleton<IStaffAbsenceRepository>(Absences);
         services.AddSingleton<IStaffPaperRepository>(StaffPapers);
         services.AddSingleton<IStaffQueries>(StaffQueries);
+        services.AddSingleton<IPayRateRepository>(PayRates);
+        services.AddSingleton<IPayAdjustmentRepository>(PayAdjustments);
+        services.AddSingleton<IPayPeriodRepository>(PayPeriods);
+        services.AddSingleton<IPayQueries>(Pay);
+        services.AddSingleton<IReportRenderer>(Reports);
         services.AddSingleton<ITheoryLessonQueries>(TheoryLessons);
         services.AddSingleton<INotificationRepository>(Notifications);
         services.AddSingleton<IRepository<Notification>>(Notifications);

@@ -1,5 +1,7 @@
+using AutoElite.Application.Pay;
 using AutoElite.Application.Staff;
 using AutoElite.Domain.Entities;
+using AutoElite.Domain.ValueObjects;
 
 namespace AutoElite.API.DemoData;
 
@@ -34,5 +36,28 @@ internal sealed partial class DemoDataSeeder
         await Away(administrator, school.NorthManager, AbsenceKind.SickLeave, -1, 3, null, school.Manager);
         await Away(administrator, school.SecondDriving, AbsenceKind.Vacation, 8, 14, "Ежегодный отпуск", school.Driving);
         await Away(school.NorthDriving, school.NorthDriving, AbsenceKind.Vacation, 20, 26, "Поездка к родителям");
+    }
+
+    // Everyone who teaches has rates from the day the school opened, the month before is closed, and this one has an addition.
+    private async Task KeepPayAsync(DemoSchool school, CancellationToken cancellationToken)
+    {
+        var (administrator, today) = (school.Administrator, school.Today);
+        DateOnly month = new(today.Year, today.Month, 1);
+        Task Send(ICommand command) => SendAsync(administrator, command, cancellationToken);
+        Task Rate(DemoCaller person, decimal? drivingHour, decimal? theoryHour, decimal? salary) =>
+            Send(new SetPayRateCommand(
+                person.UserId, month.AddMonths(-6), new PayTerms(drivingHour, theoryHour, PayTerms.DefaultBurntPercent, salary)));
+
+        await Rate(school.Driving, 700m, null, null);
+        await Rate(school.SecondDriving, 700m, null, null);
+        await Rate(school.NorthDriving, 650m, null, null);
+        await Rate(school.Theory, null, 650m, null);
+        await Rate(school.NorthTheory, null, 600m, null);
+        await Rate(school.Manager, null, null, 45_000m);
+        await Rate(school.NorthManager, null, null, 42_000m);
+
+        await Send(new ClosePayMonthCommand(month.AddMonths(-1), WithUnmarked: true));
+        await SendAsync(
+            administrator, new AddPayAdjustmentCommand(school.Driving.UserId, month, 1_050m, "Замена в субботу"), cancellationToken);
     }
 }

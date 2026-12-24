@@ -11,6 +11,7 @@ using AutoElite.Application.Exams;
 using AutoElite.Application.Leads;
 using AutoElite.Application.Lists;
 using AutoElite.Application.Notifications;
+using AutoElite.Application.Pay;
 using AutoElite.Application.Payments;
 using AutoElite.Application.Payments.Online;
 using AutoElite.Application.Payments.Refunds;
@@ -161,6 +162,10 @@ public static class DependencyInjection
         services.AddScoped<IStaffPaperRepository, StaffPaperRepository>();
         services.AddScoped<IStaffAbsenceRepository, StaffAbsenceRepository>();
         services.AddScoped<IStaffQueries, StaffQueries>();
+        services.AddScoped<IPayRateRepository, PayRateRepository>();
+        services.AddScoped<IPayAdjustmentRepository, PayAdjustmentRepository>();
+        services.AddScoped<IPayPeriodRepository, PayPeriodRepository>();
+        services.AddScoped<IPayQueries, PayQueries>();
         services.AddScoped<IRepository<Place>, PlaceRepository>();
         services.AddScoped<IPlaceQueries, PlaceQueries>();
         services.AddScoped<IPracticeProfileRepository, PracticeProfileRepository>();

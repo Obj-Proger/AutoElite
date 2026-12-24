@@ -106,6 +106,18 @@
   <data name="Notification.NotFound" xml:space="preserve">
     <value>Notification was not found.</value>
   </data>
+  <data name="PayAdjustment.NotFound" xml:space="preserve">
+    <value>The adjustment was not found.</value>
+  </data>
+  <data name="PayPeriod.NotFound" xml:space="preserve">
+    <value>The closed month was not found.</value>
+  </data>
+  <data name="PayRate.NotFound" xml:space="preserve">
+    <value>The rate was not found.</value>
+  </data>
+  <data name="PayStatement.NotFound" xml:space="preserve">
+    <value>The statement was not found.</value>
+  </data>
   <data name="Payment.NotFound" xml:space="preserve">
     <value>Payment was not found.</value>
   </data>

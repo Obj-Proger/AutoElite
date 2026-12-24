@@ -36,7 +36,7 @@ internal sealed class StaffViews(
 
         return new StaffItem(
             person.Id,
-            $"{person.LastName} {person.FirstName} {person.MiddleName}".TrimEnd(),
+            person.FullName(),
             person.PhotoDocumentId,
             person.Phone,
             person.Email,
@@ -105,7 +105,7 @@ internal sealed class StaffViews(
         return new InstructorCalendar(
             row.Person.Id,
             row.Person.BranchId,
-            $"{row.Person.LastName} {row.Person.FirstName} {row.Person.MiddleName}".TrimEnd(),
+            row.Person.FullName(),
             [.. row.Absences.Select(absence => absence.Absence)],
             terms.Contains(null) ? null : terms.Max(),
             timeZone);
