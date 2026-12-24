@@ -98,6 +98,11 @@ src/AutoElite.API` and `dotnet run --project src/AutoElite.Web`.
 Windows PowerShell runs no script of a file until it is allowed once for the user: `Set-ExecutionPolicy -Scope
 CurrentUser RemoteSigned` lets local scripts run and still stops unsigned ones downloaded from the internet.
 
+`Start-DevEnvironment.ps1` builds everything once, starts both without building again and ends when the API answers. The
+API answers only once its database is ready: in seconds as a rule, in minutes when it creates the demo data, and longer
+over a network. Close the windows before building in Visual Studio, as Windows does not let the files of a running
+program be replaced.
+
 With a PostgreSQL server that already runs, such as one on another machine or behind a Docker context of a remote host,
 pass `-ExistingDatabase` to the scripts: the first asks for the connection string without showing it, keeps it in the
 user secrets and starts nothing in Docker. The API creates the database when it first starts, if the user of the
