@@ -4319,7 +4319,7 @@
     <value>The booking will be cancelled, the hours do not burn. The student will read:</value>
   </data>
   <data name="ToMove.Asked" xml:space="preserve">
-    <value>Asked to choose another time: {0}.</value>
+    <value>Asked to choose another time: {0}</value>
   </data>
   <data name="ToMove.Away" xml:space="preserve">
     <value>{0} is away</value>
@@ -4370,7 +4370,7 @@
     <value>Replace</value>
   </data>
   <data name="ToMove.Replaced" xml:space="preserve">
-    <value>Done. Notified: {0}.</value>
+    <value>Done. Notified: {0}</value>
   </data>
   <data name="ToMove.Searching" xml:space="preserve">
     <value>Looking for a replacement…</value>

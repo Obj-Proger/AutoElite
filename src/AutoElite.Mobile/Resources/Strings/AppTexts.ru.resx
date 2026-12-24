@@ -4319,7 +4319,7 @@
     <value>Запись будет отменена, часы не сгорят. Ученик прочитает:</value>
   </data>
   <data name="ToMove.Asked" xml:space="preserve">
-    <value>Просьба выбрать другое время отправлена: {0}.</value>
+    <value>Просьба выбрать другое время отправлена: {0}</value>
   </data>
   <data name="ToMove.Away" xml:space="preserve">
     <value>{0} отсутствует</value>
@@ -4370,7 +4370,7 @@
     <value>Заменить</value>
   </data>
   <data name="ToMove.Replaced" xml:space="preserve">
-    <value>Готово. Уведомление отправлено: {0}.</value>
+    <value>Готово. Уведомление отправлено: {0}</value>
   </data>
   <data name="ToMove.Searching" xml:space="preserve">
     <value>Ищем замену…</value>

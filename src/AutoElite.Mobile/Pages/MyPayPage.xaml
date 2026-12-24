@@ -12,7 +12,7 @@
     <!-- The month with the arrows to the others, the sum of the month, the lines it is made of and the lessons to mark. -->
     <ScrollView>
         <controls:PageColumn Padding="20,12,20,32" Spacing="14" MaximumWidthRequest="560">
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="48,*,48">
                 <Border Style="{StaticResource Field}" Padding="0" SemanticProperties.Description="{l:Text Salary.Previous}">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding PreviousCommand}" />

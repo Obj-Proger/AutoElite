@@ -2933,7 +2933,7 @@
     <value>Заменить отмеченные</value>
   </data>
   <data name="LessonsToMove.Replaced" xml:space="preserve">
-    <value>Готово. Уведомление отправлено: {0}.</value>
+    <value>Готово. Уведомление отправлено: {0}</value>
   </data>
   <data name="LessonsToMove.ReplacedAll" xml:space="preserve">
     <value>Заменено: {0}. Ученикам отправлены уведомления.</value>
