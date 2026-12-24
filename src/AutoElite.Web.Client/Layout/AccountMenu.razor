@@ -3,6 +3,7 @@
 @inject BrowserSession Session
 @inject UnreadNotifications Unread
 @inject NewLeads NewLeads
+@inject MenuCounts MenuCounts
 @inject ThemeChoice Themes
 @inject NavigationManager Navigation
 @inject IStringLocalizer<WebTexts> L
@@ -118,6 +119,7 @@
             _isOpen = false;
             await Unread.StopAsync();
             NewLeads.Reset();
+            MenuCounts.Reset();
             Navigation.NavigateTo("sign-in");
         }
         catch (HttpRequestException)

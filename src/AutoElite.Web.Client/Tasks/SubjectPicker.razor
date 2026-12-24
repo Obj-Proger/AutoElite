@@ -1,0 +1,172 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    What a task is about: a student, a car, a lead or a group, found by a few letters. A chosen one stands as a line that can
+    be taken away again.
+*@
+<label class="label" for="subject-search">@L["Tasks.LinkTo"]</label>
+@if (Value is not null)
+{
+    <div class="picked">
+        <span class="grow">@Name</span>
+        <button class="icon-button" type="button" aria-label="@L["Tasks.Unlink"]" title="@L["Tasks.Unlink"]" @onclick="() => ChooseAsync(null, null)">
+            <Icon Name="x" Class="small" />
+        </button>
+    </div>
+}
+else
+{
+    <div class="inline">
+        @if (Kinds.Count > 1)
+        {
+            <select class="field" aria-label="@L["Tasks.LinkKind"]" value="@_kind" @onchange="ChangeKindAsync">
+                @foreach (var kind in Kinds)
+                {
+                    <option value="@kind">@NameOf(kind)</option>
+                }
+            </select>
+        }
+        <input id="subject-search" class="field grow" type="search" autocomplete="off" maxlength="100" placeholder="@L["Tasks.LinkSearch"]"
+               value="@_search" @oninput="SearchAsync" @onfocus="() => FindAsync(_search)" />
+    </div>
+    @if (_found is { Count: 0 })
+    {
+        <p class="caption">@L["Tasks.NothingFound"]</p>
+    }
+    else if (_found is not null)
+    {
+        <ul class="found">
+            @foreach (var (id, name, note) in _found)
+            {
+                <li>
+                    <button class="row-link cell-text" type="button" @onclick="() => ChooseAsync(id, name)">
+                        <span>@name</span>
+                        @if (!string.IsNullOrEmpty(note))
+                        {
+                            <span class="caption">@note</span>
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    // How many of those found are shown; more letters narrow them.
+    private const int Shown = 6;
+
+    private static readonly TimeSpan _pause = TimeSpan.FromMilliseconds(300);
+
+    private List<(Guid? Id, string? Name, string? Note)>? _found;
+    private EntityKind _kind;
+    private string _search = string.Empty;
+
+    /// <summary>Gets or sets what the user may link a task to.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<EntityKind> Kinds { get; set; } = [];
+
+    /// <summary>Gets or sets what the task is about, or <see langword="null"/>.</summary>
+    [Parameter]
+    public EntityReference? Value { get; set; }
+
+    /// <summary>Gets or sets its name.</summary>
+    [Parameter]
+    public string? Name { get; set; }
+
+    /// <summary>Gets or sets what is told when something else is chosen, with its name.</summary>
+    [Parameter]
+    public EventCallback<(EntityReference? Value, string? Name)> OnChange { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => _kind = Kinds[0];
+
+    private async Task ChangeKindAsync(ChangeEventArgs change)
+    {
+        _kind = Enum.TryParse<EntityKind>(change.Value?.ToString(), out var kind) ? kind : Kinds[0];
+        await FindAsync(_search);
+    }
+
+    private async Task SearchAsync(ChangeEventArgs change)
+    {
+        var search = _search = change.Value?.ToString() ?? string.Empty;
+        await Task.Delay(_pause);
+        if (search == _search)
+            await FindAsync(search);
+    }
+
+    private async Task FindAsync(string search)
+    {
+        var kind = _kind;
+        var text = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        try
+        {
+            var found = await ReadAsync(kind, text);
+            if (kind == _kind && search == _search)
+                _found = found;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _found = null;
+        }
+    }
+
+    private async Task<List<(Guid?, string?, string?)>> ReadAsync(EntityKind kind, string? text)
+    {
+        var api = CreateApi().Api.V1;
+        switch (kind)
+        {
+            case EntityKind.Contract:
+                var contracts = await api.Contracts.GetAsync(request =>
+                {
+                    request.QueryParameters.Search = text;
+                    request.QueryParameters.PageSize = Shown;
+                });
+                return [.. (contracts?.Items ?? []).Select(item => (item.Id, item.StudentName, item.CourseName))];
+
+            case EntityKind.Lead:
+                var leads = await api.Leads.GetAsync(request =>
+                {
+                    request.QueryParameters.Search = text;
+                    request.QueryParameters.PageSize = Shown;
+                });
+                return [.. (leads?.Items ?? []).Select(item => (item.Id, item.ContactName, item.SourceName))];
+
+            case EntityKind.StudyGroup:
+                var groups = await api.StudyGroups.GetAsync(request =>
+                {
+                    request.QueryParameters.Search = text;
+                    request.QueryParameters.PageSize = Shown;
+                });
+                return [.. (groups?.Items ?? []).Select(item => (item.Id, item.Name, item.BranchName))];
+
+            default:
+                var cars = await api.Vehicles.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+                return
+                [
+                    .. cars.Select(item => (item.Id, Name: (string?)$"{item.Make} {item.Model}", Note: item.Plate))
+                        .Where(car => text is null || $"{car.Name} {car.Note}".Contains(text, StringComparison.CurrentCultureIgnoreCase))
+                        .Take(Shown)
+                ];
+        }
+    }
+
+    private Task ChooseAsync(Guid? id, string? name)
+    {
+        _found = null;
+        _search = string.Empty;
+
+        return OnChange.InvokeAsync(id is null ? (null, null) : (new EntityReference { Id = id, Kind = _kind }, name));
+    }
+
+    private string NameOf(EntityKind kind) => kind switch
+    {
+        EntityKind.Contract => L["Tasks.KindStudent"],
+        EntityKind.Lead => L["Tasks.KindLead"],
+        EntityKind.StudyGroup => L["Tasks.KindGroup"],
+        _ => L["Tasks.KindVehicle"]
+    };
+}

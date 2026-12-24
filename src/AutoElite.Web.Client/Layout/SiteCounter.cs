@@ -7,5 +7,11 @@ public enum SiteCounter
     None,
 
     /// <summary>The new leads that nobody has taken on yet.</summary>
-    NewLeads
+    NewLeads,
+
+    /// <summary>The open tasks of the user.</summary>
+    Tasks,
+
+    /// <summary>The cars that need attention.</summary>
+    Fleet
 }

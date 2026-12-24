@@ -6,6 +6,7 @@ using AutoElite.Client.Realtime;
 using AutoElite.Web.Appearance;
 using AutoElite.Web.Authentication;
 using AutoElite.Web.Common;
+using AutoElite.Web.Layout;
 using AutoElite.Web.Leads;
 using AutoElite.Web.Notifications;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -35,10 +36,11 @@ builder.Services.AddSingleton<WebAuthenticationState>();
 builder.Services.AddSingleton<AuthenticationStateProvider>(provider => provider.GetRequiredService<WebAuthenticationState>());
 
 // The connection to the hub of the API, through which new notifications arrive at once, the number of unread ones that
-// the bell shows, the number of new leads that the menu shows, and the photos of people, each read once.
+// the bell shows, the numbers that the menu shows, and the photos of people, each read once.
 builder.Services.AddSingleton(provider => new RealtimeConnection(() => apiAddress, provider.GetRequiredService<BrowserSession>()));
 builder.Services.AddSingleton<UnreadNotifications>();
 builder.Services.AddSingleton<NewLeads>();
+builder.Services.AddSingleton<MenuCounts>();
 builder.Services.AddSingleton<Photos>();
 
 // The theme of the site that the user chose on this browser.

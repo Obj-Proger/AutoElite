@@ -39,6 +39,10 @@
 </PageHeader>
 
 <section class="page schedule">
+    @if (_isStaff)
+    {
+        <LessonsToMoveBanner />
+    }
     <div class="filters">
         <div class="week-nav">
             <button class="icon-button" type="button" aria-label="@L["Schedule.Earlier"]" @onclick="() => Open(day: Step(-1))">

@@ -1,0 +1,224 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A vacation, a sick leave or another absence: from when, until when and, for an administrator, who takes over. Before it
+    is entered the dialog tells how many lessons are booked on those days. The vacation of an instructor waits for an
+    administrator if the school asks for it.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Absence is null ? L["Absence.Title"] : L["Absence.EditTitle"])" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        @if (Absence is null)
+        {
+            <div class="segments stretch" role="group" aria-label="@L["Absence.Kind"]">
+                @foreach (var kind in _kinds)
+                {
+                    <button type="button" aria-pressed="@(_kind == kind ? "true" : "false")" @onclick="() => _kind = kind">@L.AbsenceName(kind)</button>
+                }
+            </div>
+        }
+        else
+        {
+            <p><strong>@L.AbsenceName(Absence.Kind)</strong></p>
+        }
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="absence-from">@L["Absence.From"]</label>
+                <InputDate id="absence-from" class="field" Value="_from" ValueExpression="() => _from" ValueChanged="(DateOnly? day) => SetAsync(day, _until)" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="absence-until">@L["Absence.Until"]</label>
+                <InputDate id="absence-until" class="field" Value="_until" ValueExpression="() => _until" ValueChanged="(DateOnly? day) => SetAsync(_from, day)" />
+            </div>
+        </div>
+        @if (Colleagues.Count > 0)
+        {
+            <label class="label" for="absence-stand-in">@L["Absence.StandIn"]</label>
+            <select id="absence-stand-in" class="field" @bind="_standIn">
+                <option value="">@L["Absence.NoStandIn"]</option>
+                @foreach (var colleague in Colleagues)
+                {
+                    <option value="@colleague.Id">@colleague.Name</option>
+                }
+            </select>
+        }
+        <label class="label" for="absence-comment">@L["Absence.Comment"]</label>
+        <InputText id="absence-comment" class="field" maxlength="500" @bind-Value="_comment" />
+        @if (_preview is { } preview)
+        {
+            @if (Teaches || preview.DrivingLessons > 0 || preview.FreeWindows > 0)
+            {
+                <WindowsNotice Lessons="preview.DrivingLessons ?? 0" Windows="preview.FreeWindows ?? 0" />
+            }
+            @if (preview.TheoryLessons is > 0 and var theory)
+            {
+                <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Absence.TheoryLessons"], theory)</p>
+            }
+            @if (preview.OpenTasks is > 0 and var tasks)
+            {
+                <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Absence.OpenTasks"], tasks)</p>
+            }
+        }
+        @if (!MayManage && Absence is null && _kind == AbsenceKind.Vacation)
+        {
+            <p class="caption">@L["Absence.ApprovalHint"]</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Absence is not null)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="CancelAsync">@L["Absence.CallOff"]</button>
+            }
+            <button class="button secondary" type="button" @onclick="OnClose">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || _from is null || _until is null || _until < _from)">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private static readonly AbsenceKind[] _kinds = [AbsenceKind.Vacation, AbsenceKind.SickLeave, AbsenceKind.Other];
+
+    private AbsenceKind _kind = AbsenceKind.Vacation;
+    private DateOnly? _from;
+    private DateOnly? _until;
+    private string _standIn = string.Empty;
+    private string? _comment;
+    private AbsencePreview? _preview;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the member of the staff, or <see langword="null"/> for the user.</summary>
+    [Parameter]
+    public Guid? UserId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether they give driving lessons, which the absence stops.</summary>
+    [Parameter]
+    public bool Teaches { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user manages the staff.</summary>
+    [Parameter]
+    public bool MayManage { get; set; }
+
+    /// <summary>Gets or sets who may take over; none for a user who does not choose it.</summary>
+    [Parameter]
+    public IReadOnlyList<StaffItem> Colleagues { get; set; } = [];
+
+    /// <summary>Gets or sets the absence to change, or <see langword="null"/> for a new one.</summary>
+    [Parameter]
+    public AbsenceItem? Absence { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the absence is entered, changed or called off.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        var today = Time.Today();
+        _failure = null;
+        _kind = Absence?.Kind ?? AbsenceKind.Vacation;
+        _standIn = Absence?.StandInId?.ToString() ?? string.Empty;
+        _comment = Absence?.Comment;
+        await SetAsync(PathTexts.DayOf(Absence?.From) ?? today, PathTexts.DayOf(Absence?.Until) ?? today.AddDays(6));
+    }
+
+    private async Task SetAsync(DateOnly? from, DateOnly? until)
+    {
+        _from = from;
+        _until = until;
+        _preview = null;
+        if (from is null || until is null || until < from)
+            return;
+
+        try
+        {
+            var preview = await CreateApi().Api.V1.Staff.Absences.Preview.GetAsync(request =>
+            {
+                request.QueryParameters.From = PathTexts.DateOf(from);
+                request.QueryParameters.Until = PathTexts.DateOf(until);
+                request.QueryParameters.UserId = UserId;
+            });
+
+            // The days may have changed again while the answer was on its way.
+            if (_from == from && _until == until)
+                _preview = preview;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        var absences = CreateApi().Api.V1.Staff.Absences;
+        var standInId = Guid.TryParse(_standIn, out var id) ? id : (Guid?)null;
+        var comment = string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim();
+        if (Absence?.Id is { } absenceId)
+        {
+            await absences[absenceId].PutAsync(new ChangeAbsenceCommand
+            {
+                AbsenceId = absenceId,
+                From = PathTexts.DateOf(_from),
+                Until = PathTexts.DateOf(_until),
+                Comment = comment,
+                StandInId = standInId
+            });
+        }
+        else
+        {
+            await absences.PostAsync(new EnterAbsenceCommand
+            {
+                Kind = _kind,
+                From = PathTexts.DateOf(_from),
+                Until = PathTexts.DateOf(_until),
+                Comment = comment,
+                StandInId = standInId,
+                UserId = UserId
+            });
+        }
+    });
+
+    private Task CancelAsync() => RunAsync(async () =>
+    {
+        if (Absence?.Id is { } absenceId)
+            await CreateApi().Api.V1.Staff.Absences[absenceId].DeleteAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

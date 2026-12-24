@@ -1,0 +1,216 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A paper with a term, of a car or of a member of the staff: its kind from the list of the school, the number, the term
+    and the scans. A new paper of the same kind replaces the current one, which stays in the history.
+*@
+<Dialog IsOpen="IsOpen" Title="@Title" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <fieldset class="form-fields" disabled="@(!CanEdit)">
+            @if (Paper is null)
+            {
+                <label class="label" for="paper-kind">@L["Papers.Kind"]</label>
+                <select id="paper-kind" class="field" value="@_kindId" @onchange="change => _kindId = Guid.TryParse(change.Value?.ToString(), out var id) ? id : null">
+                    <option value="">@L["Papers.ChooseKind"]</option>
+                    @foreach (var kind in _kinds)
+                    {
+                        <option value="@kind.Id">@kind.Name</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <p><strong>@Paper.KindName</strong></p>
+            }
+            <label class="label" for="paper-number">@L["Papers.Number"]</label>
+            <InputText id="paper-number" class="field" maxlength="100" autocomplete="off" @bind-Value="_number" />
+            <div class="form-grid">
+                <div class="form-cell">
+                    <label class="label" for="paper-from">@L["Papers.From"]</label>
+                    <InputDate id="paper-from" class="field" @bind-Value="_from" />
+                </div>
+                <div class="form-cell">
+                    <label class="label" for="paper-until">@L["Papers.To"]</label>
+                    <InputDate id="paper-until" class="field" @bind-Value="_until" />
+                </div>
+            </div>
+            <p class="caption">@L["Papers.NoTermHint"]</p>
+            <label class="label" for="paper-note">@L["Papers.Note"]</label>
+            <InputText id="paper-note" class="field" maxlength="500" @bind-Value="_note" />
+        </fieldset>
+        <FilesField @ref="_files" OwnerKind="FileOwner" OwnerId="Paper?.Id" CanEdit="CanEdit" />
+        @if (Paper is null && Replaced is not null)
+        {
+            <p class="caption">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Papers.ReplacesHint"], Replaced.KindName)</p>
+        }
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Paper is not null && CanEdit)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="DeleteAsync">@L["Papers.Delete"]</button>
+            }
+            <button class="button secondary" type="button" @onclick="OnClose">@(CanEdit ? L["LeadCard.Cancel"] : L["Dialog.Close"])</button>
+            @if (CanEdit)
+            {
+                <button class="button" type="submit" disabled="@_isBusy">@L["LeadCard.Save"]</button>
+            }
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private List<ListItemOption> _kinds = [];
+    private FilesField? _files;
+    private Guid? _kindId;
+    private string? _number;
+    private DateOnly? _from;
+    private DateOnly? _until;
+    private string? _note;
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    // The paper saved by the first try, when attaching its files failed: the next try does not add it again.
+    private Guid? _savedId;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the title.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the list of the school that holds the kinds.</summary>
+    [Parameter, EditorRequired]
+    public SchoolList List { get; set; }
+
+    /// <summary>Gets or sets what the files belong to.</summary>
+    [Parameter, EditorRequired]
+    public EntityKind FileOwner { get; set; }
+
+    /// <summary>Gets or sets the paper to change, or <see langword="null"/> for a new one.</summary>
+    [Parameter]
+    public PaperView? Paper { get; set; }
+
+    /// <summary>Gets or sets the current papers, one of which a new paper may replace.</summary>
+    [Parameter]
+    public IReadOnlyList<PaperView> Current { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the user may change the paper.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; } = true;
+
+    /// <summary>Gets or sets what adds a paper and gives its identifier.</summary>
+    [Parameter, EditorRequired]
+    public Func<PaperDraft, Task<Guid?>> Add { get; set; } = _ => Task.FromResult<Guid?>(null);
+
+    /// <summary>Gets or sets what changes a paper.</summary>
+    [Parameter, EditorRequired]
+    public Func<Guid, PaperDraft, Task> Change { get; set; } = (_, _) => Task.CompletedTask;
+
+    /// <summary>Gets or sets what deletes a paper.</summary>
+    [Parameter, EditorRequired]
+    public Func<Guid, Task> Delete { get; set; } = _ => Task.CompletedTask;
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the paper is saved or deleted.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private PaperView? Replaced => Current.FirstOrDefault(paper => paper.KindId == _kindId);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _missing = null;
+        _failure = null;
+        _savedId = null;
+        _kindId = Paper?.KindId;
+        _number = Paper?.Number;
+        _from = Paper?.ValidFrom;
+        _until = Paper?.ValidUntil;
+        _note = Paper?.Note;
+        if (Paper is null && _kinds.Count == 0)
+        {
+            try
+            {
+                _kinds = await CreateApi().Api.V1.Lists[List.ToString()].OptionsPath.GetAsync() ?? [];
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                _failure = exception;
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = _kindId is null ? L["Papers.MissingKind"].Value
+            : _from is { } from && _until is { } until && until < from ? L["Papers.EndBeforeStart"].Value
+            : null;
+        if (_missing is not null || !CanEdit || _kindId is not { } kindId)
+            return;
+
+        await RunAsync(async () =>
+        {
+            var draft = new PaperDraft(kindId, Clean(_number), _from, _until, Clean(_note));
+            if (Paper is { } paper)
+            {
+                await Change(paper.Id, draft);
+                _savedId = paper.Id;
+            }
+            else
+            {
+                _savedId ??= await Add(draft);
+            }
+
+            if (_savedId is { } savedId && _files is not null)
+                await _files.AttachAsync(savedId);
+            await OnSaved.InvokeAsync();
+        });
+    }
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        if (Paper is { } paper)
+            await Delete(paper.Id);
+        await OnSaved.InvokeAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or IOException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+}

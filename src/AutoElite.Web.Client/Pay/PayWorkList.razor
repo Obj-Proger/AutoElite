@@ -1,0 +1,52 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@* The lessons and exams that the hours of a month are counted from, the last ones first. *@
+@if (Lessons.Count == 0)
+{
+    <p class="secondary">@L["Pay.NoLessons"]</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>@L["Pay.When"]</th>
+                    <th>@L["Pay.What"]</th>
+                    <th class="number">@L["Pay.Hours"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var lesson in Lessons.OrderByDescending(lesson => lesson.StartUtc))
+                {
+                    <tr>
+                        <td>@WhenOf(lesson.StartUtc)</td>
+                        <td>
+                            <span class="cell-text">
+                                <span>@L.WorkName(lesson.Kind)</span>
+                                <span class="caption">@lesson.Subject</span>
+                            </span>
+                        </td>
+                        <td class="number">@L.HoursOf(lesson.Hours, lesson.Kind)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    /// <summary>Gets or sets the lessons.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<WorkRow> Lessons { get; set; } = [];
+
+    private string WhenOf(DateTimeOffset? start)
+    {
+        var local = (start ?? Time.GetUtcNow()).ToLocalTime().DateTime;
+
+        return $"{Days.Of(DateOnly.FromDateTime(local), Time.Today())}, {local.ToString("t", CultureInfo.CurrentCulture)}";
+    }
+}

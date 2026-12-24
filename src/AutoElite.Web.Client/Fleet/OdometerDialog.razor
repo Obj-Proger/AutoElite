@@ -1,0 +1,97 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@* The mileage of a car: it only grows, so an administrator says that a smaller number corrects a mistake. *@
+<Dialog IsOpen="IsOpen" Title="@L["Fleet.OdometerTitle"]" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <label class="label" for="odometer-km">@L["Fleet.OdometerKm"]</label>
+        <input id="odometer-km" class="field" type="number" min="0" @bind="_km" @bind:event="oninput" />
+        @if (Current is { } current)
+        {
+            <p class="caption">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Fleet.OdometerNow"], L.Distance(current))</p>
+        }
+        @if (CanCorrect && Current is { } last && _km < last)
+        {
+            <label class="check-line">
+                <input type="checkbox" @bind="_isCorrection" />
+                @L["Fleet.OdometerCorrection"]
+            </label>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="OnClose">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || _km is null)">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private int? _km;
+    private bool _isCorrection;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the car.</summary>
+    [Parameter]
+    public Guid VehicleId { get; set; }
+
+    /// <summary>Gets or sets the mileage recorded now, if any.</summary>
+    [Parameter]
+    public int? Current { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user may correct the mileage down.</summary>
+    [Parameter]
+    public bool CanCorrect { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the mileage is recorded.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _km = Current;
+            _isCorrection = false;
+            _failure = null;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Vehicles[VehicleId].Odometer.PutAsync(new RecordVehicleOdometerCommand
+            {
+                VehicleId = VehicleId,
+                OdometerKm = _km,
+                IsCorrection = _isCorrection && _km < Current
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

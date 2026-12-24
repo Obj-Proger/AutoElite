@@ -1,0 +1,31 @@
+@inject IStringLocalizer<WebTexts> L
+
+@* The month of a page, with the steps to the one before and the one after; the months to come have nothing to show. *@
+<div class="week-nav">
+    <button class="icon-button" type="button" aria-label="@L["Pay.EarlierMonth"]" @onclick="() => OnChange.InvokeAsync(Month.AddMonths(-1))">
+        <Icon Name="chevron-left" />
+    </button>
+    <h2 class="title capitalized month-title">@PayTexts.MonthName(Month)</h2>
+    <button class="icon-button" type="button" aria-label="@L["Pay.LaterMonth"]" disabled="@(Month >= Last)" @onclick="() => OnChange.InvokeAsync(Month.AddMonths(1))">
+        <Icon Name="chevron-right" />
+    </button>
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Gets or sets the month, by its first day.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly Month { get; set; }
+
+    /// <summary>Gets or sets the last month that can be shown.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly Last { get; set; }
+
+    /// <summary>Gets or sets what stands after the month, such as whether it is closed.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Gets or sets what is told when another month is chosen.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnChange { get; set; }
+}

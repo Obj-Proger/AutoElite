@@ -1,0 +1,159 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The plan of the services of a car: for every kind of work, after how many kilometres or months it repeats, whichever
+    comes first, and when it was done last. The next term counts from there.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Maintenance.Title"]" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <label class="label" for="work-kind">@L["Maintenance.Work"]</label>
+        <select id="work-kind" class="field" value="@_workId" @onchange="change => Choose(Guid.TryParse(change.Value?.ToString(), out var id) ? id : null)">
+            <option value="">@L["Maintenance.ChooseWork"]</option>
+            @foreach (var work in _works.Where(work => work.IsHidden != true || Planned(work.Id) is not null))
+            {
+                <option value="@work.Id">@(Planned(work.Id) is null ? work.Name : $"{work.Name} ✓")</option>
+            }
+        </select>
+        @if (_workId is not null)
+        {
+            <div class="form-grid">
+                <div class="form-cell">
+                    <label class="label" for="work-km">@L["Maintenance.EveryKm"]</label>
+                    <input id="work-km" class="field" type="number" min="1" placeholder="10000" @bind="_everyKm" @bind:event="oninput" />
+                </div>
+                <div class="form-cell">
+                    <label class="label" for="work-months">@L["Maintenance.EveryMonths"]</label>
+                    <input id="work-months" class="field" type="number" min="1" placeholder="12" @bind="_everyMonths" @bind:event="oninput" />
+                </div>
+            </div>
+            <p class="caption">@L["Maintenance.Hint"]</p>
+            <div class="form-grid">
+                <div class="form-cell">
+                    <label class="label" for="work-last">@L["Maintenance.LastDone"]</label>
+                    <InputDate id="work-last" class="field" @bind-Value="_lastOn" />
+                </div>
+                <div class="form-cell">
+                    <label class="label" for="work-last-km">@L["Maintenance.LastKm"]</label>
+                    <InputNumber id="work-last-km" class="field" min="0" @bind-Value="_lastKm" />
+                </div>
+            </div>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Planned(_workId) is not null)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="StopAsync">@L["Maintenance.Stop"]</button>
+            }
+            <button class="button secondary" type="button" @onclick="OnClose">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || _workId is null || (_everyKm is null && _everyMonths is null) || _lastOn is null)">
+                @L["LeadCard.Save"]
+            </button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private List<ListItemOption> _works = [];
+    private Guid? _workId;
+    private int? _everyKm;
+    private int? _everyMonths;
+    private DateOnly? _lastOn;
+    private int? _lastKm;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the car with its plan.</summary>
+    [Parameter]
+    public FleetVehicleItem? Item { get; set; }
+
+    /// <summary>Gets or sets the work to open the dialog at, if any.</summary>
+    [Parameter]
+    public Guid? WorkId { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the plan is changed.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _failure = null;
+        Choose(WorkId);
+        if (_works.Count == 0)
+            await RunAsync(async () => _works = await CreateApi().Api.V1.Lists[nameof(SchoolList.VehicleWorks)].OptionsPath.GetAsync() ?? []);
+    }
+
+    private MaintenanceItem? Planned(Guid? workId) => workId is null ? null : Item?.Maintenance?.FirstOrDefault(work => work.WorkId == workId);
+
+    private void Choose(Guid? workId)
+    {
+        var planned = Planned(workId);
+        _workId = workId;
+        _everyKm = planned?.EveryKm;
+        _everyMonths = planned?.EveryMonths;
+        _lastOn = PathTexts.DayOf(planned?.LastDoneOn) ?? Time.Today();
+        _lastKm = planned is null ? Item?.OdometerKm : planned.LastDoneKm;
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        if (Item?.Vehicle?.Id is not { } vehicleId || _workId is not { } workId)
+            return;
+
+        await CreateApi().Api.V1.Vehicles[vehicleId].Maintenance[workId].PutAsync(new PlanVehicleMaintenanceCommand
+        {
+            VehicleId = vehicleId,
+            WorkId = workId,
+            EveryKm = _everyKm,
+            EveryMonths = _everyMonths,
+            LastDoneOn = PathTexts.DateOf(_lastOn),
+            LastDoneKm = _lastKm ?? 0
+        });
+        await OnSaved.InvokeAsync();
+    });
+
+    private Task StopAsync() => RunAsync(async () =>
+    {
+        if (Item?.Vehicle?.Id is not { } vehicleId || _workId is not { } workId)
+            return;
+
+        await CreateApi().Api.V1.Vehicles[vehicleId].Maintenance[workId].DeleteAsync();
+        await OnSaved.InvokeAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

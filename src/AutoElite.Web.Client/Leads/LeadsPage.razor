@@ -25,6 +25,10 @@
 </PageHeader>
 
 <section class="page">
+    @if (_isManager && IsToday)
+    {
+        <LessonsToMoveBanner />
+    }
 
     <div class="filters">
         <div class="segments" role="group" aria-label="@L["Leads.Status"]">

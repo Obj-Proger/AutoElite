@@ -1,0 +1,449 @@
+@page "/lessons-to-move"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject MenuCounts MenuCounts
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The booked lessons that cannot take place as planned, because the car is in repair or the instructor is away. For each
+    one the page finds a free car with the same gearbox or a free instructor, and the office replaces them one by one or
+    several at once, chooses another time, or lets the students choose it; their hours do not burn.
+*@
+<PageHeader Title="@L["LessonsToMove.Title"]" ParentTitle="@L["Schedule.Title"]" ParentHref="schedule">
+    <a class="button secondary" href="schedule">
+        <Icon Name="calendar" Class="small" />
+        @L["LessonsToMove.ToSchedule"]
+    </a>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["LessonsToMove.Failed"]</p>
+    }
+    else if (_rows is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_rows.Count == 0)
+    {
+        <div class="empty-state">
+            <Icon Name="circle-check" />
+            <p>@L["LessonsToMove.Empty"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="filters">
+            <div class="stage-chips" role="group" aria-label="@L["LessonsToMove.Reason"]">
+                @Chip(Cause.All, L["Leads.StatusAll"])
+                @Chip(Cause.Vehicle, L["LessonsToMove.CauseVehicle"])
+                @Chip(Cause.Instructor, L["LessonsToMove.CauseInstructor"])
+            </div>
+            @if (_canManage)
+            {
+                <div class="filters-actions">
+                    @if (_chosen.Count > 0)
+                    {
+                        <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.Chosen"], _chosen.Count)</span>
+                    }
+                    <button class="button secondary" type="button" disabled="@(_isBusy || _chosen.Count == 0)" @onclick="AskToRelease">@L["LessonsToMove.Release"]</button>
+                    <button class="button" type="button" disabled="@(_isBusy || !_rows.Any(row => _chosen.Contains(row.Id) && row.HasReplacement))" @onclick="ReplaceChosenAsync">@L["LessonsToMove.ReplaceChosen"]</button>
+                </div>
+            }
+        </div>
+        @if (_notice is not null)
+        {
+            <p class="notice" role="status">@_notice</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        @if (_canManage)
+                        {
+                            <th class="cell-check">
+                                <input class="check" type="checkbox" aria-label="@L["LessonsToMove.ChooseAll"]"
+                                       checked="@(Shown.Count > 0 && Shown.All(row => _chosen.Contains(row.Id)))" @onchange="ChooseAll" />
+                            </th>
+                        }
+                        <th>@L["LessonsToMove.Lesson"]</th>
+                        <th>@L["LessonsToMove.Was"]</th>
+                        <th>@L["LessonsToMove.Fits"]</th>
+                        @if (_canManage)
+                        {
+                            <th></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Shown)
+                    {
+                        var current = row;
+                        <tr @key="row.Id">
+                            @if (_canManage)
+                            {
+                                <td class="cell-check">
+                                    <input class="check" type="checkbox" aria-label="@row.Item.Lesson?.Booking?.StudentName"
+                                           checked="@_chosen.Contains(row.Id)" @onchange="() => Toggle(row.Id)" />
+                                </td>
+                            }
+                            <td>
+                                <span class="cell-text">
+                                    <span class="cell-title">@row.Event.Start.ToString("ddd d MMMM, H:mm", CultureInfo.CurrentCulture)</span>
+                                    <span class="caption">@row.Item.Lesson?.Booking?.StudentName</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="cell-text">
+                                    <span>@row.Event.Person</span>
+                                    @foreach (var obstacle in ObstaclesOf(row.Item))
+                                    {
+                                        <span class="caption">@obstacle</span>
+                                    }
+                                </span>
+                            </td>
+                            <td>
+                                @if (!row.IsChecked)
+                                {
+                                    <span class="secondary">@L["LessonsToMove.Searching"]</span>
+                                }
+                                else if (row.HasReplacement)
+                                {
+                                    <span class="tone success">@FitOf(row)</span>
+                                }
+                                else
+                                {
+                                    <span class="tone danger">@L["LessonsToMove.NoneFits"]</span>
+                                }
+                            </td>
+                            @if (_canManage)
+                            {
+                                <td class="nowrap cell-actions">
+                                    @if (row.HasReplacement)
+                                    {
+                                        <button class="link-button" type="button" disabled="@_isBusy" @onclick="() => ReplaceAsync(current)">@L["LessonsToMove.Replace"]</button>
+                                    }
+                                    <button class="link-button @(row.HasReplacement ? "muted" : null)" type="button" disabled="@_isBusy" @onclick="() => ChooseAsync(current)">@L["LessonsToMove.Choose"]</button>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="caption">@L["LessonsToMove.Hint"]</p>
+    }
+</section>
+
+<SlotMoveDialog Drop="_moving" Columns="_columns" OnClose="() => _moving = null" OnMoved="MovedAsync" />
+
+<Dialog IsOpen="_isReleasing" Title="@L["LessonsToMove.ReleaseTitle"]" OnClose="() => _isReleasing = false">
+    <EditForm class="form" Model="this" OnSubmit="ReleaseAsync">
+        <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.ReleaseText"], L.Lessons(_chosen.Count))</p>
+        <label class="label" for="release-reason">@L["LessonsToMove.ReleaseReason"]</label>
+        <input id="release-reason" class="field" maxlength="300" @bind="_reason" @bind:event="oninput" />
+        <Problems Failure="_dialogFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="() => _isReleasing = false">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_reason))">@L["LessonsToMove.ReleaseSubmit"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    // How many lessons are looked for a replacement at the same time.
+    private const int SearchesAtOnce = 6;
+
+    private enum Cause
+    {
+        All,
+        Vehicle,
+        Instructor
+    }
+
+    private readonly HashSet<Guid> _chosen = [];
+    private List<Row>? _rows;
+    private ScheduleColumns? _columns;
+    private ScheduleDrop? _moving;
+    private Cause _cause;
+    private string? _reason;
+    private string? _notice;
+    private DateOnly _today;
+    private bool _canManage;
+    private bool _isReleasing;
+    private bool _isBusy;
+    private bool _hasFailed;
+    private Exception? _failure;
+    private Exception? _dialogFailure;
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private List<Row> Shown => [.. (_rows ?? []).Where(row => Belongs(row, _cause))];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _today = Time.Today();
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _canManage = user.Holds(Permission.ManageDrivingBookings);
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        var now = Time.GetUtcNow();
+        var items = await CreateApi().Api.V1.DrivingSlots.ToMove.GetAsync() ?? [];
+        _rows =
+        [
+            .. items.Where(item => item.Lesson is not null)
+                .Select(item => (Item: item, Event: ScheduleTexts.FromDriving(L, item.Lesson!, zone, now)))
+                .Where(row => row.Event is not null)
+                .OrderBy(row => row.Event!.Start)
+                .Select(row => new Row(row.Item, row.Event!))
+        ];
+        _chosen.IntersectWith(_rows.Select(row => row.Id));
+        StateHasChanged();
+        if (!_canManage)
+        {
+            _rows.ForEach(row => row.IsChecked = true);
+        }
+
+        foreach (var part in _rows.Where(row => !row.IsChecked).Chunk(SearchesAtOnce))
+        {
+            await Task.WhenAll(part.Select(SearchAsync));
+            StateHasChanged();
+        }
+    }
+
+    // Finds a car, an instructor or both, by what the lesson lacks.
+    private async Task SearchAsync(Row row)
+    {
+        var slot = CreateApi().Api.V1.DrivingSlots[row.Id];
+        try
+        {
+            if (row.Item.VehicleObstacle is not null)
+                row.Vehicle = (await slot.ReplacementVehicles.GetAsync())?.FirstOrDefault();
+            if (row.Item.InstructorObstacle is not null)
+                row.Instructor = (await slot.ReplacementInstructors.GetAsync())?.FirstOrDefault();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The lesson is shown without a replacement; the office may still choose one.
+        }
+
+        row.IsChecked = true;
+    }
+
+    private static bool Belongs(Row row, Cause cause) => cause switch
+    {
+        Cause.Vehicle => row.Item.VehicleObstacle is not null,
+        Cause.Instructor => row.Item.InstructorObstacle is not null,
+        _ => true
+    };
+
+    private RenderFragment Chip(Cause cause, string name) =>
+        @<button class="stage-chip" type="button" aria-pressed="@(_cause == cause ? "true" : "false")" @onclick="() => _cause = cause">
+            @name
+            <span class="count">@_rows!.Count(row => Belongs(row, cause))</span>
+        </button>;
+
+    private IEnumerable<string> ObstaclesOf(LessonToMoveItem item)
+    {
+        var car = item.Lesson?.Slot?.VehicleName;
+        if (item.VehicleObstacle is { } vehicle)
+        {
+            yield return string.Format(CultureInfo.CurrentCulture, vehicle switch
+            {
+                VehicleObstacle.InRepair when item.VehicleBackOn is not null => L["LessonsToMove.InRepairUntil"],
+                VehicleObstacle.InRepair => L["LessonsToMove.InRepair"],
+                VehicleObstacle.InsuranceExpired => L["LessonsToMove.NoInsurance"],
+                _ => L["LessonsToMove.OutOfService"]
+            }, car, Days.Of(item.VehicleBackOn, _today));
+        }
+
+        if (item.InstructorObstacle is { } instructor)
+        {
+            yield return instructor == InstructorObstacle.LicenceExpired ? L["LessonsToMove.NoLicence"]
+                : item.InstructorBackOn is null ? L["LessonsToMove.Away"]
+                : string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.AwayUntil"], Days.Of(item.InstructorBackOn, _today));
+        }
+    }
+
+    private string FitOf(Row row) => string.Join(" · ", new[]
+    {
+        row.Vehicle is { } vehicle ? string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.VehicleFree"], FleetTexts.NameOf(vehicle), vehicle.Plate) : null,
+        row.Instructor?.Instructor is { } instructor
+            ? string.Format(
+                CultureInfo.CurrentCulture, row.Instructor.IsStandIn == true ? L["LessonsToMove.StandInFree"] : L["LessonsToMove.InstructorFree"],
+                ScheduleTexts.ShortName(instructor.Name))
+            : null
+    }.Where(part => part is not null));
+
+    private void Toggle(Guid id)
+    {
+        if (!_chosen.Remove(id))
+            _chosen.Add(id);
+    }
+
+    private void ChooseAll(ChangeEventArgs change)
+    {
+        foreach (var row in Shown)
+        {
+            if (change.Value is true)
+                _chosen.Add(row.Id);
+            else
+                _chosen.Remove(row.Id);
+        }
+    }
+
+    private Task ReplaceAsync(Row row) => RunAsync(async () =>
+    {
+        await MoveAsync(row);
+        _notice = string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.Replaced"], row.Item.Lesson?.Booking?.StudentName);
+    });
+
+    private Task ReplaceChosenAsync() => RunAsync(async () =>
+    {
+        var rows = _rows!.Where(row => _chosen.Contains(row.Id) && row.HasReplacement).ToList();
+        var done = 0;
+        foreach (var row in rows)
+        {
+            try
+            {
+                await MoveAsync(row);
+                _chosen.Remove(row.Id);
+                done++;
+            }
+            catch (ApiException)
+            {
+                // An earlier lesson of the list may have taken the same car at that time; the next search finds another.
+            }
+        }
+
+        _notice = done == rows.Count
+            ? string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.ReplacedAll"], L.Lessons(done))
+            : string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.ReplacedSome"], done, rows.Count);
+    });
+
+    private async Task MoveAsync(Row row)
+    {
+        var slot = row.Item.Lesson!.Slot!;
+        await CreateApi().Api.V1.DrivingSlots[row.Id].Move.PostAsync(new MoveDrivingSlotCommand
+        {
+            SlotId = row.Id,
+            StartUtc = slot.StartUtc,
+            EndUtc = slot.EndUtc,
+            InstructorId = row.Instructor?.Instructor?.Id ?? slot.InstructorId,
+            VehicleId = row.Vehicle?.Id ?? slot.VehicleId
+        });
+    }
+
+    // Opens the lesson to choose the car, the instructor and the time by hand, starting from what was found.
+    private async Task ChooseAsync(Row row)
+    {
+        await RunAsync(async () => _columns ??= await CreateApi().Api.V1.DrivingPractice.ScheduleColumns.GetAsync(), reads: false);
+        _moving = new ScheduleDrop(
+            row.Event,
+            new ScheduleColumn(string.Empty, string.Empty, null, row.Event.Day, [])
+            {
+                InstructorId = row.Instructor?.Instructor?.Id ?? row.Event.InstructorId,
+                VehicleId = row.Vehicle?.Id ?? row.Event.VehicleId
+            },
+            row.Event.Day);
+    }
+
+    private async Task MovedAsync()
+    {
+        _moving = null;
+        await RunAsync(() => Task.CompletedTask);
+    }
+
+    private void AskToRelease()
+    {
+        _reason = L["LessonsToMove.DefaultReason"];
+        _dialogFailure = null;
+        _isReleasing = true;
+    }
+
+    private async Task ReleaseAsync()
+    {
+        await RunAsync(async () =>
+        {
+            foreach (var row in _rows!.Where(row => _chosen.Contains(row.Id)).ToList())
+            {
+                await CreateApi().Api.V1.DrivingSlots[row.Id].CancelBooking.PostAsync(
+                    new CancelDrivingBookingCommand { SlotId = row.Id, Reason = _reason?.Trim() });
+                _chosen.Remove(row.Id);
+            }
+
+            _notice = L["LessonsToMove.Released"];
+        });
+        _dialogFailure = _failure;
+        _isReleasing = _failure is not null;
+        if (_isReleasing)
+            _failure = null;
+    }
+
+    private async Task RunAsync(Func<Task> action, bool reads = true)
+    {
+        _isBusy = true;
+        _failure = null;
+        _notice = null;
+        try
+        {
+            await action();
+            if (reads)
+            {
+                await ReadAsync();
+                await MenuCounts.RefreshAsync(SiteCounter.Fleet);
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // A lesson with what was found for it.
+    private sealed class Row(LessonToMoveItem item, ScheduleEvent entry)
+    {
+        public LessonToMoveItem Item { get; } = item;
+
+        public ScheduleEvent Event { get; } = entry;
+
+        public Guid Id => Event.Id;
+
+        public bool IsChecked { get; set; }
+
+        public VehicleItem? Vehicle { get; set; }
+
+        public ReplacementInstructorItem? Instructor { get; set; }
+
+        // Whether everything the lesson lacks is found.
+        public bool HasReplacement =>
+            IsChecked && (Vehicle is not null || Instructor is not null)
+            && (Item.VehicleObstacle is null || Vehicle is not null)
+            && (Item.InstructorObstacle is null || Instructor is not null);
+    }
+}

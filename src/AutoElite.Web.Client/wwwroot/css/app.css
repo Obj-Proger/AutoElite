@@ -3868,7 +3868,8 @@ button.chip {
 
 .rule .field.number,
 .radio-card .field.number {
-    width: 76px;
+    width: 84px;
+    padding-inline: 8px;
     text-align: center;
 }
 
@@ -5938,4 +5939,662 @@ a.map-link {
     font-size: 14px;
     background: var(--tint-accent);
     border-radius: var(--radius-sm);
+}
+
+/* A text with an icon before it: a title of a card or a note. */
+.with-icon {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.with-icon > .icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+h2.with-icon > .icon {
+    color: var(--color-text-secondary);
+}
+
+.cell-text.grow {
+    flex: 1 1 0;
+}
+
+/* The numbers over a list, each of which filters it when pressed. */
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-md);
+}
+
+.stat-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+}
+
+.stat-tile:hover {
+    background: var(--frame-hover);
+}
+
+.stat-tile[aria-pressed="true"] {
+    background: var(--tint-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+.stat-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    align-items: baseline;
+}
+
+/* The tone of a word or a number that needs attention. */
+.tone.warning,
+.big-number.warning {
+    color: var(--color-warning);
+}
+
+.tone.danger,
+.big-number.danger {
+    color: var(--color-danger);
+}
+
+.bar.warning > span {
+    background: var(--color-warning);
+}
+
+.bar.danger > span {
+    background: var(--color-danger);
+}
+
+/* The registration plate of a car beside its name. */
+.vehicle-name {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.plate {
+    padding: 2px 8px;
+    color: var(--color-text);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+}
+
+.plate.large {
+    font-size: var(--font-size-label);
+}
+
+.icon-tile.small {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+}
+
+/* The services of a car by the plan, each with what is left to it and a bar of how much of the term has passed. */
+.service-plan,
+.timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.service-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px var(--space-md);
+}
+
+.service-work .bar {
+    grid-column: 1 / -1;
+}
+
+.service-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: right;
+}
+
+/* What happened, the latest first, along a line that joins the icons. */
+.timeline-entry {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.timeline-entry:not(:last-child)::after {
+    position: absolute;
+    top: 38px;
+    bottom: -14px;
+    left: 16px;
+    width: 1px;
+    background: var(--color-border);
+    content: "";
+}
+
+.timeline-entry > .caption {
+    padding-top: 2px;
+}
+
+/* A hint inside a form keeps to the field it explains. */
+.form > .caption,
+.form-fields > .caption {
+    margin: 0;
+}
+
+/* The files of a record inside its dialog. */
+.files-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.file-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.file-row .cell-text {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.file-add {
+    position: relative;
+    align-self: flex-start;
+    cursor: pointer;
+}
+
+.file-add:focus-within {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+    .stat-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-sm);
+    }
+
+    .stat-tile {
+        padding: 12px 14px;
+    }
+}
+
+.tone.success {
+    color: var(--color-success);
+}
+
+/* The actions of a list, kept at the end of the line of its filters. */
+.filters-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+    margin-left: auto;
+}
+
+.table .cell-check {
+    width: 44px;
+    padding-right: 0;
+}
+
+.table .cell-actions {
+    text-align: right;
+}
+
+.cell-actions .link-button + .link-button {
+    margin-left: var(--space-md);
+}
+
+/* The numbers of a month side by side, each under its name. */
+.metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-md) 40px;
+}
+
+.metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.capitalized::first-letter {
+    text-transform: uppercase;
+}
+
+span.capitalized {
+    display: inline-block;
+}
+
+/* The average of the ratings with its stars. */
+.rating-line {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.rating-line .big-number {
+    font-size: 40px;
+}
+
+.stars {
+    display: inline-flex;
+    gap: 4px;
+    color: var(--color-border);
+}
+
+.stars .icon.on {
+    color: var(--color-accent);
+    fill: currentColor;
+}
+
+.card-heading:has(.with-icon) {
+    align-items: center;
+}
+
+/* The tasks of the staff by their terms: a circle to complete a task, a dot for how much it matters and its term. */
+.task-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.task-group-title {
+    margin: 0;
+    font-size: var(--font-size-body);
+    font-weight: 600;
+}
+
+.task-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.task-row {
+    display: flex;
+    align-items: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.task-row:hover {
+    background: var(--color-surface-raised);
+}
+
+.task-check {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 14px;
+    padding: 0;
+    color: transparent;
+    background: none;
+    border: 1.5px solid var(--color-text-secondary);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.task-check .icon {
+    width: 14px;
+    height: 14px;
+}
+
+.task-check:hover:not(:disabled) {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.task-check.done {
+    color: var(--color-success);
+    border-color: var(--color-success);
+}
+
+.task-open {
+    display: flex;
+    flex: 1;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+    padding: 12px 16px 12px 14px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.task-open .grow {
+    flex: 1;
+}
+
+.task-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: var(--color-text-secondary);
+    border-radius: 50%;
+}
+
+.task-dot.warning {
+    background: var(--color-warning);
+}
+
+.task-dot.danger {
+    background: var(--color-danger);
+}
+
+.task-marks {
+    display: inline-flex;
+    gap: 12px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-label);
+}
+
+.task-marks > span {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.task-marks .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.task-due {
+    min-width: 96px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* The board of the tasks: a column for a state, a card for a task that is dragged from one to another. */
+.board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(230px, 1fr));
+    gap: var(--space-md);
+    align-items: start;
+    overflow-x: auto;
+}
+
+.board-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 120px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.board-column.drop-target {
+    background: var(--tint-accent);
+    border-color: var(--color-accent);
+}
+
+.board-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.board-heading h2 {
+    margin: 0;
+    font-size: var(--font-size-body);
+    font-weight: 600;
+}
+
+.board-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: grab;
+}
+
+.board-card:hover {
+    background: var(--color-surface-raised);
+}
+
+.board-title {
+    display: flex;
+    gap: 10px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.board-title .task-dot {
+    margin-top: 8px;
+}
+
+.board-foot {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.board-foot .task-marks {
+    margin-left: auto;
+}
+
+/* The dialog of a task: its state above the title, its words, and the line of a comment. */
+.dialog.task-dialog {
+    max-width: 620px;
+}
+
+.task-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.task-heading .link-button {
+    margin-left: auto;
+}
+
+.task-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* What was found or picked for a task. */
+.picked {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+    padding: 6px 8px 6px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.picked .grow {
+    flex: 1;
+}
+
+.found {
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.found .row-link {
+    width: 100%;
+    padding: 8px 14px;
+}
+
+.chip-remove {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px 0 12px;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--font-size-label);
+    background: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+@media (max-width: 760px) {
+    .task-open {
+        flex-wrap: wrap;
+        gap: 8px 10px;
+    }
+
+    .task-due {
+        min-width: 0;
+    }
+}
+
+/* The pay of a person for a month, line by line. */
+.pay-lines {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.pay-line {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.pay-line:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.pay-line dt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pay-line dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pay-line.total dd {
+    color: var(--tone-accent);
+    font-size: 24px;
+}
+
+.tone.accent {
+    color: var(--tone-accent);
+}
+
+.table tr.selected td {
+    background: var(--tint-accent);
+}
+
+.table tfoot th,
+.table tfoot td {
+    border-top: 1px solid var(--color-border);
+    font-size: inherit;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* Six columns stand beside the sheet of one person, so they are set closer than in other tables. */
+.pay-table th {
+    padding: 0 var(--space-sm);
+    font-size: var(--font-size-label);
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.pay-table td {
+    padding: var(--space-sm);
+    white-space: nowrap;
+}
+
+.pay-table td .tone .icon {
+    vertical-align: -3px;
+}
+
+.rule-control .field.days-list {
+    width: 130px;
+    text-align: center;
+}
+
+.dialog .rule {
+    padding: 10px 0;
+}
+
+.dialog .rule:first-child {
+    border-top: 0;
+}
+
+.dialog .rule-control .field.number {
+    width: 110px;
+}
+
+.card-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+/* What opens at a click, such as the history of the rates. */
+details.more summary {
+    color: var(--tone-accent);
+    font-size: var(--font-size-label);
+    cursor: pointer;
+}
+
+.with-action {
+    margin-right: var(--space-sm);
 }

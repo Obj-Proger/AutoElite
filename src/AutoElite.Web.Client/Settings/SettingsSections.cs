@@ -24,6 +24,9 @@ public enum SettingsSection
     /// <summary>The admission to the internal exam, its retakes, the medical certificate and the exam in the traffic police.</summary>
     Exams,
 
+    /// <summary>The cars and the staff: the reminders of their papers, the service, the absences, the hours and the pay.</summary>
+    Fleet,
+
     /// <summary>The lists the staff choose from, such as the sources of leads.</summary>
     Lists,
 

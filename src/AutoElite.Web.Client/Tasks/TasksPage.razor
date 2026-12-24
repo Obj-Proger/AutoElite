@@ -1,0 +1,338 @@
+@page "/tasks"
+@attribute [Authorize(Roles = WebRoles.StaffAndInstructors)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject MenuCounts Counts
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The tasks of the staff. The list goes by the terms: overdue, today, this week and later; the board goes by the states
+    and moves a task by dragging it. The view, whose tasks and the open task live in the address.
+*@
+<PageHeader Title="@L["Menu.Tasks"]">
+    <button class="button" type="button" @onclick="() => _isAdding = true">
+        <Icon Name="plus" Class="small" />
+        @L["Tasks.NewTitle"]
+    </button>
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="stage-chips" role="group" aria-label="@L["Tasks.Whose"]">
+            @if (_isOffice)
+            {
+                @Chip(StaffTaskView.All, L["Leads.StatusAll"], _counts?.All)
+            }
+            @Chip(StaffTaskView.Mine, L["Tasks.Mine"], _counts?.Mine)
+            @Chip(StaffTaskView.SetByMe, L["Tasks.SetByMe"], _counts?.SetByMe)
+            @Chip(StaffTaskView.Watched, L["Tasks.Watched"], _counts?.Watched)
+        </div>
+        <div class="filters-actions">
+            @if (_staff.Count > 0 && View != StaffTaskView.Mine)
+            {
+                <select class="field" aria-label="@L["Tasks.Assignee"]" value="@Person" @onchange="change => Go(person: change.Value as string ?? string.Empty)">
+                    <option value="">@L["Tasks.Everyone"]</option>
+                    @foreach (var person in _staff)
+                    {
+                        <option value="@person.Id">@ScheduleTexts.ShortName(person.Name)</option>
+                    }
+                </select>
+            }
+            <div class="segments" role="group" aria-label="@L["Tasks.Look"]">
+                <button type="button" aria-pressed="@(IsBoard ? "false" : "true")" @onclick="() => Go(look: string.Empty)">@L["Tasks.List"]</button>
+                <button type="button" aria-pressed="@(IsBoard ? "true" : "false")" @onclick="() => Go(look: BoardLook)">@L["Tasks.Board"]</button>
+            </div>
+        </div>
+    </div>
+    <Problems Failure="_failure" />
+
+    @if (_open is null)
+    {
+        @if (_failure is null)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+    }
+    else if (IsBoard)
+    {
+        <div class="board">
+            @foreach (var status in _columns)
+            {
+                var column = status;
+                var tasks = TasksIn(column);
+                <section class="board-column @(_target == column && MayDrop(column) ? "drop-target" : null)" aria-label="@L.TaskStatusName(column)"
+                         @ondragenter="() => _target = column" @ondrop="() => DropAsync(column)" ondragover="event.preventDefault()">
+                    <div class="board-heading">
+                        <h2>@ColumnName(column)</h2>
+                        <span class="caption">@tasks.Count.ToString(CultureInfo.CurrentCulture)</span>
+                    </div>
+                    @foreach (var task in tasks)
+                    {
+                        var current = task;
+                        <button class="board-card" type="button" draggable="true" @key="current.Id" @onclick="() => Go(task: current.Id?.ToString() ?? string.Empty)"
+                                @ondragstart="() => _dragged = current" @ondragend="StopDragging">
+                            <span class="board-title">
+                                <span class="task-dot @TaskTexts.ToneOf(current.Priority)" title="@L.PriorityName(current.Priority)"></span>
+                                <span>@current.Title</span>
+                            </span>
+                            <span class="board-foot">
+                                <span title="@current.AssigneeName"><Avatar Name="@current.AssigneeName" Size="small" /></span>
+                                <span class="caption tone @TaskTexts.DueTone(current.Status, current.DueAtUtc, Time.GetLocalNow())">@L.DueText(current.DueAtUtc, Time.GetLocalNow())</span>
+                                <TaskMarks Task="current" />
+                            </span>
+                        </button>
+                    }
+                </section>
+            }
+        </div>
+    }
+    else if (_open.Count == 0)
+    {
+        <p class="secondary">@L["Tasks.Empty"]</p>
+    }
+    else
+    {
+        var now = Time.GetLocalNow();
+        @foreach (var group in _open.GroupBy(task => TaskTexts.TermOf(task.DueAtUtc, now)).OrderBy(group => group.Key))
+        {
+            <section class="task-group">
+                <h2 class="task-group-title tone @(group.Key switch { TaskTerm.Overdue => "danger", TaskTerm.Today => "warning", _ => null })">
+                    @TermName(group.Key) <span class="caption">@group.Count().ToString(CultureInfo.CurrentCulture)</span>
+                </h2>
+                <ul class="task-rows">
+                    @foreach (var task in group)
+                    {
+                        <TaskRow @key="task.Id" Task="task" IsBusy="_isBusy" OnOpen="opened => Go(task: opened.Id?.ToString() ?? string.Empty)" OnComplete="CompleteAsync" />
+                    }
+                </ul>
+            </section>
+        }
+        @if (_hasMore)
+        {
+            <p class="caption">@L["Tasks.More"]</p>
+        }
+    }
+</section>
+
+<TaskForm IsOpen="_isAdding" Staff="_staff" OnClose="() => _isAdding = false" OnSaved="AddedAsync" />
+<TaskDialog TaskId="@(Guid.TryParse(OpenTask, out var openId) ? openId : null)" Staff="_staff" OnClose="@(() => Go(task: string.Empty))" OnChanged="LoadAsync" />
+
+@code {
+    private const string BoardLook = "board";
+
+    // How many open tasks the page reads at once, and how many of the last done ones the board shows.
+    private const int OpenSize = 100;
+    private const int DoneSize = 20;
+
+    private static readonly StaffTaskStatus[] _columns =
+        [StaffTaskStatus.New, StaffTaskStatus.InProgress, StaffTaskStatus.OnReview, StaffTaskStatus.Done];
+
+    private List<StaffTaskListItem>? _open;
+    private List<StaffTaskListItem> _done = [];
+    private List<StaffItem> _staff = [];
+    private StaffTaskCounts? _counts;
+    private StaffTaskListItem? _dragged;
+    private StaffTaskStatus? _target;
+    private (StaffTaskView, string?, bool)? _loaded;
+    private bool _isOffice;
+    private bool _isKnown;
+    private bool _isAdding;
+    private bool _isBusy;
+    private bool _hasMore;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets whose tasks are shown.</summary>
+    [SupplyParameterFromQuery(Name = "show")]
+    public string? Show { get; set; }
+
+    /// <summary>Gets or sets who does the tasks shown, or everyone.</summary>
+    [SupplyParameterFromQuery(Name = "person")]
+    public string? Person { get; set; }
+
+    /// <summary>Gets or sets how the tasks are shown: a list, or a board.</summary>
+    [SupplyParameterFromQuery(Name = "look")]
+    public string? Look { get; set; }
+
+    /// <summary>Gets or sets the task that is open.</summary>
+    [SupplyParameterFromQuery(Name = "task")]
+    public string? OpenTask { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private StaffTaskView View => Enum.TryParse<StaffTaskView>(Show, ignoreCase: true, out var view)
+        ? view
+        : _isOffice ? StaffTaskView.All : StaffTaskView.Mine;
+
+    private bool IsBoard => Look == BoardLook;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!_isKnown)
+        {
+            var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+            _isOffice = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+            _isKnown = true;
+        }
+
+        if (_loaded == (View, Person, IsBoard))
+            return;
+
+        _loaded = (View, Person, IsBoard);
+        await Task.WhenAll(LoadAsync(), LoadStaffAsync());
+    }
+
+    private async Task LoadStaffAsync()
+    {
+        if (!_isOffice || _staff.Count > 0)
+            return;
+
+        try
+        {
+            _staff = await CreateApi().Api.V1.Staff.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The tasks are shown without the choice of people.
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _failure = null;
+        var asked = (View, Person, IsBoard);
+        try
+        {
+            var counts = CreateApi().Api.V1.StaffTasks.Counts.GetAsync();
+            var open = ReadAsync(null, OpenSize);
+            var done = IsBoard ? ReadAsync(StaffTaskStatus.Done, DoneSize) : Task.FromResult<PagedListOfStaffTaskListItem?>(null);
+            await Task.WhenAll(counts, open, done);
+            if (asked != (View, Person, IsBoard))
+                return;
+
+            _counts = await counts;
+            var page = await open;
+            _open = page?.Items ?? [];
+            _hasMore = page?.TotalCount > _open.Count;
+            _done = (await done)?.Items ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private Task<PagedListOfStaffTaskListItem?> ReadAsync(StaffTaskStatus? status, int size) =>
+        CreateApi().Api.V1.StaffTasks.GetAsync(request =>
+        {
+            request.QueryParameters.View = View;
+            request.QueryParameters.AssigneeId = View != StaffTaskView.Mine && Guid.TryParse(Person, out var personId) ? personId : null;
+            request.QueryParameters.Status = status;
+            request.QueryParameters.OpenOnly = status is null;
+            request.QueryParameters.PageSize = size;
+        });
+
+    private RenderFragment Chip(StaffTaskView view, string name, int? count) =>
+        @<button class="stage-chip" type="button" aria-pressed="@(View == view ? "true" : "false")" @onclick="() => Go(show: view.ToString())">
+            @name
+            @if (count is > 0)
+            {
+                <span class="count">@count.Value.ToString(CultureInfo.CurrentCulture)</span>
+            }
+        </button>;
+
+    // Changes a part of the address; an empty value takes the part out, and what is not named stays.
+    private void Go(string? show = null, string? person = null, string? look = null, string? task = null) =>
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["show"] = Part(show, Show),
+                ["person"] = Part(person, Person),
+                ["look"] = Part(look, Look),
+                ["task"] = Part(task, OpenTask)
+            }),
+            replace: true);
+
+    private static string? Part(string? value, string? current) => value is null ? current : value.Length == 0 ? null : value;
+
+    private string TermName(TaskTerm term) => term switch
+    {
+        TaskTerm.Overdue => L["Tasks.Overdue"],
+        TaskTerm.Today => L["Tasks.Today"],
+        TaskTerm.ThisWeek => L["Tasks.ThisWeek"],
+        _ => L["Tasks.Later"]
+    };
+
+    private string ColumnName(StaffTaskStatus status) => status switch
+    {
+        StaffTaskStatus.New => L["Tasks.ColumnNew"],
+        StaffTaskStatus.InProgress => L["Tasks.ColumnInProgress"],
+        StaffTaskStatus.OnReview => L["Tasks.ColumnOnReview"],
+        _ => L["Tasks.ColumnDone"]
+    };
+
+    private List<StaffTaskListItem> TasksIn(StaffTaskStatus status) =>
+        status == StaffTaskStatus.Done ? _done : [.. (_open ?? []).Where(task => task.Status == status)];
+
+    // Where the dragged task may go: nothing becomes new again, and only a task to be checked goes to the check.
+    private bool MayDrop(StaffTaskStatus status) => _dragged is { } task && task.Status != status && status switch
+    {
+        StaffTaskStatus.New => false,
+        StaffTaskStatus.OnReview => task.NeedsReview == true && task.Status != StaffTaskStatus.Done,
+        _ => true
+    };
+
+    private void StopDragging() => (_dragged, _target) = (null, null);
+
+    private async Task DropAsync(StaffTaskStatus status)
+    {
+        var task = _dragged;
+        var fits = MayDrop(status);
+        StopDragging();
+        if (!fits || task?.Id is not { } id)
+            return;
+
+        var tasks = CreateApi().Api.V1.StaffTasks[id];
+        await ChangeAsync(() => (status, task.Status) switch
+        {
+            (StaffTaskStatus.InProgress, StaffTaskStatus.New) => tasks.Start.PostAsync(),
+            (StaffTaskStatus.InProgress, StaffTaskStatus.OnReview) => tasks.Return.PostAsync(new ReturnStaffTaskCommand { TaskId = id }),
+            (StaffTaskStatus.InProgress, _) => tasks.Reopen.PostAsync(),
+            _ => tasks.Complete.PostAsync()
+        });
+    }
+
+    private Task CompleteAsync(StaffTaskListItem task) =>
+        task.Id is { } id ? ChangeAsync(() => CreateApi().Api.V1.StaffTasks[id].Complete.PostAsync()) : Task.CompletedTask;
+
+    private async Task AddedAsync()
+    {
+        _isAdding = false;
+        await ChangeAsync(() => Task.CompletedTask);
+    }
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        try
+        {
+            await change();
+            await Task.WhenAll(LoadAsync(), Counts.RefreshAsync(SiteCounter.Tasks));
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

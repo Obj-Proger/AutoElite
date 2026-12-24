@@ -76,6 +76,24 @@ else
     </section>
 
     <section class="card">
+        <h3>@L["ExamSettings.DurationTitle"]</h3>
+        <SettingRule Name="@L["ExamSettings.TheoryMinutes"]" For="exam-theory-minutes" Hint="@L["ExamSettings.MinutesHint"]"
+                     Was="@WasOf(_saved.TheoryMinutes != _draft.TheoryMinutes, _saved.TheoryMinutes.ToString(CultureInfo.CurrentCulture))">
+            <input id="exam-theory-minutes" class="field number" type="number" min="10" max="600" @bind="_draft.TheoryMinutes" @bind:event="oninput" />
+            <span class="unit">@L["TheorySettings.MinutesUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["ExamSettings.PracticeMinutes"]" For="exam-practice-minutes"
+                     Was="@WasOf(_saved.PracticeMinutes != _draft.PracticeMinutes, _saved.PracticeMinutes.ToString(CultureInfo.CurrentCulture))">
+            <input id="exam-practice-minutes" class="field number" type="number" min="10" max="600" @bind="_draft.PracticeMinutes" @bind:event="oninput" />
+            <span class="unit">@L["TheorySettings.MinutesUnit"]</span>
+        </SettingRule>
+        @if (!_draft.DurationsValid)
+        {
+            <p class="error" role="alert">@L["Schedule.ExamMinutesRange"]</p>
+        }
+    </section>
+
+    <section class="card">
         <h3>@L["ExamSettings.RetakeTitle"]</h3>
         <SettingRule Name="@L["ExamSettings.FreeRetakes"]" For="exam-free" Hint="@L["ExamSettings.FreeRetakesHint"]"
                      Was="@WasOf(_saved.FreeRetakes != _draft.FreeRetakes, _saved.FreeRetakes.ToString(CultureInfo.CurrentCulture))">
@@ -266,7 +284,9 @@ else
             RetakeDays = 7,
             LongAfter = 3,
             LongMonths = 6,
-            TheoryMonths = 6
+            TheoryMonths = 6,
+            TheoryMinutes = 60,
+            PracticeMinutes = 120
         };
 
         public bool RequireTheory { get; set; }
@@ -303,12 +323,18 @@ else
 
         public int TheoryMonths { get; set; }
 
+        public int TheoryMinutes { get; set; }
+
+        public int PracticeMinutes { get; set; }
+
+        public bool DurationsValid => TheoryMinutes is >= 10 and <= 600 && PracticeMinutes is >= 10 and <= 600;
+
         public bool StateRulesValid =>
             RetakeDays is >= 1 and <= 90 && LongAfter is >= 2 and <= 10 && LongMonths is >= 0 and <= 24 && TheoryMonths is >= 1 and <= 24;
 
         public bool IsValid =>
             TheoryPercent is >= 1 and <= 100 && TestCount is >= 1 and <= 10 && FreeRetakes is >= 0 and <= 10
-            && ReminderDays is >= 0 and <= 90 && StateRulesValid;
+            && ReminderDays is >= 0 and <= 90 && StateRulesValid && DurationsValid;
 
         public static Draft From(ExamSettingsDetails settings) => new()
         {
@@ -328,7 +354,9 @@ else
             RetakeDays = settings.StateExam?.RetakeDays ?? 7,
             LongAfter = settings.StateExam?.LongRetakeAfterFailures ?? 3,
             LongMonths = settings.StateExam?.LongRetakeMonths ?? 6,
-            TheoryMonths = settings.StateExam?.TheoryValidMonths ?? 6
+            TheoryMonths = settings.StateExam?.TheoryValidMonths ?? 6,
+            TheoryMinutes = settings.TheoryExamMinutes ?? 60,
+            PracticeMinutes = settings.PracticeExamMinutes ?? 120
         };
 
         public UpdateExamSettingsCommand ToCommand() => new()
@@ -349,6 +377,8 @@ else
             MedicalCertificateReminderDays = ReminderDays,
             ContractCompletion = Completion,
             StudentsMayReportStateExam = StudentsReport,
+            TheoryExamMinutes = TheoryMinutes,
+            PracticeExamMinutes = PracticeMinutes,
             StateExam = new StateExamRules
             {
                 RetakeDays = RetakeDays,
@@ -375,7 +405,9 @@ else
                 StudentsReport != other.StudentsReport,
                 RetakeDays != other.RetakeDays,
                 LongAfter != other.LongAfter || LongMonths != other.LongMonths,
-                TheoryMonths != other.TheoryMonths
+                TheoryMonths != other.TheoryMonths,
+                TheoryMinutes != other.TheoryMinutes,
+                PracticeMinutes != other.PracticeMinutes
             }.Count(changed => changed);
     }
 }

@@ -1,0 +1,187 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    An entry of the journal of a car: a service, a repair, an accident, tyres or something else, with the mileage, the cost,
+    the details and the files. A service by the plan moves its next term on.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Entry is null ? L["Journal.NewTitle"] : L["Journal.EditTitle"])" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <fieldset class="form-fields" disabled="@(!CanEdit)">
+            <div class="stage-chips" role="group" aria-label="@L["Journal.Kind"]">
+                @foreach (var kind in _kinds)
+                {
+                    <button class="stage-chip" type="button" aria-pressed="@(_kind == kind ? "true" : "false")" @onclick="() => _kind = kind">@L.EventName(kind)</button>
+                }
+            </div>
+            <div class="form-grid">
+                <div class="form-cell">
+                    <label class="label" for="entry-day">@L["Journal.Day"]</label>
+                    <InputDate id="entry-day" class="field" @bind-Value="_day" />
+                </div>
+                <div class="form-cell">
+                    <label class="label" for="entry-km">@L["Fleet.OdometerKm"]</label>
+                    <InputNumber id="entry-km" class="field" min="0" @bind-Value="_km" />
+                </div>
+            </div>
+            @if (_kind is VehicleEventKind.Maintenance or VehicleEventKind.Tyres)
+            {
+                <label class="label" for="entry-work">@L["Journal.Work"]</label>
+                <select id="entry-work" class="field" value="@_workId" @onchange="change => _workId = Guid.TryParse(change.Value?.ToString(), out var id) ? id : null">
+                    <option value="">@(_kind == VehicleEventKind.Maintenance ? L["Journal.ChooseWork"] : L["Journal.NoWork"])</option>
+                    @foreach (var work in _works.Where(work => work.IsHidden != true || work.Id == _workId))
+                    {
+                        <option value="@work.Id">@work.Name</option>
+                    }
+                </select>
+            }
+            <label class="label" for="entry-comment">@L["Journal.Comment"]</label>
+            <InputTextArea id="entry-comment" class="field area short" maxlength="1000" @bind-Value="_comment" />
+            <label class="label" for="entry-cost">@L["Journal.Cost"]</label>
+            <InputNumber id="entry-cost" class="field" min="0" step="0.01" @bind-Value="_cost" />
+        </fieldset>
+        <FilesField @ref="_files" OwnerKind="EntityKind.VehicleEvent" OwnerId="Entry?.Id" CanEdit="CanEdit" />
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Entry is not null && CanEdit)
+            {
+                <button class="link-button danger dialog-aside" type="button" disabled="@_isBusy" @onclick="DeleteAsync">@L["Papers.Delete"]</button>
+            }
+            <button class="button secondary" type="button" @onclick="OnClose">@(CanEdit ? L["LeadCard.Cancel"] : L["Dialog.Close"])</button>
+            @if (CanEdit)
+            {
+                <button class="button" type="submit" disabled="@(_isBusy || _day is null)">@L["LeadCard.Save"]</button>
+            }
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private static readonly VehicleEventKind[] _kinds =
+        [VehicleEventKind.Maintenance, VehicleEventKind.Repair, VehicleEventKind.Accident, VehicleEventKind.Tyres, VehicleEventKind.Other];
+
+    private List<ListItemOption> _works = [];
+    private FilesField? _files;
+    private VehicleEventKind _kind;
+    private DateOnly? _day;
+    private int? _km;
+    private Guid? _workId;
+    private double? _cost;
+    private string? _comment;
+    private Guid? _savedId;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the car.</summary>
+    [Parameter]
+    public Guid VehicleId { get; set; }
+
+    /// <summary>Gets or sets the mileage of the car, which a new entry offers.</summary>
+    [Parameter]
+    public int? OdometerKm { get; set; }
+
+    /// <summary>Gets or sets the entry to change, or <see langword="null"/> for a new one.</summary>
+    [Parameter]
+    public VehicleEventItem? Entry { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user may change the entry.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; } = true;
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the entry is saved or deleted.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _failure = null;
+        _savedId = null;
+        _kind = Entry?.Kind ?? VehicleEventKind.Maintenance;
+        _day = PathTexts.DayOf(Entry?.HappenedOn) ?? Time.Today();
+        _km = Entry is null ? OdometerKm : Entry.OdometerKm;
+        _workId = Entry?.WorkId;
+        _cost = Entry?.CostAmount;
+        _comment = Entry?.Comment;
+        if (_works.Count == 0)
+        {
+            try
+            {
+                _works = await CreateApi().Api.V1.Lists[nameof(SchoolList.VehicleWorks)].OptionsPath.GetAsync() ?? [];
+            }
+            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            {
+                _failure = exception;
+            }
+        }
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        var input = new VehicleEventInput
+        {
+            Kind = _kind,
+            WorkId = _kind is VehicleEventKind.Maintenance or VehicleEventKind.Tyres ? _workId : null,
+            HappenedOn = PathTexts.DateOf(_day),
+            OdometerKm = _km,
+            Cost = _cost,
+            Comment = string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim()
+        };
+        var vehicles = CreateApi().Api.V1.Vehicles;
+        if ((Entry?.Id ?? _savedId) is { } entryId)
+        {
+            await vehicles.Events[entryId].PutAsync(input);
+            _savedId = entryId;
+        }
+        else
+        {
+            _savedId = (await vehicles[VehicleId].Events.PostAsync(input))?.Id;
+        }
+
+        if (_savedId is { } savedId && _files is not null)
+            await _files.AttachAsync(savedId);
+        await OnSaved.InvokeAsync();
+    });
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        if (Entry?.Id is { } entryId)
+            await CreateApi().Api.V1.Vehicles.Events[entryId].DeleteAsync();
+        await OnSaved.InvokeAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or IOException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

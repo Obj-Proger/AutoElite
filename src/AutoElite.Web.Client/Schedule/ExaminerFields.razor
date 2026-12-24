@@ -1,0 +1,98 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Who conducts an exam and how long it lasts, which the hours of the examiner are counted by. A new exam lasts as long as
+    the settings of the school say for its kind.
+*@
+<div class="form-grid">
+    <div class="form-cell">
+        <label class="label" for="@($"{IdPrefix}-examiner")">@L["Schedule.Examiner"]</label>
+        <select id="@($"{IdPrefix}-examiner")" class="field" value="@ExaminerId" disabled="@(GroupId is null)"
+                @onchange="change => ExaminerIdChanged.InvokeAsync(Guid.TryParse(change.Value as string, out var id) ? id : null)">
+            <option value="">@L["Schedule.ExaminerLater"]</option>
+            @foreach (var instructor in _instructors)
+            {
+                <option value="@instructor.Id">@instructor.Name</option>
+            }
+        </select>
+    </div>
+    <div class="form-cell">
+        <label class="label" for="@($"{IdPrefix}-minutes")">@L["Schedule.ExamMinutes"]</label>
+        <input id="@($"{IdPrefix}-minutes")" class="field" type="number" min="@Shortest" max="@Longest" value="@Minutes"
+               @oninput="change => MinutesChanged.InvokeAsync(int.TryParse(change.Value as string, out var minutes) ? minutes : null)" />
+    </div>
+</div>
+
+@code {
+    /// <summary>The shortest exam the school may plan, in minutes.</summary>
+    public const int Shortest = 10;
+
+    /// <summary>The longest exam the school may plan, in minutes.</summary>
+    public const int Longest = 600;
+
+    private List<ExaminerItem> _instructors = [];
+    private (Guid?, ExamKind)? _readOf;
+
+    /// <summary>Gets or sets the group of the exam.</summary>
+    [Parameter, EditorRequired]
+    public Guid? GroupId { get; set; }
+
+    /// <summary>Gets or sets the kind of the exam: theory is conducted by theory instructors, driving by driving ones.</summary>
+    [Parameter, EditorRequired]
+    public ExamKind Kind { get; set; }
+
+    /// <summary>Gets or sets who conducts the exam, or <see langword="null"/> for nobody yet.</summary>
+    [Parameter]
+    public Guid? ExaminerId { get; set; }
+
+    /// <summary>Gets or sets what is told when another instructor is chosen.</summary>
+    [Parameter]
+    public EventCallback<Guid?> ExaminerIdChanged { get; set; }
+
+    /// <summary>Gets or sets how long the exam lasts, in minutes; the settings of the school fill it while it is empty.</summary>
+    [Parameter]
+    public int? Minutes { get; set; }
+
+    /// <summary>Gets or sets what is told when the duration changes.</summary>
+    [Parameter]
+    public EventCallback<int?> MinutesChanged { get; set; }
+
+    /// <summary>Gets or sets what the identifiers of the fields begin with.</summary>
+    [Parameter]
+    public string IdPrefix { get; set; } = "exam";
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_readOf == (GroupId, Kind))
+            return;
+
+        _readOf = (GroupId, Kind);
+        _instructors = [];
+        if (GroupId is not { } groupId)
+            return;
+
+        var kind = Kind;
+        try
+        {
+            var choice = await CreateApi().Api.V1.Exams.Examiners.GetAsync(request =>
+            {
+                request.QueryParameters.GroupId = groupId;
+                request.QueryParameters.Kind = kind;
+            });
+            if (_readOf != (groupId, kind))
+                return;
+
+            _instructors = choice?.Instructors ?? [];
+            if (Minutes is null)
+                await MinutesChanged.InvokeAsync(choice?.DurationMinutes);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The exam can be planned without an examiner, who is chosen later.
+        }
+    }
+}

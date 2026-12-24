@@ -1,0 +1,90 @@
+@page "/pay/me"
+@attribute [Authorize(Roles = WebRoles.StaffAndInstructors)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@* The own hours of a member of the staff for a month and, if the school shows it, what they are paid for them. *@
+<PageHeader Title="@L["Menu.MyPay"]" />
+
+<section class="page">
+    <div class="filters">
+        <MonthPicker Month="_month" Last="_last" OnChange="Open">
+            @if (_pay is not null)
+            {
+                <span class="badge @(_pay.ClosedAtUtc is null ? "accent" : "success")">@(_pay.ClosedAtUtc is null ? L["Pay.Open"] : L["Pay.Closed"])</span>
+            }
+        </MonthPicker>
+    </div>
+    @if (_failure is not null)
+    {
+        <Problems Failure="_failure" />
+    }
+    else if (_pay?.Sheet is not { } sheet)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <PayWorkList Lessons="_lessons" />
+            </div>
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Pay.ForTheMonth"]</h2>
+                    <PayLines Sheet="sheet" Currency="@_pay.Currency" IsOwn="true" />
+                </section>
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private MyPay? _pay;
+    private List<WorkRow> _lessons = [];
+    private DateOnly _month;
+    private DateOnly _last;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the month in the address, such as 2027-01.</summary>
+    [SupplyParameterFromQuery(Name = "month")]
+    public string? Month { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _last = PayMonths.Of(Time.Today());
+        var month = PayMonths.Parse(Month, _last);
+        if (month == _month)
+            return;
+
+        _month = month;
+        _failure = null;
+        _pay = null;
+        try
+        {
+            var pay = CreateApi().Api.V1.Pay;
+            var date = PathTexts.DateOf(month);
+            var mine = pay.Me.GetAsync(request => request.QueryParameters.Month = date);
+            var work = pay.Work.GetAsync(request => request.QueryParameters.Month = date);
+            await Task.WhenAll(mine, work);
+            if (month != _month)
+                return;
+
+            _lessons = (await work)?.Lessons ?? [];
+            _pay = await mine;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private void Open(DateOnly month) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("month", month.ToString("yyyy-MM", CultureInfo.InvariantCulture)), replace: true);
+}

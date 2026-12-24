@@ -39,6 +39,17 @@
                     </div>
                 </EditForm>
                 break;
+            case Step.Conduct:
+                <EditForm class="form" Model="_draft" OnSubmit="ConductAsync">
+                    <ExaminerFields GroupId="exam.GroupId" Kind="exam.Kind ?? ExamKind.Theory" @bind-ExaminerId="_examinerId" @bind-Minutes="_minutes" />
+                    <p class="caption">@L["Schedule.ExaminerHint"]</p>
+                    <Problems Failure="_failure" />
+                    <div class="dialog-actions">
+                        <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["LeadCard.Cancel"]</button>
+                        <button class="button" type="submit" disabled="@(_isBusy || _minutes is not (>= ExaminerFields.Shortest and <= ExaminerFields.Longest))">@L["LeadCard.Save"]</button>
+                    </div>
+                </EditForm>
+                break;
             case Step.Cancel:
                 <EditForm class="form" Model="_moment" OnSubmit="CancelAsync">
                     <p>@L["Schedule.CancelExamText"]</p>
@@ -107,6 +118,17 @@
                             @exam.GroupName
                         }
                     </dd>
+
+                    <dt>@L["Schedule.Examiner"]</dt>
+                    <dd>
+                        <span class="with-action">@(exam.ExaminerName ?? L["Schedule.ExaminerNone"])</span>
+                        @if (MayChooseExaminer(exam))
+                        {
+                            <button class="link-button" type="button" @onclick="() => Go(Step.Conduct)">@(exam.ExaminerId is null ? L["Schedule.ChooseExaminer"] : L["LeadCard.Change"])</button>
+                        }
+                    </dd>
+                    <dt>@L["Schedule.Duration"]</dt>
+                    <dd>@L.LengthOf(exam.DurationMinutes)</dd>
 
                     @if (!string.IsNullOrWhiteSpace(exam.TestTemplateName))
                     {
@@ -182,6 +204,8 @@
     private readonly Draft _draft = new();
     private ExamDetails? _details;
     private ExamMember? _correcting;
+    private Guid? _examinerId;
+    private int? _minutes;
     private bool _isRecording;
     private bool _isDrivingInstructor;
     private Guid? _shown;
@@ -200,6 +224,7 @@
         None,
         Reschedule,
         Cancel,
+        Conduct,
         Correct
     }
 
@@ -232,6 +257,7 @@
     {
         Step.Reschedule => L["Schedule.RescheduleExamTitle"],
         Step.Cancel => L["Schedule.CancelExamTitle"],
+        Step.Conduct => L["Schedule.ConductTitle"],
         Step.Correct => _isRecording ? L["Schedule.RecordTitle"] : L["Schedule.CorrectTitle"],
         _ => _details?.Exam is { ScheduledAtUtc: { } start } exam ? $"{L.ExamName(exam.Kind)}, {When(start)}" : L["Schedule.KindExams"]
     };
@@ -281,6 +307,9 @@
     // An exam is moved or cancelled while it is planned and has no results.
     private bool CanChange(ExamItem exam) => IsResponsible(exam) && exam.Status == ExamStatus.Scheduled && exam.ResultCount is null or 0;
 
+    // The office and the responsible instructor choose who conducts the exam, also after it: the hours depend on it.
+    private bool MayChooseExaminer(ExamItem exam) => (_isStaff || IsResponsible(exam)) && exam.Status != ExamStatus.Cancelled;
+
     // The result of a theory exam comes from the test of the student and is corrected by the responsible instructor; the
     // driving instructors of the branch record and correct the results of a driving exam.
     private bool CanCorrect(ExamItem exam) => exam.Kind == ExamKind.Theory ? IsResponsible(exam) : _isDrivingInstructor;
@@ -295,6 +324,7 @@
         _missing = null;
         _failure = null;
         _draft.Text = string.Empty;
+        (_examinerId, _minutes) = (_details?.Exam?.ExaminerId, _details?.Exam?.DurationMinutes);
         _moment.Fill(_details?.Exam?.ScheduledAtUtc, null, Time.LocalTimeZone);
     }
 
@@ -320,6 +350,13 @@
 
         return RunAsync(id => CreateApi().Api.V1.Exams[id].Time.PutAsync(new RescheduleExamCommand { ExamId = id, ScheduledAtUtc = start }));
     }
+
+    private Task ConductAsync() => RunAsync(id => CreateApi().Api.V1.Exams[id].Examiner.PutAsync(new AssignExaminerCommand
+    {
+        ExamId = id,
+        ExaminerId = _examinerId,
+        DurationMinutes = _minutes
+    }));
 
     private Task CancelAsync()
     {

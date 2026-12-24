@@ -15,10 +15,10 @@
 
         <span class="label" id="plan-exam-kind">@L["Schedule.ExamKind"]</span>
         <div class="segments" role="group" aria-labelledby="plan-exam-kind">
-            <button type="button" aria-pressed="@(_kind == ExamKind.Theory ? "true" : "false")" @onclick="() => _kind = ExamKind.Theory">
+            <button type="button" aria-pressed="@(_kind == ExamKind.Theory ? "true" : "false")" @onclick="() => ChooseKind(ExamKind.Theory)">
                 @L["Schedule.ExamTheory"]
             </button>
-            <button type="button" aria-pressed="@(_kind == ExamKind.Practice ? "true" : "false")" @onclick="() => _kind = ExamKind.Practice">
+            <button type="button" aria-pressed="@(_kind == ExamKind.Practice ? "true" : "false")" @onclick="() => ChooseKind(ExamKind.Practice)">
                 @L["Schedule.ExamPractice"]
             </button>
         </div>
@@ -41,6 +41,7 @@
         }
 
         <MomentFields Draft="_moment" IdPrefix="plan-exam" />
+        <ExaminerFields GroupId="_groupId" Kind="_kind" @bind-ExaminerId="_examinerId" @bind-Minutes="_minutes" IdPrefix="plan-exam" />
 
         @if (_missing is not null)
         {
@@ -60,6 +61,8 @@
     private List<TestTemplateItem> _templates = [];
     private Guid? _groupId;
     private Guid? _templateId;
+    private Guid? _examinerId;
+    private int? _minutes;
     private ExamKind _kind = ExamKind.Theory;
     private string? _missing;
     private bool _wasOpen;
@@ -96,18 +99,22 @@
 
         _missing = null;
         _failure = null;
-        _kind = ExamKind.Theory;
+        ChooseKind(ExamKind.Theory);
         _moment.Day = Day;
         _moment.Start = null;
         _groups = await PlanGroupField.ReadAsync(CreateApi);
         await ChooseGroupAsync(GroupId ?? (_groups.Count == 1 ? _groups[0].Id : null));
     }
 
+    // Another kind is conducted by other instructors and lasts as long as the settings say for it.
+    private void ChooseKind(ExamKind kind) => (_kind, _examinerId, _minutes) = (kind, null, kind == _kind ? _minutes : null);
+
     // Reads the active tests of the licence category of the group; the only one is chosen for the instructor.
     private async Task ChooseGroupAsync(Guid? groupId)
     {
         _groupId = groupId;
         _templateId = null;
+        _examinerId = null;
         _templates = [];
         if (_groups.FirstOrDefault(group => group.Id == groupId) is not { } group)
             return;
@@ -133,6 +140,7 @@
         _failure = null;
         _missing = _groupId is null ? L["Schedule.MissingGroup"].Value
             : _kind == ExamKind.Theory && _templateId is null ? L["Schedule.MissingTest"].Value
+            : _minutes is < ExaminerFields.Shortest or > ExaminerFields.Longest ? L["Schedule.ExamMinutesRange"].Value
             : MomentFields.Check(L, _moment, hasEnd: false, zone);
         if (_missing is not null)
             return;
@@ -145,7 +153,9 @@
                 GroupId = _groupId,
                 Kind = _kind,
                 TestTemplateId = _kind == ExamKind.Theory ? _templateId : null,
-                ScheduledAtUtc = _moment.StartIn(zone)
+                ScheduledAtUtc = _moment.StartIn(zone),
+                ExaminerId = _examinerId,
+                DurationMinutes = _minutes
             });
             await OnSaved.InvokeAsync(created?.Id ?? Guid.Empty);
         }

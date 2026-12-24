@@ -1,0 +1,252 @@
+@page "/vehicles"
+@attribute [Authorize(Roles = WebRoles.StaffAndDriving)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The cars of the school in a table: who drives each one, its mileage and state, and the closest paper and service,
+    which stand out once they end soon. The numbers at the top filter the list. A car opens its card; an administrator
+    registers a new one here.
+*@
+<PageHeader Title="@L["Vehicles.Title"]">
+    @if (_isAdministrator)
+    {
+        <button class="button" type="button" @onclick="() => _isCreating = true">
+            <Icon Name="plus" Class="small" />
+            @L["Vehicles.Create"]
+        </button>
+    }
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Vehicles.Failed"]</p>
+    }
+    else if (_vehicles is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="stat-tiles">
+            @Tile(View.InWork, L["Fleet.TileInWork"], Count(View.InWork), string.Format(CultureInfo.CurrentCulture, L["Fleet.TileOf"], Count(View.All)), null)
+            @Tile(View.Repair, L["Fleet.TileRepair"], Count(View.Repair), RepairNote, "warning")
+            @Tile(View.Papers, L["Papers.Title"], Count(View.Papers), L["Fleet.TilePapersNote"], "warning")
+            @Tile(View.Service, L["Fleet.TileService"], Count(View.Service), L["Fleet.TileServiceNote"], "danger")
+        </div>
+
+        <div class="filters">
+            <input class="field grow" type="search" placeholder="@L["Fleet.Search"]" aria-label="@L["Fleet.Search"]"
+                   value="@Search" @oninput="change => Open(search: change.Value as string ?? string.Empty)" />
+            @if (_branches.Count > 1)
+            {
+                <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                        @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                    <option value="">@L["Leads.AnyBranch"]</option>
+                    @foreach (var branch in _branches)
+                    {
+                        <option value="@branch.Id">@branch.Name</option>
+                    }
+                </select>
+            }
+            <div class="stage-chips" role="group" aria-label="@L["Groups.State"]">
+                @Chip(View.All, L["Leads.StatusAll"])
+                @Chip(View.Attention, L["Fleet.Attention"])
+                @Chip(View.Retired, L["Vehicles.StateClosed"])
+            </div>
+        </div>
+
+        @if (Shown.Count == 0)
+        {
+            <p class="secondary">@L["Vehicles.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>@L["Vehicles.Vehicle"]</th>
+                            <th data-priority="medium">@L["Fleet.Instructor"]</th>
+                            <th data-priority="low" class="number">@L["Fleet.Odometer"]</th>
+                            <th>@L["Fleet.Status"]</th>
+                            <th data-priority="medium">@L["Papers.Title"]</th>
+                            <th data-priority="low">@L["Fleet.Service"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Shown)
+                        {
+                            var papers = L.PapersLine(item, _today);
+                            var service = L.ServiceLine(item, _today);
+                            var (status, tone) = L.StatusOf(item, _today);
+                            <tr>
+                                <td>
+                                    <a class="cell-text" href="vehicles/@item.Vehicle?.Id">
+                                        <span class="cell-title vehicle-name">@FleetTexts.NameOf(item.Vehicle) <span class="plate">@item.Vehicle?.Plate</span></span>
+                                        <span class="caption">@CaptionOf(item)</span>
+                                    </a>
+                                </td>
+                                <td data-priority="medium" class="nowrap">
+                                    @if (item.InstructorName is { } instructor)
+                                    {
+                                        @ScheduleTexts.ShortName(instructor)
+                                    }
+                                    else
+                                    {
+                                        <span class="secondary">@L["Fleet.NoInstructor"]</span>
+                                    }
+                                </td>
+                                <td data-priority="low" class="number nowrap">@(item.OdometerKm is { } km ? L.Distance(km) : "—")</td>
+                                <td><span class="badge @tone">@status</span></td>
+                                <td data-priority="medium"><span class="tone @Papers.ToneOf(papers.State)">@papers.Text</span></td>
+                                <td data-priority="low"><span class="tone @Papers.ToneOf(service.State)">@service.Text</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>
+
+<VehicleDialog IsOpen="_isCreating" Branches="_branches" OnClose="() => _isCreating = false" OnSaved="CreatedAsync" />
+
+@code {
+    // Which cars the list shows, by the chips and the numbers at the top.
+    private enum View
+    {
+        All,
+        InWork,
+        Attention,
+        Retired,
+        Repair,
+        Papers,
+        Service
+    }
+
+    private List<FleetVehicleItem>? _vehicles;
+    private List<BranchItem> _branches = [];
+    private DateOnly _today;
+    private bool _isCreating;
+    private bool _isAdministrator;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets which cars are shown: all in the fleet unless it names a part of them.</summary>
+    [SupplyParameterFromQuery(Name = "show")]
+    public string? Show { get; set; }
+
+    /// <summary>Gets or sets the branch of the cars.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the text to find in the name, the plate or the instructor.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private View Choice => Enum.TryParse<View>(Show, out var view) ? view : View.All;
+
+    // The cars of the chosen branch; the numbers count them.
+    private IEnumerable<FleetVehicleItem> OfBranch => (_vehicles ?? [])
+        .Where(item => !Guid.TryParse(Branch, out var branchId) || item.Vehicle?.BranchId == branchId);
+
+    private List<FleetVehicleItem> Shown =>
+    [
+        .. OfBranch.Where(item => Belongs(item, Choice))
+            .Where(item => string.IsNullOrWhiteSpace(Search)
+                || $"{FleetTexts.NameOf(item.Vehicle)} {item.Vehicle?.Plate} {item.InstructorName}".Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase))
+            .OrderBy(item => FleetTexts.NameOf(item.Vehicle), StringComparer.CurrentCulture)
+            .ThenBy(item => item.Vehicle?.Plate, StringComparer.CurrentCulture)
+    ];
+
+    // The day the repair ends if one car is in it.
+    private string RepairNote => OfBranch.Where(item => Belongs(item, View.Repair)).ToList() is [{ RepairUntil: { } until }]
+        ? string.Format(CultureInfo.CurrentCulture, L["Papers.Until"], Days.Of(until, _today))
+        : L["Fleet.TileRepairNote"];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _today = Time.Today();
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var branches = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager) ? api.Branches.GetAsync() : null;
+            _vehicles = await api.Vehicles.Fleet.GetAsync() ?? [];
+            var inFleet = _vehicles.Select(item => item.Vehicle?.BranchId).ToHashSet();
+            _branches = branches is null
+                ? []
+                : [.. (await branches ?? []).Where(branch => _isAdministrator || inFleet.Contains(branch.Id)).OrderBy(branch => branch.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private bool Belongs(FleetVehicleItem item, View view)
+    {
+        var isActive = item.Vehicle?.IsActive != false;
+
+        return view switch
+        {
+            View.Retired => !isActive,
+            View.InWork => isActive && item.IsInRepair != true,
+            View.Repair => isActive && item.IsInRepair == true,
+            View.Attention => FleetTexts.NeedsAttention(item, _today),
+            View.Papers => isActive && FleetTexts.HasUrgentPapers(item),
+            View.Service => isActive && FleetTexts.HasOverdueService(item),
+            _ => isActive
+        };
+    }
+
+    private int Count(View view) => OfBranch.Count(item => Belongs(item, view));
+
+    private RenderFragment Tile(View view, string title, int count, string note, string? tone) =>
+        @<button class="stat-tile" type="button" aria-pressed="@(Choice == view ? "true" : "false")"
+                 @onclick="() => Open(show: Choice == view ? View.All : view)">
+            <span class="caption">@title</span>
+            <span class="stat-line">
+                <span class="big-number @(count > 0 ? tone : null)">@count</span>
+                <span class="caption">@note</span>
+            </span>
+        </button>;
+
+    private RenderFragment Chip(View view, string name) =>
+        @<button class="stage-chip" type="button" aria-pressed="@(Choice == view ? "true" : "false")" @onclick="() => Open(show: view)">
+            @name
+            <span class="count">@Count(view)</span>
+        </button>;
+
+    private string CaptionOf(FleetVehicleItem item) =>
+        string.Join(" · ", item.Vehicle?.Year, L.TransmissionName(item.Vehicle?.Transmission), item.Vehicle?.Category);
+
+    private void CreatedAsync(Guid? vehicleId)
+    {
+        _isCreating = false;
+        Navigation.NavigateTo(vehicleId is null ? "vehicles" : $"vehicles/{vehicleId}");
+    }
+
+    private void Open(View? show = null, string? branch = null, string? search = null) =>
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["show"] = (show ?? Choice) == View.All ? null : (show ?? Choice).ToString(),
+                ["branch"] = string.IsNullOrEmpty(branch ?? Branch) ? null : branch ?? Branch,
+                ["q"] = string.IsNullOrWhiteSpace(search ?? Search) ? null : search ?? Search
+            }),
+            replace: search is not null);
+}

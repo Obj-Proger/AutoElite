@@ -1,0 +1,49 @@
+@using AutoElite.Client.Api.Models
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@* A task as a line of a list: the circle completes it, the rest of the line opens it. *@
+<li class="task-row">
+    <button class="task-check @(Task.Status == StaffTaskStatus.Done ? "done" : null)" type="button" disabled="@(IsBusy || Task.Status == StaffTaskStatus.Done)"
+            aria-label="@L["Tasks.MarkDone"]" title="@L["Tasks.MarkDone"]" @onclick="() => OnComplete.InvokeAsync(Task)">
+        <Icon Name="check" Class="small" />
+    </button>
+    <button class="task-open" type="button" @onclick="() => OnOpen.InvokeAsync(Task)">
+        <span class="task-dot @TaskTexts.ToneOf(Task.Priority)" title="@L.PriorityName(Task.Priority)"></span>
+        <span class="cell-text grow">
+            <span class="cell-title">@Task.Title</span>
+            @if (L.LineOf(Task) is { Length: > 0 } line)
+            {
+                <span class="caption">@line</span>
+            }
+        </span>
+        <TaskMarks Task="Task" />
+        @if (ShowsAssignee)
+        {
+            <span title="@Task.AssigneeName"><Avatar Name="@Task.AssigneeName" Size="small" /></span>
+        }
+        <span class="task-due tone @TaskTexts.DueTone(Task.Status, Task.DueAtUtc, Time.GetLocalNow())">@L.DueText(Task.DueAtUtc, Time.GetLocalNow())</span>
+    </button>
+</li>
+
+@code {
+    /// <summary>Gets or sets the task.</summary>
+    [Parameter, EditorRequired]
+    public StaffTaskListItem Task { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the line shows who does the task.</summary>
+    [Parameter]
+    public bool ShowsAssignee { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether a change is being saved.</summary>
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    /// <summary>Gets or sets what is told when the task is opened.</summary>
+    [Parameter]
+    public EventCallback<StaffTaskListItem> OnOpen { get; set; }
+
+    /// <summary>Gets or sets what is told when the task is marked as done.</summary>
+    [Parameter]
+    public EventCallback<StaffTaskListItem> OnComplete { get; set; }
+}

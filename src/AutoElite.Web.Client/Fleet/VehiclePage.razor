@@ -1,0 +1,513 @@
+@page "/vehicles/{VehicleId:guid}"
+@attribute [Authorize(Roles = WebRoles.StaffAndDriving)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject MenuCounts MenuCounts
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The card of a car: the plan of its services, the journal of everything that happened to it, what it is, its papers with
+    their terms and how busy it is this week. An administrator manages the car; the instructor who looks after it records the
+    mileage and adds to the journal; the others only read.
+*@
+<PageHeader Title="@(_card is null ? L["Vehicles.Vehicle"] : FleetTexts.NameOf(Vehicle))" ParentTitle="@L["Vehicles.Title"]" ParentHref="vehicles">
+    <TitleExtra>
+        @if (Vehicle is not null)
+        {
+            <span class="plate large">@Vehicle.Plate</span>
+        }
+    </TitleExtra>
+    <ChildContent>
+        @if (MayManage && Item is not null)
+        {
+            @if (!IsActive)
+            {
+                <button class="button" type="button" disabled="@_isBusy" @onclick="ReactivateAsync">@L["Vehicles.Return"]</button>
+            }
+            else
+            {
+                <button class="button secondary" type="button" @onclick="() => _open = Window.Retire">@L["Vehicles.Retire"]</button>
+                @if (Item.RepairFrom is null)
+                {
+                    <button class="button" type="button" @onclick="() => _open = Window.Repair">
+                        <Icon Name="wrench" Class="small" />
+                        @L["Repair.Submit"]
+                    </button>
+                }
+                else
+                {
+                    <button class="button secondary" type="button" @onclick="() => _open = Window.Repair">@L["Repair.Extend"]</button>
+                    <button class="button" type="button" disabled="@_isBusy" @onclick="ReturnAsync">
+                        <Icon Name="check" Class="small" />
+                        @(Item.IsInRepair == true ? L["Repair.Return"] : L["Repair.CallOff"])
+                    </button>
+                }
+            }
+        }
+    </ChildContent>
+</PageHeader>
+
+<section class="page">
+    @if (_loadFailure is not null)
+    {
+        <Problems Failure="_loadFailure" />
+    }
+    else if (_card is null || Item is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <Problems Failure="_failure" />
+        @if (Item.LessonsToMove is > 0 and var toMove && _isStaff)
+        {
+            <div class="banner">
+                <Icon Name="calendar-x" />
+                <span class="grow">@string.Format(CultureInfo.CurrentCulture, L["Fleet.LessonsToMove"], L.Lessons(toMove))</span>
+                <a class="button secondary" href="lessons-to-move">@L["LessonsToMove.Open"]</a>
+            </div>
+        }
+        @if (Item.RepairFrom is not null && !string.IsNullOrWhiteSpace(Item.RepairReason))
+        {
+            <div class="note warning with-icon">
+                <Icon Name="wrench" Class="small" />
+                <span>@Item.RepairReason</span>
+            </div>
+        }
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title with-icon"><Icon Name="wrench" />@L["Fleet.Service"]</h2>
+                        @if (MayManage)
+                        {
+                            <button class="link-button" type="button" @onclick="() => Plan(null)">@L["Maintenance.Open"]</button>
+                        }
+                    </div>
+                    @if (Item.Maintenance is not { Count: > 0 } works)
+                    {
+                        <p class="secondary">@L["Maintenance.None"]</p>
+                    }
+                    else
+                    {
+                        <ul class="service-plan">
+                            @foreach (var work in works)
+                            {
+                                var (main, note) = LeftOf(work);
+                                <li class="service-work">
+                                    <span class="cell-text grow">
+                                        @if (MayManage)
+                                        {
+                                            <button class="row-link" type="button" @onclick="() => Plan(work.WorkId)"><span class="cell-title">@work.WorkName</span></button>
+                                        }
+                                        else
+                                        {
+                                            <span class="cell-title">@work.WorkName</span>
+                                        }
+                                        <span class="caption">@TermsOf(work)</span>
+                                    </span>
+                                    <span class="service-left">
+                                        <strong class="tone @Papers.ToneOf(work.State)">@main</strong>
+                                        <span class="caption">@note</span>
+                                    </span>
+                                    <span class="bar @Papers.ToneOf(work.State)" aria-hidden="true"><span style="width: @(FleetTexts.ShareOf(work, Item.OdometerKm, _today))%"></span></span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title with-icon"><Icon Name="scroll-text" />@L["Journal.Title"]</h2>
+                        @if (_card.MayWriteJournal == true)
+                        {
+                            <button class="link-button" type="button" @onclick="() => Write(null)">@L["Journal.Add"]</button>
+                        }
+                    </div>
+                    @if (Item.OdometerKm is null && _card.Journal is not { Count: > 0 })
+                    {
+                        <p class="secondary">@L["Journal.None"]</p>
+                    }
+                    else
+                    {
+                        <ul class="timeline">
+                            @if (Item.OdometerKm is { } odometer)
+                            {
+                                <li class="timeline-entry">
+                                    <span class="icon-tile small"><Icon Name="gauge" Class="small" /></span>
+                                    <span class="cell-text grow">
+                                        <span class="cell-title">@string.Format(CultureInfo.CurrentCulture, L["Journal.Odometer"], L.Distance(odometer))</span>
+                                        <span class="caption">@L["Journal.OdometerNote"]</span>
+                                    </span>
+                                    <span class="caption nowrap">@(Item.OdometerAtUtc is { } at ? Moments.Short(L, at, Time) : null)</span>
+                                </li>
+                            }
+                            @foreach (var entry in JournalShown)
+                            {
+                                var current = entry;
+                                var (icon, tone) = FleetTexts.IconOf(entry.Kind);
+                                <li class="timeline-entry">
+                                    <span class="icon-tile small @tone"><Icon Name="@icon" Class="small" /></span>
+                                    <button class="row-link cell-text grow" type="button" @onclick="() => Write(current)">
+                                        <span class="cell-title">@TitleOf(entry)</span>
+                                        <span class="caption">@DetailsOf(entry)</span>
+                                    </button>
+                                    <span class="caption nowrap">@Days.Of(entry.HappenedOn, _today)</span>
+                                </li>
+                            }
+                        </ul>
+                        @if (_card.Journal?.Count > JournalShown.Count())
+                        {
+                            <button class="link-button start" type="button" @onclick="() => _showsWholeJournal = true">@L["Journal.ShowAll"]</button>
+                        }
+                    }
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@L["Fleet.About"]</h2>
+                        @if (MayManage && IsActive)
+                        {
+                            <button class="link-button" type="button" @onclick="() => _open = Window.Edit">@L["LeadCard.Change"]</button>
+                        }
+                    </div>
+                    <dl class="facts">
+                        <dt>@L["Fleet.Status"]</dt>
+                        <dd><span class="badge @Status.Tone">@Status.Text</span></dd>
+                        <dt>@L["Fleet.Odometer"]</dt>
+                        <dd>
+                            <span class="fact-value">
+                                @(Item.OdometerKm is { } km ? L.Distance(km) : L["Fleet.OdometerUnknown"])
+                                @if (_card.MayWriteJournal == true && IsActive)
+                                {
+                                    <button class="link-button" type="button" @onclick="() => _open = Window.Odometer">@L["Fleet.OdometerRecord"]</button>
+                                }
+                            </span>
+                        </dd>
+                        <dt>@L["Vehicles.Year"]</dt>
+                        <dd>@Vehicle?.Year</dd>
+                        <dt>@L["Conversion.Transmission"]</dt>
+                        <dd>@L.TransmissionName(Vehicle?.Transmission) · @Vehicle?.Category</dd>
+                        <dt>@L["NewLead.Branch"]</dt>
+                        <dd>@(Vehicle?.BranchName ?? L["LeadCard.NoBranch"])</dd>
+                        <dt>@L["Fleet.Instructor"]</dt>
+                        <dd>
+                            @if (_isAssigning)
+                            {
+                                <select class="field" aria-label="@L["Fleet.Instructor"]" disabled="@_isBusy" value="@Item.InstructorId"
+                                        @onchange="change => AssignAsync(Guid.TryParse(change.Value?.ToString(), out var id) ? id : null)">
+                                    <option value="">@L["Fleet.NoInstructor"]</option>
+                                    @foreach (var instructor in _instructors)
+                                    {
+                                        <option value="@instructor.Id">@instructor.Name</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <span class="fact-value">
+                                    @(Item.InstructorName ?? L["Fleet.NoInstructor"])
+                                    @if (MayManage && IsActive)
+                                    {
+                                        <button class="link-button" type="button" @onclick="StartAssigningAsync">@L["LeadCard.Change"]</button>
+                                    }
+                                </span>
+                            }
+                        </dd>
+                    </dl>
+                </section>
+
+                <PapersCard Current="_papers" Past="_pastPapers" CanEdit="MayManage && IsActive" OnAdd="() => OpenPaper(null)" OnOpen="OpenPaper" />
+
+                @if (_week is { } week)
+                {
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title with-icon"><Icon Name="calendar" />@L["Fleet.Load"]</h2>
+                            <a class="link-button" href="schedule?by=Vehicles&view=Week">@L["Fleet.InSchedule"]</a>
+                        </div>
+                        <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Fleet.WeekLoad"], L.Lessons(week.Lessons), L.FreeWindows(week.Free), week.Share)</p>
+                        <span class="bar" aria-hidden="true"><span style="width: @(week.Share)%"></span></span>
+                    </section>
+                }
+            </aside>
+        </div>
+    }
+</section>
+
+<VehicleDialog IsOpen="_open is Window.Edit or Window.Retire" Retires="_open == Window.Retire" Vehicle="Vehicle" Branches="_branches"
+               OnClose="Close" OnSaved="_ => ChangedAsync()" />
+<RepairDialog IsOpen="_open == Window.Repair" Item="Item" OnClose="Close" OnSaved="ChangedAsync" />
+<OdometerDialog IsOpen="_open == Window.Odometer" VehicleId="VehicleId" Current="Item?.OdometerKm" CanCorrect="MayManage" OnClose="Close" OnSaved="ChangedAsync" />
+<MaintenanceDialog IsOpen="_open == Window.Maintenance" Item="Item" WorkId="_workId" OnClose="Close" OnSaved="ChangedAsync" />
+<JournalEntryDialog IsOpen="_open == Window.Journal" VehicleId="VehicleId" OdometerKm="Item?.OdometerKm" Entry="_entry"
+                    CanEdit="_entry is null || MayManage || _entry.RecordedByUserId == _userId" OnClose="Close" OnSaved="ChangedAsync" />
+<PaperDialog IsOpen="_open == Window.Paper" Title="@L["Fleet.PaperTitle"]" List="SchoolList.VehiclePapers" FileOwner="EntityKind.VehiclePaper" Paper="_paper"
+             Current="_papers" CanEdit="MayManage" Add="AddPaperAsync" Change="ChangePaperAsync" Delete="DeletePaperAsync" OnClose="Close" OnSaved="ChangedAsync" />
+
+@code {
+    // How many entries of the journal the card shows before the button that shows them all.
+    private const int JournalStart = 8;
+
+    private enum Window
+    {
+        None,
+        Edit,
+        Retire,
+        Repair,
+        Odometer,
+        Maintenance,
+        Journal,
+        Paper
+    }
+
+    private VehicleCard? _card;
+    private List<BranchItem> _branches = [];
+    private List<StaffItem> _instructors = [];
+    private List<PaperView> _papers = [];
+    private List<PaperView> _pastPapers = [];
+    private (int Lessons, int Free, int Share)? _week;
+    private Window _open;
+    private Guid? _workId;
+    private VehicleEventItem? _entry;
+    private PaperView? _paper;
+    private DateOnly _today;
+    private Guid? _userId;
+    private bool _isStaff;
+    private bool _isAssigning;
+    private bool _isBusy;
+    private bool _showsWholeJournal;
+    private Exception? _failure;
+    private Exception? _loadFailure;
+
+    /// <summary>Gets or sets the car.</summary>
+    [Parameter]
+    public Guid VehicleId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private FleetVehicleItem? Item => _card?.Vehicle;
+
+    private VehicleItem? Vehicle => Item?.Vehicle;
+
+    private bool MayManage => _card?.MayManage == true;
+
+    private bool IsActive => Vehicle?.IsActive != false;
+
+    private (string Text, string Tone) Status => Item is null ? (string.Empty, string.Empty) : L.StatusOf(Item, _today);
+
+    private IEnumerable<VehicleEventItem> JournalShown => (_card?.Journal ?? []).Take(_showsWholeJournal ? int.MaxValue : JournalStart);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = Time.Today();
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        _loadFailure = null;
+        try
+        {
+            await ReadAsync();
+            if (MayManage && _branches.Count == 0)
+                _branches = [.. (await CreateApi().Api.V1.Branches.GetAsync() ?? []).OrderBy(branch => branch.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _loadFailure = exception;
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        var week = _isStaff ? ReadWeekAsync() : null;
+        _card = await CreateApi().Api.V1.Vehicles[VehicleId].Card.GetAsync();
+        _papers = [.. (Item?.Papers ?? []).Select(PaperView.Of)];
+        _pastPapers = [.. (_card?.PastPapers ?? []).Select(PaperView.Of)];
+        if (week is not null)
+            await week;
+    }
+
+    // The lessons and the free windows of the car this week, and how much of their time is booked.
+    private async Task ReadWeekAsync()
+    {
+        var monday = _today.AddDays(-(((int)_today.DayOfWeek + 6) % 7)).ToDateTime(TimeOnly.MinValue);
+        var zone = Time.LocalTimeZone;
+        var schedule = await CreateApi().Api.V1.DrivingSlots.GetAsync(request =>
+        {
+            request.QueryParameters.FromUtc = new DateTimeOffset(monday, zone.GetUtcOffset(monday)).ToUniversalTime();
+            request.QueryParameters.ToUtc = new DateTimeOffset(monday.AddDays(7), zone.GetUtcOffset(monday.AddDays(7))).ToUniversalTime();
+        });
+        var slots = (schedule ?? []).Where(item => item.Slot?.VehicleId == VehicleId && item.Slot.Status != DrivingSlotStatus.Withdrawn).ToList();
+        var booked = slots.Where(item => item.Booking is not null).ToList();
+        var hours = slots.Sum(HoursOf);
+        _week = (booked.Count, slots.Count - booked.Count, hours > 0 ? (int)Math.Round(booked.Sum(HoursOf) / hours * 100) : 0);
+    }
+
+    private static double HoursOf(DrivingScheduleItem item) => (item.Slot?.EndUtc - item.Slot?.StartUtc)?.TotalHours ?? 0;
+
+    // What is left to a service: the distance first, then the day, or the one that counts.
+    private (string Main, string Note) LeftOf(MaintenanceItem work)
+    {
+        var day = PathTexts.DayOf(work.NextOn);
+        if (FleetTexts.LeftOf(work, Item?.OdometerKm) is { } left)
+        {
+            var main = left < 0
+                ? string.Format(CultureInfo.CurrentCulture, L["Maintenance.LateKm"], L.Distance(-left))
+                : string.Format(CultureInfo.CurrentCulture, L["Maintenance.InKm"], L.Distance(left));
+
+            return (main, day is { } next ? string.Format(CultureInfo.CurrentCulture, L["Maintenance.OrDay"], Days.Of(next, _today)) : string.Empty);
+        }
+
+        if (day is not { } term)
+            return (work.NextKm is { } nextKm ? string.Format(CultureInfo.CurrentCulture, L["Maintenance.AtKm"], L.Distance(nextKm)) : string.Empty, string.Empty);
+
+        var days = term.DayNumber - _today.DayNumber;
+
+        return (Days.Of(term, _today), days < 0
+            ? string.Format(CultureInfo.CurrentCulture, L["Maintenance.LateDays"], L.Days(-days))
+            : days == 0 ? L["Maintenance.Today"] : string.Format(CultureInfo.CurrentCulture, L["Maintenance.InDays"], L.Days(days)));
+    }
+
+    // How often a service repeats and when it was done last.
+    private string TermsOf(MaintenanceItem work)
+    {
+        var every = (work.EveryKm, work.EveryMonths) switch
+        {
+            ({ } km, { } months) => string.Format(CultureInfo.CurrentCulture, L["Maintenance.EveryBoth"], L.Distance(km), L.Months(months)),
+            ({ } km, null) => string.Format(CultureInfo.CurrentCulture, L["Maintenance.Every"], L.Distance(km)),
+            (null, { } months) => string.Format(CultureInfo.CurrentCulture, L["Maintenance.Every"], L.Months(months)),
+            _ => string.Empty
+        };
+        var last = string.Format(CultureInfo.CurrentCulture, L["Maintenance.Last"], Days.Of(work.LastDoneOn, _today));
+
+        return work.LastDoneKm is > 0 and var lastKm && work.EveryKm is not null ? $"{every} · {last}, {L.Distance(lastKm)}" : $"{every} · {last}";
+    }
+
+    private string TitleOf(VehicleEventItem entry)
+    {
+        var name = entry.WorkName ?? L.EventName(entry.Kind);
+
+        return entry.WorkName is null && !string.IsNullOrWhiteSpace(entry.Comment) ? $"{name}: {entry.Comment}" : name;
+    }
+
+    private string DetailsOf(VehicleEventItem entry) => string.Join(" · ", new[]
+    {
+        entry.OdometerKm is { } km ? L.Distance(km) : null,
+        entry.WorkName is null ? null : entry.Comment,
+        entry.CostAmount is { } cost ? ContractTexts.Sum(cost, entry.CostCurrency) : null,
+        entry.FileCount is > 0 and var files ? L.Files(files) : null,
+        ScheduleTexts.ShortName(entry.RecordedByName)
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private void Close()
+    {
+        _open = Window.None;
+        _entry = null;
+        _paper = null;
+    }
+
+    private void Plan(Guid? workId)
+    {
+        _workId = workId;
+        _open = Window.Maintenance;
+    }
+
+    private void Write(VehicleEventItem? entry)
+    {
+        _entry = entry;
+        _open = Window.Journal;
+    }
+
+    private void OpenPaper(PaperView? paper)
+    {
+        _paper = paper;
+        _open = Window.Paper;
+    }
+
+    private async Task ChangedAsync()
+    {
+        Close();
+        await RunAsync(ReadAsync);
+        await MenuCounts.RefreshAsync(SiteCounter.Fleet);
+    }
+
+    private async Task<Guid?> AddPaperAsync(PaperDraft draft) =>
+        (await CreateApi().Api.V1.Vehicles[VehicleId].Papers.PostAsync(new AddVehiclePaperCommand
+        {
+            VehicleId = VehicleId,
+            KindId = draft.KindId,
+            Number = draft.Number,
+            ValidFrom = PathTexts.DateOf(draft.ValidFrom),
+            ValidUntil = PathTexts.DateOf(draft.ValidUntil),
+            Note = draft.Note
+        }))?.Id;
+
+    private Task ChangePaperAsync(Guid paperId, PaperDraft draft) =>
+        CreateApi().Api.V1.Vehicles.Papers[paperId].PutAsync(new UpdateVehiclePaperCommand
+        {
+            PaperId = paperId,
+            Number = draft.Number,
+            ValidFrom = PathTexts.DateOf(draft.ValidFrom),
+            ValidUntil = PathTexts.DateOf(draft.ValidUntil),
+            Note = draft.Note
+        });
+
+    private Task DeletePaperAsync(Guid paperId) => CreateApi().Api.V1.Vehicles.Papers[paperId].DeleteAsync();
+
+    private Task ReactivateAsync() => RunAndReadAsync(() => CreateApi().Api.V1.Vehicles[VehicleId].Reactivate.PostAsync());
+
+    private Task ReturnAsync() => RunAndReadAsync(() => CreateApi().Api.V1.Vehicles[VehicleId].Repair.DeleteAsync());
+
+    private Task StartAssigningAsync() => RunAsync(async () =>
+    {
+        _instructors = await CreateApi().Api.V1.Staff.GetAsync(request =>
+        {
+            request.QueryParameters.Role = UserRole.DrivingInstructor;
+            request.QueryParameters.IsActive = true;
+        }) ?? [];
+        _isAssigning = true;
+    });
+
+    private async Task AssignAsync(Guid? instructorId)
+    {
+        await RunAndReadAsync(() => CreateApi().Api.V1.Vehicles[VehicleId].Instructor.PutAsync(
+            new AssignVehicleInstructorCommand { VehicleId = VehicleId, InstructorId = instructorId }));
+        _isAssigning = false;
+    }
+
+    private Task RunAndReadAsync(Func<Task> change) => RunAsync(async () =>
+    {
+        await change();
+        await ReadAsync();
+        await MenuCounts.RefreshAsync(SiteCounter.Fleet);
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

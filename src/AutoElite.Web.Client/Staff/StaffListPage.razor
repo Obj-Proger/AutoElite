@@ -1,0 +1,215 @@
+@page "/staff"
+@attribute [Authorize(Roles = WebRoles.Staff)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The staff of the school: who is at work, who is away and until when, and whose papers end. A manager sees the staff of
+    their branches, without the papers. The accounts of everyone, students included, open from the button at the top.
+*@
+<PageHeader Title="@L["Staff.Title"]">
+    <a class="button secondary" href="users">@L["Staff.Accounts"]</a>
+    <Allowed To="Permission.ManageUsers">
+        <a class="button" href="users/new">
+            <Icon Name="plus" Class="small" />
+            @L["Staff.Invite"]
+        </a>
+    </Allowed>
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Staff.Failed"]</p>
+    }
+    else if (_staff is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <div class="filters">
+            <input class="field grow" type="search" placeholder="@L["Staff.Search"]" aria-label="@L["Staff.Search"]"
+                   value="@Search" @oninput="change => Open(search: change.Value as string ?? string.Empty)" />
+            <select class="field" aria-label="@L["Users.Role"]" value="@Role" @onchange="change => Open(role: change.Value as string ?? string.Empty)">
+                <option value="">@L["Staff.AnyRole"]</option>
+                @foreach (var role in _roles)
+                {
+                    <option value="@role">@L.RoleName(role)</option>
+                }
+            </select>
+            @if (Branches.Count > 1)
+            {
+                <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch" @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                    <option value="">@L["Leads.AnyBranch"]</option>
+                    @foreach (var branch in Branches)
+                    {
+                        <option value="@branch.Id">@branch.Name</option>
+                    }
+                </select>
+            }
+            <div class="stage-chips" role="group" aria-label="@L["Groups.State"]">
+                @Chip(View.All, L["Leads.StatusAll"])
+                @Chip(View.Attention, L["Fleet.Attention"])
+                @Chip(View.Away, L["Staff.Away"])
+                @if (Count(View.Left) > 0)
+                {
+                    @Chip(View.Left, L["Staff.Left"])
+                }
+            </div>
+        </div>
+
+        @if (Shown.Count == 0)
+        {
+            <p class="secondary">@L["Staff.Empty"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>@L["Staff.Person"]</th>
+                            <th data-priority="medium">@L["NewLead.Branch"]</th>
+                            <th>@L["Staff.Now"]</th>
+                            @if (_isAdministrator)
+                            {
+                                <th data-priority="medium">@L["Papers.Title"]</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var person in Shown)
+                        {
+                            var (now, tone) = L.NowOf(person, _today);
+                            var papers = L.PapersLine(person, _today);
+                            <tr>
+                                <td>
+                                    <a class="cell-person" href="staff/@person.Id">
+                                        <Avatar Name="@person.Name" PhotoId="person.PhotoDocumentId" Size="small" />
+                                        <span class="cell-text">
+                                            <span class="cell-title">@person.Name</span>
+                                            <span class="caption">@L.RolesOf(person)</span>
+                                        </span>
+                                    </a>
+                                </td>
+                                <td data-priority="medium">@(person.BranchName ?? "—")</td>
+                                <td><span class="badge @tone">@now</span></td>
+                                @if (_isAdministrator)
+                                {
+                                    <td data-priority="medium"><span class="tone @Papers.ToneOf(papers.State)">@papers.Text</span></td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    private static readonly string[] _roles = [WebRoles.DrivingInstructor, WebRoles.TheoryInstructor, WebRoles.Manager, WebRoles.Administrator];
+
+    // Whom the list shows, by the chips.
+    private enum View
+    {
+        All,
+        Attention,
+        Away,
+        Left
+    }
+
+    private List<StaffItem>? _staff;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets which of the staff are shown: those who work unless it names a part of them.</summary>
+    [SupplyParameterFromQuery(Name = "show")]
+    public string? Show { get; set; }
+
+    /// <summary>Gets or sets the role of the staff.</summary>
+    [SupplyParameterFromQuery(Name = "role")]
+    public string? Role { get; set; }
+
+    /// <summary>Gets or sets the branch of the staff.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the text to find in the name, the phone or the email address.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private View Choice => Enum.TryParse<View>(Show, out var view) ? view : View.All;
+
+    private List<(Guid Id, string Name)> Branches =>
+    [
+        .. (_staff ?? []).Where(person => person.BranchId is not null && person.BranchName is not null)
+            .Select(person => (person.BranchId!.Value, person.BranchName!)).Distinct().OrderBy(branch => branch.Item2, StringComparer.CurrentCulture)
+    ];
+
+    private IEnumerable<StaffItem> Filtered => (_staff ?? [])
+        .Where(person => string.IsNullOrEmpty(Role) || person.Roles?.Any(role => role?.ToString() == Role) == true)
+        .Where(person => !Guid.TryParse(Branch, out var branchId) || person.BranchId == branchId);
+
+    private List<StaffItem> Shown =>
+    [
+        .. Filtered.Where(person => Belongs(person, Choice))
+            .Where(person => string.IsNullOrWhiteSpace(Search)
+                || $"{person.Name} {person.Phone} {person.Email}".Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase))
+    ];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _today = Time.Today();
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        try
+        {
+            _staff = await CreateApi().Api.V1.Staff.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private static bool Belongs(StaffItem person, View view) => view switch
+    {
+        View.Attention => StaffTexts.NeedsAttention(person),
+        View.Away => person is { IsAway: true } && person.IsActive != false,
+        View.Left => person.IsActive == false,
+        _ => person.IsActive != false
+    };
+
+    private int Count(View view) => Filtered.Count(person => Belongs(person, view));
+
+    private RenderFragment Chip(View view, string name) =>
+        @<button class="stage-chip" type="button" aria-pressed="@(Choice == view ? "true" : "false")" @onclick="() => Open(show: view)">
+            @name
+            <span class="count">@Count(view)</span>
+        </button>;
+
+    private void Open(View? show = null, string? role = null, string? branch = null, string? search = null) =>
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["show"] = (show ?? Choice) == View.All ? null : (show ?? Choice).ToString(),
+                ["role"] = string.IsNullOrEmpty(role ?? Role) ? null : role ?? Role,
+                ["branch"] = string.IsNullOrEmpty(branch ?? Branch) ? null : branch ?? Branch,
+                ["q"] = string.IsNullOrWhiteSpace(search ?? Search) ? null : search ?? Search
+            }),
+            replace: search is not null);
+}

@@ -1,0 +1,170 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The files of a record inside its dialog: those attached already, which open at a click, and those chosen now, which
+    are attached once the record is saved. A dialog calls AttachAsync with the record after it saved it.
+*@
+<div class="files-field">
+    @foreach (var document in _documents)
+    {
+        var current = document;
+        <div class="file-row">
+            <span class="icon-tile small"><Icon Name="paperclip" Class="small" /></span>
+            <button class="row-link cell-text" type="button" @onclick="() => OpenAsync(current)">
+                <span class="cell-title">@current.FileName</span>
+                <span class="caption">@SizeOf(current.SizeBytes ?? 0)</span>
+            </button>
+            @if (CanEdit)
+            {
+                <button class="icon-button" type="button" aria-label="@L["Files.Remove"]" title="@L["Files.Remove"]" @onclick="() => RemoveAsync(current)">
+                    <Icon Name="x" Class="small" />
+                </button>
+            }
+        </div>
+    }
+    @foreach (var file in _chosen)
+    {
+        var current = file;
+        <div class="file-row">
+            <span class="icon-tile small"><Icon Name="paperclip" Class="small" /></span>
+            <span class="cell-text">
+                <span class="cell-title">@current.Name</span>
+                <span class="caption">@SizeOf(current.Size)</span>
+            </span>
+            <button class="icon-button" type="button" aria-label="@L["Files.Remove"]" title="@L["Files.Remove"]" @onclick="() => _chosen.Remove(current)">
+                <Icon Name="x" Class="small" />
+            </button>
+        </div>
+    }
+    @if (CanEdit)
+    {
+        <label class="link-button file-add">
+            <Icon Name="paperclip" Class="small" />
+            @L["Files.Add"]
+            <InputFile class="visually-hidden" multiple accept="@Uploads.Accepted" OnChange="ChooseAsync" />
+        </label>
+    }
+    @if (_isTooLarge)
+    {
+        <p class="error" role="alert">@L["Files.TooLarge"]</p>
+    }
+    <Problems Failure="_failure" />
+</div>
+
+@code {
+    private readonly List<IBrowserFile> _chosen = [];
+    private List<DocumentItem> _documents = [];
+    private Guid? _readOf;
+    private bool _isTooLarge;
+    private bool _isGone;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets what the record is.</summary>
+    [Parameter, EditorRequired]
+    public EntityKind OwnerKind { get; set; }
+
+    /// <summary>Gets or sets the record, or <see langword="null"/> for one that is not saved yet.</summary>
+    [Parameter]
+    public Guid? OwnerId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user may add and remove files.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether a chosen file is attached at once, for a record that is not being edited.</summary>
+    [Parameter]
+    public bool AttachesAtOnce { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose() => _isGone = true;
+
+    /// <summary>Attaches the chosen files to the saved record.</summary>
+    /// <param name="ownerId">The record.</param>
+    /// <returns>A task that completes when the files are attached.</returns>
+    public async Task AttachAsync(Guid ownerId)
+    {
+        foreach (var file in _chosen.ToList())
+        {
+            await CreateApi().AttachAsync(file, OwnerKind, ownerId);
+            _chosen.Remove(file);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (OwnerId == _readOf)
+            return;
+
+        _readOf = OwnerId;
+        _documents = [];
+        if (OwnerId is { } ownerId)
+            await RunAsync(() => ReadAsync(ownerId));
+    }
+
+    private async Task ReadAsync(Guid ownerId) =>
+        _documents = await CreateApi().Api.V1.Documents.GetAsync(request =>
+        {
+            request.QueryParameters.OwnerKind = OwnerKind;
+            request.QueryParameters.OwnerId = ownerId;
+        }) ?? [];
+
+    private async Task ChooseAsync(InputFileChangeEventArgs change)
+    {
+        var files = change.GetMultipleFiles(10);
+        _isTooLarge = files.Any(file => file.Size > Uploads.MaxFileBytes);
+        _chosen.AddRange(files.Where(file => file.Size <= Uploads.MaxFileBytes));
+        if (AttachesAtOnce && OwnerId is { } ownerId)
+        {
+            await RunAsync(async () =>
+            {
+                await AttachAsync(ownerId);
+                await ReadAsync(ownerId);
+            });
+        }
+    }
+
+    private Task OpenAsync(DocumentItem document) => RunAsync(async () =>
+    {
+        if (document.Id is not { } id || await CreateApi().Api.V1.Documents[id].GetAsync() is not { } stream)
+            return;
+
+        await using (stream)
+        {
+            using var reference = new DotNetStreamReference(stream, leaveOpen: true);
+            await JS.InvokeVoidAsync(
+                "autoElitePage.saveFile", document.FileName, document.ContentType ?? "application/octet-stream", reference);
+        }
+    });
+
+    private Task RemoveAsync(DocumentItem document) => RunAsync(async () =>
+    {
+        if (document.Id is not { } id)
+            return;
+
+        await CreateApi().Api.V1.Documents[id].DeleteAsync();
+        _documents.Remove(document);
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            if (!_isGone)
+                _failure = exception;
+        }
+    }
+
+    private string SizeOf(long bytes) => Uploads.SizeOf(bytes, L["Files.Kilobytes"], L["Files.Megabytes"]);
+}

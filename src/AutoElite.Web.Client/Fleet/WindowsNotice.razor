@@ -1,0 +1,29 @@
+@using System.Globalization
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    What the absence of a car or of an instructor does to the schedule, shown before it is entered: the free windows close,
+    and the booked lessons wait to be moved, without the students losing their hours.
+*@
+@if (Lessons == 0 && Windows == 0)
+{
+    <p class="caption">@L["WindowsNotice.None"]</p>
+}
+else
+{
+    <div class="note warning with-icon">
+        <Icon Name="calendar-x" Class="small" />
+        <span>@string.Format(CultureInfo.CurrentCulture, L["WindowsNotice.Text"], L.Lessons(Lessons), L.FreeWindows(Windows))</span>
+    </div>
+    <p class="caption">@L["WindowsNotice.Hint"]</p>
+}
+
+@code {
+    /// <summary>Gets or sets how many booked lessons need to be moved.</summary>
+    [Parameter, EditorRequired]
+    public int Lessons { get; set; }
+
+    /// <summary>Gets or sets how many free windows are closed.</summary>
+    [Parameter, EditorRequired]
+    public int Windows { get; set; }
+}

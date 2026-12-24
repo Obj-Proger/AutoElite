@@ -307,6 +307,38 @@ public static class Counts
 
     private static string Format(string text, int count) => string.Format(CultureInfo.CurrentCulture, text, count);
 
+    /// <summary>Gives a number of ratings, such as "2 ratings".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Ratings(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.RatingOne"],
+            Form.Few => L["Count.RatingFew"],
+            _ => L["Count.RatingMany"]
+        }, count);
+    }
+
+    /// <summary>Gives a number of files, such as "2 files".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the word.</returns>
+    public static string Files(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.FileOne"],
+            Form.Few => L["Count.FileFew"],
+            _ => L["Count.FileMany"]
+        }, count);
+    }
+
     // The form of the word for the number, by the rules of the language of the site.
     private static Form FormOf(int count)
     {

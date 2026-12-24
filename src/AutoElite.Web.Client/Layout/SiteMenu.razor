@@ -2,13 +2,14 @@
 @using System.Globalization
 @implements IDisposable
 @inject NewLeads NewLeads
+@inject MenuCounts MenuCounts
 @inject NavigationManager Navigation
 @inject IStringLocalizer<WebTexts> L
 
 @*
     The menu of the sections that the roles of the signed-in user may open, grouped as the menu of the site groups
     them: the daily work at the top, then the catalogs and the school under their headings. A section may show a number
-    of things that wait for the user, such as the new leads, read again as the user moves between pages.
+    of things that wait for the user, such as the new leads or their tasks, read again as the user moves between pages.
 *@
 <nav id="@Id" class="site-menu" aria-label="@L["Menu.Label"]">
     <a class="site-brand" href="start">
@@ -50,6 +51,7 @@
     public void Dispose()
     {
         NewLeads.Changed -= OnCountChanged;
+        MenuCounts.Changed -= OnCountChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 
@@ -57,6 +59,7 @@
     protected override async Task OnInitializedAsync()
     {
         NewLeads.Changed += OnCountChanged;
+        MenuCounts.Changed += OnCountChanged;
         Navigation.LocationChanged += OnLocationChanged;
         await FollowAsync();
     }
@@ -64,17 +67,19 @@
     private int CountOf(SiteCounter counter) => counter switch
     {
         SiteCounter.NewLeads => NewLeads.Count,
-        _ => 0
+        _ => MenuCounts.Of(counter)
     };
 
-    // Reads the numbers of the sections that the user sees, at most every 20 seconds.
+    // Reads the numbers of the sections that the user sees, each no more often than it changes.
     private async Task FollowAsync()
     {
         if (AuthenticationState is null)
             return;
 
         var user = (await AuthenticationState).User;
-        if (SiteSections.Of(user).Any(item => item.Counter == SiteCounter.NewLeads))
+        var sections = SiteSections.Of(user);
+        await MenuCounts.FollowAsync(sections.Select(item => item.Counter).Distinct().ToList());
+        if (sections.Any(item => item.Counter == SiteCounter.NewLeads))
         {
             var isManager = user.IsInRole(WebRoles.Manager) && !user.IsInRole(WebRoles.Administrator);
             var userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : (Guid?)null;

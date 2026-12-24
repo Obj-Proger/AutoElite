@@ -13,6 +13,96 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Absence.ApprovalHint" xml:space="preserve">
+    <value>Отпуск согласует администратор. О решении придёт уведомление.</value>
+  </data>
+  <data name="Absence.Approve" xml:space="preserve">
+    <value>Согласовать</value>
+  </data>
+  <data name="Absence.Approved" xml:space="preserve">
+    <value>согласован</value>
+  </data>
+  <data name="Absence.CallOff" xml:space="preserve">
+    <value>Отменить отсутствие</value>
+  </data>
+  <data name="Absence.Cancelled" xml:space="preserve">
+    <value>отменён</value>
+  </data>
+  <data name="Absence.Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="Absence.Decline" xml:space="preserve">
+    <value>Отклонить</value>
+  </data>
+  <data name="Absence.DeclineNote" xml:space="preserve">
+    <value>Почему, увидит сотрудник</value>
+  </data>
+  <data name="Absence.DeclineTitle" xml:space="preserve">
+    <value>Отклонить отсутствие</value>
+  </data>
+  <data name="Absence.Declined" xml:space="preserve">
+    <value>отклонён</value>
+  </data>
+  <data name="Absence.EditTitle" xml:space="preserve">
+    <value>Изменить отсутствие</value>
+  </data>
+  <data name="Absence.From" xml:space="preserve">
+    <value>С какого дня</value>
+  </data>
+  <data name="Absence.Hidden" xml:space="preserve">
+    <value>Отсутствие</value>
+  </data>
+  <data name="Absence.Kind" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Absence.List" xml:space="preserve">
+    <value>Отсутствия</value>
+  </data>
+  <data name="Absence.NoStandIn" xml:space="preserve">
+    <value>Никому</value>
+  </data>
+  <data name="Absence.None" xml:space="preserve">
+    <value>Отсутствий не было.</value>
+  </data>
+  <data name="Absence.Now" xml:space="preserve">
+    <value>сейчас</value>
+  </data>
+  <data name="Absence.OpenTasks" xml:space="preserve">
+    <value>Незавершённых задач со сроком до этого дня: {0}</value>
+  </data>
+  <data name="Absence.Other" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="Absence.Over" xml:space="preserve">
+    <value>завершён</value>
+  </data>
+  <data name="Absence.Requested" xml:space="preserve">
+    <value>ждёт решения</value>
+  </data>
+  <data name="Absence.ShowAll" xml:space="preserve">
+    <value>Показать все</value>
+  </data>
+  <data name="Absence.SickLeave" xml:space="preserve">
+    <value>Больничный</value>
+  </data>
+  <data name="Absence.StandIn" xml:space="preserve">
+    <value>Кому передать дела</value>
+  </data>
+  <data name="Absence.StandInIs" xml:space="preserve">
+    <value>дела у {0}</value>
+  </data>
+  <data name="Absence.TheoryLessons" xml:space="preserve">
+    <value>Занятий по теории, которым нужен другой преподаватель или время: {0}</value>
+  </data>
+  <data name="Absence.Title" xml:space="preserve">
+    <value>Отсутствие</value>
+  </data>
+  <data name="Absence.Until" xml:space="preserve">
+    <value>По какой день</value>
+  </data>
+  <data name="Absence.Vacation" xml:space="preserve">
+    <value>Отпуск</value>
+  </data>
   <data name="AccessLog.Action" xml:space="preserve">
     <value>Действие</value>
   </data>
@@ -952,6 +1042,15 @@
   <data name="Count.DayWordOne" xml:space="preserve">
     <value>день</value>
   </data>
+  <data name="Count.FileFew" xml:space="preserve">
+    <value>{0} файла</value>
+  </data>
+  <data name="Count.FileMany" xml:space="preserve">
+    <value>{0} файлов</value>
+  </data>
+  <data name="Count.FileOne" xml:space="preserve">
+    <value>{0} файл</value>
+  </data>
   <data name="Count.FreeWindowFew" xml:space="preserve">
     <value>{0} свободных окна</value>
   </data>
@@ -1023,6 +1122,15 @@
   </data>
   <data name="Count.PartOne" xml:space="preserve">
     <value>{0} часть</value>
+  </data>
+  <data name="Count.RatingFew" xml:space="preserve">
+    <value>{0} оценки</value>
+  </data>
+  <data name="Count.RatingMany" xml:space="preserve">
+    <value>{0} оценок</value>
+  </data>
+  <data name="Count.RatingOne" xml:space="preserve">
+    <value>{0} оценка</value>
   </data>
   <data name="Count.SessionFew" xml:space="preserve">
     <value>{0} сеанса</value>
@@ -1504,6 +1612,9 @@
   <data name="ExamSettings.Driving" xml:space="preserve">
     <value>Откатаны все часы вождения курса</value>
   </data>
+  <data name="ExamSettings.DurationTitle" xml:space="preserve">
+    <value>Длительность</value>
+  </data>
   <data name="ExamSettings.FailuresUnit" xml:space="preserve">
     <value>-й неудачи — через</value>
   </data>
@@ -1546,6 +1657,9 @@
   <data name="ExamSettings.MedicalReminderHint" xml:space="preserve">
     <value>ученику и куратору; 0 — не напоминать</value>
   </data>
+  <data name="ExamSettings.MinutesHint" xml:space="preserve">
+    <value>Подставляется в новый экзамен, по ней считаются часы экзаменатора</value>
+  </data>
   <data name="ExamSettings.MonthsUnit" xml:space="preserve">
     <value>мес</value>
   </data>
@@ -1563,6 +1677,9 @@
   </data>
   <data name="ExamSettings.On" xml:space="preserve">
     <value>включено</value>
+  </data>
+  <data name="ExamSettings.PracticeMinutes" xml:space="preserve">
+    <value>Экзамен по вождению</value>
   </data>
   <data name="ExamSettings.ReminderRange" xml:space="preserve">
     <value>Напоминание — от 0 до 90 дней.</value>
@@ -1600,6 +1717,9 @@
   <data name="ExamSettings.Theory" xml:space="preserve">
     <value>Теория посещена не меньше</value>
   </data>
+  <data name="ExamSettings.TheoryMinutes" xml:space="preserve">
+    <value>Экзамен по теории</value>
+  </data>
   <data name="ExamSettings.TheoryPercent" xml:space="preserve">
     <value>Доля занятий теории</value>
   </data>
@@ -1626,6 +1746,216 @@
   </data>
   <data name="Exams.RetakePaid" xml:space="preserve">
     <value>пересдача, платная</value>
+  </data>
+  <data name="Files.Add" xml:space="preserve">
+    <value>Добавить файл</value>
+  </data>
+  <data name="Files.Kilobytes" xml:space="preserve">
+    <value>КБ</value>
+  </data>
+  <data name="Files.Megabytes" xml:space="preserve">
+    <value>МБ</value>
+  </data>
+  <data name="Files.Remove" xml:space="preserve">
+    <value>Убрать файл</value>
+  </data>
+  <data name="Files.Title" xml:space="preserve">
+    <value>Файлы</value>
+  </data>
+  <data name="Files.TooLarge" xml:space="preserve">
+    <value>Файл должен быть не больше 20 МБ.</value>
+  </data>
+  <data name="Fleet.About" xml:space="preserve">
+    <value>О машине</value>
+  </data>
+  <data name="Fleet.Attention" xml:space="preserve">
+    <value>Требуют внимания</value>
+  </data>
+  <data name="Fleet.InRepairUntil" xml:space="preserve">
+    <value>в ремонте до {0}</value>
+  </data>
+  <data name="Fleet.InSchedule" xml:space="preserve">
+    <value>В расписании</value>
+  </data>
+  <data name="Fleet.InWork" xml:space="preserve">
+    <value>в работе</value>
+  </data>
+  <data name="Fleet.Instructor" xml:space="preserve">
+    <value>Инструктор</value>
+  </data>
+  <data name="Fleet.Km" xml:space="preserve">
+    <value>{0} км</value>
+  </data>
+  <data name="Fleet.LessonsToMove" xml:space="preserve">
+    <value>Требуют переноса с этой машины: {0}.</value>
+  </data>
+  <data name="Fleet.Load" xml:space="preserve">
+    <value>Занятость</value>
+  </data>
+  <data name="Fleet.NoInstructor" xml:space="preserve">
+    <value>не закреплена</value>
+  </data>
+  <data name="Fleet.NoPlan" xml:space="preserve">
+    <value>График не задан</value>
+  </data>
+  <data name="Fleet.Odometer" xml:space="preserve">
+    <value>Пробег</value>
+  </data>
+  <data name="Fleet.OdometerCorrection" xml:space="preserve">
+    <value>Записанный раньше пробег был ошибкой</value>
+  </data>
+  <data name="Fleet.OdometerKm" xml:space="preserve">
+    <value>Пробег, км</value>
+  </data>
+  <data name="Fleet.OdometerNow" xml:space="preserve">
+    <value>Сейчас {0}. Пробег только растёт.</value>
+  </data>
+  <data name="Fleet.OdometerRecord" xml:space="preserve">
+    <value>Внести</value>
+  </data>
+  <data name="Fleet.OdometerTitle" xml:space="preserve">
+    <value>Пробег машины</value>
+  </data>
+  <data name="Fleet.OdometerUnknown" xml:space="preserve">
+    <value>не внесён</value>
+  </data>
+  <data name="Fleet.PaperTitle" xml:space="preserve">
+    <value>Документ машины</value>
+  </data>
+  <data name="Fleet.RepairFrom" xml:space="preserve">
+    <value>ремонт с {0}</value>
+  </data>
+  <data name="Fleet.RepairLate" xml:space="preserve">
+    <value>ждали из ремонта {0}</value>
+  </data>
+  <data name="Fleet.Search" xml:space="preserve">
+    <value>Марка, номер или инструктор</value>
+  </data>
+  <data name="Fleet.Service" xml:space="preserve">
+    <value>Обслуживание</value>
+  </data>
+  <data name="Fleet.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Fleet.TileInWork" xml:space="preserve">
+    <value>В работе</value>
+  </data>
+  <data name="Fleet.TileOf" xml:space="preserve">
+    <value>из {0}</value>
+  </data>
+  <data name="Fleet.TilePapersNote" xml:space="preserve">
+    <value>истекают или просрочены</value>
+  </data>
+  <data name="Fleet.TileRepair" xml:space="preserve">
+    <value>В ремонте</value>
+  </data>
+  <data name="Fleet.TileRepairNote" xml:space="preserve">
+    <value>машин</value>
+  </data>
+  <data name="Fleet.TileService" xml:space="preserve">
+    <value>ТО</value>
+  </data>
+  <data name="Fleet.TileServiceNote" xml:space="preserve">
+    <value>просрочено</value>
+  </data>
+  <data name="Fleet.WeekLoad" xml:space="preserve">
+    <value>На этой неделе {0} и {1}. Загрузка {2} %</value>
+  </data>
+  <data name="Fleet.WorkByDay" xml:space="preserve">
+    <value>{0} до {1}</value>
+  </data>
+  <data name="Fleet.WorkInKm" xml:space="preserve">
+    <value>{0} через {1} км</value>
+  </data>
+  <data name="Fleet.WorkLateDay" xml:space="preserve">
+    <value>{0}: срок вышел {1}</value>
+  </data>
+  <data name="Fleet.WorkLateKm" xml:space="preserve">
+    <value>{0}: просрочено на {1} км</value>
+  </data>
+  <data name="FleetSettings.CarLists" xml:space="preserve">
+    <value>Виды документов и работ</value>
+  </data>
+  <data name="FleetSettings.Cars" xml:space="preserve">
+    <value>Машины</value>
+  </data>
+  <data name="FleetSettings.CountPay" xml:space="preserve">
+    <value>Считать оплату</value>
+  </data>
+  <data name="FleetSettings.CountPayHint" xml:space="preserve">
+    <value>выключите, если нужны только часы</value>
+  </data>
+  <data name="FleetSettings.Insurance" xml:space="preserve">
+    <value>Просроченное ОСАГО закрывает новые окна</value>
+  </data>
+  <data name="FleetSettings.InsuranceHint" xml:space="preserve">
+    <value>уже записанные ученики остаются</value>
+  </data>
+  <data name="FleetSettings.Journal" xml:space="preserve">
+    <value>Инструктор добавляет записи в журнал</value>
+  </data>
+  <data name="FleetSettings.KmUnit" xml:space="preserve">
+    <value>км</value>
+  </data>
+  <data name="FleetSettings.Lead" xml:space="preserve">
+    <value>Напоминания о документах и ТО, отсутствия, часы и оплата.</value>
+  </data>
+  <data name="FleetSettings.Licence" xml:space="preserve">
+    <value>Просроченные права закрывают новые окна</value>
+  </data>
+  <data name="FleetSettings.Odometer" xml:space="preserve">
+    <value>Требовать пробег в конце занятия</value>
+  </data>
+  <data name="FleetSettings.OpenPapers" xml:space="preserve">
+    <value>Документы</value>
+  </data>
+  <data name="FleetSettings.OpenWorks" xml:space="preserve">
+    <value>Работы</value>
+  </data>
+  <data name="FleetSettings.PaperDays" xml:space="preserve">
+    <value>Напоминать о документах</value>
+  </data>
+  <data name="FleetSettings.PaperDaysCars" xml:space="preserve">
+    <value>администратору и закреплённому инструктору, за сколько дней</value>
+  </data>
+  <data name="FleetSettings.PaperDaysRange" xml:space="preserve">
+    <value>Укажите до пяти чисел от 0 до 180 через запятую, например 30, 7, 1.</value>
+  </data>
+  <data name="FleetSettings.PaperDaysStaff" xml:space="preserve">
+    <value>сотруднику и администратору, за сколько дней</value>
+  </data>
+  <data name="FleetSettings.RolesWithPapers" xml:space="preserve">
+    <value>Чьи документы нужны</value>
+  </data>
+  <data name="FleetSettings.RolesWithPapersHint" xml:space="preserve">
+    <value>сотрудники этих ролей без документов попадают в «Требуют внимания»</value>
+  </data>
+  <data name="FleetSettings.SeeHours" xml:space="preserve">
+    <value>Сотрудник видит свои часы</value>
+  </data>
+  <data name="FleetSettings.SeePay" xml:space="preserve">
+    <value>Сотрудник видит своё начисление</value>
+  </data>
+  <data name="FleetSettings.ServiceDays" xml:space="preserve">
+    <value>Предупреждать о ТО по сроку</value>
+  </data>
+  <data name="FleetSettings.ServiceKm" xml:space="preserve">
+    <value>Предупреждать о ТО по пробегу</value>
+  </data>
+  <data name="FleetSettings.ServiceRange" xml:space="preserve">
+    <value>До 10 000 км и до 90 дней.</value>
+  </data>
+  <data name="FleetSettings.Staff" xml:space="preserve">
+    <value>Сотрудники</value>
+  </data>
+  <data name="FleetSettings.StaffLists" xml:space="preserve">
+    <value>Виды документов сотрудников</value>
+  </data>
+  <data name="FleetSettings.Vacation" xml:space="preserve">
+    <value>Отпуск согласует администратор</value>
+  </data>
+  <data name="FleetSettings.VacationHint" xml:space="preserve">
+    <value>больничный действует сразу</value>
   </data>
   <data name="Forbidden.Text" xml:space="preserve">
     <value>Эта страница недоступна вашей учётной записи.</value>
@@ -1881,6 +2211,51 @@
   </data>
   <data name="Invite.Title" xml:space="preserve">
     <value>Приглашение пользователя</value>
+  </data>
+  <data name="Journal.Add" xml:space="preserve">
+    <value>Добавить запись</value>
+  </data>
+  <data name="Journal.ChooseWork" xml:space="preserve">
+    <value>Выберите вид работы</value>
+  </data>
+  <data name="Journal.Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="Journal.Cost" xml:space="preserve">
+    <value>Стоимость</value>
+  </data>
+  <data name="Journal.Day" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="Journal.EditTitle" xml:space="preserve">
+    <value>Запись журнала</value>
+  </data>
+  <data name="Journal.Kind" xml:space="preserve">
+    <value>Что было</value>
+  </data>
+  <data name="Journal.NewTitle" xml:space="preserve">
+    <value>Запись в журнал</value>
+  </data>
+  <data name="Journal.NoWork" xml:space="preserve">
+    <value>Не по графику</value>
+  </data>
+  <data name="Journal.None" xml:space="preserve">
+    <value>Записей пока нет.</value>
+  </data>
+  <data name="Journal.Odometer" xml:space="preserve">
+    <value>Пробег {0}</value>
+  </data>
+  <data name="Journal.OdometerNote" xml:space="preserve">
+    <value>последняя запись</value>
+  </data>
+  <data name="Journal.ShowAll" xml:space="preserve">
+    <value>Показать весь журнал</value>
+  </data>
+  <data name="Journal.Title" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="Journal.Work" xml:space="preserve">
+    <value>Работа по графику</value>
   </data>
   <data name="Language.English" xml:space="preserve">
     <value>Английский</value>
@@ -2464,6 +2839,126 @@
   <data name="Lesson.Where" xml:space="preserve">
     <value>Где</value>
   </data>
+  <data name="LessonsToMove.Away" xml:space="preserve">
+    <value>Отсутствует</value>
+  </data>
+  <data name="LessonsToMove.AwayUntil" xml:space="preserve">
+    <value>Отсутствует до {0}</value>
+  </data>
+  <data name="LessonsToMove.Banner" xml:space="preserve">
+    <value>Требуют переноса: {0}. Машина в ремонте или инструктор отсутствует.</value>
+  </data>
+  <data name="LessonsToMove.CauseInstructor" xml:space="preserve">
+    <value>Нет инструктора</value>
+  </data>
+  <data name="LessonsToMove.CauseVehicle" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="LessonsToMove.Choose" xml:space="preserve">
+    <value>Выбрать</value>
+  </data>
+  <data name="LessonsToMove.ChooseAll" xml:space="preserve">
+    <value>Отметить все</value>
+  </data>
+  <data name="LessonsToMove.Chosen" xml:space="preserve">
+    <value>Отмечено {0}</value>
+  </data>
+  <data name="LessonsToMove.DefaultReason" xml:space="preserve">
+    <value>В этот день машина или инструктор недоступны. Выберите, пожалуйста, другое время.</value>
+  </data>
+  <data name="LessonsToMove.Empty" xml:space="preserve">
+    <value>Все записанные занятия состоятся как запланировано.</value>
+  </data>
+  <data name="LessonsToMove.Failed" xml:space="preserve">
+    <value>Не удалось загрузить занятия. Попробуйте позже.</value>
+  </data>
+  <data name="LessonsToMove.Fits" xml:space="preserve">
+    <value>Что подойдёт</value>
+  </data>
+  <data name="LessonsToMove.Hint" xml:space="preserve">
+    <value>Ученики узнают о замене, когда вы её подтвердите. Часы при этом не сгорают.</value>
+  </data>
+  <data name="LessonsToMove.InRepair" xml:space="preserve">
+    <value>{0} в ремонте</value>
+  </data>
+  <data name="LessonsToMove.InRepairUntil" xml:space="preserve">
+    <value>{0} в ремонте до {1}</value>
+  </data>
+  <data name="LessonsToMove.InstructorFree" xml:space="preserve">
+    <value>Свободное время: {0}</value>
+  </data>
+  <data name="LessonsToMove.Lesson" xml:space="preserve">
+    <value>Занятие</value>
+  </data>
+  <data name="LessonsToMove.NoInsurance" xml:space="preserve">
+    <value>{0}: закончилось ОСАГО</value>
+  </data>
+  <data name="LessonsToMove.NoLicence" xml:space="preserve">
+    <value>Права просрочены</value>
+  </data>
+  <data name="LessonsToMove.NoneFits" xml:space="preserve">
+    <value>На это время замены нет</value>
+  </data>
+  <data name="LessonsToMove.Open" xml:space="preserve">
+    <value>Перенести</value>
+  </data>
+  <data name="LessonsToMove.OutOfService" xml:space="preserve">
+    <value>{0} выведена из парка</value>
+  </data>
+  <data name="LessonsToMove.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="LessonsToMove.Release" xml:space="preserve">
+    <value>Предложить другое время</value>
+  </data>
+  <data name="LessonsToMove.ReleaseReason" xml:space="preserve">
+    <value>Что сообщить ученикам</value>
+  </data>
+  <data name="LessonsToMove.ReleaseSubmit" xml:space="preserve">
+    <value>Отменить и сообщить</value>
+  </data>
+  <data name="LessonsToMove.ReleaseText" xml:space="preserve">
+    <value>Записи будут отменены ({0}), ученикам придёт просьба выбрать другое время. Часы не сгорят.</value>
+  </data>
+  <data name="LessonsToMove.ReleaseTitle" xml:space="preserve">
+    <value>Предложить другое время</value>
+  </data>
+  <data name="LessonsToMove.Released" xml:space="preserve">
+    <value>Ученикам отправлена просьба выбрать другое время.</value>
+  </data>
+  <data name="LessonsToMove.Replace" xml:space="preserve">
+    <value>Заменить</value>
+  </data>
+  <data name="LessonsToMove.ReplaceChosen" xml:space="preserve">
+    <value>Заменить отмеченные</value>
+  </data>
+  <data name="LessonsToMove.Replaced" xml:space="preserve">
+    <value>Готово. Уведомление отправлено: {0}.</value>
+  </data>
+  <data name="LessonsToMove.ReplacedAll" xml:space="preserve">
+    <value>Заменено: {0}. Ученикам отправлены уведомления.</value>
+  </data>
+  <data name="LessonsToMove.ReplacedSome" xml:space="preserve">
+    <value>Заменено {0} из {1}. Проверьте оставшиеся ещё раз.</value>
+  </data>
+  <data name="LessonsToMove.Searching" xml:space="preserve">
+    <value>Ищем замену…</value>
+  </data>
+  <data name="LessonsToMove.StandInFree" xml:space="preserve">
+    <value>{0}, назначен на замену</value>
+  </data>
+  <data name="LessonsToMove.Title" xml:space="preserve">
+    <value>Требуют переноса</value>
+  </data>
+  <data name="LessonsToMove.ToSchedule" xml:space="preserve">
+    <value>К расписанию</value>
+  </data>
+  <data name="LessonsToMove.VehicleFree" xml:space="preserve">
+    <value>{0} {1} свободна</value>
+  </data>
+  <data name="LessonsToMove.Was" xml:space="preserve">
+    <value>Было</value>
+  </data>
   <data name="Links.Broken" xml:space="preserve">
     <value>Ссылка неполная. Откройте её из письма ещё раз или попросите автошколу прислать новую.</value>
   </data>
@@ -2586,6 +3081,69 @@
   </data>
   <data name="Lists.WorksLead" xml:space="preserve">
     <value>Их выбирают в обслуживании машины и в записях журнала.</value>
+  </data>
+  <data name="Maintenance.AtKm" xml:space="preserve">
+    <value>на {0}</value>
+  </data>
+  <data name="Maintenance.ChooseWork" xml:space="preserve">
+    <value>Выберите работу</value>
+  </data>
+  <data name="Maintenance.Every" xml:space="preserve">
+    <value>каждые {0}</value>
+  </data>
+  <data name="Maintenance.EveryBoth" xml:space="preserve">
+    <value>каждые {0} или {1}</value>
+  </data>
+  <data name="Maintenance.EveryKm" xml:space="preserve">
+    <value>Каждые, км</value>
+  </data>
+  <data name="Maintenance.EveryMonths" xml:space="preserve">
+    <value>Или раз в, месяцев</value>
+  </data>
+  <data name="Maintenance.Hint" xml:space="preserve">
+    <value>Заполните одно или оба: сработает то, что раньше.</value>
+  </data>
+  <data name="Maintenance.InDays" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="Maintenance.InKm" xml:space="preserve">
+    <value>через {0}</value>
+  </data>
+  <data name="Maintenance.Last" xml:space="preserve">
+    <value>последний раз {0}</value>
+  </data>
+  <data name="Maintenance.LastDone" xml:space="preserve">
+    <value>Последний раз</value>
+  </data>
+  <data name="Maintenance.LastKm" xml:space="preserve">
+    <value>На пробеге, км</value>
+  </data>
+  <data name="Maintenance.LateDays" xml:space="preserve">
+    <value>просрочено на {0}</value>
+  </data>
+  <data name="Maintenance.LateKm" xml:space="preserve">
+    <value>просрочено на {0}</value>
+  </data>
+  <data name="Maintenance.None" xml:space="preserve">
+    <value>Графика пока нет. Задайте, как часто обслуживать машину, и система напомнит.</value>
+  </data>
+  <data name="Maintenance.Open" xml:space="preserve">
+    <value>Настроить график</value>
+  </data>
+  <data name="Maintenance.OrDay" xml:space="preserve">
+    <value>или {0}</value>
+  </data>
+  <data name="Maintenance.Stop" xml:space="preserve">
+    <value>Убрать из графика</value>
+  </data>
+  <data name="Maintenance.Title" xml:space="preserve">
+    <value>График обслуживания</value>
+  </data>
+  <data name="Maintenance.Today" xml:space="preserve">
+    <value>сегодня</value>
+  </data>
+  <data name="Maintenance.Work" xml:space="preserve">
+    <value>Работа</value>
   </data>
   <data name="Material.Article" xml:space="preserve">
     <value>Статья</value>
@@ -2764,14 +3322,23 @@
   <data name="Menu.MeetingPoints" xml:space="preserve">
     <value>Места встречи</value>
   </data>
+  <data name="Menu.MyPay" xml:space="preserve">
+    <value>Мои часы</value>
+  </data>
   <data name="Menu.MySchedule" xml:space="preserve">
     <value>Моё расписание</value>
   </data>
   <data name="Menu.MyStudents" xml:space="preserve">
     <value>Мои ученики</value>
   </data>
+  <data name="Menu.MyWork" xml:space="preserve">
+    <value>Моя карточка</value>
+  </data>
   <data name="Menu.Open" xml:space="preserve">
     <value>Открыть меню</value>
+  </data>
+  <data name="Menu.Pay" xml:space="preserve">
+    <value>Часы и оплата</value>
   </data>
   <data name="Menu.Payments" xml:space="preserve">
     <value>Платежи</value>
@@ -2788,14 +3355,17 @@
   <data name="Menu.Settings" xml:space="preserve">
     <value>Настройки</value>
   </data>
+  <data name="Menu.Staff" xml:space="preserve">
+    <value>Сотрудники</value>
+  </data>
   <data name="Menu.Students" xml:space="preserve">
     <value>Ученики</value>
   </data>
+  <data name="Menu.Tasks" xml:space="preserve">
+    <value>Задачи</value>
+  </data>
   <data name="Menu.Tests" xml:space="preserve">
     <value>Тесты</value>
-  </data>
-  <data name="Menu.Users" xml:space="preserve">
-    <value>Пользователи</value>
   </data>
   <data name="Menu.Vehicles" xml:space="preserve">
     <value>Машины</value>
@@ -4024,6 +4594,84 @@
   <data name="OwnInstructor.Released" xml:space="preserve">
     <value>Инструктор отказался от ученика</value>
   </data>
+  <data name="Papers.Add" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="Papers.ChooseKind" xml:space="preserve">
+    <value>Выберите вид</value>
+  </data>
+  <data name="Papers.Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Papers.EndBeforeStart" xml:space="preserve">
+    <value>Документ заканчивается раньше, чем начинает действовать.</value>
+  </data>
+  <data name="Papers.Ended" xml:space="preserve">
+    <value>истёк {0}</value>
+  </data>
+  <data name="Papers.From" xml:space="preserve">
+    <value>Действует с</value>
+  </data>
+  <data name="Papers.HidePast" xml:space="preserve">
+    <value>Скрыть прежние</value>
+  </data>
+  <data name="Papers.InOrder" xml:space="preserve">
+    <value>Документы в порядке</value>
+  </data>
+  <data name="Papers.Kind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="Papers.LineEnded" xml:space="preserve">
+    <value>{0}: срок вышел {1}</value>
+  </data>
+  <data name="Papers.LineUntil" xml:space="preserve">
+    <value>{0} до {1}</value>
+  </data>
+  <data name="Papers.MissingKind" xml:space="preserve">
+    <value>Выберите вид документа.</value>
+  </data>
+  <data name="Papers.NoFile" xml:space="preserve">
+    <value>файла нет</value>
+  </data>
+  <data name="Papers.NoTerm" xml:space="preserve">
+    <value>без срока</value>
+  </data>
+  <data name="Papers.NoTermHint" xml:space="preserve">
+    <value>Если срока нет, оставьте «По» пустым.</value>
+  </data>
+  <data name="Papers.None" xml:space="preserve">
+    <value>Документы пока не внесены.</value>
+  </data>
+  <data name="Papers.NoneShort" xml:space="preserve">
+    <value>не внесены</value>
+  </data>
+  <data name="Papers.Note" xml:space="preserve">
+    <value>Примечание</value>
+  </data>
+  <data name="Papers.Number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="Papers.ReplacesHint" xml:space="preserve">
+    <value>Прежний документ «{0}» останется в истории.</value>
+  </data>
+  <data name="Papers.ShowPast" xml:space="preserve">
+    <value>Показать прежние</value>
+  </data>
+  <data name="Papers.Title" xml:space="preserve">
+    <value>Документы</value>
+  </data>
+  <data name="Papers.To" xml:space="preserve">
+    <value>По</value>
+  </data>
+  <data name="Papers.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="Papers.UntilSoon" xml:space="preserve">
+    <value>до {0} · {1}</value>
+  </data>
+  <data name="Papers.UntilToday" xml:space="preserve">
+    <value>последний день сегодня</value>
+  </data>
   <data name="Password.Mismatch" xml:space="preserve">
     <value>Пароли не совпадают.</value>
   </data>
@@ -4203,6 +4851,183 @@
   </data>
   <data name="PathStep.Terminated" xml:space="preserve">
     <value>Отчислен</value>
+  </data>
+  <data name="Pay.AcademicUnit" xml:space="preserve">
+    <value>ак. ч</value>
+  </data>
+  <data name="Pay.Addition" xml:space="preserve">
+    <value>Доплата</value>
+  </data>
+  <data name="Pay.Adjust" xml:space="preserve">
+    <value>Доплата или вычет</value>
+  </data>
+  <data name="Pay.AmountIn" xml:space="preserve">
+    <value>Сумма, {0}</value>
+  </data>
+  <data name="Pay.Burnt" xml:space="preserve">
+    <value>Сгорело по вине учеников</value>
+  </data>
+  <data name="Pay.BurntColumn" xml:space="preserve">
+    <value>Сгорело, ч</value>
+  </data>
+  <data name="Pay.CloseAnyway" xml:space="preserve">
+    <value>Всё равно закрыть</value>
+  </data>
+  <data name="Pay.CloseMonth" xml:space="preserve">
+    <value>Закрыть {0}</value>
+  </data>
+  <data name="Pay.CloseSubmit" xml:space="preserve">
+    <value>Закрыть месяц</value>
+  </data>
+  <data name="Pay.CloseText" xml:space="preserve">
+    <value>Суммы больше не изменятся. Если потом поправить старое занятие, разница попадёт в следующий месяц.</value>
+  </data>
+  <data name="Pay.CloseTitle" xml:space="preserve">
+    <value>Закрыть {0}?</value>
+  </data>
+  <data name="Pay.Closed" xml:space="preserve">
+    <value>период закрыт</value>
+  </data>
+  <data name="Pay.Correction" xml:space="preserve">
+    <value>Поправка за закрытый месяц</value>
+  </data>
+  <data name="Pay.Deduction" xml:space="preserve">
+    <value>Вычет</value>
+  </data>
+  <data name="Pay.Driving" xml:space="preserve">
+    <value>Вождение</value>
+  </data>
+  <data name="Pay.DrivingColumn" xml:space="preserve">
+    <value>Вождение, ч</value>
+  </data>
+  <data name="Pay.EarlierMonth" xml:space="preserve">
+    <value>Предыдущий месяц</value>
+  </data>
+  <data name="Pay.Exams" xml:space="preserve">
+    <value>Экзамены</value>
+  </data>
+  <data name="Pay.ExamsColumn" xml:space="preserve">
+    <value>Экзамены, ч</value>
+  </data>
+  <data name="Pay.Export" xml:space="preserve">
+    <value>Выгрузить</value>
+  </data>
+  <data name="Pay.ForMonth" xml:space="preserve">
+    <value>за {0}</value>
+  </data>
+  <data name="Pay.ForTheMonth" xml:space="preserve">
+    <value>За месяц</value>
+  </data>
+  <data name="Pay.HourUnit" xml:space="preserve">
+    <value>ч</value>
+  </data>
+  <data name="Pay.Hours" xml:space="preserve">
+    <value>Часы</value>
+  </data>
+  <data name="Pay.LacksRate" xml:space="preserve">
+    <value>Для части часов не задана ставка</value>
+  </data>
+  <data name="Pay.LaterMonth" xml:space="preserve">
+    <value>Следующий месяц</value>
+  </data>
+  <data name="Pay.Lessons" xml:space="preserve">
+    <value>Занятия</value>
+  </data>
+  <data name="Pay.NoLessons" xml:space="preserve">
+    <value>За этот месяц пока нет занятий, которые идут в часы.</value>
+  </data>
+  <data name="Pay.NoRate" xml:space="preserve">
+    <value>{0}, ставка не задана</value>
+  </data>
+  <data name="Pay.NoStaff" xml:space="preserve">
+    <value>В этом месяце некому начислять.</value>
+  </data>
+  <data name="Pay.NotDriving" xml:space="preserve">
+    <value>не ведёт вождение</value>
+  </data>
+  <data name="Pay.NotTheory" xml:space="preserve">
+    <value>не ведёт теорию</value>
+  </data>
+  <data name="Pay.NothingYet" xml:space="preserve">
+    <value>За этот месяц пока ничего не начислено.</value>
+  </data>
+  <data name="Pay.Open" xml:space="preserve">
+    <value>период открыт</value>
+  </data>
+  <data name="Pay.RateBurnt" xml:space="preserve">
+    <value>Неявка или поздняя отмена</value>
+  </data>
+  <data name="Pay.RateBurntHint" xml:space="preserve">
+    <value>от ставки за вождение</value>
+  </data>
+  <data name="Pay.RateDriving" xml:space="preserve">
+    <value>Час вождения</value>
+  </data>
+  <data name="Pay.RateExam" xml:space="preserve">
+    <value>Час экзамена</value>
+  </data>
+  <data name="Pay.RateSalary" xml:space="preserve">
+    <value>Оклад в месяц</value>
+  </data>
+  <data name="Pay.RateSalaryHint" xml:space="preserve">
+    <value>если есть постоянная часть</value>
+  </data>
+  <data name="Pay.RateTheory" xml:space="preserve">
+    <value>Академический час теории</value>
+  </data>
+  <data name="Pay.Rates" xml:space="preserve">
+    <value>Ставки</value>
+  </data>
+  <data name="Pay.RatesFrom" xml:space="preserve">
+    <value>Действуют с</value>
+  </data>
+  <data name="Pay.RatesHint" xml:space="preserve">
+    <value>Занятия до этого дня останутся по прежним ставкам.</value>
+  </data>
+  <data name="Pay.RatesHistory" xml:space="preserve">
+    <value>История ставок</value>
+  </data>
+  <data name="Pay.RatesOf" xml:space="preserve">
+    <value>Ставки · {0}</value>
+  </data>
+  <data name="Pay.RatesSince" xml:space="preserve">
+    <value>с {0}</value>
+  </data>
+  <data name="Pay.Reason" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="Pay.ReasonExample" xml:space="preserve">
+    <value>Например, замена в субботу</value>
+  </data>
+  <data name="Pay.Salary" xml:space="preserve">
+    <value>Оклад</value>
+  </data>
+  <data name="Pay.Sum" xml:space="preserve">
+    <value>Итого</value>
+  </data>
+  <data name="Pay.Theory" xml:space="preserve">
+    <value>Теория</value>
+  </data>
+  <data name="Pay.TheoryColumn" xml:space="preserve">
+    <value>Теория, ак. ч</value>
+  </data>
+  <data name="Pay.Total" xml:space="preserve">
+    <value>Начислено</value>
+  </data>
+  <data name="Pay.Unmarked" xml:space="preserve">
+    <value>Без отметки: {0}. Пока инструктор их не завершит, часы не считаются.</value>
+  </data>
+  <data name="Pay.UnmarkedMine" xml:space="preserve">
+    <value>Без отметки: {0}. Завершите их, чтобы часы посчитались.</value>
+  </data>
+  <data name="Pay.What" xml:space="preserve">
+    <value>Занятие</value>
+  </data>
+  <data name="Pay.When" xml:space="preserve">
+    <value>Когда</value>
+  </data>
+  <data name="Pay.WorkOf" xml:space="preserve">
+    <value>Занятия · {0}</value>
   </data>
   <data name="Payment.BankCard" xml:space="preserve">
     <value>карта</value>
@@ -5239,6 +6064,36 @@
   <data name="Relation.Trustee" xml:space="preserve">
     <value>попечитель</value>
   </data>
+  <data name="Repair.CallOff" xml:space="preserve">
+    <value>Отменить ремонт</value>
+  </data>
+  <data name="Repair.Extend" xml:space="preserve">
+    <value>Изменить ремонт</value>
+  </data>
+  <data name="Repair.ExtendTitle" xml:space="preserve">
+    <value>Изменить ремонт</value>
+  </data>
+  <data name="Repair.From" xml:space="preserve">
+    <value>С какого дня</value>
+  </data>
+  <data name="Repair.Reason" xml:space="preserve">
+    <value>Что случилось</value>
+  </data>
+  <data name="Repair.ReasonHint" xml:space="preserve">
+    <value>Стук в подвеске, меняют стойки</value>
+  </data>
+  <data name="Repair.Return" xml:space="preserve">
+    <value>Вернулась</value>
+  </data>
+  <data name="Repair.Submit" xml:space="preserve">
+    <value>В ремонт</value>
+  </data>
+  <data name="Repair.Title" xml:space="preserve">
+    <value>Отправить в ремонт</value>
+  </data>
+  <data name="Repair.Until" xml:space="preserve">
+    <value>Вернётся, примерно</value>
+  </data>
   <data name="Reset.Done" xml:space="preserve">
     <value>Пароль изменён. Войдите с новым паролем.</value>
   </data>
@@ -5344,6 +6199,9 @@
   <data name="Schedule.Charged" xml:space="preserve">
     <value>добавлена услуга «{0}»</value>
   </data>
+  <data name="Schedule.ChooseExaminer" xml:space="preserve">
+    <value>Назначить</value>
+  </data>
   <data name="Schedule.ChooseGroup" xml:space="preserve">
     <value>Выберите группу</value>
   </data>
@@ -5383,6 +6241,9 @@
   <data name="Schedule.CompleteTitle" xml:space="preserve">
     <value>Завершить занятие</value>
   </data>
+  <data name="Schedule.ConductTitle" xml:space="preserve">
+    <value>Кто принимает экзамен</value>
+  </data>
   <data name="Schedule.Correct" xml:space="preserve">
     <value>Исправить</value>
   </data>
@@ -5401,6 +6262,9 @@
   <data name="Schedule.DrivingTitle" xml:space="preserve">
     <value>Вождение, {0}</value>
   </data>
+  <data name="Schedule.Duration" xml:space="preserve">
+    <value>Длительность</value>
+  </data>
   <data name="Schedule.Earlier" xml:space="preserve">
     <value>Раньше</value>
   </data>
@@ -5416,6 +6280,12 @@
   <data name="Schedule.ExamKind" xml:space="preserve">
     <value>Экзамен</value>
   </data>
+  <data name="Schedule.ExamMinutes" xml:space="preserve">
+    <value>Длится, минут</value>
+  </data>
+  <data name="Schedule.ExamMinutesRange" xml:space="preserve">
+    <value>Экзамен длится от 10 до 600 минут.</value>
+  </data>
   <data name="Schedule.ExamOf" xml:space="preserve">
     <value>экзамен {0}</value>
   </data>
@@ -5424,6 +6294,18 @@
   </data>
   <data name="Schedule.ExamTheory" xml:space="preserve">
     <value>Экзамен по теории</value>
+  </data>
+  <data name="Schedule.Examiner" xml:space="preserve">
+    <value>Принимает</value>
+  </data>
+  <data name="Schedule.ExaminerHint" xml:space="preserve">
+    <value>По длительности считаются часы того, кто принимает экзамен.</value>
+  </data>
+  <data name="Schedule.ExaminerLater" xml:space="preserve">
+    <value>Выбрать позже</value>
+  </data>
+  <data name="Schedule.ExaminerNone" xml:space="preserve">
+    <value>пока никто</value>
   </data>
   <data name="Schedule.Failed" xml:space="preserve">
     <value>Не удалось загрузить расписание.</value>
@@ -5511,6 +6393,15 @@
   </data>
   <data name="Schedule.LegendTheory" xml:space="preserve">
     <value>теория</value>
+  </data>
+  <data name="Schedule.LengthBoth" xml:space="preserve">
+    <value>{0} ч {1} мин</value>
+  </data>
+  <data name="Schedule.LengthHours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="Schedule.LengthMinutes" xml:space="preserve">
+    <value>{0} мин</value>
   </data>
   <data name="Schedule.LessonFailed" xml:space="preserve">
     <value>Не удалось загрузить занятие.</value>
@@ -6259,6 +7150,9 @@
   <data name="SettingsSection.Exams" xml:space="preserve">
     <value>Допуск и экзамены</value>
   </data>
+  <data name="SettingsSection.Fleet" xml:space="preserve">
+    <value>Машины и сотрудники</value>
+  </data>
   <data name="SettingsSection.Leads" xml:space="preserve">
     <value>Заявки</value>
   </data>
@@ -6474,6 +7368,96 @@
   </data>
   <data name="Skills.Title" xml:space="preserve">
     <value>Навыки</value>
+  </data>
+  <data name="Staff.About" xml:space="preserve">
+    <value>О сотруднике</value>
+  </data>
+  <data name="Staff.Accounts" xml:space="preserve">
+    <value>Все учётные записи</value>
+  </data>
+  <data name="Staff.AnyRole" xml:space="preserve">
+    <value>Все роли</value>
+  </data>
+  <data name="Staff.Asks" xml:space="preserve">
+    <value>просит {0} с {1}</value>
+  </data>
+  <data name="Staff.AtWork" xml:space="preserve">
+    <value>на работе</value>
+  </data>
+  <data name="Staff.Away" xml:space="preserve">
+    <value>Отсутствуют</value>
+  </data>
+  <data name="Staff.AwayFrom" xml:space="preserve">
+    <value>{0} с {1}</value>
+  </data>
+  <data name="Staff.AwayUntil" xml:space="preserve">
+    <value>{0} до {1}</value>
+  </data>
+  <data name="Staff.Email" xml:space="preserve">
+    <value>Почта</value>
+  </data>
+  <data name="Staff.Empty" xml:space="preserve">
+    <value>Никого не нашлось.</value>
+  </data>
+  <data name="Staff.Failed" xml:space="preserve">
+    <value>Не удалось загрузить сотрудников. Попробуйте позже.</value>
+  </data>
+  <data name="Staff.Invite" xml:space="preserve">
+    <value>Пригласить</value>
+  </data>
+  <data name="Staff.Left" xml:space="preserve">
+    <value>Не работают</value>
+  </data>
+  <data name="Staff.LessonsToMove" xml:space="preserve">
+    <value>Требуют переноса: {0}.</value>
+  </data>
+  <data name="Staff.MyCard" xml:space="preserve">
+    <value>Моя карточка</value>
+  </data>
+  <data name="Staff.NoPapersNeeded" xml:space="preserve">
+    <value>Документы не нужны</value>
+  </data>
+  <data name="Staff.NoRatings" xml:space="preserve">
+    <value>Оценок пока нет.</value>
+  </data>
+  <data name="Staff.NotWorking" xml:space="preserve">
+    <value>не работает</value>
+  </data>
+  <data name="Staff.Now" xml:space="preserve">
+    <value>Сейчас</value>
+  </data>
+  <data name="Staff.PaperTitle" xml:space="preserve">
+    <value>Документ сотрудника</value>
+  </data>
+  <data name="Staff.PayDetails" xml:space="preserve">
+    <value>Подробнее</value>
+  </data>
+  <data name="Staff.Person" xml:space="preserve">
+    <value>Сотрудник</value>
+  </data>
+  <data name="Staff.Ratings" xml:space="preserve">
+    <value>Оценки учеников</value>
+  </data>
+  <data name="Staff.RatingsHint" xml:space="preserve">
+    <value>видит только администрация</value>
+  </data>
+  <data name="Staff.RatingsRecent" xml:space="preserve">
+    <value>{0}, за последний месяц {1}</value>
+  </data>
+  <data name="Staff.ReviewBy" xml:space="preserve">
+    <value>{0}, {1} · {2} из 5</value>
+  </data>
+  <data name="Staff.Search" xml:space="preserve">
+    <value>Имя, телефон или почта</value>
+  </data>
+  <data name="Staff.Students" xml:space="preserve">
+    <value>Ученики</value>
+  </data>
+  <data name="Staff.StudentsNow" xml:space="preserve">
+    <value>{0} сейчас</value>
+  </data>
+  <data name="Staff.Title" xml:space="preserve">
+    <value>Сотрудники</value>
   </data>
   <data name="StaffTheory.Before" xml:space="preserve">
     <value>до {0} — группа {1}</value>
@@ -6921,6 +7905,237 @@
   </data>
   <data name="StudentsChip.Terminated" xml:space="preserve">
     <value>Отчислены</value>
+  </data>
+  <data name="Tasks.Accept" xml:space="preserve">
+    <value>Принять</value>
+  </data>
+  <data name="Tasks.AddWatcher" xml:space="preserve">
+    <value>Добавить ещё</value>
+  </data>
+  <data name="Tasks.Assignee" xml:space="preserve">
+    <value>Кому</value>
+  </data>
+  <data name="Tasks.Board" xml:space="preserve">
+    <value>Доска</value>
+  </data>
+  <data name="Tasks.ChoosePerson" xml:space="preserve">
+    <value>Выберите сотрудника</value>
+  </data>
+  <data name="Tasks.ColumnDone" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Tasks.ColumnInProgress" xml:space="preserve">
+    <value>В работе</value>
+  </data>
+  <data name="Tasks.ColumnNew" xml:space="preserve">
+    <value>Новые</value>
+  </data>
+  <data name="Tasks.ColumnOnReview" xml:space="preserve">
+    <value>На проверке</value>
+  </data>
+  <data name="Tasks.Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="Tasks.Comments" xml:space="preserve">
+    <value>Комментарии</value>
+  </data>
+  <data name="Tasks.Complete" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="Tasks.Daily" xml:space="preserve">
+    <value>Каждый день</value>
+  </data>
+  <data name="Tasks.DayUntil" xml:space="preserve">
+    <value>{0} до {1}</value>
+  </data>
+  <data name="Tasks.Details" xml:space="preserve">
+    <value>Подробности</value>
+  </data>
+  <data name="Tasks.Done" xml:space="preserve">
+    <value>готово</value>
+  </data>
+  <data name="Tasks.Due" xml:space="preserve">
+    <value>Срок</value>
+  </data>
+  <data name="Tasks.DueDay" xml:space="preserve">
+    <value>Срок</value>
+  </data>
+  <data name="Tasks.DueTime" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="Tasks.EditTitle" xml:space="preserve">
+    <value>Изменить задачу</value>
+  </data>
+  <data name="Tasks.Empty" xml:space="preserve">
+    <value>Незавершённых задач нет.</value>
+  </data>
+  <data name="Tasks.Everyone" xml:space="preserve">
+    <value>Все сотрудники</value>
+  </data>
+  <data name="Tasks.HandOver" xml:space="preserve">
+    <value>Передать</value>
+  </data>
+  <data name="Tasks.HandOverTo" xml:space="preserve">
+    <value>Кому передать</value>
+  </data>
+  <data name="Tasks.High" xml:space="preserve">
+    <value>Повышенная</value>
+  </data>
+  <data name="Tasks.InProgress" xml:space="preserve">
+    <value>в работе</value>
+  </data>
+  <data name="Tasks.KindGroup" xml:space="preserve">
+    <value>Группа</value>
+  </data>
+  <data name="Tasks.KindLead" xml:space="preserve">
+    <value>Заявка</value>
+  </data>
+  <data name="Tasks.KindStudent" xml:space="preserve">
+    <value>Ученик</value>
+  </data>
+  <data name="Tasks.KindVehicle" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="Tasks.Later" xml:space="preserve">
+    <value>Позже</value>
+  </data>
+  <data name="Tasks.LinkKind" xml:space="preserve">
+    <value>С чем связать</value>
+  </data>
+  <data name="Tasks.LinkSearch" xml:space="preserve">
+    <value>Имя, название или номер</value>
+  </data>
+  <data name="Tasks.LinkTo" xml:space="preserve">
+    <value>Связать с</value>
+  </data>
+  <data name="Tasks.LinkedTo" xml:space="preserve">
+    <value>Связана с</value>
+  </data>
+  <data name="Tasks.List" xml:space="preserve">
+    <value>Список</value>
+  </data>
+  <data name="Tasks.Look" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="Tasks.MarkDone" xml:space="preserve">
+    <value>Отметить готовой</value>
+  </data>
+  <data name="Tasks.Mine" xml:space="preserve">
+    <value>Мои</value>
+  </data>
+  <data name="Tasks.Monthly" xml:space="preserve">
+    <value>Каждый месяц</value>
+  </data>
+  <data name="Tasks.More" xml:space="preserve">
+    <value>Показаны первые 100 задач. Выберите сотрудника, чтобы увидеть остальные.</value>
+  </data>
+  <data name="Tasks.New" xml:space="preserve">
+    <value>новая</value>
+  </data>
+  <data name="Tasks.NewTitle" xml:space="preserve">
+    <value>Новая задача</value>
+  </data>
+  <data name="Tasks.Nobody" xml:space="preserve">
+    <value>Никто</value>
+  </data>
+  <data name="Tasks.Normal" xml:space="preserve">
+    <value>Обычная</value>
+  </data>
+  <data name="Tasks.NothingFound" xml:space="preserve">
+    <value>Ничего не нашлось.</value>
+  </data>
+  <data name="Tasks.OnReview" xml:space="preserve">
+    <value>на проверке</value>
+  </data>
+  <data name="Tasks.Once" xml:space="preserve">
+    <value>Не повторять</value>
+  </data>
+  <data name="Tasks.Optional" xml:space="preserve">
+    <value>Необязательно</value>
+  </data>
+  <data name="Tasks.Overdue" xml:space="preserve">
+    <value>Просрочено</value>
+  </data>
+  <data name="Tasks.Priority" xml:space="preserve">
+    <value>Важность</value>
+  </data>
+  <data name="Tasks.RemoveWatcher" xml:space="preserve">
+    <value>Убрать</value>
+  </data>
+  <data name="Tasks.Reopen" xml:space="preserve">
+    <value>Вернуть в работу</value>
+  </data>
+  <data name="Tasks.Repeat" xml:space="preserve">
+    <value>Повторять</value>
+  </data>
+  <data name="Tasks.Return" xml:space="preserve">
+    <value>Вернуть в работу</value>
+  </data>
+  <data name="Tasks.Review" xml:space="preserve">
+    <value>Проверить перед закрытием</value>
+  </data>
+  <data name="Tasks.ReviewHint" xml:space="preserve">
+    <value>Исполнитель отправит на проверку, закроете вы</value>
+  </data>
+  <data name="Tasks.Send" xml:space="preserve">
+    <value>Отправить</value>
+  </data>
+  <data name="Tasks.Set" xml:space="preserve">
+    <value>Поставить</value>
+  </data>
+  <data name="Tasks.SetBy" xml:space="preserve">
+    <value>Поставлена</value>
+  </data>
+  <data name="Tasks.SetByMe" xml:space="preserve">
+    <value>Поставлены мной</value>
+  </data>
+  <data name="Tasks.SetBySystem" xml:space="preserve">
+    <value>поставила система</value>
+  </data>
+  <data name="Tasks.Start" xml:space="preserve">
+    <value>Взять в работу</value>
+  </data>
+  <data name="Tasks.System" xml:space="preserve">
+    <value>Система</value>
+  </data>
+  <data name="Tasks.Task" xml:space="preserve">
+    <value>Задача</value>
+  </data>
+  <data name="Tasks.ThisWeek" xml:space="preserve">
+    <value>На этой неделе</value>
+  </data>
+  <data name="Tasks.ToReview" xml:space="preserve">
+    <value>На проверку</value>
+  </data>
+  <data name="Tasks.Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="Tasks.TodayUntil" xml:space="preserve">
+    <value>сегодня до {0}</value>
+  </data>
+  <data name="Tasks.Unlink" xml:space="preserve">
+    <value>Убрать связь</value>
+  </data>
+  <data name="Tasks.Until" xml:space="preserve">
+    <value>до {0}</value>
+  </data>
+  <data name="Tasks.Urgent" xml:space="preserve">
+    <value>Срочная</value>
+  </data>
+  <data name="Tasks.Watched" xml:space="preserve">
+    <value>Наблюдаю</value>
+  </data>
+  <data name="Tasks.Watchers" xml:space="preserve">
+    <value>Наблюдают</value>
+  </data>
+  <data name="Tasks.Weekly" xml:space="preserve">
+    <value>Каждую неделю</value>
+  </data>
+  <data name="Tasks.What" xml:space="preserve">
+    <value>Что сделать</value>
+  </data>
+  <data name="Tasks.Whose" xml:space="preserve">
+    <value>Чьи задачи</value>
   </data>
   <data name="TaxSystem.General" xml:space="preserve">
     <value>ОСН</value>
@@ -7642,6 +8857,21 @@
   <data name="Vat.Zero" xml:space="preserve">
     <value>НДС 0%</value>
   </data>
+  <data name="VehicleEvent.Accident" xml:space="preserve">
+    <value>ДТП</value>
+  </data>
+  <data name="VehicleEvent.Maintenance" xml:space="preserve">
+    <value>ТО</value>
+  </data>
+  <data name="VehicleEvent.Other" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="VehicleEvent.Repair" xml:space="preserve">
+    <value>Ремонт</value>
+  </data>
+  <data name="VehicleEvent.Tyres" xml:space="preserve">
+    <value>Резина</value>
+  </data>
   <data name="Vehicles.Create" xml:space="preserve">
     <value>Добавить машину</value>
   </data>
@@ -7695,9 +8925,6 @@
   </data>
   <data name="Vehicles.Return" xml:space="preserve">
     <value>Вернуть в работу</value>
-  </data>
-  <data name="Vehicles.StateActive" xml:space="preserve">
-    <value>В работе</value>
   </data>
   <data name="Vehicles.StateClosed" xml:space="preserve">
     <value>Выведены</value>
@@ -7770,6 +8997,15 @@
   </data>
   <data name="Waiting.Waiting" xml:space="preserve">
     <value>Вы в листе ожидания</value>
+  </data>
+  <data name="WindowsNotice.Hint" xml:space="preserve">
+    <value>Свободные окна закроются. Записи уйдут в «Требуют переноса»: часы не сгорят, ученики узнают, когда решение принято.</value>
+  </data>
+  <data name="WindowsNotice.None" xml:space="preserve">
+    <value>На эти дни нет ни записей, ни свободных окон.</value>
+  </data>
+  <data name="WindowsNotice.Text" xml:space="preserve">
+    <value>На эти дни: {0} с учениками и {1}</value>
   </data>
   <data name="Wizard.AcademicHours" xml:space="preserve">
     <value>Ак. часов</value>

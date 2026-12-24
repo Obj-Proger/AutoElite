@@ -10,6 +10,7 @@
         <button class="dialog-scrim" type="button" tabindex="-1" aria-label="@L["Dialog.Close"]" @onclick="CloseAsync"></button>
         <section @ref="_dialog" class="dialog @Class" role="dialog" aria-modal="true" aria-labelledby="@_titleId" tabindex="-1"
                  @onkeydown="OnKeyDownAsync">
+            @Heading
             <h2 id="@_titleId" class="dialog-title">@Title</h2>
             @ChildContent
         </section>
@@ -32,6 +33,10 @@
     /// <summary>Gets or sets the title of the dialog, which names it for screen readers.</summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets what stands above the title, such as the state of what the dialog shows.</summary>
+    [Parameter]
+    public RenderFragment? Heading { get; set; }
 
     /// <summary>Gets or sets the content of the dialog: its fields and buttons.</summary>
     [Parameter]

@@ -1,0 +1,136 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Sends a car to repair, or moves the day it is expected back. Before that the dialog tells how many students are booked
+    and how many free windows are open on those days: the windows close, and the lessons wait to be moved.
+*@
+<Dialog IsOpen="IsOpen" Title="@(IsExtension ? L["Repair.ExtendTitle"] : L["Repair.Title"])" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <p class="caption">@FleetTexts.NameOf(Item?.Vehicle) · @Item?.Vehicle?.Plate</p>
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="repair-from">@L["Repair.From"]</label>
+                <InputDate id="repair-from" class="field" Value="_from" ValueExpression="() => _from" ValueChanged="(DateOnly? day) => SetAsync(day, _until)" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="repair-until">@L["Repair.Until"]</label>
+                <InputDate id="repair-until" class="field" Value="_until" ValueExpression="() => _until" ValueChanged="(DateOnly? day) => SetAsync(_from, day)" />
+            </div>
+        </div>
+        <label class="label" for="repair-reason">@L["Repair.Reason"]</label>
+        <InputText id="repair-reason" class="field" maxlength="500" placeholder="@L["Repair.ReasonHint"]" @bind-Value="_reason" />
+        @if (_preview is { } preview)
+        {
+            <WindowsNotice Lessons="preview.LessonsToMove ?? 0" Windows="preview.ClosedWindows ?? 0" />
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="OnClose">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || _from is null || _until is null || _until < _from)">
+                @(IsExtension ? L["LeadCard.Save"] : L["Repair.Submit"])
+            </button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private DateOnly? _from;
+    private DateOnly? _until;
+    private string? _reason;
+    private WindowChangeSummary? _preview;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the car.</summary>
+    [Parameter]
+    public FleetVehicleItem? Item { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the repair is entered.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsExtension => Item?.RepairFrom is not null;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        var today = Time.Today();
+        _failure = null;
+        _reason = Item?.RepairReason;
+        var until = PathTexts.DayOf(Item?.RepairUntil);
+        await SetAsync(PathTexts.DayOf(Item?.RepairFrom) ?? today, until is { } day && day >= today ? day : today.AddDays(IsExtension ? 3 : 7));
+    }
+
+    private async Task SetAsync(DateOnly? from, DateOnly? until)
+    {
+        _from = from;
+        _until = until;
+        _preview = null;
+        if (Item?.Vehicle?.Id is not { } vehicleId || from is null || until is null || until < from)
+            return;
+
+        try
+        {
+            var preview = await CreateApi().Api.V1.Vehicles[vehicleId].RepairPreview.GetAsync(request =>
+            {
+                request.QueryParameters.From = PathTexts.DateOf(from);
+                request.QueryParameters.Until = PathTexts.DateOf(until);
+            });
+
+            // The days may have changed again while the answer was on its way.
+            if (_from == from && _until == until)
+                _preview = preview;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Item?.Vehicle?.Id is not { } vehicleId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.Vehicles[vehicleId].Repair.PutAsync(new SendVehicleToRepairCommand
+            {
+                VehicleId = vehicleId,
+                From = PathTexts.DateOf(_from),
+                Until = PathTexts.DateOf(_until),
+                Reason = string.IsNullOrWhiteSpace(_reason) ? null : _reason.Trim()
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

@@ -1,0 +1,25 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@* How many comments and files a task has, and whether it repeats. *@
+<span class="task-marks">
+    @if (Task.CommentCount is > 0 and var comments)
+    {
+        <span title="@L["Tasks.Comments"]"><Icon Name="message-circle" Class="small" />@comments.ToString(CultureInfo.CurrentCulture)</span>
+    }
+    @if (Task.FileCount is > 0 and var files)
+    {
+        <span title="@L["Files.Title"]"><Icon Name="paperclip" Class="small" />@files.ToString(CultureInfo.CurrentCulture)</span>
+    }
+    @if (Task.Recurrence is not (null or TaskRecurrence.None))
+    {
+        <span title="@L.RecurrenceName(Task.Recurrence)"><Icon Name="repeat" Class="small" /></span>
+    }
+</span>
+
+@code {
+    /// <summary>Gets or sets the task.</summary>
+    [Parameter, EditorRequired]
+    public StaffTaskListItem Task { get; set; } = new();
+}

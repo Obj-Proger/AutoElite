@@ -93,11 +93,17 @@
     private bool _unreadOnly;
     private bool _isBusy;
     private bool _hasFailed;
+    private bool _isAdministrator;
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
         Unread.Changed += OnUnreadChanged;
+        _isAdministrator = AuthenticationState is not null && (await AuthenticationState).User.IsInRole(WebRoles.Administrator);
         await LoadAsync();
     }
 
@@ -155,9 +161,19 @@
     }
 
     // The page of the site about the subject of a notification; the other subjects get pages as the site grows.
-    private static string? PageOf(NotificationItem item) => (item.SubjectKind, item.SubjectId) switch
+    private string? PageOf(NotificationItem item) => (item.SubjectKind, item.SubjectId) switch
     {
-        (EntityKind.Lead, { } leadId) => string.Create(CultureInfo.InvariantCulture, $"leads/{leadId}"),
+        (EntityKind.Lead, { } leadId) => $"leads/{leadId}",
+        (EntityKind.StaffTask, { } taskId) => $"tasks?task={taskId}",
+        (EntityKind.Vehicle, { } vehicleId) => $"vehicles/{vehicleId}",
+        (EntityKind.User, { } userId) => item.Type switch
+        {
+            NotificationType.AbsenceRequested or NotificationType.StandInNamed => $"staff/{userId}",
+            NotificationType.StaffPaperExpiring when _isAdministrator => $"staff/{userId}",
+            NotificationType.StaffPaperExpiring or NotificationType.AbsenceDecided => "staff/me",
+            _ => null
+        },
+        _ when item.Type == NotificationType.DrivingLessonsToMove => "lessons-to-move",
         _ => null
     };
 
@@ -247,9 +263,15 @@
         NotificationType.PaymentConfirmed => ("wallet", "success"),
         NotificationType.PaymentRefunded => ("wallet", "warning"),
         NotificationType.NewMessage => ("message-circle", "neutral"),
-        NotificationType.TaskAssigned => ("check", "accent"),
+        NotificationType.TaskAssigned or NotificationType.TaskChanged => ("list-checks", "accent"),
         NotificationType.TaskOverdue => ("triangle-alert", "danger"),
         NotificationType.NewLead or NotificationType.LeadAssigned => ("inbox", "accent"),
+        NotificationType.DrivingLessonsToMove or NotificationType.DrivingLessonMissed => ("calendar-x", "warning"),
+        NotificationType.DrivingLessonMoved or NotificationType.DrivingWindowOffered => ("calendar", "accent"),
+        NotificationType.VehiclePaperExpiring or NotificationType.StaffPaperExpiring => ("file-text", "warning"),
+        NotificationType.VehicleMaintenanceDue => ("wrench", "warning"),
+        NotificationType.AbsenceRequested or NotificationType.AbsenceDecided => ("plane", "accent"),
+        NotificationType.StandInNamed => ("users", "accent"),
         _ => ("bell", "neutral")
     };
 }

@@ -1,0 +1,290 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The rules of the cars and of the staff: when the end of a paper and a service are reminded of, what closes the free
+    windows, who approves a vacation, and what the staff see of their hours and pay.
+*@
+<div class="settings-head">
+    <div>
+        <h2>@L["SettingsSection.Fleet"]</h2>
+        <p>@L["FleetSettings.Lead"]</p>
+    </div>
+    @if (_draft is not null && _draft != Draft.Standard)
+    {
+        <button class="link-button" type="button" @onclick="() => _draft = Draft.Standard">@L["Settings.Standard"]</button>
+    }
+</div>
+
+@if (_draft is null || _saved is null)
+{
+    @if (_loadFailure is not null)
+    {
+        <Problems Failure="_loadFailure" />
+    }
+    else
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+}
+else
+{
+    <section class="card">
+        <h3>@L["FleetSettings.Cars"]</h3>
+        <SettingRule Name="@L["FleetSettings.PaperDays"]" For="car-paper-days" Hint="@L["FleetSettings.PaperDaysCars"]" Was="@WasOf(draft => draft.CarPaperDays)">
+            <input id="car-paper-days" class="field days-list" maxlength="30" @bind="_draft.CarPaperDays" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.DaysUnit"]</span>
+        </SettingRule>
+        @Switch(L["FleetSettings.Insurance"], L["FleetSettings.InsuranceHint"], draft => draft.InsuranceCloses, (draft, on) => draft.InsuranceCloses = on)
+        <SettingRule Name="@L["FleetSettings.ServiceKm"]" For="service-km" Was="@WasOf(draft => draft.ServiceKm.ToString("N0", CultureInfo.CurrentCulture))">
+            <input id="service-km" class="field number" type="number" min="0" max="10000" step="100" @bind="_draft.ServiceKm" @bind:event="oninput" />
+            <span class="unit">@L["FleetSettings.KmUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["FleetSettings.ServiceDays"]" For="service-days" Was="@WasOf(draft => draft.ServiceDays.ToString(CultureInfo.CurrentCulture))">
+            <input id="service-days" class="field number" type="number" min="0" max="90" @bind="_draft.ServiceDays" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.DaysUnit"]</span>
+        </SettingRule>
+        @Switch(L["FleetSettings.Journal"], null, draft => draft.InstructorsKeepJournal, (draft, on) => draft.InstructorsKeepJournal = on)
+        @Switch(L["FleetSettings.Odometer"], null, draft => draft.OdometerRequired, (draft, on) => draft.OdometerRequired = on)
+        <SettingRule Name="@L["FleetSettings.CarLists"]">
+            <a class="link-button" href="settings/lists/@SchoolList.VehiclePapers">@L["FleetSettings.OpenPapers"]</a>
+            <a class="link-button" href="settings/lists/@SchoolList.VehicleWorks">@L["FleetSettings.OpenWorks"]</a>
+        </SettingRule>
+        @if (Draft.DaysOf(_draft.CarPaperDays) is null)
+        {
+            <p class="error" role="alert">@L["FleetSettings.PaperDaysRange"]</p>
+        }
+        @if (!_draft.ServiceValid)
+        {
+            <p class="error" role="alert">@L["FleetSettings.ServiceRange"]</p>
+        }
+    </section>
+
+    <section class="card">
+        <h3>@L["FleetSettings.Staff"]</h3>
+        <SettingRule Name="@L["FleetSettings.PaperDays"]" For="staff-paper-days" Hint="@L["FleetSettings.PaperDaysStaff"]" Was="@WasOf(draft => draft.StaffPaperDays)">
+            <input id="staff-paper-days" class="field days-list" maxlength="30" @bind="_draft.StaffPaperDays" @bind:event="oninput" />
+            <span class="unit">@L["ExamSettings.DaysUnit"]</span>
+        </SettingRule>
+        <SettingRule Name="@L["FleetSettings.RolesWithPapers"]" Hint="@L["FleetSettings.RolesWithPapersHint"]" Stack="true" Was="@WasOf(draft => RolesText(draft))">
+            <div class="stage-chips" role="group" aria-label="@L["FleetSettings.RolesWithPapers"]">
+                @foreach (var role in _roles)
+                {
+                    var current = role;
+                    <button class="stage-chip" type="button" aria-pressed="@(_draft.Needs(current) ? "true" : "false")" @onclick="() => _draft.Toggle(current)">@L.RoleName(current.ToString())</button>
+                }
+            </div>
+        </SettingRule>
+        @Switch(L["FleetSettings.Licence"], L["FleetSettings.InsuranceHint"], draft => draft.LicenceCloses, (draft, on) => draft.LicenceCloses = on)
+        @Switch(L["FleetSettings.Vacation"], L["FleetSettings.VacationHint"], draft => draft.VacationNeedsApproval, (draft, on) => draft.VacationNeedsApproval = on)
+        @Switch(L["FleetSettings.SeeHours"], null, draft => draft.StaffSeeHours, (draft, on) => draft.StaffSeeHours = on)
+        @Switch(L["FleetSettings.SeePay"], null, draft => draft.StaffSeePay, (draft, on) => draft.StaffSeePay = on)
+        @Switch(L["FleetSettings.CountPay"], L["FleetSettings.CountPayHint"], draft => draft.CountsPay, (draft, on) => draft.CountsPay = on)
+        <SettingRule Name="@L["FleetSettings.StaffLists"]">
+            <a class="link-button" href="settings/lists/@SchoolList.StaffPapers">@L["FleetSettings.OpenPapers"]</a>
+        </SettingRule>
+        @if (Draft.DaysOf(_draft.StaffPaperDays) is null)
+        {
+            <p class="error" role="alert">@L["FleetSettings.PaperDaysRange"]</p>
+        }
+    </section>
+
+    <Problems Failure="_failure" />
+    <SaveBar Changes="_saved.Differences(_draft)" IsBusy="_isBusy" CanSave="_draft.IsValid" OnCancel="Cancel" OnSave="SaveAsync" />
+}
+
+@code {
+    // The roles whose papers may be asked for, in the order of the chips.
+    private static readonly UserRole[] _roles =
+        [UserRole.DrivingInstructor, UserRole.TheoryInstructor, UserRole.Manager, UserRole.Administrator];
+
+    private Draft? _saved;
+    private Draft? _draft;
+    private bool _isBusy;
+    private Exception? _failure;
+    private Exception? _loadFailure;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _loadFailure = exception;
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        var settings = CreateApi().Api.V1.Settings;
+        var fleet = settings.Fleet.GetAsync();
+        var staff = settings.Staff.GetAsync();
+        await Task.WhenAll(fleet, staff);
+        _saved = Draft.From(await fleet, await staff);
+        _draft = _saved with { };
+    }
+
+    // A rule that is only on or off.
+    private RenderFragment Switch(string name, string? hint, Func<Draft, bool> read, Action<Draft, bool> write) =>
+        @<SettingRule Name="@name" Hint="@hint" Was="@WasOf(draft => read(draft) ? L["ExamSettings.On"] : L["ExamSettings.Off"])">
+            <input class="switch" type="checkbox" role="switch" aria-label="@name" checked="@read(_draft!)" @onchange="change => write(_draft!, change.Value is true)" />
+        </SettingRule>;
+
+    private string? WasOf(Func<Draft, string> text) => text(_saved!) == text(_draft!) ? null : text(_saved!);
+
+    private string RolesText(Draft draft) =>
+        string.Join(", ", _roles.Where(draft.Needs).Select(role => L.RoleName(role.ToString()))) is { Length: > 0 } names ? names : "—";
+
+    private void Cancel()
+    {
+        _draft = _saved! with { };
+        _failure = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var settings = CreateApi().Api.V1.Settings;
+            await settings.Fleet.PutAsync(_draft.ToFleet());
+            await settings.Staff.PutAsync(_draft.ToStaff());
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    // The section as the controls hold it; a record, so that a copy compares by its values.
+    private sealed record Draft
+    {
+        private const int MaxReminders = 5;
+        private const int MaxReminderDays = 180;
+
+        // The values of a school that has changed nothing, the same as the API's defaults.
+        public static Draft Standard => new();
+
+        public string CarPaperDays { get; set; } = "30, 7, 1";
+
+        public bool InsuranceCloses { get; set; } = true;
+
+        public int ServiceKm { get; set; } = 1000;
+
+        public int ServiceDays { get; set; } = 14;
+
+        public bool InstructorsKeepJournal { get; set; } = true;
+
+        public bool OdometerRequired { get; set; }
+
+        public string StaffPaperDays { get; set; } = "30, 7, 1";
+
+        // The roles as the names of the enumeration in their order, so that two drafts compare by them.
+        public string RolesWithPapers { get; set; } = NamesOf([UserRole.DrivingInstructor, UserRole.TheoryInstructor]);
+
+        public bool LicenceCloses { get; set; } = true;
+
+        public bool VacationNeedsApproval { get; set; } = true;
+
+        public bool StaffSeeHours { get; set; } = true;
+
+        public bool StaffSeePay { get; set; } = true;
+
+        public bool CountsPay { get; set; } = true;
+
+        public bool ServiceValid => ServiceKm is >= 0 and <= 10_000 && ServiceDays is >= 0 and <= 90;
+
+        public bool IsValid => ServiceValid && DaysOf(CarPaperDays) is not null && DaysOf(StaffPaperDays) is not null;
+
+        public bool Needs(UserRole role) => RolesWithPapers.Split(' ').Contains(role.ToString());
+
+        public void Toggle(UserRole role) =>
+            RolesWithPapers = NamesOf(_roles.Where(other => other == role ? !Needs(other) : Needs(other)));
+
+        public static Draft From(FleetRulesDetails? fleet, StaffRulesDetails? staff) => new()
+        {
+            CarPaperDays = TextOf(fleet?.PaperReminderDays),
+            InsuranceCloses = fleet?.ExpiredInsuranceClosesWindows ?? true,
+            ServiceKm = fleet?.MaintenanceWarningKm ?? 1000,
+            ServiceDays = fleet?.MaintenanceWarningDays ?? 14,
+            InstructorsKeepJournal = fleet?.InstructorsKeepJournal ?? true,
+            OdometerRequired = fleet?.OdometerRequired ?? false,
+            StaffPaperDays = TextOf(staff?.PaperReminderDays),
+            RolesWithPapers = NamesOf(_roles.Where(role => staff?.RolesWithPapers?.Contains(role) == true)),
+            LicenceCloses = staff?.ExpiredLicenceClosesWindows ?? true,
+            VacationNeedsApproval = staff?.VacationNeedsApproval ?? true,
+            StaffSeeHours = staff?.StaffSeeHours ?? true,
+            StaffSeePay = staff?.StaffSeePay ?? true,
+            CountsPay = staff?.CountsPay ?? true
+        };
+
+        public FleetRulesDetails ToFleet() => new()
+        {
+            PaperReminderDays = DaysOf(CarPaperDays),
+            ExpiredInsuranceClosesWindows = InsuranceCloses,
+            MaintenanceWarningKm = ServiceKm,
+            MaintenanceWarningDays = ServiceDays,
+            InstructorsKeepJournal = InstructorsKeepJournal,
+            OdometerRequired = OdometerRequired
+        };
+
+        public StaffRulesDetails ToStaff() => new()
+        {
+            PaperReminderDays = DaysOf(StaffPaperDays),
+            RolesWithPapers = [.. _roles.Where(Needs).Select(role => (UserRole?)role)],
+            ExpiredLicenceClosesWindows = LicenceCloses,
+            VacationNeedsApproval = VacationNeedsApproval,
+            StaffSeeHours = StaffSeeHours,
+            StaffSeePay = StaffSeePay,
+            CountsPay = CountsPay
+        };
+
+        public int Differences(Draft other) =>
+            new[]
+            {
+                CarPaperDays != other.CarPaperDays,
+                InsuranceCloses != other.InsuranceCloses,
+                ServiceKm != other.ServiceKm,
+                ServiceDays != other.ServiceDays,
+                InstructorsKeepJournal != other.InstructorsKeepJournal,
+                OdometerRequired != other.OdometerRequired,
+                StaffPaperDays != other.StaffPaperDays,
+                RolesWithPapers != other.RolesWithPapers,
+                LicenceCloses != other.LicenceCloses,
+                VacationNeedsApproval != other.VacationNeedsApproval,
+                StaffSeeHours != other.StaffSeeHours,
+                StaffSeePay != other.StaffSeePay,
+                CountsPay != other.CountsPay
+            }.Count(changed => changed);
+
+        // The days of a list such as "30, 7, 1", the longest first, or nothing if a part of it is not a fitting number.
+        public static List<int?>? DaysOf(string text)
+        {
+            var parts = text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries);
+            var days = parts.Select(part => int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var day) ? day : -1).ToList();
+
+            return days.Any(day => day is < 0 or > MaxReminderDays) || days.Distinct().Count() > MaxReminders
+                ? null
+                : [.. days.Distinct().OrderDescending().Select(day => (int?)day)];
+        }
+
+        private static string TextOf(IEnumerable<int?>? days) => string.Join(", ", days ?? []);
+
+        private static string NamesOf(IEnumerable<UserRole> roles) => string.Join(' ', roles);
+    }
+}

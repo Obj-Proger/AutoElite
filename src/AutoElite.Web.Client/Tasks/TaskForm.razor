@@ -1,0 +1,257 @@
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A new task, or the words, the term and the rest of an existing one. An administrator gives tasks to all the staff, a
+    manager to those of their branches, and an instructor only to themselves, so the choice of people shows only to the
+    first two.
+*@
+<Dialog IsOpen="IsOpen" Class="task-dialog" Title="@(Task is null ? L["Tasks.NewTitle"] : L["Tasks.EditTitle"])" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <label class="label" for="task-title">@L["Tasks.What"]</label>
+        <input id="task-title" class="field" maxlength="200" @bind="_title" @bind:event="oninput" />
+        <label class="label" for="task-text">@L["Tasks.Details"]</label>
+        <InputTextArea id="task-text" class="field area short" maxlength="4000" placeholder="@L["Tasks.Optional"]" @bind-Value="_text" />
+        @if (Task is null && Staff.Count > 0)
+        {
+            <label class="label" for="task-assignee">@L["Tasks.Assignee"]</label>
+            <select id="task-assignee" class="field" @bind="_assignee">
+                @foreach (var person in Staff)
+                {
+                    <option value="@person.Id">@person.Name</option>
+                }
+            </select>
+        }
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="task-day">@L["Tasks.DueDay"]</label>
+                <InputDate id="task-day" class="field" @bind-Value="_moment.Day" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="task-time">@L["Tasks.DueTime"]</label>
+                <InputDate id="task-time" class="field" Type="InputDateType.Time" @bind-Value="_moment.Start" />
+            </div>
+        </div>
+        <span class="label" id="task-priority">@L["Tasks.Priority"]</span>
+        <div class="segments" role="group" aria-labelledby="task-priority">
+            @foreach (var priority in _priorities)
+            {
+                <button type="button" aria-pressed="@(_priority == priority ? "true" : "false")" @onclick="() => _priority = priority">@L.PriorityName(priority)</button>
+            }
+        </div>
+        <label class="label" for="task-repeat">@L["Tasks.Repeat"]</label>
+        <select id="task-repeat" class="field" @bind="_recurrence">
+            @foreach (var recurrence in _recurrences)
+            {
+                <option value="@recurrence">@L.RecurrenceName(recurrence)</option>
+            }
+        </select>
+        @if (Staff.Count > 0)
+        {
+            <label class="label" for="task-watchers">@L["Tasks.Watchers"]</label>
+            <select id="task-watchers" class="field" value="" @onchange="AddWatcher">
+                <option value="">@(_watchers.Count == 0 ? L["Tasks.Nobody"] : L["Tasks.AddWatcher"])</option>
+                @foreach (var person in Staff.Where(person => person.Id is { } id && !_watchers.Contains(id) && id.ToString() != _assignee))
+                {
+                    <option value="@person.Id">@person.Name</option>
+                }
+            </select>
+            @if (_watchers.Count > 0)
+            {
+                <div class="chips">
+                    @foreach (var watcher in _watchers)
+                    {
+                        var current = watcher;
+                        <button class="chip-remove" type="button" title="@L["Tasks.RemoveWatcher"]" @onclick="() => _watchers.Remove(current)">
+                            @NameOf(current)
+                            <Icon Name="x" Class="small" />
+                        </button>
+                    }
+                </div>
+            }
+        }
+        @if (_kinds.Count > 0)
+        {
+            <SubjectPicker Kinds="_kinds" Value="_subject" Name="@_subjectName" OnChange="change => (_subject, _subjectName) = change" />
+        }
+        @if (Task is null)
+        {
+            <FilesField @ref="_files" OwnerKind="EntityKind.StaffTask" />
+        }
+        @if (Staff.Count > 0)
+        {
+            <SettingRule Name="@L["Tasks.Review"]" Hint="@L["Tasks.ReviewHint"]">
+                <input class="switch" type="checkbox" role="switch" aria-label="@L["Tasks.Review"]" @bind="_needsReview" />
+            </SettingRule>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="OnClose">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_title) || DueAt is null)">@(Task is null ? L["Tasks.Set"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    // A task is due by the evening of the next day unless another term is chosen.
+    private static readonly TimeOnly _evening = new(18, 0);
+
+    private static readonly TaskPriority[] _priorities = [TaskPriority.Normal, TaskPriority.High, TaskPriority.Urgent];
+
+    private static readonly TaskRecurrence[] _recurrences =
+        [TaskRecurrence.None, TaskRecurrence.Daily, TaskRecurrence.Weekly, TaskRecurrence.Monthly];
+
+    private readonly MomentDraft _moment = new();
+    private IReadOnlyList<EntityKind> _kinds = [];
+    private List<Guid> _watchers = [];
+    private Dictionary<Guid, string?> _watcherNames = [];
+    private FilesField? _files;
+    private string? _title;
+    private string? _text;
+    private string _assignee = string.Empty;
+    private Guid? _userId;
+    private TaskPriority _priority;
+    private TaskRecurrence _recurrence;
+    private EntityReference? _subject;
+    private string? _subjectName;
+    private bool _needsReview;
+    private Guid? _savedId;
+    private bool _isBusy;
+    private bool _wasOpen;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the task to change, or <see langword="null"/> for a new one.</summary>
+    [Parameter]
+    public StaffTaskDetails? Task { get; set; }
+
+    /// <summary>Gets or sets whom the user may give tasks to; none for one who sets them only to themselves.</summary>
+    [Parameter]
+    public IReadOnlyList<StaffItem> Staff { get; set; } = [];
+
+    /// <summary>Gets or sets who gets a new task at first; the user when not set.</summary>
+    [Parameter]
+    public Guid? AssigneeId { get; set; }
+
+    /// <summary>Gets or sets what a new task is about at first.</summary>
+    [Parameter]
+    public EntityReference? Subject { get; set; }
+
+    /// <summary>Gets or sets the name of what a new task is about at first.</summary>
+    [Parameter]
+    public string? SubjectName { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the task is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private DateTimeOffset? DueAt => _moment.StartIn(Time.LocalTimeZone);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) ? userId : null;
+        _kinds = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager)
+            ? [EntityKind.Contract, EntityKind.Vehicle, EntityKind.Lead, EntityKind.StudyGroup]
+            : user.IsInRole(WebRoles.TheoryInstructor) ? [EntityKind.StudyGroup] : [EntityKind.Vehicle];
+        (_failure, _savedId) = (null, null);
+        (_title, _text) = (Task?.Title, Task?.Description);
+        _assignee = (Task?.AssigneeId ?? AssigneeId ?? _userId)?.ToString() ?? string.Empty;
+        _priority = Task?.Priority ?? TaskPriority.Normal;
+        _recurrence = Task?.Recurrence ?? TaskRecurrence.None;
+        _needsReview = Task?.NeedsReview ?? false;
+        (_subject, _subjectName) = Task is null ? (Subject, SubjectName) : (Task.Subject, Task.SubjectName);
+        _watcherNames = (Task?.Watchers ?? []).Where(watcher => watcher.Id is not null).ToDictionary(watcher => watcher.Id!.Value, watcher => watcher.Name);
+        _watchers = [.. _watcherNames.Keys];
+        if (Task?.DueAtUtc is { } due)
+            _moment.Fill(due, null, Time.LocalTimeZone);
+        else
+            (_moment.Day, _moment.Start) = (Time.Today().AddDays(1), _evening);
+    }
+
+    private void AddWatcher(ChangeEventArgs change)
+    {
+        if (Guid.TryParse(change.Value?.ToString(), out var id) && !_watchers.Contains(id))
+            _watchers.Add(id);
+    }
+
+    private string NameOf(Guid id) =>
+        ScheduleTexts.ShortName(Staff.FirstOrDefault(person => person.Id == id)?.Name ?? _watcherNames.GetValueOrDefault(id));
+
+    private async Task SaveAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            var tasks = CreateApi().Api.V1.StaffTasks;
+            var text = string.IsNullOrWhiteSpace(_text) ? null : _text.Trim();
+            if (Task?.Id is { } taskId)
+            {
+                await tasks[taskId].PutAsync(new UpdateStaffTaskCommand
+                {
+                    TaskId = taskId,
+                    Title = _title?.Trim(),
+                    Description = text,
+                    DueAtUtc = DueAt,
+                    SubjectKind = _subject?.Kind,
+                    SubjectId = _subject?.Id,
+                    Recurrence = _recurrence,
+                    Priority = _priority,
+                    NeedsReview = _needsReview,
+                    WatcherIds = [.. _watchers.Select(id => (Guid?)id)]
+                });
+            }
+            else
+            {
+                // A file that could not be attached is tried again without setting the task twice.
+                _savedId ??= (await tasks.PostAsync(new CreateStaffTaskCommand
+                {
+                    Title = _title?.Trim(),
+                    Description = text,
+                    AssigneeId = Guid.TryParse(_assignee, out var assigneeId) ? assigneeId : _userId,
+                    DueAtUtc = DueAt,
+                    SubjectKind = _subject?.Kind,
+                    SubjectId = _subject?.Id,
+                    Recurrence = _recurrence,
+                    Priority = _priority,
+                    NeedsReview = _needsReview,
+                    WatcherIds = [.. _watchers.Select(id => (Guid?)id)]
+                }))?.Id;
+                if (_savedId is { } savedId && _files is not null)
+                    await _files.AttachAsync(savedId);
+            }
+
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

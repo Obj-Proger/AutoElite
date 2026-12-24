@@ -1,0 +1,439 @@
+@page "/pay"
+@attribute [Authorize(Roles = WebRoles.Administrator)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.JSInterop
+@using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The hours of the staff for a month and what they are paid for them. The hours count themselves from the lessons that took
+    place, the exams and the burnt bookings; the rates turn them into money, and an addition or a deduction with its reason
+    corrects the sum. A closed month does not change any more: a later change of an old lesson goes to the next month.
+*@
+<PageHeader Title="@L["Menu.Pay"]">
+    @if (_month is { MayClose: true })
+    {
+        <button class="button" type="button" @onclick="() => _open = Window.Close">
+            <Icon Name="lock" Class="small" />
+            @string.Format(CultureInfo.CurrentCulture, L["Pay.CloseMonth"], _shown.ToString("MMMM", CultureInfo.CurrentCulture))
+        </button>
+    }
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <MonthPicker Month="_shown" Last="_last" OnChange="month => Go(month: month)">
+            @if (_month is not null)
+            {
+                <span class="badge @(_month.ClosedAtUtc is null ? "accent" : "success")">@(_month.ClosedAtUtc is null ? L["Pay.Open"] : L["Pay.Closed"])</span>
+            }
+        </MonthPicker>
+        <div class="filters-actions">
+            @if (_branches.Count > 1)
+            {
+                <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch" @onchange="change => Go(branch: change.Value as string ?? string.Empty)">
+                    <option value="">@L["Leads.AnyBranch"]</option>
+                    @foreach (var branch in _branches)
+                    {
+                        <option value="@branch.Id">@branch.Name</option>
+                    }
+                </select>
+            }
+            <button class="button secondary" type="button" disabled="@(_isBusy || _month is null)" @onclick="ExportAsync">
+                <Icon Name="download" Class="small" />
+                @L["Pay.Export"]
+            </button>
+        </div>
+    </div>
+    <Problems Failure="_failure" />
+
+    @if (_month is null)
+    {
+        @if (_failure is null)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+    }
+    else if (Staff.Count == 0)
+    {
+        <p class="secondary">@L["Pay.NoStaff"]</p>
+    }
+    else
+    {
+        <div class="record">
+            <div class="record-main">
+                <div class="table-wrap">
+                    <table class="table pay-table">
+                        <thead>
+                            <tr>
+                                <th>@L["Staff.Person"]</th>
+                                <th class="number" data-priority="medium">@L["Pay.DrivingColumn"]</th>
+                                <th class="number" data-priority="medium">@L["Pay.TheoryColumn"]</th>
+                                <th class="number" data-priority="medium">@L["Pay.ExamsColumn"]</th>
+                                <th class="number" data-priority="medium">@L["Pay.BurntColumn"]</th>
+                                @if (CountsPay)
+                                {
+                                    <th class="number">@L["Pay.Total"]</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sheet in Staff)
+                            {
+                                var current = sheet;
+                                <tr class="@(current.UserId == Chosen?.UserId ? "selected" : null)">
+                                    <td>
+                                        <button class="cell-person row-link" type="button" aria-pressed="@(current.UserId == Chosen?.UserId ? "true" : "false")" @onclick="() => Go(user: current.UserId)">
+                                            <Avatar Name="@current.Name" PhotoId="current.PhotoDocumentId" Size="small" />
+                                            <span class="cell-text">
+                                                <span class="cell-title">@ScheduleTexts.ShortName(current.Name)</span>
+                                                <span class="caption">@RolesOf(current)</span>
+                                            </span>
+                                        </button>
+                                    </td>
+                                    <td class="number" data-priority="medium">@Hours(current.DrivingHours)</td>
+                                    <td class="number" data-priority="medium">@Hours(current.TheoryHours)</td>
+                                    <td class="number" data-priority="medium">@Hours(current.ExamHours)</td>
+                                    <td class="number" data-priority="medium">@Hours(current.BurntHours)</td>
+                                    @if (CountsPay)
+                                    {
+                                        <td class="number">
+                                            @if (current.LacksRate == true)
+                                            {
+                                                <span class="tone warning" title="@L["Pay.LacksRate"]"><Icon Name="triangle-alert" Class="small" /></span>
+                                            }
+                                            <strong>@ContractTexts.Sum(current.Total, _month.Currency)</strong>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>@L["Pay.Sum"]</th>
+                                <td class="number" data-priority="medium">@Hours(Staff.Sum(sheet => sheet.DrivingHours))</td>
+                                <td class="number" data-priority="medium">@Hours(Staff.Sum(sheet => sheet.TheoryHours))</td>
+                                <td class="number" data-priority="medium">@Hours(Staff.Sum(sheet => sheet.ExamHours))</td>
+                                <td class="number" data-priority="medium">@Hours(Staff.Sum(sheet => sheet.BurntHours))</td>
+                                @if (CountsPay)
+                                {
+                                    <td class="number tone accent">@ContractTexts.Sum(Staff.Sum(sheet => sheet.Total), _month.Currency)</td>
+                                }
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            @if (Chosen is { } chosen)
+            {
+                <aside class="record-side">
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title">@ScheduleTexts.ShortName(chosen.Name)</h2>
+                            @if (CountsPay)
+                            {
+                                <button class="link-button" type="button" @onclick="() => _open = Window.Rates">@L["Pay.Rates"]</button>
+                            }
+                        </div>
+                        <PayLines Sheet="chosen" Currency="@_month.Currency" />
+                        <div class="card-buttons">
+                            <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="OpenWorkAsync">@L["Pay.Lessons"]</button>
+                            @if (CountsPay && _month.ClosedAtUtc is null)
+                            {
+                                <button class="button secondary small" type="button" @onclick="OpenAdjustment">@L["Pay.Adjust"]</button>
+                            }
+                        </div>
+                    </section>
+                </aside>
+            }
+        </div>
+    }
+</section>
+
+<PayRatesDialog Sheet="@(_open == Window.Rates ? Chosen : null)" Currency="@_month?.Currency" OnClose="Close" OnSaved="LoadAsync" />
+
+<Dialog IsOpen="_open == Window.Work" Class="wide" Title="@string.Format(CultureInfo.CurrentCulture, L["Pay.WorkOf"], ScheduleTexts.ShortName(Chosen?.Name))" OnClose="Close">
+    @if (_work?.Adjustments is { Count: > 0 } adjustments)
+    {
+        <ul class="doc-rows">
+            @foreach (var adjustment in adjustments)
+            {
+                var current = adjustment;
+                <li class="doc-row">
+                    <span class="cell-text grow">
+                        <span class="cell-title">@(current.Amount < 0 ? L["Pay.Deduction"] : L["Pay.Addition"])</span>
+                        <span class="caption">@current.Reason</span>
+                    </span>
+                    <span>@ContractTexts.Sum(current.Amount, _month?.Currency)</span>
+                    @if (_month?.ClosedAtUtc is null)
+                    {
+                        <button class="icon-button" type="button" disabled="@_isBusy" aria-label="@L["Papers.Delete"]" title="@L["Papers.Delete"]" @onclick="() => DeleteAdjustmentAsync(current)">
+                            <Icon Name="x" Class="small" />
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    <PayWorkList Lessons="@(_work?.Lessons ?? [])" />
+    <div class="dialog-actions">
+        <button class="button secondary" type="button" @onclick="Close">@L["Dialog.Close"]</button>
+    </div>
+</Dialog>
+
+<Dialog IsOpen="_open == Window.Adjustment" Title="@L["Pay.Adjust"]" OnClose="Close">
+    <EditForm class="form" Model="this" OnSubmit="AdjustAsync">
+        <div class="segments stretch" role="group" aria-label="@L["Pay.Adjust"]">
+            <button type="button" aria-pressed="@(_isDeduction ? "false" : "true")" @onclick="() => _isDeduction = false">@L["Pay.Addition"]</button>
+            <button type="button" aria-pressed="@(_isDeduction ? "true" : "false")" @onclick="() => _isDeduction = true">@L["Pay.Deduction"]</button>
+        </div>
+        <label class="label" for="adjust-sum">@string.Format(CultureInfo.CurrentCulture, L["Pay.AmountIn"], Money.Symbol(_month?.Currency ?? string.Empty))</label>
+        <input id="adjust-sum" class="field" type="number" min="0.01" step="0.01" @bind="_amount" @bind:event="oninput" />
+        <label class="label" for="adjust-reason">@L["Pay.Reason"]</label>
+        <input id="adjust-reason" class="field" maxlength="200" placeholder="@L["Pay.ReasonExample"]" @bind="_reason" @bind:event="oninput" />
+        <Problems Failure="_dialogFailure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="Close">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || _amount is not > 0 || string.IsNullOrWhiteSpace(_reason))">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+<Dialog IsOpen="_open == Window.Close" Title="@string.Format(CultureInfo.CurrentCulture, L["Pay.CloseTitle"], PayTexts.MonthName(_shown))" OnClose="Close">
+    <p>@L["Pay.CloseText"]</p>
+    @if (Unmarked > 0)
+    {
+        <p class="note warning">@string.Format(CultureInfo.CurrentCulture, L["Pay.Unmarked"], L.Lessons(Unmarked))</p>
+    }
+    <Problems Failure="_dialogFailure" />
+    <div class="dialog-actions">
+        <button class="button secondary" type="button" @onclick="Close">@L["LeadCard.Cancel"]</button>
+        <button class="button" type="button" disabled="@_isBusy" @onclick="CloseMonthAsync">@(Unmarked > 0 ? L["Pay.CloseAnyway"] : L["Pay.CloseSubmit"])</button>
+    </div>
+</Dialog>
+
+@code {
+    private enum Window
+    {
+        None,
+        Rates,
+        Work,
+        Adjustment,
+        Close
+    }
+
+    private PayMonthDetails? _month;
+    private PayWork? _work;
+    private List<BranchItem> _branches = [];
+    private DateOnly _shown;
+    private DateOnly _last;
+    private (DateOnly, string?)? _loaded;
+    private Window _open;
+    private bool _isDeduction;
+    private double? _amount;
+    private string? _reason;
+    private bool _isBusy;
+    private Exception? _failure;
+    private Exception? _dialogFailure;
+
+    /// <summary>Gets or sets the month in the address, such as 2027-01.</summary>
+    [SupplyParameterFromQuery(Name = "month")]
+    public string? Month { get; set; }
+
+    /// <summary>Gets or sets the branch of the staff.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets whose pay is open beside the table.</summary>
+    [SupplyParameterFromQuery(Name = "user")]
+    public Guid? User { get; set; }
+
+    private List<PaySheet> Staff => _month?.Staff ?? [];
+
+    private bool CountsPay => _month?.CountsPay == true;
+
+    private PaySheet? Chosen => Staff.FirstOrDefault(sheet => sheet.UserId == User) ?? Staff.FirstOrDefault();
+
+    private int Unmarked => Staff.Sum(sheet => sheet.UnmarkedLessons ?? 0);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _last = PayMonths.Of(Time.Today());
+        _shown = PayMonths.Parse(Month, _last);
+        if (_loaded == (_shown, Branch))
+            return;
+
+        _loaded = (_shown, Branch);
+        _month = null;
+        await Task.WhenAll(LoadAsync(), LoadBranchesAsync());
+    }
+
+    private async Task LoadAsync()
+    {
+        _failure = null;
+        var asked = (_shown, Branch);
+        try
+        {
+            var month = await CreateApi().Api.V1.Pay.GetAsync(request =>
+            {
+                request.QueryParameters.Month = PathTexts.DateOf(_shown);
+                request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
+            });
+            if (asked == (_shown, Branch))
+                _month = month;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private async Task LoadBranchesAsync()
+    {
+        if (_branches.Count > 0)
+            return;
+
+        try
+        {
+            _branches = await CreateApi().Api.V1.Branches.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The pay is shown without the choice of a branch.
+        }
+    }
+
+    private void Go(DateOnly? month = null, string? branch = null, Guid? user = null) =>
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["month"] = month is { } other ? other.ToString("yyyy-MM", CultureInfo.InvariantCulture) : Month,
+                ["branch"] = branch is null ? Branch : branch.Length == 0 ? null : branch,
+                ["user"] = user ?? User
+            }),
+            replace: true);
+
+    private void Close()
+    {
+        _open = Window.None;
+        _dialogFailure = null;
+    }
+
+    private void OpenAdjustment()
+    {
+        (_isDeduction, _amount, _reason) = (false, null, null);
+        _open = Window.Adjustment;
+    }
+
+    private async Task OpenWorkAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            await ReadWorkAsync();
+            _open = Window.Work;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ReadWorkAsync() => _work = await CreateApi().Api.V1.Pay.Work.GetAsync(request =>
+    {
+        request.QueryParameters.Month = PathTexts.DateOf(_shown);
+        request.QueryParameters.UserId = Chosen?.UserId;
+    });
+
+    private Task AdjustAsync() => ChangeAsync(async () =>
+    {
+        await CreateApi().Api.V1.Pay.Adjustments.PostAsync(new AddPayAdjustmentCommand
+        {
+            UserId = Chosen?.UserId,
+            Month = PathTexts.DateOf(_shown),
+            Amount = _isDeduction ? -_amount : _amount,
+            Reason = _reason?.Trim()
+        });
+        Close();
+    });
+
+    private Task DeleteAdjustmentAsync(PayAdjustmentItem adjustment) => ChangeAsync(async () =>
+    {
+        if (adjustment.Id is { } id)
+            await CreateApi().Api.V1.Pay.Adjustments[id].DeleteAsync();
+        await ReadWorkAsync();
+    });
+
+    private Task CloseMonthAsync() => ChangeAsync(async () =>
+    {
+        await CreateApi().Api.V1.Pay.Close.PostAsync(new ClosePayMonthCommand { Month = PathTexts.DateOf(_shown), WithUnmarked = Unmarked > 0 });
+        Close();
+    });
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        _isBusy = true;
+        _dialogFailure = null;
+        try
+        {
+            await change();
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _dialogFailure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ExportAsync()
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await using var stream = await CreateApi().Api.V1.Pay.Export.GetAsync(request =>
+            {
+                request.QueryParameters.Month = PathTexts.DateOf(_shown);
+                request.QueryParameters.Format = ReportFormat.Excel;
+                request.QueryParameters.BranchId = Guid.TryParse(Branch, out var branchId) ? branchId : null;
+            });
+            if (stream is null)
+                return;
+
+            using var reference = new DotNetStreamReference(stream, leaveOpen: true);
+            await JS.InvokeVoidAsync(
+                "autoElitePage.saveFile",
+                string.Create(CultureInfo.InvariantCulture, $"{L["Menu.Pay"].Value} {_shown:yyyy-MM}.xlsx"),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                reference);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string Hours(double? hours) => hours is > 0 ? ScheduleTexts.Number(hours) : "—";
+
+    private string RolesOf(PaySheet sheet) =>
+        string.Join(", ", (sheet.Roles ?? []).Where(role => role is not (null or UserRole.Student)).Select(role => L.RoleName(role!.Value.ToString())));
+}

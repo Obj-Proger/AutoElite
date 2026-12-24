@@ -1,0 +1,314 @@
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A task with its files and comments. Who does it takes it into work and completes it; who set it changes it, gives it to
+    someone else and checks it when it asks for a check; who watches it reads and comments.
+*@
+<Dialog IsOpen="TaskId is not null && !_isEditing" Class="task-dialog" Title="@(_task?.Title ?? L["Tasks.Task"])" OnClose="OnClose">
+    <Heading>
+        @if (_task is not null)
+        {
+            <div class="task-heading">
+                <span class="badge @TaskTexts.ToneOf(_task.Status)">@L.TaskStatusName(_task.Status)</span>
+                @if (_task.Priority is TaskPriority.High or TaskPriority.Urgent)
+                {
+                    <span class="badge @TaskTexts.ToneOf(_task.Priority)">@L.PriorityName(_task.Priority)</span>
+                }
+                @if (_task.Rights?.MayEdit == true && _task.Status != StaffTaskStatus.Done)
+                {
+                    <button class="link-button" type="button" @onclick="() => _isEditing = true">@L["LeadCard.Change"]</button>
+                }
+            </div>
+        }
+    </Heading>
+    <ChildContent>
+        @if (_task is null)
+        {
+            <Problems Failure="_failure" />
+            @if (_failure is null)
+            {
+                <p class="secondary">@L["Layout.Loading"]</p>
+            }
+        }
+        else
+        {
+            <div class="form">
+                @if (!string.IsNullOrWhiteSpace(_task.Description))
+                {
+                    <p class="task-text secondary">@_task.Description</p>
+                }
+                <dl class="facts">
+                    <dt>@L["Tasks.Assignee"]</dt>
+                    <dd>@_task.AssigneeName</dd>
+                    <dt>@L["Tasks.Due"]</dt>
+                    <dd><span class="tone @TaskTexts.DueTone(_task.Status, _task.DueAtUtc, Time.GetLocalNow())">@L.DueText(_task.DueAtUtc, Time.GetLocalNow(), isLong: true)</span></dd>
+                    @if (_task.Subject is { } subject && !string.IsNullOrEmpty(_task.SubjectName))
+                    {
+                        <dt>@L["Tasks.LinkedTo"]</dt>
+                        <dd>
+                            @if (MayOpen(subject.Kind))
+                            {
+                                <button class="link-button" type="button" @onclick="() => OpenSubjectAsync(subject)">@_task.SubjectName</button>
+                            }
+                            else
+                            {
+                                @_task.SubjectName
+                            }
+                        </dd>
+                    }
+                    @if (_task.Recurrence is not (null or TaskRecurrence.None))
+                    {
+                        <dt>@L["Tasks.Repeat"]</dt>
+                        <dd>@L.RecurrenceName(_task.Recurrence)</dd>
+                    }
+                    <dt>@L["Tasks.SetBy"]</dt>
+                    <dd>@(_task.CreatedByName ?? L["Tasks.System"])</dd>
+                    @if (_task.Watchers is { Count: > 0 } watchers)
+                    {
+                        <dt>@L["Tasks.Watchers"]</dt>
+                        <dd>@string.Join(", ", watchers.Select(watcher => ScheduleTexts.ShortName(watcher.Name)))</dd>
+                    }
+                </dl>
+
+                @if (_isHandingOver)
+                {
+                    <label class="label" for="task-new-assignee">@L["Tasks.HandOverTo"]</label>
+                    <div class="inline">
+                        <select id="task-new-assignee" class="field grow" @bind="_assignee">
+                            <option value="">@L["Tasks.ChoosePerson"]</option>
+                            @foreach (var person in Staff.Where(person => person.Id != _task.AssigneeId))
+                            {
+                                <option value="@person.Id">@person.Name</option>
+                            }
+                        </select>
+                        <button class="button" type="button" disabled="@(_isBusy || _assignee.Length == 0)" @onclick="HandOverAsync">@L["Tasks.HandOver"]</button>
+                    </div>
+                }
+
+                <FilesField @key="_task.Id" OwnerKind="EntityKind.StaffTask" OwnerId="_task.Id" CanEdit="_task.Rights?.MaySee == true" AttachesAtOnce="true" />
+
+                @if (_task.Comments is { Count: > 0 } comments)
+                {
+                    <ul class="doc-rows">
+                        @foreach (var comment in comments)
+                        {
+                            <li class="doc-row">
+                                <Avatar Name="@comment.AuthorName" Size="small" />
+                                <span class="cell-text">
+                                    <span class="task-text">@comment.Text</span>
+                                    <span class="caption">@ScheduleTexts.ShortName(comment.AuthorName), @WhenOf(comment.WrittenAtUtc)</span>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                }
+                <EditForm class="inline" Model="this" OnSubmit="CommentAsync">
+                    <input class="field grow" maxlength="2000" placeholder="@L["Tasks.Comment"]" aria-label="@L["Tasks.Comment"]" @bind="_comment" @bind:event="oninput" />
+                    <button class="button secondary" type="submit" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_comment))">@L["Tasks.Send"]</button>
+                </EditForm>
+                <Problems Failure="_failure" />
+                <div class="dialog-actions">
+                    @if (_task.Rights?.MayEdit == true && _task.Status != StaffTaskStatus.Done && Staff.Count > 0)
+                    {
+                        <button class="link-button dialog-aside" type="button" @onclick="() => _isHandingOver = !_isHandingOver">@L["Tasks.HandOver"]</button>
+                    }
+                    @if (_task.Status == StaffTaskStatus.OnReview && _task.Rights?.MayReview == true)
+                    {
+                        <button class="button secondary" type="button" disabled="@_isBusy" @onclick="ReturnAsync">@L["Tasks.Return"]</button>
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="CompleteAsync">
+                            <Icon Name="check" Class="small" />
+                            @L["Tasks.Accept"]
+                        </button>
+                    }
+                    else if (_task.Rights?.MayWork == true && _task.Status == StaffTaskStatus.Done)
+                    {
+                        <button class="button secondary" type="button" disabled="@_isBusy" @onclick="ReopenAsync">@L["Tasks.Reopen"]</button>
+                    }
+                    else if (_task.Rights?.MayWork == true && _task.Status is StaffTaskStatus.New or StaffTaskStatus.InProgress)
+                    {
+                        @if (_task.Status == StaffTaskStatus.New)
+                        {
+                            <button class="button secondary" type="button" disabled="@_isBusy" @onclick="StartAsync">@L["Tasks.Start"]</button>
+                        }
+                        <button class="button" type="button" disabled="@_isBusy" @onclick="CompleteAsync">
+                            <Icon Name="check" Class="small" />
+                            @(_task.NeedsReview == true && _task.Rights?.MayReview != true ? L["Tasks.ToReview"] : L["Tasks.Complete"])
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </ChildContent>
+</Dialog>
+<TaskForm IsOpen="@(TaskId is not null && _isEditing)" Task="_task" Staff="Staff" OnClose="() => _isEditing = false" OnSaved="EditedAsync" />
+
+@code {
+    private StaffTaskDetails? _task;
+    private ClaimsPrincipal _user = new();
+    private Guid? _readId;
+    private string _comment = string.Empty;
+    private string _assignee = string.Empty;
+    private bool _isEditing;
+    private bool _isHandingOver;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the task, or <see langword="null"/> when the dialog is closed.</summary>
+    [Parameter]
+    public Guid? TaskId { get; set; }
+
+    /// <summary>Gets or sets whom the user may give tasks to; none for one who sets them only to themselves.</summary>
+    [Parameter]
+    public IReadOnlyList<StaffItem> Staff { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told when the task changed, so that the list reads it again.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (TaskId == _readId)
+            return;
+
+        _readId = TaskId;
+        _task = null;
+        _failure = null;
+        _comment = string.Empty;
+        (_isEditing, _isHandingOver) = (false, false);
+        if (TaskId is null)
+            return;
+
+        if (AuthenticationState is not null)
+            _user = (await AuthenticationState).User;
+        await RunAsync(ReadAsync);
+    }
+
+    private async Task ReadAsync()
+    {
+        if (TaskId is { } id)
+            _task = await CreateApi().Api.V1.StaffTasks[id].GetAsync();
+    }
+
+    private Task StartAsync() => ChangeAsync(id => CreateApi().Api.V1.StaffTasks[id].Start.PostAsync());
+
+    private Task ReopenAsync() => ChangeAsync(id => CreateApi().Api.V1.StaffTasks[id].Reopen.PostAsync());
+
+    private async Task CompleteAsync()
+    {
+        await ChangeAsync(id => CreateApi().Api.V1.StaffTasks[id].Complete.PostAsync());
+        if (_failure is null && _task?.Status == StaffTaskStatus.Done)
+            await OnClose.InvokeAsync();
+    }
+
+    // What is written in the field of the comment goes along as the reason of the return.
+    private Task ReturnAsync() => ChangeAsync(async id =>
+    {
+        await CreateApi().Api.V1.StaffTasks[id].Return.PostAsync(new ReturnStaffTaskCommand
+        {
+            TaskId = id,
+            Reason = string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim()
+        });
+        _comment = string.Empty;
+    });
+
+    private Task CommentAsync() => ChangeAsync(async id =>
+    {
+        await CreateApi().Api.V1.StaffTasks[id].Comments.PostAsync(new AddStaffTaskCommentCommand { TaskId = id, Text = _comment.Trim() });
+        _comment = string.Empty;
+    });
+
+    private Task HandOverAsync() => ChangeAsync(async id =>
+    {
+        if (!Guid.TryParse(_assignee, out var assigneeId))
+            return;
+
+        await CreateApi().Api.V1.StaffTasks[id].Assignee.PutAsync(new ReassignStaffTaskCommand { TaskId = id, AssigneeId = assigneeId });
+        (_isHandingOver, _assignee) = (false, string.Empty);
+    });
+
+    private async Task EditedAsync()
+    {
+        _isEditing = false;
+        await ChangeAsync(_ => Task.CompletedTask);
+    }
+
+    private Task ChangeAsync(Func<Guid, Task> change) => RunAsync(async () =>
+    {
+        if (TaskId is not { } id)
+            return;
+
+        await change(id);
+        await ReadAsync();
+        await OnChanged.InvokeAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private bool IsOffice => _user.IsInRole(WebRoles.Administrator) || _user.IsInRole(WebRoles.Manager);
+
+    // The pages the user may open: the office all of them, an instructor those of their own work.
+    private bool MayOpen(EntityKind? kind) => kind switch
+    {
+        EntityKind.Contract or EntityKind.User or EntityKind.Lead => IsOffice,
+        EntityKind.Vehicle => IsOffice || _user.IsInRole(WebRoles.DrivingInstructor),
+        EntityKind.StudyGroup => IsOffice || _user.IsInRole(WebRoles.TheoryInstructor),
+        _ => false
+    };
+
+    private Task OpenSubjectAsync(EntityReference subject) => RunAsync(async () =>
+    {
+        var page = subject.Kind switch
+        {
+            EntityKind.Vehicle => $"vehicles/{subject.Id}",
+            EntityKind.Lead => $"leads/{subject.Id}",
+            EntityKind.StudyGroup => $"groups/{subject.Id}",
+            EntityKind.User => $"staff/{subject.Id}",
+            _ when subject.Id is { } id && await CreateApi().Api.V1.Contracts[id].GetAsync() is { } contract =>
+                $"students/{contract.StudentId}?contract={id}",
+            _ => null
+        };
+        if (page is not null)
+            Navigation.NavigateTo(page);
+    });
+
+    private string WhenOf(DateTimeOffset? moment)
+    {
+        var local = (moment ?? Time.GetUtcNow()).ToLocalTime().DateTime;
+        var day = DateOnly.FromDateTime(local);
+        var time = local.ToString("t", CultureInfo.CurrentCulture);
+
+        return day == Time.Today() ? time : $"{Days.Of(day, Time.Today())}, {time}";
+    }
+}

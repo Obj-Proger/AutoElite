@@ -1,0 +1,85 @@
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The papers with a term of a car or of a member of the staff: the current ones, the most urgent first, and those
+    replaced by later ones behind a button. A paper opens in its dialog with its files.
+*@
+<section class="card">
+    <div class="card-heading">
+        <h2 class="title with-icon"><Icon Name="file-text" />@L["Papers.Title"]</h2>
+        @if (CanEdit)
+        {
+            <button class="link-button" type="button" @onclick="OnAdd">@L["Papers.Add"]</button>
+        }
+    </div>
+    @if (Current.Count == 0)
+    {
+        <p class="secondary">@L["Papers.None"]</p>
+    }
+    else
+    {
+        <ul class="doc-rows">
+            @foreach (var paper in Current)
+            {
+                <li class="doc-row">@Row(paper, isPast: false)</li>
+            }
+        </ul>
+    }
+    @if (Past.Count > 0)
+    {
+        <button class="link-button start" type="button" aria-expanded="@(_showsPast ? "true" : "false")" @onclick="() => _showsPast = !_showsPast">
+            @(_showsPast ? L["Papers.HidePast"] : L["Papers.ShowPast"])
+        </button>
+        @if (_showsPast)
+        {
+            <ul class="doc-rows">
+                @foreach (var paper in Past)
+                {
+                    <li class="doc-row">@Row(paper, isPast: true)</li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    private bool _showsPast;
+
+    /// <summary>Gets or sets the current papers.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PaperView> Current { get; set; } = [];
+
+    /// <summary>Gets or sets the papers replaced by later ones.</summary>
+    [Parameter]
+    public IReadOnlyList<PaperView> Past { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the user may add papers.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    /// <summary>Gets or sets what is told when the user adds a paper.</summary>
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    /// <summary>Gets or sets what is told when the user opens a paper.</summary>
+    [Parameter]
+    public EventCallback<PaperView> OnOpen { get; set; }
+
+    private RenderFragment Row(PaperView paper, bool isPast) =>
+        @<text>
+            <span class="icon-tile small @(isPast ? null : Papers.ToneOf(paper.State))"><Icon Name="file-text" Class="small" /></span>
+            <button class="row-link cell-text grow" type="button" @onclick="() => OnOpen.InvokeAsync(paper)">
+                <span class="cell-title">@paper.KindName</span>
+                <span class="caption">@LineOf(paper)</span>
+            </button>
+            <span class="badge @(isPast ? "muted" : Papers.ToneOf(paper.State))">@L.TermOf(paper, Time.Today())</span>
+        </text>;
+
+    private string LineOf(PaperView paper) => string.Join(" · ", new[]
+    {
+        paper.Number,
+        paper.FileCount > 0 ? L.Files(paper.FileCount) : L["Papers.NoFile"].Value,
+        paper.Note
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+}

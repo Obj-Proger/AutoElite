@@ -1,0 +1,558 @@
+@page "/staff/{UserId:guid}"
+@page "/staff/me"
+@attribute [Authorize(Roles = WebRoles.StaffAndInstructors)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The card of a member of the staff: their hours and pay of the month, absences, papers and tasks, and, for a driving
+    instructor, the cars, the number of students and, for an administrator only, how the students rate the lessons. The
+    staff open the same card of their own without the ratings. Roles, the branch and the access open from «Change».
+*@
+<PageHeader Title="@(IsOwn ? L["Staff.MyCard"] : Person?.Name ?? L["Staff.Person"])" ParentTitle="@(IsOwn ? null : L["Staff.Title"].Value)"
+            ParentHref="@(IsOwn ? null : "staff")">
+    @if (_card is not null && IsActive)
+    {
+        @if (!IsOwn && !string.IsNullOrEmpty(Person?.Phone))
+        {
+            <a class="button secondary" href="tel:@Person.Phone">
+                <Icon Name="phone" Class="small" />
+                @L["LeadCard.Call"]
+            </a>
+        }
+        @if (IsOwn || MayManage)
+        {
+            <button class="button" type="button" @onclick="() => OpenAbsence(null)">
+                <Icon Name="plane" Class="small" />
+                @L["Absence.Title"]
+            </button>
+        }
+    }
+</PageHeader>
+
+<section class="page">
+    @if (_loadFailure is not null)
+    {
+        <Problems Failure="_loadFailure" />
+    }
+    else if (_card is null || Person is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        <Problems Failure="_failure" />
+        @if (!IsOwn && Person.LessonsToMove is > 0 and var toMove)
+        {
+            <div class="banner">
+                <Icon Name="calendar-x" />
+                <span class="grow">@string.Format(CultureInfo.CurrentCulture, L["Staff.LessonsToMove"], L.Lessons(toMove))</span>
+                <a class="button secondary" href="lessons-to-move">@L["LessonsToMove.Open"]</a>
+            </div>
+        }
+        <div class="record">
+            <div class="record-main">
+                @if (_pay is { } pay)
+                {
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title with-icon"><Icon Name="clock" /><span class="capitalized">@_today.ToString("MMMM", CultureInfo.CurrentCulture)</span></h2>
+                            <a class="link-button" href="@(IsOwn ? "pay/me" : $"pay?user={Person.Id}")">@L["Staff.PayDetails"]</a>
+                        </div>
+                        <div class="metrics">
+                            @if (Teaches || pay.DrivingHours > 0)
+                            {
+                                @Metric(L["Pay.Driving"], ScheduleTexts.Number(pay.DrivingHours), L["Pay.HourUnit"])
+                            }
+                            @if (Lectures || pay.TheoryHours > 0)
+                            {
+                                @Metric(L["Pay.Theory"], ScheduleTexts.Number(pay.TheoryHours), L["Pay.AcademicUnit"])
+                            }
+                            @Metric(L["Pay.Exams"], ScheduleTexts.Number(pay.ExamHours), L["Pay.HourUnit"])
+                            @if (Teaches || pay.BurntHours > 0)
+                            {
+                                @Metric(L["Pay.Burnt"], ScheduleTexts.Number(pay.BurntHours), L["Pay.HourUnit"])
+                            }
+                            @if (pay.Total is { } total)
+                            {
+                                @Metric(L["Pay.Total"], ContractTexts.Sum(total, _currency), string.Empty)
+                            }
+                        </div>
+                    </section>
+                }
+
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title with-icon"><Icon Name="plane" />@L["Absence.List"]</h2>
+                        @if ((IsOwn || MayManage) && IsActive)
+                        {
+                            <button class="link-button" type="button" @onclick="() => OpenAbsence(null)">@L["Papers.Add"]</button>
+                        }
+                    </div>
+                    @if (_card.Absences is not { Count: > 0 } absences)
+                    {
+                        <p class="secondary">@L["Absence.None"]</p>
+                    }
+                    else
+                    {
+                        <ul class="doc-rows">
+                            @foreach (var absence in absences.Take(_showsAllAbsences ? int.MaxValue : AbsencesStart))
+                            {
+                                var current = absence;
+                                var (state, tone) = L.StateOf(absence, _today);
+                                <li class="doc-row">
+                                    <span class="icon-tile small @(tone is "muted" or "danger" ? null : "warning")"><Icon Name="@(absence.Kind == AbsenceKind.SickLeave ? "thermometer" : "plane")" Class="small" /></span>
+                                    @if (absence.MayChange == true)
+                                    {
+                                        <button class="row-link cell-text grow" type="button" @onclick="() => OpenAbsence(current)">@AbsenceText(current)</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="cell-text grow">@AbsenceText(current)</span>
+                                    }
+                                    @if (absence.Status == AbsenceStatus.Requested && MayManage)
+                                    {
+                                        <span class="doc-row-actions">
+                                            <button class="button secondary small" type="button" disabled="@_isBusy" @onclick="() => AskToDecline(current)">@L["Absence.Decline"]</button>
+                                            <button class="button small" type="button" disabled="@_isBusy" @onclick="() => DecideAsync(current, true, null)">@L["Absence.Approve"]</button>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge @tone">@state</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                        @if (!_showsAllAbsences && absences.Count > AbsencesStart)
+                        {
+                            <button class="link-button start" type="button" @onclick="() => _showsAllAbsences = true">@L["Absence.ShowAll"]</button>
+                        }
+                    }
+                </section>
+
+                @if (_work?.Ratings is { } ratings)
+                {
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title with-icon"><Icon Name="star" />@L["Staff.Ratings"]</h2>
+                            <span class="caption">@L["Staff.RatingsHint"]</span>
+                        </div>
+                        @if (ratings.Average is not { } average)
+                        {
+                            <p class="secondary">@L["Staff.NoRatings"]</p>
+                        }
+                        else
+                        {
+                            <div class="rating-line">
+                                <span class="big-number">@average.ToString("0.0", CultureInfo.CurrentCulture)</span>
+                                <span class="cell-text">
+                                    <span class="stars" aria-hidden="true">@for (var star = 1; star <= 5; star++)
+                                    {
+                                        <Icon Name="star" Class="@($"small {(star <= Math.Round(average) ? "on" : null)}")" />
+                                    }</span>
+                                    <span class="caption">@RatingsText(ratings)</span>
+                                </span>
+                            </div>
+                            @if (ratings.Reviews is { Count: > 0 } reviews)
+                            {
+                                <ul class="doc-rows">
+                                    @foreach (var review in reviews)
+                                    {
+                                        <li class="doc-row">
+                                            <span class="cell-text">
+                                                <span>«@review.Comment»</span>
+                                                <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Staff.ReviewBy"], ScheduleTexts.ShortName(review.StudentName), DayOf(review.StartUtc), review.Rating)</span>
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        }
+                    </section>
+                }
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@L["Staff.About"]</h2>
+                        @if (!IsOwn)
+                        {
+                            <Allowed To="Permission.ManageUsers">
+                                <a class="link-button" href="users/@Person.Id">@L["LeadCard.Change"]</a>
+                            </Allowed>
+                        }
+                    </div>
+                    <dl class="facts">
+                        <dt>@L["Fleet.Status"]</dt>
+                        <dd><span class="badge @Now.Tone">@Now.Text</span></dd>
+                        <dt>@L["Users.Role"]</dt>
+                        <dd>@L.RolesOf(Person)</dd>
+                        <dt>@L["Person.Phone"]</dt>
+                        <dd>@(string.IsNullOrEmpty(Person.Phone) ? "—" : Phones.Format(Person.Phone))</dd>
+                        <dt>@L["Staff.Email"]</dt>
+                        <dd><EmailText Value="@(Person.Email ?? string.Empty)" /></dd>
+                        <dt>@L["NewLead.Branch"]</dt>
+                        <dd>@(Person.BranchName ?? L["LeadCard.NoBranch"])</dd>
+                        @if (_work is { } work)
+                        {
+                            <dt>@L["Vehicles.Vehicle"]</dt>
+                            <dd>
+                                @if (work.Vehicles is not { Count: > 0 } vehicles)
+                                {
+                                    @L["Fleet.NoInstructor"]
+                                }
+                                else
+                                {
+                                    foreach (var vehicle in vehicles)
+                                    {
+                                        <a class="cell-line" href="vehicles/@vehicle.Id">@vehicle.Name @vehicle.Plate</a>
+                                    }
+                                }
+                            </dd>
+                            <dt>@L["Staff.Students"]</dt>
+                            <dd>@string.Format(CultureInfo.CurrentCulture, L["Staff.StudentsNow"], work.Students ?? 0)</dd>
+                        }
+                    </dl>
+                </section>
+
+                @if (MayManage || _papers.Count > 0 || (IsOwn && Person.LacksPapers == true))
+                {
+                    <PapersCard Current="_papers" Past="_pastPapers" CanEdit="MayManage && IsActive" OnAdd="() => OpenPaper(null)" OnOpen="OpenPaper" />
+                }
+                @if (_tasks is { } tasks)
+                {
+                    <section class="card">
+                        <div class="card-heading">
+                            <h2 class="title with-icon"><Icon Name="list-checks" />@L["Menu.Tasks"]</h2>
+                            <button class="link-button" type="button" @onclick="() => _open = Window.Task">@L["Papers.Add"]</button>
+                        </div>
+                        @if (tasks.Count == 0)
+                        {
+                            <p class="secondary">@L["Tasks.Empty"]</p>
+                        }
+                        else
+                        {
+                            <ul class="doc-rows">
+                                @foreach (var task in tasks)
+                                {
+                                    <li class="doc-row">
+                                        <span class="task-dot @TaskTexts.ToneOf(task.Priority)"></span>
+                                        <a class="row-link cell-text grow" href="tasks?task=@task.Id">
+                                            <span class="cell-title">@task.Title</span>
+                                            <span class="caption tone @TaskTexts.DueTone(task.Status, task.DueAtUtc, Time.GetLocalNow())">@L.DueText(task.DueAtUtc, Time.GetLocalNow(), isLong: true)</span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+            </aside>
+        </div>
+    }
+</section>
+
+<AbsenceDialog IsOpen="_open == Window.Absence" UserId="UserId" Teaches="Teaches" MayManage="MayManage" Colleagues="_colleagues" Absence="_absence"
+               OnClose="Close" OnSaved="ChangedAsync" />
+<PaperDialog IsOpen="_open == Window.Paper" Title="@L["Staff.PaperTitle"]" List="SchoolList.StaffPapers" FileOwner="EntityKind.StaffPaper" Paper="_paper"
+             Current="_papers" CanEdit="MayManage" Add="AddPaperAsync" Change="ChangePaperAsync" Delete="DeletePaperAsync" OnClose="Close" OnSaved="ChangedAsync" />
+
+<TaskForm IsOpen="_open == Window.Task" Staff="@(Person is { } assignee && !IsOwn ? [assignee] : [])" AssigneeId="Person?.Id" OnClose="Close" OnSaved="TaskAddedAsync" />
+
+<Dialog IsOpen="_open == Window.Decline" Title="@L["Absence.DeclineTitle"]" OnClose="Close">
+    <EditForm class="form" Model="this" OnSubmit="() => DecideAsync(_absence, false, _note)">
+        <label class="label" for="decline-note">@L["Absence.DeclineNote"]</label>
+        <InputText id="decline-note" class="field" maxlength="500" @bind-Value="_note" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="Close">@L["LeadCard.Cancel"]</button>
+            <button class="button danger" type="submit" disabled="@_isBusy">@L["Absence.Decline"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    // How many absences the card shows before the button that shows them all.
+    private const int AbsencesStart = 4;
+
+    // How many of the open tasks the card shows; the page of the tasks shows the rest.
+    private const int TasksShown = 5;
+
+    private enum Window
+    {
+        None,
+        Absence,
+        Decline,
+        Paper,
+        Task
+    }
+
+    private StaffCard? _card;
+    private InstructorWork? _work;
+    private PaySheet? _pay;
+    private string? _currency;
+    private List<StaffItem> _colleagues = [];
+    private List<PaperView> _papers = [];
+    private List<PaperView> _pastPapers = [];
+    private List<StaffTaskListItem>? _tasks;
+    private Window _open;
+    private AbsenceItem? _absence;
+    private PaperView? _paper;
+    private string? _note;
+    private DateOnly _today;
+    private bool _isAdministrator;
+    private bool _showsAllAbsences;
+    private bool _isBusy;
+    private Exception? _failure;
+    private Exception? _loadFailure;
+
+    /// <summary>Gets or sets the member of the staff; the user on their own card.</summary>
+    [Parameter]
+    public Guid? UserId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool IsOwn => UserId is null;
+
+    private StaffItem? Person => _card?.Person;
+
+    private bool MayManage => _card?.MayManage == true;
+
+    private bool IsActive => Person?.IsActive != false;
+
+    private bool Teaches => Person?.Roles?.Contains(UserRole.DrivingInstructor) == true;
+
+    private bool Lectures => Person?.Roles?.Contains(UserRole.TheoryInstructor) == true;
+
+    private (string Text, string Tone) Now => Person is null ? (string.Empty, string.Empty) : L.NowOf(Person, _today);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _today = Time.Today();
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        _loadFailure = null;
+        _card = null;
+        _pay = null;
+        _work = null;
+        _tasks = null;
+        _showsAllAbsences = false;
+        try
+        {
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _loadFailure = exception;
+            return;
+        }
+
+        await Task.WhenAll(ReadPayAsync(), ReadWorkAsync(), ReadColleaguesAsync(), ReadTasksAsync());
+    }
+
+    private async Task ReadAsync()
+    {
+        var staff = CreateApi().Api.V1.Staff;
+        _card = UserId is { } id ? await staff[id].GetAsync() : await staff.Me.GetAsync();
+        _papers = [.. (Person?.Papers ?? []).Select(PaperView.Of)];
+        _pastPapers = [.. (_card?.PastPapers ?? []).Select(PaperView.Of)];
+    }
+
+    // The parts below are for those the school lets see them; without them the card shows the rest.
+    private async Task ReadPayAsync()
+    {
+        if (!IsOwn && !_isAdministrator)
+            return;
+
+        await TryAsync(async () =>
+        {
+            var pay = CreateApi().Api.V1.Pay;
+            var month = PathTexts.DateOf(_today);
+            if (IsOwn)
+            {
+                var mine = await pay.Me.GetAsync(request => request.QueryParameters.Month = month);
+                (_pay, _currency) = (mine?.Sheet, mine?.Currency);
+            }
+            else
+            {
+                var all = await pay.GetAsync(request => request.QueryParameters.Month = month);
+                (_pay, _currency) = (all?.Staff?.FirstOrDefault(sheet => sheet.UserId == UserId), all?.Currency);
+            }
+        });
+    }
+
+    private async Task ReadWorkAsync()
+    {
+        if (Teaches && Person?.Id is { } id && (IsOwn || _isAdministrator))
+            await TryAsync(async () => _work = await CreateApi().Api.V1.Staff[id].Driving.GetAsync());
+    }
+
+    private Task ReadTasksAsync() => TryAsync(async () => _tasks = (await CreateApi().Api.V1.StaffTasks.GetAsync(request =>
+    {
+        request.QueryParameters.AssigneeId = Person?.Id;
+        request.QueryParameters.OpenOnly = true;
+        request.QueryParameters.PageSize = TasksShown;
+    }))?.Items ?? []);
+
+    private async Task TaskAddedAsync()
+    {
+        Close();
+        await ReadTasksAsync();
+    }
+
+    // Who may take over the work: the others of the same role.
+    private async Task ReadColleaguesAsync()
+    {
+        if (!_isAdministrator)
+            return;
+
+        await TryAsync(async () => _colleagues =
+        [
+            .. (await CreateApi().Api.V1.Staff.GetAsync(request => request.QueryParameters.IsActive = true) ?? [])
+                .Where(other => other.Id != Person?.Id && other.Roles?.Any(role => Person?.Roles?.Contains(role) == true) == true)
+        ]);
+    }
+
+    private static async Task TryAsync(Func<Task> read)
+    {
+        try
+        {
+            await read();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The card shows the rest.
+        }
+    }
+
+    private RenderFragment Metric(string name, string value, string unit) =>
+        @<div class="metric">
+            <span class="caption">@name</span>
+            <span><span class="big-number">@value</span> <span class="caption">@unit</span></span>
+        </div>;
+
+    private RenderFragment AbsenceText(AbsenceItem absence) =>
+        @<text>
+            <span class="cell-title">@L.AbsenceName(absence.Kind)</span>
+            <span class="caption">@DetailsOf(absence)</span>
+        </text>;
+
+    private string DetailsOf(AbsenceItem absence) => string.Join(" · ", new[]
+    {
+        PathTexts.DayOf(absence.From) is { } from && PathTexts.DayOf(absence.Until) is { } until ? Days.Period(from, until, _today) : null,
+        absence.StandInName is { } standIn ? string.Format(CultureInfo.CurrentCulture, L["Absence.StandInIs"], ScheduleTexts.ShortName(standIn)) : null,
+        absence.Comment,
+        absence.DecisionNote
+    }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    private string RatingsText(InstructorRatings ratings)
+    {
+        var count = L.Ratings(ratings.Count ?? 0);
+
+        return ratings.RecentAverage is { } recent
+            ? string.Format(CultureInfo.CurrentCulture, L["Staff.RatingsRecent"], count, recent.ToString("0.0", CultureInfo.CurrentCulture))
+            : count;
+    }
+
+    private string DayOf(DateTimeOffset? moment) =>
+        moment is { } value ? Days.Of(DateOnly.FromDateTime(value.ToLocalTime().DateTime), _today) : string.Empty;
+
+    private void OpenAbsence(AbsenceItem? absence)
+    {
+        _absence = absence;
+        _open = Window.Absence;
+    }
+
+    private void AskToDecline(AbsenceItem absence)
+    {
+        _absence = absence;
+        _note = null;
+        _open = Window.Decline;
+    }
+
+    private void OpenPaper(PaperView? paper)
+    {
+        _paper = paper;
+        _open = Window.Paper;
+    }
+
+    private void Close()
+    {
+        _open = Window.None;
+        _absence = null;
+        _paper = null;
+    }
+
+    private async Task ChangedAsync()
+    {
+        Close();
+        await RunAsync(() => Task.CompletedTask);
+    }
+
+    private Task DecideAsync(AbsenceItem? absence, bool isApproved, string? note) => RunAsync(async () =>
+    {
+        if (absence?.Id is { } absenceId)
+        {
+            await CreateApi().Api.V1.Staff.Absences[absenceId].Decision.PostAsync(new DecideAbsenceCommand
+            {
+                AbsenceId = absenceId,
+                IsApproved = isApproved,
+                Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
+            });
+        }
+
+        Close();
+    });
+
+    private async Task<Guid?> AddPaperAsync(PaperDraft draft) => Person?.Id is not { } id
+        ? null
+        : (await CreateApi().Api.V1.Staff[id].Papers.PostAsync(new AddStaffPaperCommand
+        {
+            UserId = id,
+            KindId = draft.KindId,
+            Number = draft.Number,
+            ValidFrom = PathTexts.DateOf(draft.ValidFrom),
+            ValidUntil = PathTexts.DateOf(draft.ValidUntil),
+            Note = draft.Note
+        }))?.Id;
+
+    private Task ChangePaperAsync(Guid paperId, PaperDraft draft) =>
+        CreateApi().Api.V1.Staff.Papers[paperId].PutAsync(new UpdateStaffPaperCommand
+        {
+            PaperId = paperId,
+            Number = draft.Number,
+            ValidFrom = PathTexts.DateOf(draft.ValidFrom),
+            ValidUntil = PathTexts.DateOf(draft.ValidUntil),
+            Note = draft.Note
+        });
+
+    private Task DeletePaperAsync(Guid paperId) => CreateApi().Api.V1.Staff.Papers[paperId].DeleteAsync();
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

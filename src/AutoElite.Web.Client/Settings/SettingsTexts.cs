@@ -48,6 +48,7 @@ public static class SettingsTexts
         SettingsSection.Theory => L["SettingsSection.Theory"],
         SettingsSection.Practice => L["SettingsSection.Practice"],
         SettingsSection.Exams => L["SettingsSection.Exams"],
+        SettingsSection.Fleet => L["SettingsSection.Fleet"],
         SettingsSection.Lists => L["SettingsSection.Lists"],
         SettingsSection.Permissions => L["SettingsSection.Permissions"],
         SettingsSection.SignIn => L["SettingsSection.SignIn"],

@@ -1,0 +1,68 @@
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@* The pay of a person for a month line by line, with the total under them; without the pay, only the hours. *@
+@if (Sheet.Total is null)
+{
+    <dl class="pay-lines">
+        @foreach (var (kind, hours) in Hours)
+        {
+            <div class="pay-line">
+                <dt>@L.WorkName(kind)</dt>
+                <dd>@L.HoursOf(hours, kind)</dd>
+            </div>
+        }
+    </dl>
+}
+else if (Sheet.Lines is not { Count: > 0 } lines)
+{
+    <p class="secondary">@L["Pay.NothingYet"]</p>
+}
+else
+{
+    <dl class="pay-lines">
+        @foreach (var line in lines)
+        {
+            <div class="pay-line">
+                <dt>
+                    <span>@L.LineName(line)</span>
+                    @if (L.LineDetails(line, Currency) is { Length: > 0 } details)
+                    {
+                        <span class="caption tone @(line.Hours > 0 && line.Rate is null && line.Kind is not (PayLineKind.Adjustment or PayLineKind.Correction or PayLineKind.Salary) ? "warning" : null)">@details</span>
+                    }
+                </dt>
+                <dd>@ContractTexts.Sum(line.Amount, Currency)</dd>
+            </div>
+        }
+        <div class="pay-line total">
+            <dt>@L["Pay.Sum"]</dt>
+            <dd class="big-number">@ContractTexts.Sum(Sheet.Total, Currency)</dd>
+        </div>
+    </dl>
+}
+@if (Sheet.UnmarkedLessons is > 0 and var unmarked)
+{
+    <p class="note warning">@string.Format(System.Globalization.CultureInfo.CurrentCulture, IsOwn ? L["Pay.UnmarkedMine"] : L["Pay.Unmarked"], L.Lessons(unmarked))</p>
+}
+
+@code {
+    /// <summary>Gets or sets the pay of the person.</summary>
+    [Parameter, EditorRequired]
+    public PaySheet Sheet { get; set; } = new();
+
+    /// <summary>Gets or sets the currency of the school.</summary>
+    [Parameter]
+    public string? Currency { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user looks at their own pay.</summary>
+    [Parameter]
+    public bool IsOwn { get; set; }
+
+    private IEnumerable<(PayLineKind Kind, double? Hours)> Hours => new (PayLineKind Kind, double? Hours)[]
+    {
+        (PayLineKind.Driving, Sheet.DrivingHours),
+        (PayLineKind.Theory, Sheet.TheoryHours),
+        (PayLineKind.Exam, Sheet.ExamHours),
+        (PayLineKind.Burnt, Sheet.BurntHours)
+    }.Where(part => part.Hours > 0 || part.Kind == PayLineKind.Exam);
+}

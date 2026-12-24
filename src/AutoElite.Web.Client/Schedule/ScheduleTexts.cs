@@ -102,12 +102,30 @@ internal static class ScheduleTexts
             : ScheduleState.Planned;
         var local = Local(start, zone);
 
-        return new ScheduleEvent(ScheduleKind.Exam, id, local, local + _examLength, L.ExamName(item.Kind),
+        return new ScheduleEvent(ScheduleKind.Exam, id, local, local + (item.DurationMinutes is > 0 and var minutes ? TimeSpan.FromMinutes(minutes) : _examLength), L.ExamName(item.Kind),
             Join(item.GroupName, item.TestTemplateName), state, item.ResponsibleInstructorId, item.BranchId)
         {
             Brief = string.Format(CultureInfo.CurrentCulture, L["Schedule.ExamOf"], item.GroupName),
             IsDrivingExam = item.Kind == ExamKind.Practice,
             Detail = state == ScheduleState.Off ? L["Schedule.WasCancelled"].Value : item.GroupName
+        };
+    }
+
+    /// <summary>Gives a duration in words.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="minutes">The duration, in minutes.</param>
+    /// <returns>The words, such as "1 h 30 min".</returns>
+    public static string LengthOf(this IStringLocalizer<WebTexts> L, int? minutes)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        var (hours, rest) = Math.DivRem(minutes ?? 0, 60);
+
+        return (hours, rest) switch
+        {
+            (0, _) => string.Format(CultureInfo.CurrentCulture, L["Schedule.LengthMinutes"], rest),
+            (_, 0) => string.Format(CultureInfo.CurrentCulture, L["Schedule.LengthHours"], hours),
+            _ => string.Format(CultureInfo.CurrentCulture, L["Schedule.LengthBoth"], hours, rest)
         };
     }
 

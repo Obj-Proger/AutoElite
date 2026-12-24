@@ -1,0 +1,180 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    What a member of the staff is paid for an hour of each kind of work, from a chosen day on. The rates before it stay in
+    the history, so that the months counted by them do not change.
+*@
+<Dialog IsOpen="Sheet is not null" Title="@string.Format(CultureInfo.CurrentCulture, L["Pay.RatesOf"], ScheduleTexts.ShortName(Sheet?.Name))" OnClose="OnClose">
+    <EditForm class="form" Model="this" OnSubmit="SaveAsync">
+        <div class="rules">
+            <SettingRule Name="@L["Pay.RateDriving"]" For="rate-driving" Hint="@(Teaches(UserRole.DrivingInstructor) ? null : L["Pay.NotDriving"].Value)">
+                <InputNumber id="rate-driving" class="field number" min="0" step="0.01" @bind-Value="_driving" /><span class="unit">@Sign</span>
+            </SettingRule>
+            <SettingRule Name="@L["Pay.RateTheory"]" For="rate-theory" Hint="@(Teaches(UserRole.TheoryInstructor) ? null : L["Pay.NotTheory"].Value)">
+                <InputNumber id="rate-theory" class="field number" min="0" step="0.01" @bind-Value="_theory" /><span class="unit">@Sign</span>
+            </SettingRule>
+            <SettingRule Name="@L["Pay.RateExam"]" For="rate-exam">
+                <InputNumber id="rate-exam" class="field number" min="0" step="0.01" @bind-Value="_exam" /><span class="unit">@Sign</span>
+            </SettingRule>
+            <SettingRule Name="@L["Pay.RateBurnt"]" For="rate-burnt" Hint="@L["Pay.RateBurntHint"]">
+                <InputNumber id="rate-burnt" class="field number" min="0" max="100" @bind-Value="_burnt" /><span class="unit">%</span>
+            </SettingRule>
+            <SettingRule Name="@L["Pay.RateSalary"]" For="rate-salary" Hint="@L["Pay.RateSalaryHint"]">
+                <InputNumber id="rate-salary" class="field number" min="0" step="0.01" @bind-Value="_salary" /><span class="unit">@Sign</span>
+            </SettingRule>
+        </div>
+        <label class="label" for="rate-from">@L["Pay.RatesFrom"]</label>
+        <InputDate id="rate-from" class="field" @bind-Value="_from" />
+        <p class="caption">@L["Pay.RatesHint"]</p>
+        @if (_history.Count > 0)
+        {
+            <details class="more">
+                <summary>@L["Pay.RatesHistory"]</summary>
+                <ul class="doc-rows">
+                    @foreach (var rate in _history)
+                    {
+                        var current = rate;
+                        <li class="doc-row">
+                            <span class="cell-text grow">
+                                <span class="cell-title">@string.Format(CultureInfo.CurrentCulture, L["Pay.RatesSince"], Days.Of(rate.StartsOn, Time.Today()))</span>
+                                <span class="caption">@LineOf(rate.Terms)</span>
+                            </span>
+                            @if (rate.MayDelete == true)
+                            {
+                                <button class="icon-button" type="button" disabled="@_isBusy" aria-label="@L["Papers.Delete"]" title="@L["Papers.Delete"]" @onclick="() => DeleteAsync(current)">
+                                    <Icon Name="x" Class="small" />
+                                </button>
+                            }
+                        </li>
+                    }
+                </ul>
+            </details>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="OnClose">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@(_isBusy || _from is null || _burnt is not (>= 0 and <= 100))">@L["LeadCard.Save"]</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private const int DefaultBurnt = 50;
+
+    private List<PayRateItem> _history = [];
+    private double? _driving;
+    private double? _theory;
+    private double? _exam;
+    private double? _salary;
+    private int? _burnt;
+    private DateOnly? _from;
+    private Guid? _readOf;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the member of the staff with their pay, or <see langword="null"/> when the dialog is closed.</summary>
+    [Parameter]
+    public PaySheet? Sheet { get; set; }
+
+    /// <summary>Gets or sets the currency of the school.</summary>
+    [Parameter]
+    public string? Currency { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told when the rates changed.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private string Sign => Money.Symbol(Currency ?? string.Empty);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Sheet?.UserId == _readOf)
+            return;
+
+        _readOf = Sheet?.UserId;
+        _failure = null;
+        _history = [];
+        Fill(null);
+        if (_readOf is not null)
+            await RunAsync(ReadAsync);
+    }
+
+    private async Task ReadAsync()
+    {
+        if (_readOf is not { } userId)
+            return;
+
+        var rates = await CreateApi().Api.V1.Pay.Rates.GetAsync(request => request.QueryParameters.UserId = userId) ?? [];
+        _history = [.. rates.OrderByDescending(rate => PathTexts.DayOf(rate.StartsOn))];
+        Fill(_history.FirstOrDefault()?.Terms);
+    }
+
+    // The first rates count from this month on, and a change of them from the next.
+    private void Fill(PayTerms? terms)
+    {
+        (_driving, _theory, _exam, _salary) = (terms?.DrivingHour, terms?.TheoryHour, terms?.ExamHour, terms?.MonthlySalary);
+        _burnt = terms?.BurntPercent ?? DefaultBurnt;
+        var month = PayMonths.Of(Time.Today());
+        _from = terms is null ? month : month.AddMonths(1);
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        await CreateApi().Api.V1.Pay.Rates.PutAsync(new SetPayRateCommand
+        {
+            UserId = _readOf,
+            StartsOn = PathTexts.DateOf(_from),
+            Terms = new PayTerms { DrivingHour = _driving, TheoryHour = _theory, ExamHour = _exam, MonthlySalary = _salary, BurntPercent = _burnt }
+        });
+        await OnSaved.InvokeAsync();
+        await OnClose.InvokeAsync();
+    });
+
+    private Task DeleteAsync(PayRateItem rate) => RunAsync(async () =>
+    {
+        if (rate.Id is not { } rateId)
+            return;
+
+        await CreateApi().Api.V1.Pay.Rates[rateId].DeleteAsync();
+        await ReadAsync();
+        await OnSaved.InvokeAsync();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private bool Teaches(UserRole role) => Sheet?.Roles?.Contains(role) == true;
+
+    private string LineOf(PayTerms? terms) => string.Join(" · ", new (string Name, double? Sum)[]
+    {
+        (L["Pay.Driving"], terms?.DrivingHour),
+        (L["Pay.Theory"], terms?.TheoryHour),
+        (L["Pay.Exams"], terms?.ExamHour),
+        (L["Pay.Salary"], terms?.MonthlySalary)
+    }.Where(part => part.Sum > 0).Select(part => $"{part.Name} {ContractTexts.Sum(part.Sum, Currency)}"));
+}

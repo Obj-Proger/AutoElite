@@ -1,0 +1,31 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@* How many booked lessons cannot take place as planned, for the office; nothing while there are none. *@
+@if (_count > 0)
+{
+    <div class="banner">
+        <Icon Name="calendar-x" />
+        <span class="grow">@string.Format(CultureInfo.CurrentCulture, L["LessonsToMove.Banner"], L.Lessons(_count))</span>
+        <a class="button secondary" href="lessons-to-move">@L["LessonsToMove.Open"]</a>
+    </div>
+}
+
+@code {
+    private int _count;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _count = (await CreateApi().Api.V1.DrivingSlots.ToMove.GetAsync())?.Count ?? 0;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The page works without the banner.
+        }
+    }
+}
