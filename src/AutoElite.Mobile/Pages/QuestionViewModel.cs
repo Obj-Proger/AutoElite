@@ -287,7 +287,7 @@ public sealed class QuestionViewModel : ViewModel, IQueryAttributable
             TopicIndex = _topicToSelect is { } topicId ? _topicIds.ToList().IndexOf(topicId) : -1;
             _topicToSelect = null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = ProblemTexts.Of(exception);
         }

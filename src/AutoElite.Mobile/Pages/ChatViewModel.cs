@@ -252,7 +252,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
             var roles = (await _session.GetProfileAsync(CancellationToken.None)).Value.Roles ?? [];
             _isInstructor = roles.Contains(UserRole.DrivingInstructor) || roles.Contains(UserRole.TheoryInstructor);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // A personal chat with the notifications on until the list can be read.
         }
@@ -267,7 +267,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
         {
             userId = (await _session.GetProfileAsync(CancellationToken.None)).Value.Id;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Without the profile every message stands on the left.
         }
@@ -297,7 +297,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
             if (!messages.IsFromCache && messages.Value is [{ SentAtUtc: { } latest }, ..])
                 await _chats.MarkReadAsync(_chatId, latest, CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Messages = [.. waiting];
             Notice = AppTexts.Get("Chats.Unavailable");
@@ -324,7 +324,7 @@ public sealed class ChatViewModel : ViewModel, IQueryAttributable
                     _files[id] = file;
             }
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The files are shown without their names.
         }

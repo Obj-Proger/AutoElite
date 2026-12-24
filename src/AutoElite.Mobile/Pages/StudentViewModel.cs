@@ -144,7 +144,7 @@ public sealed partial class StudentViewModel : ViewModel, IQueryAttributable
                 : null;
             await ReadPracticeAsync(progress.Value);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

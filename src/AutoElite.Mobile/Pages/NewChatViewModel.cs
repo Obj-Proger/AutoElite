@@ -75,7 +75,7 @@ public sealed class NewChatViewModel(Chats chats) : ViewModel
                 : null;
             EmptyText = _all.Count == 0 ? AppTexts.Get("NewChat.Empty") : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

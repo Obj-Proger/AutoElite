@@ -104,7 +104,7 @@ public sealed class ExamViewModel : ViewModel, IQueryAttributable
                 ? AppTexts.Format("Exam.Offline", details.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

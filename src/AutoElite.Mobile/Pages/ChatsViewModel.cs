@@ -148,7 +148,7 @@ public sealed class ChatsViewModel : ViewModel
                 : null;
             EmptyText = _read.Count == 0 ? AppTexts.Get("Chats.Empty") : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             _read = [];
             Show();

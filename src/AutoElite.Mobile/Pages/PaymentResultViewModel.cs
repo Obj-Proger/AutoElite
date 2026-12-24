@@ -188,7 +188,7 @@ public sealed class PaymentResultViewModel : ViewModel, IQueryAttributable, IDis
         {
             state = await _contracts.CheckPaymentAsync(request.PaymentId, cancellationToken);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Hint = ProblemTexts.Of(exception);
 
@@ -236,7 +236,7 @@ public sealed class PaymentResultViewModel : ViewModel, IQueryAttributable, IDis
             var money = await _contracts.ReadMoneyAsync(request.ContractId, CancellationToken.None);
             Parts = SchedulePartEntry.Of(money.Value, DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime), showsReminders: false);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Parts = [];
         }

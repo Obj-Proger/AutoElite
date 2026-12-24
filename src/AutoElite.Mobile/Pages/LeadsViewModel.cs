@@ -150,7 +150,7 @@ public sealed class LeadsViewModel(LeadBook leads, UserSession session, TimeProv
             Workload = managerId is null ? null : await WorkloadAsync();
             Show();
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }
@@ -170,7 +170,7 @@ public sealed class LeadsViewModel(LeadBook leads, UserSession session, TimeProv
             {
                 _all = await ReadAllAsync();
             }
-            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
             {
                 Notice = ProblemTexts.Of(exception);
 
@@ -257,7 +257,7 @@ public sealed class LeadsViewModel(LeadBook leads, UserSession session, TimeProv
 
             return AppTexts.Format("Leads.MineOf", workload.InProgress ?? 0, workload.Limit ?? 0);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }

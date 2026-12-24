@@ -51,7 +51,7 @@ public sealed partial class ManagedStudentViewModel
                 canManage ? new Command(async () => await ChooseInstructorAsync(contractId)) : null,
                 canManage ? ForgiveAsync : null);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Practice = null;
         }

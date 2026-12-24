@@ -202,7 +202,7 @@ public sealed class ProfileViewModel : ViewModel
         {
             Show((await _session.GetProfileAsync(CancellationToken.None)).Value);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Nothing to show yet: the rest of the page works without the profile.
         }

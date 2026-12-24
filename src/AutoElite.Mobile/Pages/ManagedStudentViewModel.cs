@@ -251,7 +251,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
                 : null;
             EmptyText = entries.Count == 0 ? AppTexts.Get("Contracts.Empty") : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }
@@ -299,7 +299,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
 
             return read.IsFromCache && (savedAt is null || read.SavedAt < savedAt) ? read.SavedAt : savedAt;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Path = null;
 
@@ -421,7 +421,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
             var userId = (await _session.GetProfileAsync(CancellationToken.None)).Value.Id;
             IsCurator = curator?.Id is { } curatorId && curatorId == userId;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             IsCurator = false;
         }
@@ -455,7 +455,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
 
             return lessons.IsFromCache && (savedAt is null || lessons.SavedAt < savedAt) ? lessons.SavedAt : savedAt;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Lessons = [];
 
@@ -538,7 +538,7 @@ public sealed partial class ManagedStudentViewModel : ViewModel, IQueryAttributa
         {
             return (await _directory.ReadMoneyAsync(contractId, CancellationToken.None)).Value;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }

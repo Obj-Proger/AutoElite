@@ -390,7 +390,7 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
                 ? AppTexts.Format("Leads.Offline", lead.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }
@@ -405,7 +405,7 @@ public sealed class LeadViewModel : ViewModel, IQueryAttributable
 
             return AppTexts.Format("Leads.MineOf", workload.InProgress ?? 0, workload.Limit ?? 0);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }

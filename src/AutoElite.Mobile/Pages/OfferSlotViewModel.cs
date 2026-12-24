@@ -183,7 +183,7 @@ public sealed class OfferSlotViewModel : ViewModel, IQueryAttributable
                 ? AppTexts.Get("OfferSlot.NoVehicles")
                 : vehicles.IsFromCache ? AppTexts.Get("OfferSlot.Offline") : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = ProblemTexts.Of(exception);
         }

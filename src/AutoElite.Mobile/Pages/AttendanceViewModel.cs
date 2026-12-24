@@ -131,7 +131,7 @@ public sealed class AttendanceViewModel : ViewModel, IQueryAttributable
         {
             lesson = await _schedule.ReadTheoryLessonAsync(_lessonId, CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Students = [];
             Notice = AppTexts.Get("Attendance.Unavailable");

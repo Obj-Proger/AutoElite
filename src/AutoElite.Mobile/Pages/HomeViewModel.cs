@@ -554,6 +554,7 @@ public sealed partial class HomeViewModel : ViewModel
     public async Task LoadAsync()
     {
         DateTimeOffset? offlineSince = null;
+        var lines = new List<string>();
         try
         {
             var profile = await _session.GetProfileAsync(CancellationToken.None);
@@ -568,9 +569,10 @@ public sealed partial class HomeViewModel : ViewModel
             if (profile.IsFromCache)
                 offlineSince = profile.SavedAt;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
-            // Neither the API nor the device has the profile; the page shows what it can read without it.
+            // Neither the API nor the device has the profile; the page says why and shows what it can read without it.
+            lines.Add(ProblemTexts.Of(exception));
         }
 
         var actions = await _queue.ListAsync(CancellationToken.None);
@@ -596,7 +598,6 @@ public sealed partial class HomeViewModel : ViewModel
 
         Refusals = [.. actions.Where(action => action.IsRejected).Select(PendingActionTexts.DescribeRefusal)];
 
-        var lines = new List<string>();
         if (offlineSince is { } savedAt)
             lines.Add(AppTexts.Format("Home.Offline", savedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)));
 
@@ -643,7 +644,7 @@ public sealed partial class HomeViewModel : ViewModel
                 ? AppTexts.Get("Home.NoTasks")
                 : overdue > 0 ? AppTexts.Format("Home.TasksOverdue", open.Count, overdue) : AppTexts.Format("Home.Tasks", open.Count);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The numbers are shown once the tasks can be read.
         }
@@ -664,7 +665,7 @@ public sealed partial class HomeViewModel : ViewModel
             LeadLimit = AppTexts.Format("Today.Of", limit);
             LeadsProgress = limit > 0 ? Math.Clamp((double)mine / limit, 0, 1) : 0;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The numbers are shown once the leads can be read.
         }
@@ -690,7 +691,7 @@ public sealed partial class HomeViewModel : ViewModel
                 : MoneyViewModel.TotalOf(debts.Select(contract => (contract.Currency, contract.DebtAmount ?? 0)));
             DebtsTone = debts.Count > 0 ? StatusTone.Danger : StatusTone.Neutral;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The numbers are shown once the money can be read.
         }

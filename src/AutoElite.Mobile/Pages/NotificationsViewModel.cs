@@ -132,7 +132,7 @@ public sealed class NotificationsViewModel : ViewModel
                     "Notifications.Offline", notifications.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             _read = [];
             Notice = AppTexts.Get("Notifications.Unavailable");
@@ -253,7 +253,7 @@ public sealed class NotificationsViewModel : ViewModel
                 await _notifications.MarkReadAsync(notificationId, CancellationToken.None);
                 await LoadAsync();
             }
-            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
             {
                 // Without a network the notification stays unread until the next try.
                 Notice = AppTexts.Get("Notifications.Unavailable");
@@ -269,7 +269,7 @@ public sealed class NotificationsViewModel : ViewModel
             await _notifications.MarkAllReadAsync(CancellationToken.None);
             await LoadAsync();
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = AppTexts.Get("Notifications.Unavailable");
         }

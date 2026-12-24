@@ -111,9 +111,10 @@ public partial class AppShell : Shell
             StudentsTab.IsVisible = isOffice || roles.Contains(UserRole.DrivingInstructor);
             LeadsTab.IsVisible = isOffice;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
-            // Without the profile the tabs stay as they are; the next visit shows them.
+            // Without the profile the tabs stay as they are; going to the next page tries again.
+            _hasShownTabs = false;
         }
     }
 }

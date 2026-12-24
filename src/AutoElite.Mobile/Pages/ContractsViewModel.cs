@@ -120,7 +120,7 @@ public sealed class ContractsViewModel : ViewModel
             EmptyText = entries.Count == 0 ? AppTexts.Get("Contracts.Empty") : null;
             TheoryVisits = firstDay is { } from ? await ReadVisitsAsync(from) : [];
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Items = [];
             Notice = AppTexts.Get("Contracts.Unavailable");
@@ -162,7 +162,7 @@ public sealed class ContractsViewModel : ViewModel
         {
             return (await _contracts.ReadMoneyAsync(contractId, CancellationToken.None)).Value;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }

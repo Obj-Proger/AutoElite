@@ -252,7 +252,7 @@ public sealed partial class TopicViewModel : ViewModel, IQueryAttributable
             Show(topic.Value);
             Message = topic.IsFromCache ? AppTexts.Get("MyTheory.FromDevice") : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = AppTexts.Get("MyTheory.TopicFailed");
         }

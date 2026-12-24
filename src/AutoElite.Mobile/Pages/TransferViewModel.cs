@@ -150,7 +150,7 @@ public sealed class TransferViewModel : ViewModel, IQueryAttributable
                     new Command(async () => await ChooseAsync(group.Id!.Value))))
             ];
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = ProblemTexts.Of(exception);
         }

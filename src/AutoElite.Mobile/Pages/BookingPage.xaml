@@ -37,19 +37,21 @@
                     </Grid>
 
                     <Border Style="{StaticResource Card}" IsVisible="{Binding HasInstructor}">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                             <controls:Avatar Name="{Binding InstructorName}" PhotoId="{Binding InstructorPhotoId}" Size="44" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label FontFamily="TextSemiBold" FontSize="15" Text="{Binding InstructorName}" />
                                 <Label Style="{StaticResource Caption}" Text="{Binding InstructorLine}" />
                             </VerticalStackLayout>
                             <Button
-                                Grid.Column="2"
+                                Grid.Row="1"
+                                Grid.Column="1"
                                 Style="{StaticResource LinkButton}"
                                 Text="{Binding InstructorAction}"
                                 Command="{Binding InstructorCommand}"
+                                Padding="0"
                                 IsVisible="{Binding CanChangeInstructor}"
-                                VerticalOptions="Center" />
+                                HorizontalOptions="Start" />
                         </Grid>
                     </Border>
 

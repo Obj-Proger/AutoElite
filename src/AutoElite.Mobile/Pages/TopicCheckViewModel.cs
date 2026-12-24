@@ -172,7 +172,7 @@ public sealed class TopicCheckViewModel : ViewModel, IQueryAttributable
             {
                 Image = await _tests.ReadImageAsync(imageId, CancellationToken.None);
             }
-            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
             {
                 // The question reads without its picture.
             }

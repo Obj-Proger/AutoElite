@@ -102,7 +102,7 @@ public sealed class PersonalViewModel : ViewModel
         {
             Show((await _session.GetProfileAsync(CancellationToken.None)).Value);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The fields stay empty until the profile can be read.
         }

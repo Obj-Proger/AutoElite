@@ -102,7 +102,7 @@ public sealed partial class ManagedStudentViewModel
                 CanTransfer = await _session.HoldsAsync(Permission.ManageStudyGroups, CancellationToken.None);
             }
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             HasTheory = false;
         }

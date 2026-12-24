@@ -203,7 +203,7 @@ public sealed class PlanTheoryViewModel : ViewModel, IQueryAttributable
                 : groups.IsFromCache ? AppTexts.Get("PlanTheory.Offline") : null;
             GroupIndex = _groups.Count == 1 ? 0 : -1;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = ProblemTexts.Of(exception);
         }
@@ -240,7 +240,7 @@ public sealed class PlanTheoryViewModel : ViewModel, IQueryAttributable
             if (topics.Count == 0)
                 Message = AppTexts.Get("PlanTheory.NoTopics");
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = ProblemTexts.Of(exception);
         }

@@ -126,7 +126,7 @@ public sealed class TestsViewModel : ViewModel
                 null,
                 templates.Count == 0 ? AppTexts.Get("Tests.NoTemplates") : null);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Exams = [];
             Show([], [], AppTexts.Get("Tests.Unavailable"));
@@ -261,7 +261,7 @@ public sealed class TestsViewModel : ViewModel
 
             return;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             await Shell.Current.DisplayAlertAsync(
                 AppTexts.Get("Tests.Title"), AppTexts.Get("Tests.Unavailable"), AppTexts.Get("Common.Ok"));
@@ -288,7 +288,7 @@ public sealed class TestsViewModel : ViewModel
         {
             sessionId = await _tests.StartExamAsync(examId, contractId, CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The exam may have been taken already, cancelled or not begun on the clock of the API.
             await Shell.Current.DisplayAlertAsync(

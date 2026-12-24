@@ -298,7 +298,7 @@ public sealed class BookingViewModel : ViewModel, IQueryAttributable
         {
             contracts = (await _booking.ReadActiveContractsAsync(CancellationToken.None)).Value;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = AppTexts.Get("Booking.Unavailable");
 
@@ -346,7 +346,7 @@ public sealed class BookingViewModel : ViewModel, IQueryAttributable
                 : null;
             Show(_practice, lastDay);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = AppTexts.Get("Booking.Unavailable");
         }

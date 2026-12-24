@@ -76,7 +76,7 @@ public sealed class StudentSchedule(OfflineCache cache, Func<AutoEliteApiClient>
                     cancellationToken);
                 lessons.AddRange(period.Value);
             }
-            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
             {
                 // The lessons of this period are left out until they can be read.
             }

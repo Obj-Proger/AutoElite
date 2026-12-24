@@ -79,7 +79,7 @@ public sealed partial class HomeViewModel
                 : null;
             Skills = SkillEntry.GradedOf((await _practice.ReadSkillsAsync(contractId, CancellationToken.None)).Value);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The practice is shown once it can be read.
         }
@@ -117,7 +117,7 @@ public sealed partial class HomeViewModel
             DebtContract = AppTexts.Format("Today.Contract", contract.Number);
             HasDebt = debt > 0;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The figures are shown once the contract can be read.
         }
@@ -154,7 +154,7 @@ public sealed partial class HomeViewModel
                 })
             ];
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Without the programme the tile counts the lessons attended.
         }
@@ -168,7 +168,7 @@ public sealed partial class HomeViewModel
         {
             lessons = await _schedule.ReadAsync(CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Never read on this device and no network: the page shows these lessons once it can read them.
             return null;
@@ -190,7 +190,7 @@ public sealed partial class HomeViewModel
         {
             slots = await _instructorSchedule.ReadDrivingAsync(CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }
@@ -225,7 +225,7 @@ public sealed partial class HomeViewModel
         {
             lessons = await _instructorSchedule.ReadTheoryAsync(CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }

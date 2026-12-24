@@ -162,7 +162,7 @@ public sealed class TestSessionViewModel : ViewModel, IQueryAttributable
         {
             attempt = await _tests.ReadAttemptAsync(_sessionId, CancellationToken.None);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Error = AppTexts.Get("Test.Unavailable");
 
@@ -199,7 +199,7 @@ public sealed class TestSessionViewModel : ViewModel, IQueryAttributable
             await _tests.AnswerAsync(_sessionId, questionId, optionId, CancellationToken.None);
             await LoadAsync();
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Error = AppTexts.Get("Test.Unavailable");
         }
@@ -239,7 +239,7 @@ public sealed class TestSessionViewModel : ViewModel, IQueryAttributable
                 var bytes = await _tests.ReadImageAsync(imageId, CancellationToken.None);
                 Image = bytes;
             }
-            catch (Exception exception) when (exception is ApiException or HttpRequestException)
+            catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
             {
                 // The question is answered without its illustration rather than not at all.
                 Image = null;
@@ -283,7 +283,7 @@ public sealed class TestSessionViewModel : ViewModel, IQueryAttributable
         {
             // The attempt ended meanwhile, or the question was answered already: the page shows where it stands.
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Error = AppTexts.Get("Test.AnswerNotSent");
 

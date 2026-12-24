@@ -366,7 +366,7 @@ public sealed class SummaryViewModel : ViewModel
                 ? AppTexts.Format("Summary.Offline", oldest.ToLocalTime().ToString("g", culture))
                 : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

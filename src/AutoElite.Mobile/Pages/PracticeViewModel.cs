@@ -147,7 +147,7 @@ public sealed class PracticeViewModel : ViewModel
                 : null;
             Show(overview.Value, (overview.Value.QuestionCount ?? 0) == 0 ? AppTexts.Get("Practice.NoQuestions") : null);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

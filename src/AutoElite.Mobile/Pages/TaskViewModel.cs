@@ -149,7 +149,7 @@ public sealed class TaskViewModel : ViewModel, IQueryAttributable
                 ? AppTexts.Format("Tasks.Offline", task.SavedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Message = ProblemTexts.Of(exception);
         }

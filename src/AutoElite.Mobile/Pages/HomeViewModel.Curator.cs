@@ -64,7 +64,7 @@ public sealed partial class HomeViewModel
             CallCuratorCommand.ChangeCanExecute();
             ShowsCurator = true;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The card is shown once the curator can be read.
         }

@@ -604,7 +604,7 @@ public sealed class ScheduleViewModel : ViewModel
         {
             roles = [.. ((await _session.GetProfileAsync(CancellationToken.None)).Value.Roles ?? []).OfType<UserRole>()];
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Without the profile the schedule cannot tell what to show; it is read again the next time.
         }
@@ -651,7 +651,7 @@ public sealed class ScheduleViewModel : ViewModel
             if (IsManagerOnly(roles))
                 _people = await ReadPeopleAsync(entries);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // A week never read on this device and no network: it is shown once it can be read.
             isIncomplete = true;

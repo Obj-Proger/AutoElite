@@ -169,7 +169,7 @@ public sealed class MoneyViewModel : ViewModel, IQueryAttributable
             DebtsTotal = TotalOf(contracts.Select(contract => (contract.Currency, contract.DebtAmount ?? 0)));
             Notice = OfflineNotice(waiting, debts);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

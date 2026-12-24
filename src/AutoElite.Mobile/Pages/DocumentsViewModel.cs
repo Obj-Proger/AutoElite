@@ -128,7 +128,7 @@ public sealed class DocumentsViewModel : ViewModel
                 ? AppTexts.Format("Documents.Offline", savedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
                 : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

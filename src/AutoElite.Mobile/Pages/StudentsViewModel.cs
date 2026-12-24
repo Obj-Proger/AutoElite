@@ -164,7 +164,7 @@ public sealed class StudentsViewModel : ViewModel
             if (IsOffice)
                 await Search.SearchNowAsync();
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }

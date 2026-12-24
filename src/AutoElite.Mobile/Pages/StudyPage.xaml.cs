@@ -208,7 +208,7 @@ public partial class StudyPage : ContentPage
             await ReadPathAsync();
             await ReadProgrammeAsync();
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Without the profile the page offers what it offered before.
         }
@@ -225,7 +225,7 @@ public partial class StudyPage : ContentPage
 
             return ContractFigures.Of((await _contracts.ReadDetailsAsync(contractId, CancellationToken.None)).Value);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             return null;
         }
@@ -265,7 +265,7 @@ public partial class StudyPage : ContentPage
                 new PathActions { Report = new Command(async () => await ReportAsync(contractId, part)) });
             MedicalWarning = MedicalWarningOf(path, today);
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Without the way the page shows the rest.
             Path = null;
@@ -326,7 +326,7 @@ public partial class StudyPage : ContentPage
                 })
             ];
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // Without the programme the tile counts the lessons attended.
         }
@@ -362,7 +362,7 @@ public partial class StudyPage : ContentPage
         {
             curator = (await _contracts.ReadCuratorAsync(CancellationToken.None)).Value.Curator?.FullName;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             // The page then says the report goes to the school.
         }

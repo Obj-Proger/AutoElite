@@ -88,7 +88,7 @@ public sealed class TasksViewModel(StaffTasks tasks, TimeProvider timeProvider) 
                 : null;
             EmptyText = Items.Count == 0 ? (ShowsDone ? AppTexts.Get("Tasks.NoneDone") : AppTexts.Get("Tasks.NoneOpen")) : null;
         }
-        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
         {
             Notice = ProblemTexts.Of(exception);
         }
