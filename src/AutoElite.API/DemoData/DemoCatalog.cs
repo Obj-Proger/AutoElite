@@ -125,13 +125,14 @@ internal static class DemoCatalog
         "ул. Римского-Корсакова, вл. 10",
         "Закрытая площадка с эстакадой и гаражом для парковки задним ходом");
 
-    /// <summary>The vehicles: three of the central branch, one of them in a repair, and one of the northern.</summary>
+    /// <summary>The vehicles: four of the central branch, one of them in a repair and one kept for a replacement, and one of the northern.</summary>
     public static readonly DemoVehicle[] Vehicles =
     [
         new("А100АА799", "Lada", "Vesta", 2024, Transmission.Manual, North: false),
         new("В200ВВ799", "Kia", "Rio", 2023, Transmission.Automatic, North: false),
         new("Е300ЕЕ799", "Lada", "Granta", 2021, Transmission.Manual, North: false),
-        new("К400КК799", "Hyundai", "Solaris", 2024, Transmission.Automatic, North: true)
+        new("К400КК799", "Hyundai", "Solaris", 2024, Transmission.Automatic, North: true),
+        new("М500ММ799", "Volkswagen", "Polo", 2022, Transmission.Automatic, North: false)
     ];
 
     /// <summary>The courses; the students of the demo all take the first.</summary>

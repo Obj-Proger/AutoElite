@@ -39,6 +39,13 @@ namespace AutoElite.API.DemoData;
 /// </content>
 internal sealed partial class DemoDataSeeder
 {
+    // What a student writes about their lessons.
+    private static readonly string[] _reviews =
+    [
+        "Спасибо, всё понятно", "Спокойно объясняет, не кричит", "Наконец получилась парковка", "Хорошо разобрали перекрёстки",
+        "Немного опоздали с началом, но отъездили всё время", "Показал, как чувствовать сцепление"
+    ];
+
     private static readonly Guid[] _skills =
     [
         BuiltInListItems.VehicleControl.Id, BuiltInListItems.GearShifting.Id, BuiltInListItems.Manoeuvring.Id,
@@ -231,7 +238,7 @@ internal sealed partial class DemoDataSeeder
                     if (login == "student1")
                     {
                         await SendAsync(
-                            school.Students[login], new RateDrivingLessonCommand(slotId, grade >= 4 ? 5 : 4, "Спасибо, всё понятно"),
+                            school.Students[login], new RateDrivingLessonCommand(slotId, grade >= 4 ? 5 : 4, _reviews[start.Day % _reviews.Length]),
                             cancellationToken);
                     }
                     else if (login == "student8" && grade >= 4)
@@ -631,7 +638,7 @@ internal sealed partial class DemoDataSeeder
                 weekday == 3 ? "student2" : null,
                 "Едем по экзаменационному маршруту, повторим разворот и парковку");
             await OfferAsync(school.SecondDriving, school.Rio, school.CentralPlaceId, 10, weekday == 1 ? "student3" : null);
-            await OfferAsync(school.SecondDriving, school.Rio, school.CentralPlaceId, 14, null);
+            await OfferAsync(school.SecondDriving, school.Rio, school.CentralPlaceId, 14, weekday == 2 ? "student3" : null);
             await OfferAsync(
                 school.NorthDriving, school.Solaris, school.NorthPlaceId, 10, weekday is 0 or 2 ? DemoCatalog.NorthManager.Login : null);
             await OfferAsync(school.NorthDriving, school.Solaris, school.NorthPlaceId, 12, weekday is 1 or 3 ? "student8" : null);
