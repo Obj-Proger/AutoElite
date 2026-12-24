@@ -2263,6 +2263,9 @@ public static class DomainErrors
     /// <summary>Errors related to <see cref="Entities.VehicleEvent"/>.</summary>
     public static class VehicleEvent
     {
+        /// <summary>Entry identifier cannot be empty.</summary>
+        public static readonly Error IdEmpty = new("VehicleEvent.IdEmpty", "Entry identifier cannot be empty.", ErrorType.Validation);
+
         /// <summary>Vehicle ID cannot be empty.</summary>
         public static readonly Error VehicleIdEmpty = new(
             "VehicleEvent.VehicleIdEmpty", "Vehicle ID cannot be empty.", ErrorType.Validation);

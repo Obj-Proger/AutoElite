@@ -2575,6 +2575,9 @@
   <data name="Vehicle.CategoryNotDefined" xml:space="preserve">
     <value>Недопустимая категория прав.</value>
   </data>
+  <data name="Vehicle.EventIdTaken" xml:space="preserve">
+    <value>Запись с таким номером уже есть у другой машины.</value>
+  </data>
   <data name="Vehicle.EventInFuture" xml:space="preserve">
     <value>День не может быть в будущем.</value>
   </data>
@@ -2640,6 +2643,9 @@
   </data>
   <data name="VehicleEvent.CostNegative" xml:space="preserve">
     <value>Стоимость не может быть меньше нуля.</value>
+  </data>
+  <data name="VehicleEvent.IdEmpty" xml:space="preserve">
+    <value>Не указан номер записи журнала.</value>
   </data>
   <data name="VehicleEvent.KindNotDefined" xml:space="preserve">
     <value>Выберите, что произошло.</value>

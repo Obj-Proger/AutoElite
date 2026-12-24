@@ -50,14 +50,19 @@ public sealed class VehicleEvent : AuditableEntity
     /// <param name="content">What happened.</param>
     /// <param name="recordedByUserId">Who writes it.</param>
     /// <param name="today">The current day.</param>
+    /// <param name="id">The identifier, when the client chose it, or <see langword="null"/> for a new one.</param>
     /// <returns>The entry, or the first validation failure encountered.</returns>
-    public static Result<VehicleEvent> Record(Guid vehicleId, VehicleEventContent content, Guid recordedByUserId, DateOnly today)
+    public static Result<VehicleEvent> Record(
+        Guid vehicleId, VehicleEventContent content, Guid recordedByUserId, DateOnly today, Guid? id = null)
     {
+        if (id == Guid.Empty)
+            return Result.Failure<VehicleEvent>(DomainErrors.VehicleEvent.IdEmpty);
+
         var vehicleResult = Guard.NotEmpty(vehicleId, DomainErrors.VehicleEvent.VehicleIdEmpty);
         if (vehicleResult.IsFailure)
             return Result.Failure<VehicleEvent>(vehicleResult.Error);
 
-        var entry = new VehicleEvent(Guid.CreateVersion7(), vehicleId, recordedByUserId);
+        var entry = new VehicleEvent(id ?? Guid.CreateVersion7(), vehicleId, recordedByUserId);
         var contentResult = entry.Update(content, today);
 
         return contentResult.IsSuccess ? entry : Result.Failure<VehicleEvent>(contentResult.Error);

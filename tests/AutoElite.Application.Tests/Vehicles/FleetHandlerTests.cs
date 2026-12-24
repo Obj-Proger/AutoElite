@@ -310,6 +310,19 @@ public class FleetHandlerTests
     }
 
     [Fact]
+    public async Task RecordEvent_SentAgainWithItsIdentifier_IsRecordedOnce()
+    {
+        var entry = Entry() with { EventId = Guid.NewGuid() };
+
+        var first = await _school.Send(new RecordVehicleEventCommand(Vehicle.Id, entry), _administrator);
+        var second = await _school.Send(new RecordVehicleEventCommand(Vehicle.Id, entry), _administrator);
+
+        first.Value.Should().Be(entry.EventId!.Value);
+        second.Value.Should().Be(first.Value);
+        _school.VehicleEvents.Items.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task RecordEvent_NegativeCost_IsRefused()
     {
         var result = await _school.Send(new RecordVehicleEventCommand(Vehicle.Id, Entry(cost: -1)), _administrator);

@@ -480,6 +480,10 @@ public static class ApplicationErrors
     {
         /// <summary>Another vehicle already has the licence plate.</summary>
         public static readonly Error PlateTaken = Error.Conflict("Vehicle.PlateTaken", "Another vehicle already has this licence plate.");
+
+        /// <summary>An entry of the journal of another vehicle already has the identifier.</summary>
+        public static readonly Error EventIdTaken = Error.Conflict(
+            "Vehicle.EventIdTaken", "An entry of another vehicle already has this identifier.");
     }
 
     /// <summary>Errors of the driving practice of students and instructors.</summary>

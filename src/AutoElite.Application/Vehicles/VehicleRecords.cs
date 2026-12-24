@@ -145,8 +145,18 @@ internal sealed class VehiclePapers(
 /// <param name="OdometerKm">The mileage then, if written down.</param>
 /// <param name="Cost">What it cost in the currency of the school, if known.</param>
 /// <param name="Comment">The details, if given.</param>
+/// <param name="EventId">
+/// The identifier of a new entry, when the client chooses it, so that sending the entry again after an answer was lost
+/// records it once; a change of an entry takes no notice of it.
+/// </param>
 public sealed record VehicleEventInput(
-    VehicleEventKind Kind, Guid? WorkId, DateOnly HappenedOn, int? OdometerKm, decimal? Cost, string? Comment);
+    VehicleEventKind Kind,
+    Guid? WorkId,
+    DateOnly HappenedOn,
+    int? OdometerKm,
+    decimal? Cost,
+    string? Comment,
+    Guid? EventId = null);
 
 /// <summary>
 /// Adds an entry to the journal of a vehicle. A service counts the next one from it, and a mileage above the known one is
@@ -171,13 +181,21 @@ internal sealed class RecordVehicleEventCommandHandler(
         if (vehicleResult.IsFailure)
             return Result.Failure<Guid>(vehicleResult.Error);
 
+        if (command.Entry.EventId is { } eventId && await eventRepository.GetByIdAsync(eventId, cancellationToken) is { } recorded)
+        {
+            return recorded.VehicleId == command.VehicleId
+                ? recorded.Id
+                : Result.Failure<Guid>(ApplicationErrors.Vehicle.EventIdTaken);
+        }
+
         var contentResult = await journal.ReadAsync(command.Entry, cancellationToken);
         if (contentResult.IsFailure)
             return Result.Failure<Guid>(contentResult.Error);
 
         var vehicle = vehicleResult.Value;
         var entryResult = VehicleEvent.Record(
-            vehicle.Id, contentResult.Value, currentUser.GetRequiredUserId(), await journal.TodayAsync(vehicle, cancellationToken));
+            vehicle.Id, contentResult.Value, currentUser.GetRequiredUserId(), await journal.TodayAsync(vehicle, cancellationToken),
+            command.Entry.EventId);
         if (entryResult.IsFailure)
             return Result.Failure<Guid>(entryResult.Error);
 

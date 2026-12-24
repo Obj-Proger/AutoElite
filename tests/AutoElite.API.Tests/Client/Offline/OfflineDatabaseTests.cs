@@ -97,6 +97,17 @@ public sealed class OfflineDatabaseTests : IDisposable
             new DateOnly(2027, 2, 8),
             new TimeOnly(9, 0),
             Office: "МРЭО № 3");
+        var odometer = new RecordVehicleOdometer(Guid.NewGuid(), 48_210);
+        var service = new RecordVehicleEvent(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            AutoElite.Client.Api.Models.VehicleEventKind.Maintenance,
+            new DateOnly(2027, 1, 13),
+            Guid.NewGuid(),
+            48_210,
+            4_500.50m,
+            "Масло и фильтр");
+        var task = new CompleteStaffTask(Guid.NewGuid());
         using (var database = new OfflineDatabase(_path, _secrets))
         {
             var queue = new OfflineQueue(database, TimeProvider.System);
@@ -112,13 +123,31 @@ public sealed class OfflineDatabaseTests : IDisposable
             await queue.EnqueueAsync(removal, CancellationToken);
             await queue.EnqueueAsync(payment, CancellationToken);
             await queue.EnqueueAsync(stateExam, CancellationToken);
+            await queue.EnqueueAsync(odometer, CancellationToken);
+            await queue.EnqueueAsync(service, CancellationToken);
+            await queue.EnqueueAsync(task, CancellationToken);
         }
 
         using var restarted = new OfflineDatabase(_path, _secrets);
         var pending = await new OfflineQueue(restarted, TimeProvider.System).ListAsync(CancellationToken);
 
         pending.Select(action => action.Action).Should()
-            .Equal(booking, cancellation, noShow, completion, attendance, message, rating, contact, contacted, removal, payment, stateExam);
+            .Equal(
+                booking,
+                cancellation,
+                noShow,
+                completion,
+                attendance,
+                message,
+                rating,
+                contact,
+                contacted,
+                removal,
+                payment,
+                stateExam,
+                odometer,
+                service,
+                task);
     }
 
     [Fact]
