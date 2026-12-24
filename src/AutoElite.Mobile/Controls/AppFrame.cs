@@ -27,7 +27,7 @@ public sealed class AppFrame : Grid
     private const double MenuWidth = 1000;
 
     // The most tabs whose captions fit a phone at their usual size.
-    private const int CrowdedTabs = 5;
+    private const int CrowdedTabs = 4;
 
     // How far a caption of a crowded bar may reach past its tab on each side.
     private const double CaptionOverhang = 10;
@@ -270,11 +270,21 @@ public sealed class AppFrame : Grid
                 _side.Content = Menu(bar, tabs);
                 break;
         }
+
+        // Tabs drawn while the page is being laid out, as when its size becomes known, may ask Android for a layout that
+        // it drops, which left the bar without height and out of sight; so the frame is measured once more afterwards.
+        Dispatcher.Dispatch(MeasureAgain);
+    }
+
+    private void MeasureAgain()
+    {
+        foreach (var view in new IView[] { _side, _bottom, _column, this })
+            view.InvalidateMeasure();
     }
 
     private Grid BottomBar(TabBar bar, List<ShellSection> tabs)
     {
-        // Six tabs, as of a manager who also studies, leave a phone some 60 points a tab: the captions then take a smaller
+        // Five tabs, or the six of a manager who also studies, leave a phone 60 to 70 points a tab: the captions then take a smaller
         // size and the strip less of the edges, and a caption may reach into the room its neighbours leave, as the long
         // «Расписание» stands between the short «Сегодня» and «Учёба».
         var crowded = tabs.Count > CrowdedTabs;

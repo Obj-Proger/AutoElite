@@ -88,7 +88,7 @@
                 Text="{l:Text CancelLesson.Cancel}"
                 Command="{Binding CancelCommand}"
                 BackgroundColor="{DynamicResource Danger}"
-                TextColor="{DynamicResource OnPrimary}" />
+                TextColor="{DynamicResource Surface}" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
         </controls:PageColumn>
     </ScrollView>
