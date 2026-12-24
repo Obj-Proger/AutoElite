@@ -10,8 +10,8 @@ public static class AppIcons
 {
     private static readonly PathGeometryConverter _converter = new();
 
-    // A short piece of a circle, much less than its radius, is drawn as a curve (c), not as an arc (a): the parser of the
-    // framework gives such an arc points that are not numbers, and drawing the outline then never ends.
+    // An arc (a) shorter than 0.8 of a unit of the grid is drawn as a curve (c) instead: the parser of the framework turns so
+    // short an arc into points that are not numbers, and drawing the outline then never ends.
     private static readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal)
     {
         ["align-left"] = "M15 12H3 M17 18H3 M21 6H3",
