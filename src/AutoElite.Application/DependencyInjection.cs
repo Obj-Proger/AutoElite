@@ -31,6 +31,7 @@ using AutoElite.Application.Users;
 using AutoElite.Application.Users.Authentication;
 using AutoElite.Application.Users.Invitations;
 using FluentValidation;
+using AutoElite.Application.Vehicles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -97,6 +98,12 @@ public static class DependencyInjection
         services.AddScoped<MissedLessons>();
         services.AddScoped<WindowOffers>();
         services.AddScoped<TypicalWeeks>();
+        services.AddScoped<VehicleAccess>();
+        services.AddScoped<VehicleAvailability>();
+        services.AddScoped<VehicleChanges>();
+        services.AddScoped<VehiclePapers>();
+        services.AddScoped<VehicleJournal>();
+        services.AddScoped<FleetViews>();
         services.AddScoped<QuestionAccess>();
         services.AddScoped<QuestionContent>();
         services.AddScoped<TestTemplateContent>();
@@ -108,6 +115,7 @@ public static class DependencyInjection
         services.AddScoped<ChatUsers>();
         services.AddScoped<ChatAttachments>();
         services.AddScoped<DirectChats>();
+        services.AddScoped<OwnedDocuments>();
         services.AddScoped<LocalTimes>();
         services.AddScoped<Notifier>();
         services.AddScoped<GroupNotifier>();

@@ -8,7 +8,7 @@ namespace AutoElite.Domain.Entities;
 /// Uniqueness of the licence plate is checked by the application layer and a unique database index. A vehicle that
 /// is sold or out of service is deactivated rather than deleted, because past lessons refer to it.
 /// </remarks>
-public sealed class Vehicle : AuditableEntity
+public sealed partial class Vehicle : AuditableEntity
 {
     /// <summary>The earliest model year accepted.</summary>
     public const int MinYear = 1950;

@@ -62,6 +62,12 @@ public sealed class DrivingSlot : AuditableEntity
     /// <summary>Gets the slot status.</summary>
     public DrivingSlotStatus Status { get; private set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the free slot was withdrawn by the system while its vehicle cannot be used; it opens
+    /// again when the vehicle returns.
+    /// </summary>
+    public bool IsPaused { get; private set; }
+
     /// <summary>Gets the student from the waiting list the free slot is held for, if any.</summary>
     public Guid? HeldForStudentId { get; private set; }
 
@@ -337,6 +343,37 @@ public sealed class DrivingSlot : AuditableEntity
 
         Status = DrivingSlotStatus.Withdrawn;
         ReleaseHold();
+
+        return Result.Success();
+    }
+
+    /// <summary>Withdraws a free slot for as long as its vehicle cannot be used.</summary>
+    /// <returns>A failure if the slot is not free: a booked lesson is moved by the office instead.</returns>
+    public Result Pause()
+    {
+        if (Status != DrivingSlotStatus.Available)
+            return Result.Failure(DomainErrors.DrivingSlot.NotAvailable);
+
+        Status = DrivingSlotStatus.Withdrawn;
+        IsPaused = true;
+        ReleaseHold();
+
+        return Result.Success();
+    }
+
+    /// <summary>Opens a paused slot again; whether the instructor and the vehicle are free is up to the caller.</summary>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the slot is not paused or its time has come.</returns>
+    public Result Resume(DateTime utcNow)
+    {
+        if (!IsPaused)
+            return Result.Failure(DomainErrors.DrivingSlot.NotPaused);
+
+        if (Time.StartUtc <= utcNow)
+            return Result.Failure(DomainErrors.DrivingSlot.AlreadyStarted);
+
+        Status = DrivingSlotStatus.Available;
+        IsPaused = false;
 
         return Result.Success();
     }

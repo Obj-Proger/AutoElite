@@ -97,4 +97,82 @@ public sealed class DrivingResourcePersistenceTests(DatabaseFixture database) : 
         item.BranchName.Should().Be(branch.Name);
         ofBranch.Select(found => found.Id).Should().Equal(place.Id);
     }
+
+    [Fact]
+    public async Task Fleet_ReadsPapersServicesAndTheJournalOfAVehicle()
+    {
+        var clock = FixedClock.Default.UtcNow;
+        var today = DateOnly.FromDateTime(clock);
+        var instructor = TrainingRecords.Person("Фролов");
+        var vehicle = NewVehicle(NewPlate());
+        vehicle.AssignTo(instructor.Id).IsSuccess.Should().BeTrue();
+        vehicle.SendToRepair(today, today.AddDays(2), "Clutch").IsSuccess.Should().BeTrue();
+        vehicle.PlanMaintenance(BuiltInListItems.OilChange.Id, new MaintenanceInterval(10_000, 12), today, 30_000, today)
+            .IsSuccess.Should().BeTrue();
+        var paper = VehiclePaper.Add(
+            vehicle.Id, BuiltInListItems.Insurance.Id, new PaperContent("XXX 1", today, today.AddDays(20), null)).Value;
+        var service = VehicleEvent.Record(
+            vehicle.Id,
+            new VehicleEventContent(
+                VehicleEventKind.Maintenance, BuiltInListItems.OilChange.Id, today, 40_000,
+                Money.Create(4_500, Currency.Create("RUB").Value).Value, "Oil"),
+            instructor.Id,
+            today).Value;
+        var note = VehicleEvent.Record(
+            vehicle.Id, new VehicleEventContent(VehicleEventKind.Other, null, today.AddDays(-1), null, null, "Scratch"), instructor.Id, today)
+            .Value;
+        await SaveAsync(instructor);
+        await SaveAsync(vehicle);
+        await SaveAsync(paper, service, note);
+
+        await using var context = database.CreateContext();
+        var queries = new VehicleQueries(context);
+        var row = await queries.GetFleetVehicleAsync(vehicle.Id, clock, CancellationToken);
+        var journal = await queries.GetJournalAsync(vehicle.Id, CancellationToken);
+
+        row!.InstructorName.Should().NotBeNullOrEmpty();
+        row.Aggregate.RepairReason.Should().Be("Clutch");
+        row.Aggregate.MaintenanceRules.Should().ContainSingle().Which.NextKm.Should().Be(40_000);
+        row.Papers.Should().ContainSingle().Which.Paper.Number.Should().Be("XXX 1");
+        row.BookedStartsUtc.Should().BeEmpty();
+        journal.Select(item => item.Entry.Comment).Should().Equal("Oil", "Scratch");
+        journal[0].Entry.Cost!.Amount.Should().Be(4_500);
+        journal[1].Entry.Cost.Should().BeNull();
+        (await new VehicleRepository(context).GetInServiceAsync(CancellationToken))
+            .Single(item => item.Id == vehicle.Id).MaintenanceRules.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task EndingPapers_LeavesOutOnesALaterPaperReplaces()
+    {
+        var today = new DateOnly(2031, 5, 1);
+        var first = NewVehicle(NewPlate());
+        var second = NewVehicle(NewPlate());
+        await SaveAsync(first, second);
+        VehiclePaper Insurance(Vehicle vehicle, DateOnly? until) =>
+            VehiclePaper.Add(vehicle.Id, BuiltInListItems.Insurance.Id, new PaperContent(null, null, until, null)).Value;
+        var ending = Insurance(first, today.AddDays(5));
+        await SaveAsync(ending, Insurance(second, today.AddDays(5)), Insurance(second, today.AddDays(300)));
+
+        await using var context = database.CreateContext();
+        var papers = await new VehiclePaperRepository(context).GetEndingAsync(today, today.AddDays(30), CancellationToken);
+
+        papers.Should().ContainSingle().Which.Id.Should().Be(ending.Id);
+    }
+
+    [Fact]
+    public async Task Lists_CountTheUsesOfVehicleWorks()
+    {
+        var today = DateOnly.FromDateTime(FixedClock.Default.UtcNow);
+        var vehicle = NewVehicle(NewPlate());
+        vehicle.PlanMaintenance(BuiltInListItems.TimingBelt.Id, new MaintenanceInterval(60_000, null), today, 0, today);
+        await SaveAsync(vehicle);
+
+        await using var context = database.CreateContext();
+        var works = await new ListItemQueries(context).GetItemsAsync(SchoolList.VehicleWorks, CancellationToken);
+        var belt = works.Single(item => item.Item.Id == BuiltInListItems.TimingBelt.Id);
+
+        belt.UsageCount.Should().BePositive();
+        (await new ListItemRepository(context).CountUsesAsync(belt.Item, CancellationToken)).Should().Be(belt.UsageCount);
+    }
 }

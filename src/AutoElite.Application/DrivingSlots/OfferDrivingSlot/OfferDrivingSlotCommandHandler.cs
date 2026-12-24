@@ -1,5 +1,6 @@
 using AutoElite.Application.DrivingPractice;
 using AutoElite.Application.Places;
+using AutoElite.Application.Vehicles;
 
 namespace AutoElite.Application.DrivingSlots.OfferDrivingSlot;
 
@@ -15,6 +16,7 @@ internal sealed class OfferDrivingSlotCommandHandler(
     DrivingInstructors instructors,
     StaffBookings staffBookings,
     WindowOffers windowOffers,
+    VehicleAvailability availability,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<OfferDrivingSlotCommand, Guid>
 {
@@ -45,6 +47,10 @@ internal sealed class OfferDrivingSlotCommandHandler(
             instructorId, vehicle, placeResult.Value, timeResult.Value, timeProvider.GetUtcNow().UtcDateTime);
         if (slotResult.IsFailure)
             return Result.Failure<Guid>(slotResult.Error);
+
+        var usableResult = await availability.CheckAsync(vehicle, timeResult.Value, cancellationToken);
+        if (usableResult.IsFailure)
+            return Result.Failure<Guid>(usableResult.Error);
 
         if (await slotRepository.HasOverlapAsync(instructorId, vehicle.Id, timeResult.Value, null, cancellationToken))
             return Result.Failure<Guid>(ApplicationErrors.DrivingSlot.TimeConflict);

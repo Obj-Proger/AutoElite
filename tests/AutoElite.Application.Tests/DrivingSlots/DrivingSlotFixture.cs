@@ -2,15 +2,18 @@ using System.Reflection;
 using AutoElite.Application.Common.Abstractions;
 using AutoElite.Application.Contracts;
 using AutoElite.Application.Courses;
+using AutoElite.Application.Documents;
 using AutoElite.Application.DrivingPractice;
 using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.DrivingSlots.ContractClosure;
 using AutoElite.Application.Lists;
+using AutoElite.Application.Notifications;
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Pricing;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Theory;
 using AutoElite.Application.Users;
+using AutoElite.Application.Vehicles;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
@@ -40,7 +43,17 @@ internal sealed class DrivingSlotFixture
 
     public FakeDrivingSlotRepository Slots { get; } = new();
 
-    public InMemoryRepository<Vehicle> Vehicles { get; } = new();
+    public FakeVehicleRepository Vehicles { get; } = new();
+
+    public FakeVehicleQueries VehicleQueries { get; } = new();
+
+    public FakeVehiclePaperRepository Papers { get; } = new();
+
+    public FakeVehicleEventRepository VehicleEvents { get; } = new();
+
+    public FakeNotificationRepository Notifications { get; } = new();
+
+    public FakeDocumentRepository Documents { get; } = new();
 
     public InMemoryRepository<Place> Places { get; } = new();
 
@@ -186,6 +199,14 @@ internal sealed class DrivingSlotFixture
         services.AddSingleton<IDrivingSlotRepository>(Slots);
         services.AddSingleton<IDrivingSlotQueries>(SlotQueries);
         services.AddSingleton<IRepository<Vehicle>>(Vehicles);
+        services.AddSingleton<IVehicleRepository>(Vehicles);
+        services.AddSingleton<IVehicleQueries>(VehicleQueries);
+        services.AddSingleton<IVehiclePaperRepository>(Papers);
+        services.AddSingleton<IVehicleEventRepository>(VehicleEvents);
+        services.AddSingleton<INotificationRepository>(Notifications);
+        services.AddSingleton<IRepository<Notification>>(Notifications);
+        services.AddSingleton<IDocumentRepository>(Documents);
+        services.AddSingleton<IDocumentQueries, FakeDocumentQueries>();
         services.AddSingleton<IRepository<Place>>(Places);
         services.AddSingleton<IRepository<Branch>>(Branches);
         services.AddSingleton<IContractRepository>(Contracts);

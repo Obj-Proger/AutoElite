@@ -589,6 +589,9 @@ public static class DomainErrors
         /// <summary>The slot is completed or already withdrawn.</summary>
         public static readonly Error NotOpen = new("DrivingSlot.NotOpen", "Only an available or booked slot can be withdrawn.", ErrorType.Conflict);
 
+        /// <summary>The slot was not closed for the time its vehicle cannot be used.</summary>
+        public static readonly Error NotPaused = new("DrivingSlot.NotPaused", "The slot is not paused.", ErrorType.Conflict);
+
         /// <summary>The contract passed in is not the contract of the active booking.</summary>
         public static readonly Error ContractMismatch = new("DrivingSlot.ContractMismatch", "The contract does not belong to the booking.", ErrorType.Validation);
 
@@ -1434,6 +1437,10 @@ public static class DomainErrors
         public static readonly Error PracticeRulesOutOfRange = new(
             "SchoolSettings.PracticeRulesOutOfRange", "A rule of the driving practice is out of range.", ErrorType.Validation);
 
+        /// <summary>A rule for the vehicles is out of range or a reminder is repeated.</summary>
+        public static readonly Error FleetRulesOutOfRange = new(
+            "SchoolSettings.FleetRulesOutOfRange", "A rule for the vehicles is out of range or a reminder is repeated.", ErrorType.Validation);
+
         /// <summary>Missed lessons are charged, but no service is chosen.</summary>
         public static readonly Error MissedLessonServiceRequired = new(
             "SchoolSettings.MissedLessonServiceRequired", "Choose the service to charge for a missed lesson.", ErrorType.Validation);
@@ -2061,6 +2068,106 @@ public static class DomainErrors
 
         /// <summary>The operation modifies an inactive vehicle, which is not allowed.</summary>
         public static readonly Error CannotModifyInactive = new("Vehicle.CannotModifyInactive", "An inactive vehicle cannot be modified. Reactivate it first.", ErrorType.Conflict);
+
+        /// <summary>Instructor ID cannot be an empty GUID.</summary>
+        public static readonly Error InstructorIdEmpty = new(
+            "Vehicle.InstructorIdEmpty", "Instructor ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The mileage is out of range.</summary>
+        public static readonly Error OdometerOutOfRange = new(
+            "Vehicle.OdometerOutOfRange", "The mileage is out of range.", ErrorType.Validation);
+
+        /// <summary>The mileage cannot be below the one recorded before.</summary>
+        public static readonly Error OdometerGoesDown = new(
+            "Vehicle.OdometerGoesDown", "The mileage cannot be below the one recorded before.", ErrorType.Validation);
+
+        /// <summary>The vehicle must return after the first day of the repair.</summary>
+        public static readonly Error RepairEndsBeforeStart = new(
+            "Vehicle.RepairEndsBeforeStart", "The vehicle must return after the first day of the repair.", ErrorType.Validation);
+
+        /// <summary>The reason of the repair is too long.</summary>
+        public static readonly Error RepairReasonTooLong = new(
+            "Vehicle.RepairReasonTooLong", "The reason of the repair is too long.", ErrorType.Validation);
+
+        /// <summary>No repair of the vehicle is known.</summary>
+        public static readonly Error NotInRepair = new(
+            "Vehicle.NotInRepair", "No repair of the vehicle is known.", ErrorType.Conflict);
+
+        /// <summary>The vehicle is in repair on that day.</summary>
+        public static readonly Error InRepair = new(
+            "Vehicle.InRepair", "The vehicle is in repair on that day.", ErrorType.Conflict);
+
+        /// <summary>The insurance of the vehicle has ended by that day.</summary>
+        public static readonly Error InsuranceExpired = new(
+            "Vehicle.InsuranceExpired", "The insurance of the vehicle has ended by that day.", ErrorType.Conflict);
+
+        /// <summary>Choose the kind of work.</summary>
+        public static readonly Error WorkIdEmpty = new(
+            "Vehicle.WorkIdEmpty", "Choose the kind of work.", ErrorType.Validation);
+
+        /// <summary>Set every how many kilometres or months the service is needed, within the limits.</summary>
+        public static readonly Error MaintenanceIntervalOutOfRange = new(
+            "Vehicle.MaintenanceIntervalOutOfRange", "Set every how many kilometres or months the service is needed, within the limits.", ErrorType.Validation);
+
+        /// <summary>The vehicle has too many planned services.</summary>
+        public static readonly Error TooManyMaintenanceRules = new(
+            "Vehicle.TooManyMaintenanceRules", "The vehicle has too many planned services.", ErrorType.Conflict);
+
+        /// <summary>This service is not planned.</summary>
+        public static readonly Error MaintenanceNotPlanned = new(
+            "Vehicle.MaintenanceNotPlanned", "This service is not planned.", ErrorType.NotFound);
+
+        /// <summary>The day cannot be ahead.</summary>
+        public static readonly Error EventInFuture = new(
+            "Vehicle.EventInFuture", "The day cannot be ahead.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.VehiclePaper"/>.</summary>
+    public static class VehiclePaper
+    {
+        /// <summary>Vehicle ID cannot be empty.</summary>
+        public static readonly Error VehicleIdEmpty = new(
+            "VehiclePaper.VehicleIdEmpty", "Vehicle ID cannot be empty.", ErrorType.Validation);
+
+        /// <summary>Choose the kind of the document.</summary>
+        public static readonly Error KindIdEmpty = new(
+            "VehiclePaper.KindIdEmpty", "Choose the kind of the document.", ErrorType.Validation);
+
+        /// <summary>The number of the document is too long.</summary>
+        public static readonly Error NumberTooLong = new(
+            "VehiclePaper.NumberTooLong", "The number of the document is too long.", ErrorType.Validation);
+
+        /// <summary>The note is too long.</summary>
+        public static readonly Error NoteTooLong = new(
+            "VehiclePaper.NoteTooLong", "The note is too long.", ErrorType.Validation);
+
+        /// <summary>The document ends before it starts.</summary>
+        public static readonly Error EndsBeforeStart = new(
+            "VehiclePaper.EndsBeforeStart", "The document ends before it starts.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.VehicleEvent"/>.</summary>
+    public static class VehicleEvent
+    {
+        /// <summary>Vehicle ID cannot be empty.</summary>
+        public static readonly Error VehicleIdEmpty = new(
+            "VehicleEvent.VehicleIdEmpty", "Vehicle ID cannot be empty.", ErrorType.Validation);
+
+        /// <summary>Choose what happened.</summary>
+        public static readonly Error KindNotDefined = new(
+            "VehicleEvent.KindNotDefined", "Choose what happened.", ErrorType.Validation);
+
+        /// <summary>Choose the kind of work.</summary>
+        public static readonly Error WorkRequired = new(
+            "VehicleEvent.WorkRequired", "Choose the kind of work.", ErrorType.Validation);
+
+        /// <summary>The cost cannot be below zero.</summary>
+        public static readonly Error CostNegative = new(
+            "VehicleEvent.CostNegative", "The cost cannot be below zero.", ErrorType.Validation);
+
+        /// <summary>The comment is too long.</summary>
+        public static readonly Error CommentTooLong = new(
+            "VehicleEvent.CommentTooLong", "The comment is too long.", ErrorType.Validation);
     }
 
     /// <summary>Errors related to <see cref="Entities.Classroom"/>.</summary>

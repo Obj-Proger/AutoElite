@@ -26,10 +26,10 @@ else if (_lists is null)
 else
 {
     <div class="school-lists">
-        @foreach (var group in _lists.GroupBy(entry => entry.List == SchoolList.DrivingSkills))
+        @foreach (var group in _lists.GroupBy(entry => L.ListGroup(entry.List)))
         {
             <section class="card">
-                <div class="group">@(group.Key ? L["SettingsSection.Practice"] : L["Lists.GroupLeads"])</div>
+                <div class="group">@group.Key</div>
                 @foreach (var (list, items) in group)
                 {
                     <a class="school-list-link" href="settings/lists/@list">

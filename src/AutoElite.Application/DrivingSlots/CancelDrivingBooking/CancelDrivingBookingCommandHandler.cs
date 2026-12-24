@@ -1,5 +1,6 @@
 using AutoElite.Application.Contracts;
 using AutoElite.Application.DrivingPractice;
+using AutoElite.Application.Vehicles;
 
 namespace AutoElite.Application.DrivingSlots.CancelDrivingBooking;
 
@@ -12,6 +13,7 @@ internal sealed class CancelDrivingBookingCommandHandler(
     IContractRepository contractRepository,
     MissedLessons missedLessons,
     WindowOffers windowOffers,
+    VehicleAvailability availability,
     ICurrentUser currentUser,
     IPermissions permissions,
     TimeProvider timeProvider) : ICommandHandler<CancelDrivingBookingCommand>
@@ -38,7 +40,10 @@ internal sealed class CancelDrivingBookingCommandHandler(
             contract, currentUser.GetRequiredUserId(), command.Reason, await missedLessons.TermsAsync(cancellationToken),
             timeProvider.GetUtcNow().UtcDateTime);
         if (result.IsSuccess)
+        {
+            await availability.PauseUnusableAsync([slot], cancellationToken);
             await windowOffers.OfferAsync([slot], contract.StudentId, cancellationToken);
+        }
 
         return result;
     }

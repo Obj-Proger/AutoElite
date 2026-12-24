@@ -52,5 +52,11 @@ public enum EntityKind
     StaffTask = 16,
 
     /// <summary>A question of the test bank.</summary>
-    Question = 17
+    Question = 17,
+
+    /// <summary>A <see cref="Entities.VehiclePaper"/>.</summary>
+    VehiclePaper = 18,
+
+    /// <summary>A <see cref="Entities.VehicleEvent"/>.</summary>
+    VehicleEvent = 19
 }

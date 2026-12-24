@@ -2,6 +2,7 @@ using AutoElite.Application.Settings;
 using AutoElite.Application.Theory;
 using AutoElite.Application.Documents;
 using AutoElite.Application.StaffTasks;
+using AutoElite.Application.Vehicles;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 
@@ -23,7 +24,7 @@ internal sealed class DocumentFixture
 
     public FakeUserRepository Users { get; } = new();
 
-    public InMemoryRepository<Vehicle> Vehicles { get; } = new();
+    public FakeVehicleRepository Vehicles { get; } = new();
 
     public FakeStudyGroupRepository Groups { get; } = new();
 
@@ -43,8 +44,13 @@ internal sealed class DocumentFixture
 
     public FakeFileStorage Storage { get; } = new();
 
+    public FakeVehiclePaperRepository Papers { get; } = new();
+
+    public FakeVehicleEventRepository VehicleEvents { get; } = new();
+
     public DocumentOwners CreateOwners(FakeCurrentUser caller) =>
-        new(Leads, Contracts, Users, Vehicles, Groups, Lessons, Courses, Chats, Questions, new StaffTaskAccess(Tasks, Users, caller),
+        new(Leads, Contracts, Users, Vehicles, Papers, VehicleEvents,
+            new VehicleAccess(Vehicles, new SchoolSettingsProvider(Settings), caller), Groups, Lessons, Courses, Chats, Questions, new StaffTaskAccess(Tasks, Users, caller),
             caller);
 
     public FakeTopicMaterialRepository Materials { get; } = new();

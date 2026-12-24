@@ -28,6 +28,27 @@ internal sealed class ListItemQueries(AutoEliteDbContext dbContext) : IListItemQ
                 .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
         }
 
+        if (list == SchoolList.VehiclePapers)
+        {
+            return await dbContext.Set<VehiclePaper>().AsNoTracking()
+                .GroupBy(paper => paper.KindId)
+                .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+        }
+
+        if (list == SchoolList.VehicleWorks)
+        {
+            // Grouping a union of the two tables is beyond the query translator, so each is counted on its own.
+            var done = await dbContext.Set<VehicleEvent>().AsNoTracking()
+                .Where(entry => entry.WorkId != null)
+                .GroupBy(entry => entry.WorkId!.Value)
+                .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+            var planned = await dbContext.Set<MaintenanceRule>().AsNoTracking()
+                .GroupBy(rule => rule.WorkId)
+                .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+
+            return done.Concat(planned).GroupBy(use => use.Key).ToDictionary(uses => uses.Key, uses => uses.Sum(use => use.Value));
+        }
+
         var leads = dbContext.Set<Lead>().AsNoTracking();
         var counts = list switch
         {

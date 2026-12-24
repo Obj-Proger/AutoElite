@@ -107,6 +107,33 @@ internal sealed class DrivingSlotQueries(AutoEliteDbContext dbContext) : IDrivin
         return new DrivingSlotDetails(ToItem(slot), bookings.GetValueOrDefault(slotId) ?? []);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DrivingScheduleItem>> GetBookedOfVehiclesAsync(
+        IReadOnlyCollection<Guid> vehicleIds, DateTime afterUtc, CancellationToken cancellationToken = default)
+    {
+        if (vehicleIds.Count == 0)
+            return [];
+
+        var slots = await Earliest(Rows().Where(row => vehicleIds.Contains(row.VehicleId)
+                && row.Status == DrivingSlotStatus.Booked
+                && row.StartUtc > afterUtc))
+            .ToListAsync(cancellationToken);
+        var bookings = await BookingsAsync(
+            [.. slots.Select(slot => slot.Id)], booking => booking.Status != DrivingBookingStatus.Cancelled, cancellationToken);
+
+        return [.. slots.Select(slot => new DrivingScheduleItem(ToItem(slot), bookings.GetValueOrDefault(slot.Id)?.Single()))];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> GetBusyVehicleIdsAsync(TimeInterval time, CancellationToken cancellationToken = default) =>
+        await dbContext.Set<DrivingSlot>().AsNoTracking()
+            .Where(slot => slot.Status != DrivingSlotStatus.Withdrawn
+                && slot.Time.StartUtc < time.EndUtc
+                && time.StartUtc < slot.Time.EndUtc)
+            .Select(slot => slot.VehicleId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
     private static IQueryable<SlotRow> Overlapping(IQueryable<SlotRow> rows, TimeInterval period) =>
         rows.Where(row => row.StartUtc < period.EndUtc && period.StartUtc < row.EndUtc);
 

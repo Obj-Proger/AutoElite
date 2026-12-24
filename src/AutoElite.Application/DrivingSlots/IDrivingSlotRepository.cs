@@ -46,4 +46,11 @@ public interface IDrivingSlotRepository : IRepository<DrivingSlot>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<DrivingSlot>> GetAvailableStartingBetweenAsync(
         DateTime afterUtc, DateTime untilUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Loads the free, booked and paused slots of a vehicle that start after a time, the earliest first.</summary>
+    /// <param name="vehicleId">The vehicle.</param>
+    /// <param name="afterUtc">Only slots that start later than this UTC time.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<DrivingSlot>> GetOfVehicleAfterAsync(
+        Guid vehicleId, DateTime afterUtc, CancellationToken cancellationToken = default);
 }

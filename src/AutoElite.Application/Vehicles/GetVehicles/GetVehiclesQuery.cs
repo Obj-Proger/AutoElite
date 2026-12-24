@@ -8,7 +8,7 @@ namespace AutoElite.Application.Vehicles.GetVehicles;
 /// <param name="Transmission">Only vehicles with this gearbox.</param>
 /// <param name="BranchId">Only vehicles of this branch.</param>
 /// <param name="IsActive">Only vehicles in service or only those taken out of service.</param>
-[RequireRoles(UserRole.Administrator, UserRole.DrivingInstructor)]
+[RequireRoles(UserRole.Administrator, UserRole.Manager, UserRole.DrivingInstructor)]
 public sealed record GetVehiclesQuery(
     LicenseCategory? Category = null,
     Transmission? Transmission = null,

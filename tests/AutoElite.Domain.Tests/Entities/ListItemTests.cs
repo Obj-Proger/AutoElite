@@ -54,7 +54,7 @@ public class ListItemTests
     {
         BuiltInListItems.All.Select(item => item.Id).Should().OnlyHaveUniqueItems();
         BuiltInListItems.All.Select(item => (item.List, item.Code)).Should().OnlyHaveUniqueItems();
-        BuiltInListItems.All.Should().ContainSingle(item => item.IsSystem).Which.Should().Be(BuiltInListItems.Website);
+        BuiltInListItems.All.Where(item => item.IsSystem).Should().Equal(BuiltInListItems.Website, BuiltInListItems.Insurance);
     }
 
     [Fact]

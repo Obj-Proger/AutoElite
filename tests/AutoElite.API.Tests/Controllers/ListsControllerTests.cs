@@ -38,7 +38,8 @@ public sealed class ListsControllerTests(ApiFactory api)
         Single(options, itemId).GetProperty("isHidden").GetBoolean().Should().BeTrue();
         overview.EnumerateArray().Select(list => list.GetProperty("list").GetString())
             .Should().Equal(
-                nameof(SchoolList.LeadSources), nameof(SchoolList.LostReasons), nameof(SchoolList.DrivingSkills));
+                nameof(SchoolList.LeadSources), nameof(SchoolList.LostReasons), nameof(SchoolList.DrivingSkills),
+                nameof(SchoolList.VehiclePapers), nameof(SchoolList.VehicleWorks));
 
         var order = Ids(items).ToList();
         var reversed = Enumerable.Reverse(order).ToList();

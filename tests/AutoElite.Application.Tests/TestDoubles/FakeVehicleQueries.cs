@@ -22,4 +22,24 @@ internal sealed class FakeVehicleQueries : IVehicleQueries
 
     public Task<VehicleItem?> GetAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_vehicles.GetValueOrDefault(vehicleId));
+
+    /// <summary>Gets the rows of the fleet; add to it what the page is to show.</summary>
+    public List<FleetRow> Fleet { get; } = [];
+
+    /// <summary>Gets the entries of the journals.</summary>
+    public List<VehicleEventRow> Journal { get; } = [];
+
+    public Task<IReadOnlyList<FleetRow>> GetFleetAsync(
+        VehicleListFilter filter, DataScope scope, DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        LastListCall = (filter, scope);
+
+        return Task.FromResult<IReadOnlyList<FleetRow>>([.. Fleet]);
+    }
+
+    public Task<FleetRow?> GetFleetVehicleAsync(Guid vehicleId, DateTime utcNow, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Fleet.SingleOrDefault(row => row.Vehicle.Id == vehicleId));
+
+    public Task<IReadOnlyList<VehicleEventRow>> GetJournalAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<VehicleEventRow>>([.. Journal.Where(row => row.Entry.VehicleId == vehicleId)]);
 }

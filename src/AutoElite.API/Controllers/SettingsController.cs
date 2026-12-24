@@ -23,6 +23,7 @@ using AutoElite.Application.SignatureAgreements.GetDefaultSignatureAgreement;
 using AutoElite.Application.SignatureAgreements.GetSignatureAgreementEditions;
 using AutoElite.Application.SignatureAgreements.PublishSignatureAgreement;
 using AutoElite.Application.Theory;
+using AutoElite.Application.Vehicles;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -299,4 +300,21 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> UpdatePracticeRules(PracticeRulesDetails rules, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new UpdatePracticeRulesCommand(rules), cancellationToken));
+
+    /// <summary>Reads the rules of the fleet: reminders of papers and services, and what instructors do.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The rules.</returns>
+    [HttpGet("fleet")]
+    [ProducesResponseType<FleetRulesDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetFleetRules(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetFleetRulesQuery(), cancellationToken));
+
+    /// <summary>Changes the rules of the fleet; the windows of the vehicles follow the rule about expired insurance.</summary>
+    /// <param name="rules">The rules.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("fleet")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> UpdateFleetRules(FleetRulesDetails rules, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new UpdateFleetRulesCommand(rules), cancellationToken));
 }

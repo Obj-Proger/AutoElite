@@ -11,6 +11,7 @@ internal sealed class CompleteDrivingLessonCommandHandler(
     IContractRepository contractRepository,
     DrivingContractAccess contractAccess,
     IListItemRepository listRepository,
+    IRepository<Vehicle> vehicleRepository,
     SchoolSettingsProvider settingsProvider,
     TimeProvider timeProvider) : ICommandHandler<CompleteDrivingLessonCommand>
 {
@@ -32,6 +33,9 @@ internal sealed class CompleteDrivingLessonCommandHandler(
 
         var settings = await settingsProvider.GetAsync(cancellationToken);
 
+        if (settings.OdometerRequired && command.OdometerKm is null)
+            return Result.Failure(ApplicationErrors.DrivingSlot.OdometerRequired);
+
         var outcome = new LessonOutcome(
             command.ActualHours, gradesResult.Value, command.Note, command.ColleagueNote, command.OdometerKm);
         var result = slot.Complete(
@@ -41,7 +45,16 @@ internal sealed class CompleteDrivingLessonCommandHandler(
         if (result.IsSuccess && command.OpenSkillIds is { } openSkillIds)
             (await contractAccess.ProfileAsync(contractResult.Value, cancellationToken)).OpenSkills(openSkillIds);
 
-        return result;
+        return result.IsSuccess && command.OdometerKm is { } odometer
+            ? await RecordOdometerAsync(slot, odometer, cancellationToken)
+            : result;
+    }
+
+    private async Task<Result> RecordOdometerAsync(DrivingSlot slot, int odometerKm, CancellationToken cancellationToken)
+    {
+        var vehicle = await vehicleRepository.GetByIdAsync(slot.VehicleId, cancellationToken);
+
+        return vehicle?.RecordOdometer(odometerKm, slot.Time.EndUtc) ?? Result.Success();
     }
 
     private async Task<Result<IReadOnlyList<SkillGrade>>> CreateGradesAsync(

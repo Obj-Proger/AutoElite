@@ -118,6 +118,8 @@ public static class SettingsTexts
     {
         SchoolList.LostReasons => L["Lists.LostReasons"],
         SchoolList.DrivingSkills => L["Lists.DrivingSkills"],
+        SchoolList.VehiclePapers => L["Lists.VehiclePapers"],
+        SchoolList.VehicleWorks => L["Lists.VehicleWorks"],
         _ => L["Lists.LeadSources"]
     };
 
@@ -129,7 +131,31 @@ public static class SettingsTexts
     {
         SchoolList.LostReasons => L["Lists.ReasonsLead"],
         SchoolList.DrivingSkills => L["Lists.SkillsLead"],
+        SchoolList.VehiclePapers => L["Lists.PapersLead"],
+        SchoolList.VehicleWorks => L["Lists.WorksLead"],
         _ => L["Lists.SourcesLead"]
+    };
+
+    /// <summary>Gives the heading of the column with the uses of the items of a list.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="list">The list.</param>
+    /// <returns>The heading.</returns>
+    public static string ListUses(this IStringLocalizer<WebTexts> L, SchoolList list) => list switch
+    {
+        SchoolList.DrivingSkills => L["Lists.Graded"],
+        SchoolList.VehiclePapers or SchoolList.VehicleWorks => L["Lists.Records"],
+        _ => L["Lists.Used"]
+    };
+
+    /// <summary>Gives the group of the lists that a list of the school belongs to.</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="list">The list.</param>
+    /// <returns>The name of the group.</returns>
+    public static string ListGroup(this IStringLocalizer<WebTexts> L, SchoolList list) => list switch
+    {
+        SchoolList.DrivingSkills => L["SettingsSection.Practice"],
+        SchoolList.VehiclePapers or SchoolList.VehicleWorks => L["Lists.GroupVehicles"],
+        _ => L["Lists.GroupLeads"]
     };
 
     /// <summary>Gives the placeholder of a new item of a list of the school.</summary>
@@ -140,6 +166,8 @@ public static class SettingsTexts
     {
         SchoolList.LostReasons => L["Lists.NewReason"],
         SchoolList.DrivingSkills => L["Lists.NewSkill"],
+        SchoolList.VehiclePapers => L["Lists.NewPaper"],
+        SchoolList.VehicleWorks => L["Lists.NewWork"],
         _ => L["Lists.NewSource"]
     };
 

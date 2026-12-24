@@ -39,4 +39,16 @@ public interface IDrivingSlotQueries
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     /// <returns>The card, or <see langword="null"/> if the slot does not exist.</returns>
     Task<DrivingSlotDetails?> GetDetailsAsync(Guid slotId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the booked lessons of vehicles that start after a time, the earliest first.</summary>
+    /// <param name="vehicleIds">The vehicles.</param>
+    /// <param name="afterUtc">Only lessons that start later than this UTC time.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<DrivingScheduleItem>> GetBookedOfVehiclesAsync(
+        IReadOnlyCollection<Guid> vehicleIds, DateTime afterUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads which vehicles have a slot, not withdrawn, that overlaps the time.</summary>
+    /// <param name="time">The time.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<Guid>> GetBusyVehicleIdsAsync(TimeInterval time, CancellationToken cancellationToken = default);
 }

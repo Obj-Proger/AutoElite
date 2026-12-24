@@ -109,6 +109,9 @@ internal sealed class DemoSchool(TimeZoneInfo zone, DateOnly today, DateOnly sta
     /// <summary>Gets the automatic car of the central branch.</summary>
     public Guid Rio => Vehicles[DemoCatalog.Vehicles[1].Plate];
 
+    /// <summary>Gets the second manual car of the central branch, which stands in a repair.</summary>
+    public Guid Granta => Vehicles[DemoCatalog.Vehicles[2].Plate];
+
     /// <summary>Gets the automatic car of the northern branch.</summary>
     public Guid Solaris => Vehicles[DemoCatalog.Vehicles[3].Plate];
 

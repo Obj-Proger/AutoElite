@@ -61,6 +61,12 @@
   <data name="DrivingLessonReminder.Title" xml:space="preserve">
     <value>Напоминание о занятии</value>
   </data>
+  <data name="DrivingLessonsToMove.Body" xml:space="preserve">
+    <value>{0}: в эти дни ездить нельзя. Записей на перенос: {1}.</value>
+  </data>
+  <data name="DrivingLessonsToMove.Title" xml:space="preserve">
+    <value>Нужно перенести занятия</value>
+  </data>
   <data name="DrivingWindowForAll.Body" xml:space="preserve">
     <value>Вождение {0:d MMMM 'в' HH:mm}, инструктор {1}. Окно видят все, запишитесь первым.</value>
   </data>
@@ -342,5 +348,23 @@
   </data>
   <data name="TheoryLessonRescheduled.Title" xml:space="preserve">
     <value>Занятие по теории перенесено</value>
+  </data>
+  <data name="VehicleMaintenanceOverdue.Body" xml:space="preserve">
+    <value>{0}: просрочена работа «{1}».</value>
+  </data>
+  <data name="VehicleMaintenanceOverdue.Title" xml:space="preserve">
+    <value>Обслуживание просрочено</value>
+  </data>
+  <data name="VehicleMaintenanceSoon.Body" xml:space="preserve">
+    <value>{0}: подходит срок работы «{1}».</value>
+  </data>
+  <data name="VehicleMaintenanceSoon.Title" xml:space="preserve">
+    <value>Скоро обслуживание</value>
+  </data>
+  <data name="VehiclePaperExpiring.Body" xml:space="preserve">
+    <value>{0}: «{1}» действует до {2:d MMMM}.</value>
+  </data>
+  <data name="VehiclePaperExpiring.Title" xml:space="preserve">
+    <value>Заканчивается документ машины</value>
   </data>
 </root>

@@ -85,12 +85,62 @@ public static class BuiltInListItems
     public static readonly BuiltInListItem CityDriving = new(
         new Guid("0193c0de-0003-7000-8000-000000000006"), SchoolList.DrivingSkills, "CityDriving", 6);
 
+    /// <summary>The compulsory insurance; expired insurance may close new windows, so it cannot be hidden.</summary>
+    public static readonly BuiltInListItem Insurance = new(
+        new Guid("0193c0de-0004-7000-8000-000000000001"), SchoolList.VehiclePapers, "Insurance", 1, IsSystem: true);
+
+    /// <summary>The technical inspection card.</summary>
+    public static readonly BuiltInListItem Inspection = new(
+        new Guid("0193c0de-0004-7000-8000-000000000002"), SchoolList.VehiclePapers, "Inspection", 2);
+
+    /// <summary>The registration certificate.</summary>
+    public static readonly BuiltInListItem Registration = new(
+        new Guid("0193c0de-0004-7000-8000-000000000003"), SchoolList.VehiclePapers, "Registration", 3);
+
+    /// <summary>The comprehensive insurance.</summary>
+    public static readonly BuiltInListItem ComprehensiveInsurance = new(
+        new Guid("0193c0de-0004-7000-8000-000000000004"), SchoolList.VehiclePapers, "ComprehensiveInsurance", 4);
+
+    /// <summary>Any other paper.</summary>
+    public static readonly BuiltInListItem OtherPaper = new(
+        new Guid("0193c0de-0004-7000-8000-000000000005"), SchoolList.VehiclePapers, "Other", 5);
+
+    /// <summary>The oil and the oil filter.</summary>
+    public static readonly BuiltInListItem OilChange = new(
+        new Guid("0193c0de-0005-7000-8000-000000000001"), SchoolList.VehicleWorks, "OilChange", 1);
+
+    /// <summary>The planned service by the book of the maker.</summary>
+    public static readonly BuiltInListItem Service = new(
+        new Guid("0193c0de-0005-7000-8000-000000000002"), SchoolList.VehicleWorks, "Service", 2);
+
+    /// <summary>The brake pads.</summary>
+    public static readonly BuiltInListItem BrakePads = new(
+        new Guid("0193c0de-0005-7000-8000-000000000003"), SchoolList.VehicleWorks, "BrakePads", 3);
+
+    /// <summary>The brake fluid.</summary>
+    public static readonly BuiltInListItem BrakeFluid = new(
+        new Guid("0193c0de-0005-7000-8000-000000000004"), SchoolList.VehicleWorks, "BrakeFluid", 4);
+
+    /// <summary>The timing belt.</summary>
+    public static readonly BuiltInListItem TimingBelt = new(
+        new Guid("0193c0de-0005-7000-8000-000000000005"), SchoolList.VehicleWorks, "TimingBelt", 5);
+
+    /// <summary>The change of the tyres for the season.</summary>
+    public static readonly BuiltInListItem SeasonalTyres = new(
+        new Guid("0193c0de-0005-7000-8000-000000000006"), SchoolList.VehicleWorks, "SeasonalTyres", 6);
+
+    /// <summary>Any other work.</summary>
+    public static readonly BuiltInListItem OtherWork = new(
+        new Guid("0193c0de-0005-7000-8000-000000000007"), SchoolList.VehicleWorks, "Other", 7);
+
     /// <summary>Gets every built-in item, list by list in their initial order.</summary>
     public static IReadOnlyList<BuiltInListItem> All { get; } =
     [
         Website, PhoneCall, WalkIn, Referral, SocialMedia, Advertising, OtherSource,
         TooExpensive, OtherSchool, NoAnswer, ChangedMind, ScheduleMismatch, OtherReason,
-        VehicleControl, GearShifting, Manoeuvring, TrafficRules, Observation, CityDriving
+        VehicleControl, GearShifting, Manoeuvring, TrafficRules, Observation, CityDriving,
+        Insurance, Inspection, Registration, ComprehensiveInsurance, OtherPaper,
+        OilChange, Service, BrakePads, BrakeFluid, TimingBelt, SeasonalTyres, OtherWork
     ];
 }
 

@@ -61,6 +61,12 @@
   <data name="DrivingLessonReminder.Title" xml:space="preserve">
     <value>Lesson reminder</value>
   </data>
+  <data name="DrivingLessonsToMove.Body" xml:space="preserve">
+    <value>{0} cannot be used as planned. Booked lessons to move: {1}.</value>
+  </data>
+  <data name="DrivingLessonsToMove.Title" xml:space="preserve">
+    <value>Lessons to move</value>
+  </data>
   <data name="DrivingWindowForAll.Body" xml:space="preserve">
     <value>Driving on {0:MMMM d 'at' h:mm tt} with {1}. Everybody sees it, so be the first to book.</value>
   </data>
@@ -342,5 +348,23 @@
   </data>
   <data name="TheoryLessonRescheduled.Title" xml:space="preserve">
     <value>Theory class moved</value>
+  </data>
+  <data name="VehicleMaintenanceOverdue.Body" xml:space="preserve">
+    <value>{0}: {1} is overdue.</value>
+  </data>
+  <data name="VehicleMaintenanceOverdue.Title" xml:space="preserve">
+    <value>Service overdue</value>
+  </data>
+  <data name="VehicleMaintenanceSoon.Body" xml:space="preserve">
+    <value>{0}: {1} is due soon.</value>
+  </data>
+  <data name="VehicleMaintenanceSoon.Title" xml:space="preserve">
+    <value>Service due soon</value>
+  </data>
+  <data name="VehiclePaperExpiring.Body" xml:space="preserve">
+    <value>{0}: {1} is valid until {2:MMMM d}.</value>
+  </data>
+  <data name="VehiclePaperExpiring.Title" xml:space="preserve">
+    <value>Vehicle document ends</value>
   </data>
 </root>

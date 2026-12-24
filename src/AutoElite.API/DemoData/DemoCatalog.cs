@@ -17,9 +17,8 @@ internal sealed record DemoBranch(
 /// <param name="Year">The year it was made.</param>
 /// <param name="Transmission">The gearbox.</param>
 /// <param name="North">Whether it belongs to the northern branch rather than the central one.</param>
-/// <param name="InService">Whether it is in service; a vehicle out of it is being repaired.</param>
 internal sealed record DemoVehicle(
-    string Plate, string Make, string Model, int Year, Transmission Transmission, bool North, bool InService);
+    string Plate, string Make, string Model, int Year, Transmission Transmission, bool North);
 
 /// <summary>A course of the catalog of the demo school.</summary>
 /// <param name="Name">The name.</param>
@@ -126,13 +125,13 @@ internal static class DemoCatalog
         "ул. Римского-Корсакова, вл. 10",
         "Закрытая площадка с эстакадой и гаражом для парковки задним ходом");
 
-    /// <summary>The vehicles: three of the central branch, one of them under repair, and one of the northern.</summary>
+    /// <summary>The vehicles: three of the central branch, one of them in a repair, and one of the northern.</summary>
     public static readonly DemoVehicle[] Vehicles =
     [
-        new("А100АА799", "Lada", "Vesta", 2024, Transmission.Manual, North: false, InService: true),
-        new("В200ВВ799", "Kia", "Rio", 2023, Transmission.Automatic, North: false, InService: true),
-        new("Е300ЕЕ799", "Lada", "Granta", 2021, Transmission.Manual, North: false, InService: false),
-        new("К400КК799", "Hyundai", "Solaris", 2024, Transmission.Automatic, North: true, InService: true)
+        new("А100АА799", "Lada", "Vesta", 2024, Transmission.Manual, North: false),
+        new("В200ВВ799", "Kia", "Rio", 2023, Transmission.Automatic, North: false),
+        new("Е300ЕЕ799", "Lada", "Granta", 2021, Transmission.Manual, North: false),
+        new("К400КК799", "Hyundai", "Solaris", 2024, Transmission.Automatic, North: true)
     ];
 
     /// <summary>The courses; the students of the demo all take the first.</summary>

@@ -3,6 +3,7 @@ using AutoElite.Application.Places;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Theory;
 using AutoElite.Application.Users;
+using AutoElite.Application.Vehicles;
 
 namespace AutoElite.Application.DrivingPractice;
 
@@ -150,6 +151,7 @@ internal sealed class TypicalWeeks(
     DrivingInstructors instructors,
     DrivingSlotAccess slotAccess,
     WindowOffers windowOffers,
+    VehicleAvailability availability,
     SchoolSettingsProvider settingsProvider,
     LocalTimes localTimes,
     ICurrentUser currentUser,
@@ -224,12 +226,16 @@ internal sealed class TypicalWeeks(
         var lastDay = firstDay.AddDays((await settingsProvider.GetAsync(cancellationToken)).BookingHorizonDays);
         var daysOff = await dayRepository.GetAsync(firstDay, lastDay, cancellationToken);
 
+        var vehicle = await vehicleRepository.GetByIdAsync(week.VehicleId, cancellationToken);
+        var calendar = vehicle is null ? null : await availability.GetCalendarAsync(vehicle, cancellationToken);
+
         // The days are local, so a day more is read on both sides.
         var taken = await reader.GetTakenTimesAsync(
             week.InstructorId, week.VehicleId, utcNow.AddDays(-1), utcNow.AddDays(lastDay.DayNumber - firstDay.DayNumber + 2),
             cancellationToken);
         var plan = TypicalWeekPlanner.Plan(
-            week, firstDay, lastDay, timeZone, utcNow, taken, day => daysOff.Any(off => off.Covers(day)));
+            week, firstDay, lastDay, timeZone, utcNow, taken, day => daysOff.Any(off => off.Covers(day)),
+            day => calendar?.ObstacleOn(day) is null);
 
         return (plan, new TypicalWeekPreview(
             firstDay,

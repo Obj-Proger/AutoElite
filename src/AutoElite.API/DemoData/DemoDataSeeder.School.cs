@@ -16,7 +16,6 @@ using AutoElite.Application.TestTemplates;
 using AutoElite.Application.TestTemplates.CreateTestTemplate;
 using AutoElite.Application.Places.CreatePlace;
 using AutoElite.Application.Users.GrantRole;
-using AutoElite.Application.Vehicles.DeactivateVehicle;
 using AutoElite.Application.Vehicles.RegisterVehicle;
 
 namespace AutoElite.API.DemoData;
@@ -56,6 +55,7 @@ internal sealed partial class DemoDataSeeder
         // The present: the lessons offered for the coming two weeks, some already booked.
         clock.Reset();
         await OfferFutureDrivingAsync(school, cancellationToken);
+        await KeepFleetAsync(school, cancellationToken);
         await SecureSignInAsync(school, cancellationToken);
 
         return school.Facts;
@@ -84,8 +84,6 @@ internal sealed partial class DemoDataSeeder
                     vehicle.North ? school.NorthId : school.CentralId),
                 cancellationToken);
             school.Vehicles[vehicle.Plate] = vehicleId;
-            if (!vehicle.InService)
-                await SendAsync(administrator, new DeactivateVehicleCommand(vehicleId), cancellationToken);
         }
 
         foreach (var course in DemoCatalog.Courses)

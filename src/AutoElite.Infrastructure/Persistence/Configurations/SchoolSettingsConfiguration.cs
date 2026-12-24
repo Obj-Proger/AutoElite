@@ -28,6 +28,11 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
             .HasField("_lessonReminderLeadTimes")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.Ignore(settings => settings.FleetRules);
+        builder.PrimitiveCollection(settings => settings.PaperReminderDays)
+            .HasField("_paperReminderDays")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         // Stored by name, as every enumeration is, so that the stored values read the same after the enumeration grows.
         builder.PrimitiveCollection(settings => settings.AcceptedPaymentMethods)
             .HasField("_acceptedPaymentMethods")

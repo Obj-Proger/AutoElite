@@ -82,4 +82,40 @@
   <data name="ScheduleTemplates.ThreeParts" xml:space="preserve">
     <value>Тремя частями</value>
   </data>
+  <data name="VehiclePapers.ComprehensiveInsurance" xml:space="preserve">
+    <value>КАСКО</value>
+  </data>
+  <data name="VehiclePapers.Inspection" xml:space="preserve">
+    <value>Диагностическая карта</value>
+  </data>
+  <data name="VehiclePapers.Insurance" xml:space="preserve">
+    <value>ОСАГО</value>
+  </data>
+  <data name="VehiclePapers.Other" xml:space="preserve">
+    <value>Другой документ</value>
+  </data>
+  <data name="VehiclePapers.Registration" xml:space="preserve">
+    <value>СТС</value>
+  </data>
+  <data name="VehicleWorks.BrakeFluid" xml:space="preserve">
+    <value>Тормозная жидкость</value>
+  </data>
+  <data name="VehicleWorks.BrakePads" xml:space="preserve">
+    <value>Тормозные колодки</value>
+  </data>
+  <data name="VehicleWorks.OilChange" xml:space="preserve">
+    <value>Замена масла и фильтра</value>
+  </data>
+  <data name="VehicleWorks.Other" xml:space="preserve">
+    <value>Другая работа</value>
+  </data>
+  <data name="VehicleWorks.SeasonalTyres" xml:space="preserve">
+    <value>Сезонная смена резины</value>
+  </data>
+  <data name="VehicleWorks.Service" xml:space="preserve">
+    <value>Плановое ТО</value>
+  </data>
+  <data name="VehicleWorks.TimingBelt" xml:space="preserve">
+    <value>Ремень ГРМ</value>
+  </data>
 </root>

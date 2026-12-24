@@ -1,13 +1,20 @@
 namespace AutoElite.Application.Vehicles.ReactivateVehicle;
 
-/// <summary>Reactivates the vehicle.</summary>
-internal sealed class ReactivateVehicleCommandHandler(IVehicleRepository vehicleRepository) : ICommandHandler<ReactivateVehicleCommand>
+/// <summary>Reactivates the vehicle and opens the windows closed when it was taken out of service.</summary>
+internal sealed class ReactivateVehicleCommandHandler(IVehicleRepository vehicleRepository, VehicleChanges changes) : ICommandHandler<ReactivateVehicleCommand>
 {
     /// <inheritdoc />
     public async Task<Result> Handle(ReactivateVehicleCommand command, CancellationToken cancellationToken)
     {
         var vehicle = await vehicleRepository.GetByIdAsync(command.VehicleId, cancellationToken);
 
-        return vehicle is null ? Result.Failure(ApplicationErrors.NotFound<Vehicle>()) : vehicle.Reactivate();
+        if (vehicle is null)
+            return Result.Failure(ApplicationErrors.NotFound<Vehicle>());
+
+        var result = vehicle.Reactivate();
+        if (result.IsSuccess)
+            await changes.ApplyAsync(vehicle, cancellationToken);
+
+        return result;
     }
 }

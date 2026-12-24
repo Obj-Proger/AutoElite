@@ -97,6 +97,9 @@
   <data name="ListItem.NotFound" xml:space="preserve">
     <value>The list item was not found.</value>
   </data>
+  <data name="MaintenanceRule.NotFound" xml:space="preserve">
+    <value>The planned service was not found.</value>
+  </data>
   <data name="NonWorkingDay.NotFound" xml:space="preserve">
     <value>Non-working day was not found.</value>
   </data>
@@ -186,6 +189,12 @@
   </data>
   <data name="Vehicle.NotFound" xml:space="preserve">
     <value>Vehicle was not found.</value>
+  </data>
+  <data name="VehicleEvent.NotFound" xml:space="preserve">
+    <value>The journal entry was not found.</value>
+  </data>
+  <data name="VehiclePaper.NotFound" xml:space="preserve">
+    <value>The document of the vehicle was not found.</value>
   </data>
   <data name="WaitingListEntry.NotFound" xml:space="preserve">
     <value>The entry of the waiting list was not found.</value>

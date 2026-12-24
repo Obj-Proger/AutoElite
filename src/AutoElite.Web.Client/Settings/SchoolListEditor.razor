@@ -49,7 +49,7 @@ else
         <div class="list-row head">
             <span></span>
             <span>@L["Lists.Name"]</span>
-            <span>@(shown == SchoolList.DrivingSkills ? L["Lists.Graded"] : L["Lists.Used"])</span>
+            <span>@L.ListUses(shown)</span>
             <span></span>
         </div>
         @foreach (var item in _items)

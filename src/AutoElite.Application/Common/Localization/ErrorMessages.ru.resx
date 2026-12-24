@@ -754,6 +754,9 @@
   <data name="DrivingSlot.NotOpen" xml:space="preserve">
     <value>Изменить можно только свободное окно или предстоящее занятие.</value>
   </data>
+  <data name="DrivingSlot.NotPaused" xml:space="preserve">
+    <value>Окно не было закрыто из-за машины.</value>
+  </data>
   <data name="DrivingSlot.NotStarted" xml:space="preserve">
     <value>Занятие ещё не началось.</value>
   </data>
@@ -765,6 +768,9 @@
   </data>
   <data name="DrivingSlot.OdometerOutOfRange" xml:space="preserve">
     <value>Недопустимое показание одометра.</value>
+  </data>
+  <data name="DrivingSlot.OdometerRequired" xml:space="preserve">
+    <value>Укажите пробег машины после занятия.</value>
   </data>
   <data name="DrivingSlot.OverdueDebt" xml:space="preserve">
     <value>Запись закрыта, пока есть просроченный платёж.</value>
@@ -1095,6 +1101,9 @@
   </data>
   <data name="Lists.OrderMismatch" xml:space="preserve">
     <value>Новый порядок должен содержать каждый пункт списка ровно один раз.</value>
+  </data>
+  <data name="MaintenanceRule.NotFound" xml:space="preserve">
+    <value>Плановая работа не найдена.</value>
   </data>
   <data name="MedicalCertificate.CategoriesTooLong" xml:space="preserve">
     <value>Список категорий слишком длинный.</value>
@@ -1668,6 +1677,9 @@
   </data>
   <data name="SchoolSettings.ExamRetakeServiceIdEmpty" xml:space="preserve">
     <value>Услуга пересдачи не указана.</value>
+  </data>
+  <data name="SchoolSettings.FleetRulesOutOfRange" xml:space="preserve">
+    <value>Одно из правил для машин вне допустимых пределов или напоминание повторяется.</value>
   </data>
   <data name="SchoolSettings.FreeExamRetakesOutOfRange" xml:space="preserve">
     <value>Бесплатных пересдач — от 0 до 10.</value>
@@ -2410,6 +2422,24 @@
   <data name="Vehicle.CategoryNotDefined" xml:space="preserve">
     <value>Недопустимая категория прав.</value>
   </data>
+  <data name="Vehicle.EventInFuture" xml:space="preserve">
+    <value>День не может быть в будущем.</value>
+  </data>
+  <data name="Vehicle.InRepair" xml:space="preserve">
+    <value>В этот день машина в ремонте.</value>
+  </data>
+  <data name="Vehicle.InstructorIdEmpty" xml:space="preserve">
+    <value>Выберите инструктора.</value>
+  </data>
+  <data name="Vehicle.InsuranceExpired" xml:space="preserve">
+    <value>К этому дню у машины закончится ОСАГО.</value>
+  </data>
+  <data name="Vehicle.MaintenanceIntervalOutOfRange" xml:space="preserve">
+    <value>Укажите в допустимых пределах, через сколько километров или месяцев нужна работа.</value>
+  </data>
+  <data name="Vehicle.MaintenanceNotPlanned" xml:space="preserve">
+    <value>Эта работа не запланирована.</value>
+  </data>
   <data name="Vehicle.MakeEmpty" xml:space="preserve">
     <value>Марка не может быть пустой.</value>
   </data>
@@ -2422,14 +2452,71 @@
   <data name="Vehicle.NotFound" xml:space="preserve">
     <value>Автомобиль не найден.</value>
   </data>
+  <data name="Vehicle.NotInRepair" xml:space="preserve">
+    <value>Машина не в ремонте.</value>
+  </data>
+  <data name="Vehicle.OdometerGoesDown" xml:space="preserve">
+    <value>Пробег не может быть меньше записанного раньше.</value>
+  </data>
+  <data name="Vehicle.OdometerOutOfRange" xml:space="preserve">
+    <value>Пробег вне допустимых пределов.</value>
+  </data>
   <data name="Vehicle.PlateTaken" xml:space="preserve">
     <value>Автомобиль с таким госномером уже есть.</value>
+  </data>
+  <data name="Vehicle.RepairEndsBeforeStart" xml:space="preserve">
+    <value>Машина должна вернуться позже первого дня ремонта.</value>
+  </data>
+  <data name="Vehicle.RepairReasonTooLong" xml:space="preserve">
+    <value>Причина ремонта слишком длинная.</value>
+  </data>
+  <data name="Vehicle.TooManyMaintenanceRules" xml:space="preserve">
+    <value>Для машины запланировано слишком много работ.</value>
   </data>
   <data name="Vehicle.TransmissionNotDefined" xml:space="preserve">
     <value>Недопустимый тип коробки передач.</value>
   </data>
+  <data name="Vehicle.WorkIdEmpty" xml:space="preserve">
+    <value>Выберите вид работы.</value>
+  </data>
   <data name="Vehicle.YearOutOfRange" xml:space="preserve">
     <value>Год выпуска вне допустимого диапазона.</value>
+  </data>
+  <data name="VehicleEvent.CommentTooLong" xml:space="preserve">
+    <value>Комментарий слишком длинный.</value>
+  </data>
+  <data name="VehicleEvent.CostNegative" xml:space="preserve">
+    <value>Стоимость не может быть меньше нуля.</value>
+  </data>
+  <data name="VehicleEvent.KindNotDefined" xml:space="preserve">
+    <value>Выберите, что произошло.</value>
+  </data>
+  <data name="VehicleEvent.NotFound" xml:space="preserve">
+    <value>Запись журнала не найдена.</value>
+  </data>
+  <data name="VehicleEvent.VehicleIdEmpty" xml:space="preserve">
+    <value>Выберите машину.</value>
+  </data>
+  <data name="VehicleEvent.WorkRequired" xml:space="preserve">
+    <value>Выберите вид работы.</value>
+  </data>
+  <data name="VehiclePaper.EndsBeforeStart" xml:space="preserve">
+    <value>Документ заканчивается раньше, чем начинает действовать.</value>
+  </data>
+  <data name="VehiclePaper.KindIdEmpty" xml:space="preserve">
+    <value>Выберите вид документа.</value>
+  </data>
+  <data name="VehiclePaper.NoteTooLong" xml:space="preserve">
+    <value>Примечание слишком длинное.</value>
+  </data>
+  <data name="VehiclePaper.NotFound" xml:space="preserve">
+    <value>Документ машины не найден.</value>
+  </data>
+  <data name="VehiclePaper.NumberTooLong" xml:space="preserve">
+    <value>Номер документа слишком длинный.</value>
+  </data>
+  <data name="VehiclePaper.VehicleIdEmpty" xml:space="preserve">
+    <value>Выберите машину.</value>
   </data>
   <data name="WaitingList.DaysEmpty" xml:space="preserve">
     <value>Выберите хотя бы один день недели.</value>

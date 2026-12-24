@@ -10,7 +10,45 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<VehicleItem>> GetListAsync(
-        VehicleListFilter filter, DataScope scope, CancellationToken cancellationToken = default)
+        VehicleListFilter filter, DataScope scope, CancellationToken cancellationToken = default) =>
+        await ReadAsync(Filtered(filter, scope), cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<VehicleItem?> GetAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
+        (await ReadAsync(dbContext.Set<Vehicle>().AsNoTracking().Where(vehicle => vehicle.Id == vehicleId), cancellationToken))
+            .SingleOrDefault();
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FleetRow>> GetFleetAsync(
+        VehicleListFilter filter, DataScope scope, DateTime utcNow, CancellationToken cancellationToken = default) =>
+        await ReadFleetAsync(Filtered(filter, scope), utcNow, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<FleetRow?> GetFleetVehicleAsync(Guid vehicleId, DateTime utcNow, CancellationToken cancellationToken = default) =>
+        (await ReadFleetAsync(
+            dbContext.Set<Vehicle>().AsNoTracking().Where(vehicle => vehicle.Id == vehicleId), utcNow, cancellationToken))
+            .SingleOrDefault();
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<VehicleEventRow>> GetJournalAsync(Guid vehicleId, CancellationToken cancellationToken = default)
+    {
+        var rows = await (
+                from entry in dbContext.Set<VehicleEvent>().AsNoTracking()
+                join author in dbContext.Set<User>() on entry.RecordedByUserId equals author.Id
+                where entry.VehicleId == vehicleId
+                orderby entry.HappenedOn descending, entry.Id descending
+                select new { Entry = entry, author.FullName.LastName, author.FullName.FirstName, author.FullName.MiddleName })
+            .ToListAsync(cancellationToken);
+        var files = await FilesAsync(EntityKind.VehicleEvent, [.. rows.Select(row => row.Entry.Id)], cancellationToken);
+
+        return
+        [
+            .. rows.Select(row => new VehicleEventRow(
+                row.Entry, PersonNames.Format(row.LastName, row.FirstName, row.MiddleName)!, files.GetValueOrDefault(row.Entry.Id)))
+        ];
+    }
+
+    private IQueryable<Vehicle> Filtered(VehicleListFilter filter, DataScope scope)
     {
         var vehicles = dbContext.Set<Vehicle>().AsNoTracking();
         if (!scope.IsSchoolWide)
@@ -28,13 +66,55 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
         if (filter.IsActive is { } isActive)
             vehicles = vehicles.Where(vehicle => vehicle.IsActive == isActive);
 
-        return await ReadAsync(vehicles, cancellationToken);
+        return vehicles;
     }
 
-    /// <inheritdoc />
-    public async Task<VehicleItem?> GetAsync(Guid vehicleId, CancellationToken cancellationToken = default) =>
-        (await ReadAsync(dbContext.Set<Vehicle>().AsNoTracking().Where(vehicle => vehicle.Id == vehicleId), cancellationToken))
-            .SingleOrDefault();
+    // The fleet is small, so its papers and coming lessons are read whole rather than joined into every row.
+    private async Task<List<FleetRow>> ReadFleetAsync(IQueryable<Vehicle> vehicles, DateTime utcNow, CancellationToken cancellationToken)
+    {
+        var items = await ReadAsync(vehicles, cancellationToken);
+        var ids = items.ConvertAll(item => item.Id);
+        var aggregates = await vehicles.Include(vehicle => vehicle.MaintenanceRules)
+            .ToDictionaryAsync(vehicle => vehicle.Id, cancellationToken);
+        var instructorIds = aggregates.Values.Select(vehicle => vehicle.InstructorId).OfType<Guid>().Distinct().ToList();
+        var instructors = await dbContext.Set<User>().AsNoTracking()
+            .Where(user => instructorIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.FullName.LastName, user.FullName.FirstName, user.FullName.MiddleName })
+            .ToDictionaryAsync(
+                user => user.Id, user => PersonNames.Format(user.LastName, user.FirstName, user.MiddleName), cancellationToken);
+        var papers = await dbContext.Set<VehiclePaper>().AsNoTracking()
+            .Where(paper => ids.Contains(paper.VehicleId))
+            .ToListAsync(cancellationToken);
+        var files = await FilesAsync(EntityKind.VehiclePaper, papers.ConvertAll(paper => paper.Id), cancellationToken);
+        var papersOf = papers.ToLookup(paper => paper.VehicleId, paper => new PaperRow(paper, files.GetValueOrDefault(paper.Id)));
+        var starts = (await dbContext.Set<DrivingSlot>().AsNoTracking()
+                .Where(slot => ids.Contains(slot.VehicleId)
+                    && slot.Status == DrivingSlotStatus.Booked
+                    && slot.Time.StartUtc > utcNow)
+                .Select(slot => new { slot.VehicleId, slot.Time.StartUtc })
+                .ToListAsync(cancellationToken))
+            .ToLookup(slot => slot.VehicleId, slot => slot.StartUtc);
+
+        return items.ConvertAll(item =>
+        {
+            var aggregate = aggregates[item.Id];
+
+            return new FleetRow(
+                item,
+                aggregate,
+                aggregate.InstructorId is { } instructorId ? instructors.GetValueOrDefault(instructorId) : null,
+                [.. papersOf[item.Id]],
+                [.. starts[item.Id]]);
+        });
+    }
+
+    // How many files are attached to each of the records.
+    private Task<Dictionary<Guid, int>> FilesAsync(EntityKind kind, List<Guid> ownerIds, CancellationToken cancellationToken) =>
+        dbContext.Set<Document>().AsNoTracking()
+            .Where(document => document.Owner.Kind == kind && ownerIds.Contains(document.Owner.Id) && !document.IsDeleted)
+            .GroupBy(document => document.Owner.Id)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
 
     // The plate is a converted value object: it is read as such and its text taken in memory.
     private async Task<List<VehicleItem>> ReadAsync(IQueryable<Vehicle> vehicles, CancellationToken cancellationToken)

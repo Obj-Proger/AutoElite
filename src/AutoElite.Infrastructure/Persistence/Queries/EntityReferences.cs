@@ -27,6 +27,8 @@ internal sealed class EntityReferences(AutoEliteDbContext dbContext) : IEntityRe
             EntityKind.TheoryLesson => Exists<TheoryLesson>(id, cancellationToken),
             EntityKind.DrivingSlot => Exists<DrivingSlot>(id, cancellationToken),
             EntityKind.Vehicle => Exists<Vehicle>(id, cancellationToken),
+            EntityKind.VehiclePaper => Exists<VehiclePaper>(id, cancellationToken),
+            EntityKind.VehicleEvent => Exists<VehicleEvent>(id, cancellationToken),
             EntityKind.TestSession => Exists<TestSession>(id, cancellationToken),
             EntityKind.Exam => Exists<Exam>(id, cancellationToken),
             EntityKind.Chat => Exists<Chat>(id, cancellationToken),

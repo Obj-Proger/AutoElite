@@ -10,5 +10,8 @@ public enum WindowSkipReason
     DayOff = 2,
 
     /// <summary>The same window was withdrawn before.</summary>
-    Withdrawn = 3
+    Withdrawn = 3,
+
+    /// <summary>The vehicle is in repair or its insurance ends before the day.</summary>
+    VehicleUnavailable = 4
 }

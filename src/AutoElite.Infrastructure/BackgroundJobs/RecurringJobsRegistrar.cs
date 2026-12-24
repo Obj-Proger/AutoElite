@@ -45,6 +45,9 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
     /// <summary>The identifier of the job that opens the windows of typical weeks.</summary>
     public const string OpenTypicalWeeksJobId = "open-typical-weeks";
 
+    /// <summary>The identifier of the job that looks after the papers and services of vehicles.</summary>
+    public const string LookAfterFleetJobId = "look-after-fleet";
+
     private static readonly RecurringJobOptions _utc = new() { TimeZone = TimeZoneInfo.Utc };
 
     /// <inheritdoc />
@@ -79,6 +82,8 @@ internal sealed class RecurringJobsRegistrar(IRecurringJobManager recurringJobs)
             RunWaitingListJobId, jobs => jobs.RunWaitingListAsync(CancellationToken.None), Cron.Minutely(), _utc);
         recurringJobs.AddOrUpdate<SystemJobs>(
             OpenTypicalWeeksJobId, jobs => jobs.OpenTypicalWeeksAsync(CancellationToken.None), Cron.Daily(1), _utc);
+        recurringJobs.AddOrUpdate<SystemJobs>(
+            LookAfterFleetJobId, jobs => jobs.LookAfterFleetAsync(CancellationToken.None), Cron.Hourly(), _utc);
         recurringJobs.AddOrUpdate<MaintenanceJobs>(
             CleanUpJobId, jobs => jobs.CleanUpAsync(CancellationToken.None), Cron.Daily(3), _utc);
         recurringJobs.AddOrUpdate<FileCleanupJob>(

@@ -67,5 +67,15 @@ internal sealed class DrivingSlotRepository(AutoEliteDbContext dbContext)
             .OrderBy(slot => slot.Time.StartUtc)
             .ToListAsync(cancellationToken);
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<DrivingSlot>> GetOfVehicleAfterAsync(
+        Guid vehicleId, DateTime afterUtc, CancellationToken cancellationToken = default) =>
+        await WithBookings()
+            .Where(slot => slot.VehicleId == vehicleId
+                && slot.Time.StartUtc > afterUtc
+                && (slot.Status == DrivingSlotStatus.Available || slot.Status == DrivingSlotStatus.Booked || slot.IsPaused))
+            .OrderBy(slot => slot.Time.StartUtc)
+            .ToListAsync(cancellationToken);
+
     private IQueryable<DrivingSlot> WithBookings() => Aggregates.Include(slot => slot.Bookings);
 }

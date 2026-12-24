@@ -83,6 +83,24 @@ internal static class NotificationTexts
     public const string PaymentOverdue = "PaymentOverdue";
 
     /// <summary>
+    /// Vehicle <c>{0}</c> cannot be used as planned, and <c>{1}</c> booked lessons need another vehicle or time; to the
+    /// office.
+    /// </summary>
+    public const string DrivingLessonsToMove = "DrivingLessonsToMove";
+
+    /// <summary>
+    /// A paper of vehicle <c>{0}</c> ends: <c>{1}</c> is its kind, <c>{2}</c> the last day; to the administrators and the
+    /// instructor of the vehicle.
+    /// </summary>
+    public const string VehiclePaperExpiring = "VehiclePaperExpiring";
+
+    /// <summary>Vehicle <c>{0}</c> needs service <c>{1}</c> soon; to the administrators and the instructor of the vehicle.</summary>
+    public const string VehicleMaintenanceSoon = "VehicleMaintenanceSoon";
+
+    /// <summary>Service <c>{1}</c> of vehicle <c>{0}</c> is overdue; to the administrators and the instructor of the vehicle.</summary>
+    public const string VehicleMaintenanceOverdue = "VehicleMaintenanceOverdue";
+
+    /// <summary>
     /// A student booked a driving lesson of the instructor: <c>{0}</c> is the student, <c>{1}</c> the local start.
     /// </summary>
     public const string DrivingLessonBooked = "DrivingLessonBooked";

@@ -15,5 +15,11 @@ public enum SchoolList
     LostReasons = 2,
 
     /// <summary>The driving skills the instructors grade.</summary>
-    DrivingSkills = 3
+    DrivingSkills = 3,
+
+    /// <summary>The kinds of papers a vehicle has, such as its insurance.</summary>
+    VehiclePapers = 4,
+
+    /// <summary>The kinds of work done on vehicles, such as an oil change.</summary>
+    VehicleWorks = 5
 }

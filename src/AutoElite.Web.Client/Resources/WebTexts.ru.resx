@@ -2491,6 +2491,9 @@
   <data name="Lists.GroupLeads" xml:space="preserve">
     <value>Заявки</value>
   </data>
+  <data name="Lists.GroupVehicles" xml:space="preserve">
+    <value>Машины</value>
+  </data>
   <data name="Lists.Hidden" xml:space="preserve">
     <value>скрыт</value>
   </data>
@@ -2515,6 +2518,9 @@
   <data name="Lists.Name" xml:space="preserve">
     <value>Название</value>
   </data>
+  <data name="Lists.NewPaper" xml:space="preserve">
+    <value>Новый вид документа</value>
+  </data>
   <data name="Lists.NewReason" xml:space="preserve">
     <value>Новая причина</value>
   </data>
@@ -2524,11 +2530,20 @@
   <data name="Lists.NewSource" xml:space="preserve">
     <value>Новый источник</value>
   </data>
+  <data name="Lists.NewWork" xml:space="preserve">
+    <value>Новая работа</value>
+  </data>
   <data name="Lists.NotUsed" xml:space="preserve">
     <value>нет</value>
   </data>
+  <data name="Lists.PapersLead" xml:space="preserve">
+    <value>Что хранится у машины: по сроку документа приходят напоминания.</value>
+  </data>
   <data name="Lists.ReasonsLead" xml:space="preserve">
     <value>Почему заявка закрыта отказом: менеджер выбирает причину при отказе.</value>
+  </data>
+  <data name="Lists.Records" xml:space="preserve">
+    <value>Записей</value>
   </data>
   <data name="Lists.Rename" xml:space="preserve">
     <value>Переименовать</value>
@@ -2553,6 +2568,15 @@
   </data>
   <data name="Lists.Used" xml:space="preserve">
     <value>Заявок</value>
+  </data>
+  <data name="Lists.VehiclePapers" xml:space="preserve">
+    <value>Виды документов машин</value>
+  </data>
+  <data name="Lists.VehicleWorks" xml:space="preserve">
+    <value>Работы по машинам</value>
+  </data>
+  <data name="Lists.WorksLead" xml:space="preserve">
+    <value>Их выбирают в обслуживании машины и в записях журнала.</value>
   </data>
   <data name="Material.Article" xml:space="preserve">
     <value>Статья</value>

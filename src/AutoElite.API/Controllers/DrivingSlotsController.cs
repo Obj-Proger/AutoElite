@@ -13,6 +13,7 @@ using AutoElite.Application.DrivingSlots.MoveDrivingSlot;
 using AutoElite.Application.DrivingSlots.OfferDrivingSlot;
 using AutoElite.Application.DrivingSlots.RateDrivingLesson;
 using AutoElite.Application.DrivingSlots.WithdrawDrivingSlot;
+using AutoElite.Application.Vehicles;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoElite.API.Controllers;
@@ -221,4 +222,22 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Rate(Guid slotId, RateDrivingLessonCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
+
+    /// <summary>Lists the booked lessons whose vehicle cannot be used then and that need another one or another time.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The lessons, the earliest first.</returns>
+    [HttpGet("to-move")]
+    [ProducesResponseType<IReadOnlyList<LessonToMoveItem>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLessonsToMove(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetLessonsToMoveQuery(), cancellationToken));
+
+    /// <summary>Lists the vehicles that can replace the one of a lesson: the same category and gearbox, free and usable then.</summary>
+    /// <param name="slotId">The slot of the lesson.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The vehicles.</returns>
+    [HttpGet("{slotId:guid}/replacement-vehicles")]
+    [ProducesResponseType<IReadOnlyList<VehicleItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetReplacementVehicles(Guid slotId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetReplacementVehiclesQuery(slotId), cancellationToken));
 }

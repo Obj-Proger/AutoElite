@@ -1456,6 +1456,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
 
+                    b.Property<bool>("IsPaused")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_paused");
+
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("modified_at_utc");
@@ -2271,6 +2275,54 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_list_items_list_sort_order");
 
                     b.ToTable("list_items", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.MaintenanceRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("EveryKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("every_km");
+
+                    b.Property<int?>("EveryMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("every_months");
+
+                    b.Property<int>("LastDoneKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_done_km");
+
+                    b.Property<DateOnly>("LastDoneOn")
+                        .HasColumnType("date")
+                        .HasColumnName("last_done_on");
+
+                    b.Property<string>("RemindedOf")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("reminded_of");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<Guid>("WorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenance_rules");
+
+                    b.HasIndex("WorkId")
+                        .HasDatabaseName("ix_maintenance_rules_work_id");
+
+                    b.HasIndex("VehicleId", "WorkId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_maintenance_rules_vehicle_id_work_id");
+
+                    b.ToTable("maintenance_rules", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.NonWorkingDay", b =>
@@ -3398,6 +3450,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("exam_retake_service_id");
 
+                    b.Property<bool>("ExpiredInsuranceClosesWindows")
+                        .HasColumnType("boolean")
+                        .HasColumnName("expired_insurance_closes_windows");
+
                     b.Property<int>("FreeExamRetakes")
                         .HasColumnType("integer")
                         .HasColumnName("free_exam_retakes");
@@ -3415,6 +3471,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("instructor_choice");
+
+                    b.Property<bool>("InstructorsKeepJournal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("instructors_keep_journal");
 
                     b.Property<string>("LeadDistribution")
                         .IsRequired()
@@ -3440,6 +3500,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<int>("LowRatingThreshold")
                         .HasColumnType("integer")
                         .HasColumnName("low_rating_threshold");
+
+                    b.Property<int>("MaintenanceWarningDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("maintenance_warning_days");
+
+                    b.Property<int>("MaintenanceWarningKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("maintenance_warning_km");
 
                     b.Property<string>("MaterialVisibility")
                         .IsRequired()
@@ -3505,9 +3573,18 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("notify_curator_of_overdue");
 
+                    b.Property<bool>("OdometerRequired")
+                        .HasColumnType("boolean")
+                        .HasColumnName("odometer_required");
+
                     b.Property<int>("OnlineJoinLeadMinutes")
                         .HasColumnType("integer")
                         .HasColumnName("online_join_lead_minutes");
+
+                    b.PrimitiveCollection<int[]>("PaperReminderDays")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("paper_reminder_days");
 
                     b.Property<int>("PaymentReminderDaysBefore")
                         .HasColumnType("integer")
@@ -5002,6 +5079,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<Guid?>("InstructorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_id");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -5025,11 +5106,32 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("modified_by_user_id");
 
+                    b.Property<DateTime?>("OdometerAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("odometer_at_utc");
+
+                    b.Property<int?>("OdometerKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("odometer_km");
+
                     b.Property<string>("Plate")
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("character varying(15)")
                         .HasColumnName("plate");
+
+                    b.Property<DateOnly?>("RepairFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("repair_from");
+
+                    b.Property<string>("RepairReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("repair_reason");
+
+                    b.Property<DateOnly?>("RepairUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("repair_until");
 
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
@@ -5053,11 +5155,175 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.HasIndex("BranchId")
                         .HasDatabaseName("ix_vehicles_branch_id");
 
+                    b.HasIndex("InstructorId")
+                        .HasDatabaseName("ix_vehicles_instructor_id");
+
                     b.HasIndex("Plate")
                         .IsUnique()
                         .HasDatabaseName("ix_vehicles_plate");
 
                     b.ToTable("vehicles", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.VehicleEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateOnly>("HappenedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("happened_on");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<int?>("OdometerKm")
+                        .HasColumnType("integer")
+                        .HasColumnName("odometer_km");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<Guid?>("WorkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Cost", "AutoElite.Domain.Entities.VehicleEvent.Cost#Money", b1 =>
+                        {
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(14, 2)
+                                .HasColumnType("numeric(14,2)")
+                                .HasColumnName("cost_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("cost_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_events");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("ix_vehicle_events_recorded_by_user_id");
+
+                    b.HasIndex("WorkId")
+                        .HasDatabaseName("ix_vehicle_events_work_id");
+
+                    b.HasIndex("VehicleId", "HappenedOn")
+                        .HasDatabaseName("ix_vehicle_events_vehicle_id_happened_on");
+
+                    b.ToTable("vehicle_events", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.VehiclePaper", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("KindId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kind_id");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("number");
+
+                    b.Property<int?>("RemindedDaysBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("reminded_days_before");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_until");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_papers");
+
+                    b.HasIndex("KindId")
+                        .HasDatabaseName("ix_vehicle_papers_kind_id");
+
+                    b.HasIndex("ValidUntil")
+                        .HasDatabaseName("ix_vehicle_papers_valid_until");
+
+                    b.HasIndex("VehicleId", "KindId")
+                        .HasDatabaseName("ix_vehicle_papers_vehicle_id_kind_id");
+
+                    b.ToTable("vehicle_papers", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.WaitingListEntry", b =>
@@ -6246,6 +6512,23 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_lesson_guests_theory_lesson_theory_lesson_id");
                 });
 
+            modelBuilder.Entity("AutoElite.Domain.Entities.MaintenanceRule", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.Vehicle", null)
+                        .WithMany("MaintenanceRules")
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_rules_vehicle_vehicle_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.ListItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_rules_list_items_work_id");
+                });
+
             modelBuilder.Entity("AutoElite.Domain.Entities.Notification", b =>
                 {
                     b.HasOne("AutoElite.Domain.Entities.User", null)
@@ -6755,6 +7038,52 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_vehicles_branches_branch_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("InstructorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicles_users_instructor_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.VehicleEvent", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_events_users_recorded_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_events_vehicles_vehicle_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.ListItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicle_events_list_items_work_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.VehiclePaper", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.ListItem", null)
+                        .WithMany()
+                        .HasForeignKey("KindId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_papers_list_items_kind_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_papers_vehicles_vehicle_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.WaitingListEntry", b =>
@@ -6919,6 +7248,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Navigation("Attendance");
 
                     b.Navigation("Guests");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.Vehicle", b =>
+                {
+                    b.Navigation("MaintenanceRules");
                 });
 #pragma warning restore 612, 618
         }

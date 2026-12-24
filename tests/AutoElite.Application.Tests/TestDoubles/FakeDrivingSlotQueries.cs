@@ -49,4 +49,18 @@ internal sealed class FakeDrivingSlotQueries : IDrivingSlotQueries
 
     public Task<DrivingSlotDetails?> GetDetailsAsync(Guid slotId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_details.GetValueOrDefault(slotId));
+
+    public Task<IReadOnlyList<DrivingScheduleItem>> GetBookedOfVehiclesAsync(
+        IReadOnlyCollection<Guid> vehicleIds, DateTime afterUtc, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DrivingScheduleItem>>(
+        [
+            .. _details.Values
+                .Where(details => vehicleIds.Contains(details.Slot.VehicleId) && details.Slot.StartUtc > afterUtc)
+                .Select(details => new DrivingScheduleItem(details.Slot, null))
+        ]);
+
+    public Task<IReadOnlyList<Guid>> GetBusyVehicleIdsAsync(TimeInterval time, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([.. BusyVehicleIds]);
+
+    public List<Guid> BusyVehicleIds { get; } = [];
 }

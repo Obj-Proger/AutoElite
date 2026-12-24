@@ -481,6 +481,10 @@ public static class ApplicationErrors
     /// <summary>Errors of driving slots that need more than the slot to check.</summary>
     public static class DrivingSlot
     {
+        /// <summary>The school asks for the mileage when a lesson is completed, and none was given.</summary>
+        public static readonly Error OdometerRequired = Error.Validation(
+            "DrivingSlot.OdometerRequired", "Enter the mileage of the vehicle after the lesson.");
+
         /// <summary>The instructor or the vehicle already has a slot at that time.</summary>
         public static readonly Error TimeConflict = Error.Conflict(
             "DrivingSlot.TimeConflict", "The instructor or the vehicle already has a slot at this time.");

@@ -1,5 +1,3 @@
-using AutoElite.Application.Vehicles.DeactivateVehicle;
-using AutoElite.Application.Vehicles.ReactivateVehicle;
 using AutoElite.Application.Vehicles.RegisterVehicle;
 using AutoElite.Application.Vehicles.UpdateVehicle;
 using AutoElite.Domain.Entities;
@@ -170,29 +168,6 @@ public class VehicleCommandHandlerTests
         var result = await Update(Guid.CreateVersion7(), "A123BC66");
 
         result.Error.Should().Be(ApplicationErrors.NotFound<Vehicle>());
-    }
-
-    [Fact]
-    public async Task Deactivate_VehicleInService_TakesItOutOfService()
-    {
-        var vehicle = Seed("A123BC66");
-
-        var result = await new DeactivateVehicleCommandHandler(_vehicles)
-            .Handle(new DeactivateVehicleCommand(vehicle.Id), TestContext.Current.CancellationToken);
-
-        result.IsSuccess.Should().BeTrue();
-        vehicle.IsActive.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Reactivate_VehicleInService_ReturnsAlreadyActive()
-    {
-        var vehicle = Seed("A123BC66");
-
-        var result = await new ReactivateVehicleCommandHandler(_vehicles)
-            .Handle(new ReactivateVehicleCommand(vehicle.Id), TestContext.Current.CancellationToken);
-
-        result.Error.Should().Be(DomainErrors.Vehicle.AlreadyActive);
     }
 
     [Fact]

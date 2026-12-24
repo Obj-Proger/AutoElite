@@ -90,6 +90,15 @@ public enum NotificationType
     /// <summary>A missed driving lesson cost the student something, or the school took it back.</summary>
     DrivingLessonMissed = 29,
 
+    /// <summary>A vehicle cannot be used as planned, and lessons booked on it need to be moved; to the office.</summary>
+    DrivingLessonsToMove = 30,
+
+    /// <summary>A paper of a vehicle ends soon.</summary>
+    VehiclePaperExpiring = 31,
+
+    /// <summary>A planned service of a vehicle is due soon or overdue.</summary>
+    VehicleMaintenanceDue = 32,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }

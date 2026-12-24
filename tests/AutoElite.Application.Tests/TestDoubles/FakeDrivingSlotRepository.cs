@@ -44,4 +44,14 @@ internal sealed class FakeDrivingSlotRepository : InMemoryRepository<DrivingSlot
             .. Items.Where(slot =>
                 slot.Status == DrivingSlotStatus.Booked && slot.Time.StartUtc > afterUtc && slot.Time.StartUtc <= untilUtc)
         ]);
+
+    public Task<IReadOnlyList<DrivingSlot>> GetOfVehicleAfterAsync(
+        Guid vehicleId, DateTime afterUtc, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DrivingSlot>>([
+            .. Items
+                .Where(slot => slot.VehicleId == vehicleId
+                    && slot.Time.StartUtc > afterUtc
+                    && (slot.Status is DrivingSlotStatus.Available or DrivingSlotStatus.Booked || slot.IsPaused))
+                .OrderBy(slot => slot.Time.StartUtc)
+        ]);
 }

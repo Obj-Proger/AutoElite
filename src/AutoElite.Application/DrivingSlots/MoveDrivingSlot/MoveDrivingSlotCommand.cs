@@ -1,4 +1,5 @@
 using AutoElite.Application.DrivingPractice;
+using AutoElite.Application.Vehicles;
 
 namespace AutoElite.Application.DrivingSlots.MoveDrivingSlot;
 
@@ -25,6 +26,7 @@ internal sealed class MoveDrivingSlotCommandHandler(
     IRepository<Vehicle> vehicleRepository,
     DrivingInstructors instructors,
     WindowOffers windowOffers,
+    VehicleAvailability availability,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<MoveDrivingSlotCommand>
 {
@@ -60,6 +62,10 @@ internal sealed class MoveDrivingSlotCommandHandler(
             instructorId, vehicle, timeResult.Value, currentUser.GetRequiredUserId(), timeProvider.GetUtcNow().UtcDateTime);
         if (moveResult.IsFailure)
             return moveResult;
+
+        var usableResult = await availability.CheckAsync(vehicle, timeResult.Value, cancellationToken);
+        if (usableResult.IsFailure)
+            return usableResult;
 
         if (await slotRepository.HasOverlapAsync(instructorId, vehicleId, timeResult.Value, slot.Id, cancellationToken))
             return Result.Failure(ApplicationErrors.DrivingSlot.TimeConflict);
