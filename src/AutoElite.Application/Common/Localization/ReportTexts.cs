@@ -152,6 +152,9 @@ internal static class ReportTexts
     public const string ColumnBurntHours = "Column.BurntHours";
 
     /// <summary>A column header.</summary>
+    public const string ColumnExamHours = "Column.ExamHours";
+
+    /// <summary>A column header.</summary>
     public const string ColumnSalary = "Column.Salary";
 
     /// <summary>A column header.</summary>

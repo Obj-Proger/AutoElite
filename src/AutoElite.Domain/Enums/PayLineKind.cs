@@ -19,5 +19,8 @@ public enum PayLineKind
     Adjustment = 5,
 
     /// <summary>The difference that lessons corrected after the close of their month make.</summary>
-    Correction = 6
+    Correction = 6,
+
+    /// <summary>Internal exams that the staff member conducted.</summary>
+    Exam = 7
 }

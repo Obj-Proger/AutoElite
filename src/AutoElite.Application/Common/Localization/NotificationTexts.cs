@@ -178,6 +178,12 @@ internal static class NotificationTexts
     public const string ExamScheduled = "ExamScheduled";
 
     /// <summary>
+    /// A staff member conducts an exam: <c>{0}</c> is the kind, a <see cref="Term(ExamKind)"/>, <c>{1}</c> the group and
+    /// <c>{2}</c> the local time.
+    /// </summary>
+    public const string ExaminerAssigned = "ExaminerAssigned";
+
+    /// <summary>
     /// An exam of the group was moved: <c>{0}</c> is the kind, a <see cref="Term(ExamKind)"/>, <c>{1}</c> the group,
     /// <c>{2}</c> the new local time.
     /// </summary>

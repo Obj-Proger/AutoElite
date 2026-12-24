@@ -18,7 +18,7 @@ public class ExamQueryHandlerTests
 
     private static ExamItem Item(Guid responsibleInstructorId, Guid? branchId = null) => new(
         Guid.CreateVersion7(), Guid.CreateVersion7(), "B-2026-03", branchId, responsibleInstructorId, ExamKind.Theory,
-        Guid.CreateVersion7(), "Exam B", _from.AddDays(3), ExamStatus.Scheduled, null, 0);
+        Guid.CreateVersion7(), "Exam B", _from.AddDays(3), ExamStatus.Scheduled, null, 0, 60, null, null);
 
     private ExamDetails SeedDetails(Guid responsibleInstructorId, Guid? branchId = null)
     {

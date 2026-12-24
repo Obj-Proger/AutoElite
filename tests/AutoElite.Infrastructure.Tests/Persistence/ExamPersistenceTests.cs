@@ -70,6 +70,14 @@ public sealed class ExamPersistenceTests(DatabaseFixture database) : IClassFixtu
         return session;
     }
 
+    private static User PersonOf(string lastName, Branch branch)
+    {
+        var person = TrainingRecords.Person(lastName);
+        person.AssignBranch(branch.Id).IsSuccess.Should().BeTrue();
+
+        return person;
+    }
+
     /// <summary>Loads an exam and the group, changes the exam and saves it.</summary>
     private async Task ChangeAsync(Guid examId, Guid groupId, Action<Exam, StudyGroup> change)
     {
@@ -165,6 +173,10 @@ public sealed class ExamPersistenceTests(DatabaseFixture database) : IClassFixtu
         schedule[0].TestTemplateName.Should().Be(scene.Template.Name);
         schedule[1].TestTemplateName.Should().BeNull();
         schedule[1].ResultCount.Should().Be(1);
+        schedule[0].ExaminerName.Should().BeNull();
+        schedule[1].ExaminerId.Should().Be(scene.Instructor.Id);
+        schedule[1].ExaminerName.Should().Be("Орлов Иван Петрович");
+        schedule[1].DurationMinutes.Should().Be(SchoolSettings.DefaultTheoryExamMinutes);
         practiceOnly.Should().ContainSingle().Which.Id.Should().Be(scene.Practice.Id);
         otherBranch.Should().BeEmpty();
         later.Should().BeEmpty();
@@ -184,6 +196,30 @@ public sealed class ExamPersistenceTests(DatabaseFixture database) : IClassFixtu
             .Should().OnlyContain(member => member.StudentPhotoDocumentId == null);
         (await queries.GetOfGroupAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
         (await queries.GetDetailsAsync(Guid.CreateVersion7(), CancellationToken)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetExaminers_ReturnsTheActiveInstructorsOfTheBranchAndOfTheWholeSchool()
+    {
+        var branch = TrainingRecords.NewBranch();
+        var other = TrainingRecords.NewBranch();
+        var ofBranch = PersonOf("Абрамов", branch);
+        var ofOther = PersonOf("Белов", other);
+        var ofSchool = TrainingRecords.Person("Власов");
+        var theorist = PersonOf("Громов", branch);
+        await SaveAsync(branch, other, ofBranch, ofOther, ofSchool, theorist);
+        await SaveAsync(
+        [
+            .. new[] { ofBranch, ofOther, ofSchool }.Select(user => UserRoleAssignment.Create(user.Id, UserRole.DrivingInstructor).Value),
+            UserRoleAssignment.Create(theorist.Id, UserRole.TheoryInstructor).Value
+        ]);
+        await using var context = database.CreateContext();
+
+        var examiners = await new ExamQueries(context).GetExaminersAsync(UserRole.DrivingInstructor, branch.Id, CancellationToken);
+
+        Guid[] own = [ofBranch.Id, ofOther.Id, ofSchool.Id, theorist.Id];
+        examiners.Where(examiner => own.Contains(examiner.Id)).Select(examiner => examiner.Name)
+            .Should().Equal("Абрамов Иван Петрович", "Власов Иван Петрович");
     }
 
     [Fact]

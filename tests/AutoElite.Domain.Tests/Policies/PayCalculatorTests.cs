@@ -12,6 +12,15 @@ public class PayCalculatorTests
         new(kind, _january.AddDays(day - 1), hours);
 
     [Fact]
+    public void ForWork_ExamsArePaidByTheirOwnRate()
+    {
+        var rate = PayRate.Set(_user, _january, new PayTerms(700, null, 50, null, 500)).Value;
+
+        PayCalculator.ForWork(_january, [new PaidWork(PayLineKind.Exam, _january.AddDays(3), 1.5m)], [rate])
+            .Should().Equal(new PayLine(PayLineKind.Exam, 1.5m, 500, 750, null, null));
+    }
+
+    [Fact]
     public void ForWork_SumsTheHoursByKind()
     {
         var lines = PayCalculator.ForWork(

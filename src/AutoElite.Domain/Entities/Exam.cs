@@ -23,6 +23,12 @@ public sealed class Exam : AuditableEntity
     /// <summary>The longest cancellation reason.</summary>
     public const int MaxCancellationReasonLength = 1000;
 
+    /// <summary>The shortest exam, in minutes.</summary>
+    public const int MinDurationMinutes = 10;
+
+    /// <summary>The longest exam, in minutes.</summary>
+    public const int MaxDurationMinutes = 600;
+
     private readonly List<ExamResult> _results = [];
 
     /// <summary>Gets the identifier of the study group.</summary>
@@ -37,6 +43,18 @@ public sealed class Exam : AuditableEntity
     /// <summary>Gets the UTC time the exam starts.</summary>
     public DateTime ScheduledAtUtc { get; private set; }
 
+    /// <summary>Gets how long the exam lasts, in minutes.</summary>
+    public int DurationMinutes { get; private set; }
+
+    /// <summary>
+    /// Gets the instructor who conducts the exam and whose hours it counts for, or <see langword="null"/> while nobody is
+    /// chosen; the instructor who records the first result of such a practice exam conducts it.
+    /// </summary>
+    public Guid? ExaminerId { get; private set; }
+
+    /// <summary>Gets the UTC time when the exam ends.</summary>
+    public DateTime EndsAtUtc => ScheduledAtUtc.AddMinutes(DurationMinutes);
+
     /// <summary>Gets the exam status.</summary>
     public ExamStatus Status { get; private set; }
 
@@ -46,12 +64,14 @@ public sealed class Exam : AuditableEntity
     /// <summary>Gets the results in the order they were recorded.</summary>
     public IReadOnlyList<ExamResult> Results => _results.AsReadOnly();
 
-    private Exam(Guid id, StudyGroup group, ExamKind kind, Guid? testTemplateId, DateTime scheduledAtUtc) : base(id)
+    private Exam(Guid id, StudyGroup group, ExamKind kind, Guid? testTemplateId, DateTime scheduledAtUtc, int durationMinutes)
+        : base(id)
     {
         GroupId = group.Id;
         Kind = kind;
         TestTemplateId = testTemplateId;
         ScheduledAtUtc = scheduledAtUtc;
+        DurationMinutes = durationMinutes;
         Status = ExamStatus.Scheduled;
     }
 
@@ -66,9 +86,15 @@ public sealed class Exam : AuditableEntity
     /// <param name="testTemplate">For a theory exam, an active template of the group's category; for a practical exam, <see langword="null"/>.</param>
     /// <param name="scheduledAtUtc">When the exam starts; it must be in the future.</param>
     /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="durationMinutes">How long the exam lasts, in minutes.</param>
     /// <returns>The exam, or the first validation failure encountered.</returns>
     public static Result<Exam> Schedule(
-        StudyGroup group, ExamKind kind, TestTemplate? testTemplate, DateTime scheduledAtUtc, DateTime utcNow)
+        StudyGroup group,
+        ExamKind kind,
+        TestTemplate? testTemplate,
+        DateTime scheduledAtUtc,
+        DateTime utcNow,
+        int durationMinutes = SchoolSettings.DefaultTheoryExamMinutes)
     {
         if (!group.IsActive)
             return Result.Failure<Exam>(DomainErrors.Exam.GroupInactive);
@@ -84,11 +110,49 @@ public sealed class Exam : AuditableEntity
         if (scheduledAtUtc <= utcNow)
             return Result.Failure<Exam>(DomainErrors.Exam.ScheduledInPast);
 
-        var exam = new Exam(Guid.CreateVersion7(), group, kind, testTemplate?.Id, scheduledAtUtc);
+        if (!IsDuration(durationMinutes))
+            return Result.Failure<Exam>(DomainErrors.Exam.DurationOutOfRange);
+
+        var exam = new Exam(Guid.CreateVersion7(), group, kind, testTemplate?.Id, scheduledAtUtc, durationMinutes);
         exam.RaiseDomainEvent(new ExamScheduledDomainEvent(exam.Id, group.Id, kind, scheduledAtUtc, utcNow));
 
         return exam;
     }
+
+    /// <summary>
+    /// Chooses who conducts the exam and how long it lasts, also after the results, as the hours of the examiner depend on
+    /// both; raises <see cref="ExaminerAssignedDomainEvent"/> when the examiner changes.
+    /// </summary>
+    /// <param name="examinerId">The instructor, whose role is checked by the caller, or <see langword="null"/> for nobody yet.</param>
+    /// <param name="durationMinutes">How long the exam lasts, in minutes.</param>
+    /// <param name="assignedByUserId">Who chooses.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <returns>A failure if the exam is cancelled or a value is not valid.</returns>
+    public Result AssignExaminer(Guid? examinerId, int durationMinutes, Guid assignedByUserId, DateTime utcNow)
+    {
+        if (Status != ExamStatus.Scheduled)
+            return Result.Failure(DomainErrors.Exam.NotScheduled);
+
+        if (examinerId == Guid.Empty)
+            return Result.Failure(DomainErrors.Exam.UserIdEmpty);
+
+        if (!IsDuration(durationMinutes))
+            return Result.Failure(DomainErrors.Exam.DurationOutOfRange);
+
+        DurationMinutes = durationMinutes;
+        if (examinerId == ExaminerId)
+            return Result.Success();
+
+        ExaminerId = examinerId;
+        if (examinerId is { } examiner)
+            RaiseDomainEvent(new ExaminerAssignedDomainEvent(Id, GroupId, examiner, Kind, ScheduledAtUtc, assignedByUserId, utcNow));
+
+        return Result.Success();
+    }
+
+    /// <summary>Determines whether an exam may last so long.</summary>
+    /// <param name="minutes">The duration, in minutes.</param>
+    public static bool IsDuration(int minutes) => minutes is >= MinDurationMinutes and <= MaxDurationMinutes;
 
     /// <summary>Moves an exam without results and raises <see cref="ExamRescheduledDomainEvent"/> (FR-8.2).</summary>
     /// <param name="scheduledAtUtc">The new start; it must be in the future.</param>
@@ -188,6 +252,7 @@ public sealed class Exam : AuditableEntity
             return Result.Failure<ExamResult>(valuesResult.Error);
 
         var result = ExamResult.Record(contract.Id, contract.StudentId, passed, score, valuesResult.Value, null, recordedByUserId, utcNow);
+        ExaminerId ??= recordedByUserId;
 
         return AddResult(result, utcNow);
     }

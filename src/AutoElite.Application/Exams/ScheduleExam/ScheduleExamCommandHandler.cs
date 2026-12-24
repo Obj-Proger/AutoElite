@@ -1,12 +1,15 @@
+using AutoElite.Application.Settings;
 using AutoElite.Application.StudyGroups;
 
 namespace AutoElite.Application.Exams.ScheduleExam;
 
-/// <summary>Checks that the caller is the responsible instructor of the group, loads the template and schedules the exam.</summary>
+/// <summary>Checks that the caller is the responsible instructor of the group, loads the template, checks the examiner and schedules the exam.</summary>
 internal sealed class ScheduleExamCommandHandler(
     IRepository<Exam> examRepository,
     IStudyGroupRepository groupRepository,
     IRepository<TestTemplate> templateRepository,
+    Examiners examiners,
+    SchoolSettingsProvider settingsProvider,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<ScheduleExamCommand, Guid>
 {
@@ -25,9 +28,21 @@ internal sealed class ScheduleExamCommandHandler(
                 return Result.Failure<Guid>(ApplicationErrors.NotFound<TestTemplate>());
         }
 
-        var examResult = Exam.Schedule(group, command.Kind, template, command.ScheduledAtUtc, timeProvider.GetUtcNow().UtcDateTime);
+        var (callerId, utcNow) = (currentUser.GetRequiredUserId(), timeProvider.GetUtcNow().UtcDateTime);
+        var duration = command.DurationMinutes ?? (await settingsProvider.GetAsync(cancellationToken)).MinutesOf(command.Kind);
+        var examResult = Exam.Schedule(group, command.Kind, template, command.ScheduledAtUtc, utcNow, duration);
         if (examResult.IsFailure)
             return Result.Failure<Guid>(examResult.Error);
+
+        if ((command.ExaminerId ?? (command.Kind == ExamKind.Theory ? callerId : null)) is { } examinerId)
+        {
+            var examinerResult = await examiners.CheckAsync(examinerId, command.Kind, group.BranchId, cancellationToken);
+            if (examinerResult.IsSuccess)
+                examinerResult = examResult.Value.AssignExaminer(examinerId, duration, callerId, utcNow);
+
+            if (examinerResult.IsFailure)
+                return Result.Failure<Guid>(examinerResult.Error);
+        }
 
         examRepository.Add(examResult.Value);
 

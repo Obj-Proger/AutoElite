@@ -26,6 +26,27 @@ internal sealed class ExamAccess(IRepository<Exam> examRepository, IStudyGroupRe
             : Result.Failure<ExamWithGroup>(ApplicationErrors.NotFound<Exam>());
     }
 
+    /// <summary>Loads the exam and its group for choosing who conducts it.</summary>
+    /// <param name="examId">The identifier of the exam.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    public async Task<Result<ExamWithGroup>> LoadForConductAsync(Guid examId, CancellationToken cancellationToken)
+    {
+        var exam = await examRepository.GetByIdAsync(examId, cancellationToken);
+        var group = exam is null ? null : await groupRepository.GetByIdAsync(exam.GroupId, cancellationToken);
+
+        return exam is not null && group is not null && MayPlanConduct(currentUser, group)
+            ? new ExamWithGroup(exam, group)
+            : Result.Failure<ExamWithGroup>(ApplicationErrors.NotFound<Exam>());
+    }
+
+    /// <summary>Determines whether the caller chooses who conducts the exams of a group.</summary>
+    /// <param name="currentUser">The caller.</param>
+    /// <param name="group">The group.</param>
+    public static bool MayPlanConduct(ICurrentUser currentUser, StudyGroup group) =>
+        currentUser.IsInAnyRole(UserRole.Administrator, UserRole.Manager)
+            ? DataScope.For(currentUser).Includes(group.BranchId)
+            : group.TheoryInstructorId == currentUser.UserId;
+
     /// <summary>
     /// Loads the exam and its group for recording or correcting results. The results of a practice exam are recorded by
     /// the driving instructors who see the branch of the group; the results of a theory exam come from the attempts and

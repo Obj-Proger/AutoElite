@@ -46,7 +46,7 @@ internal sealed partial class DemoDataSeeder
         Task Send(ICommand command) => SendAsync(administrator, command, cancellationToken);
         Task Rate(DemoCaller person, decimal? drivingHour, decimal? theoryHour, decimal? salary) =>
             Send(new SetPayRateCommand(
-                person.UserId, month.AddMonths(-6), new PayTerms(drivingHour, theoryHour, PayTerms.DefaultBurntPercent, salary)));
+                person.UserId, month.AddMonths(-6), new PayTerms(drivingHour, theoryHour, PayTerms.DefaultBurntPercent, salary, drivingHour ?? theoryHour)));
 
         await Rate(school.Driving, 700m, null, null);
         await Rate(school.SecondDriving, 700m, null, null);

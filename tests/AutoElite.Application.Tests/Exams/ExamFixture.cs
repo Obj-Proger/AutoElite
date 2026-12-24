@@ -3,6 +3,7 @@ using AutoElite.Application.Exams;
 using AutoElite.Application.Settings;
 using AutoElite.Application.StudentPaths;
 using AutoElite.Application.TestSessions;
+using AutoElite.Application.Users;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Policies;
@@ -19,6 +20,7 @@ internal sealed class ExamFixture
 
     public ExamFixture()
     {
+        Instructor = SeedStaff("theory@example.com", UserRole.TheoryInstructor);
         Group = StudyGroup.Create(
                 "B-2026-03", Course, Instructor.UserId!.Value, null, new DateOnly(2026, 2, 1), new DateOnly(2026, 6, 30), 20)
             .Value;
@@ -76,7 +78,23 @@ internal sealed class ExamFixture
 
     public Course Course { get; } = TestData.NewCourse();
 
-    public FakeCurrentUser Instructor { get; } = FakeCurrentUser.SignedIn(UserRole.TheoryInstructor);
+    public FakeUserRepository Users { get; } = new();
+
+    public FakeUserRoleRepository Roles { get; } = new();
+
+    public FakeCurrentUser Instructor { get; }
+
+    public Examiners Examiners => new(new StaffMembers(Users, Roles));
+
+    /// <summary>Adds an active member of the staff with a role and signs them in.</summary>
+    public FakeCurrentUser SeedStaff(string email, UserRole role)
+    {
+        var user = TestData.NewUser(email);
+        Users.Seed(user);
+        Roles.Seed(user.Id, role);
+
+        return new FakeCurrentUser { UserId = user.Id, Roles = new HashSet<UserRole> { role } };
+    }
 
     public StudyGroup Group { get; }
 

@@ -73,6 +73,56 @@ public class ExamTests
             .Be(new ExamScheduledDomainEvent(exam.Id, _group.Id, ExamKind.Theory, _examStart, _now));
     }
 
+    [Theory]
+    [InlineData(9)]
+    [InlineData(601)]
+    public void Schedule_DurationOutOfRange_IsRefused(int minutes)
+    {
+        Exam.Schedule(_group, ExamKind.Practice, null, _examStart, _now, minutes).Error
+            .Should().Be(DomainErrors.Exam.DurationOutOfRange);
+    }
+
+    [Fact]
+    public void AssignExaminer_ChangesTheDurationAndTellsTheNewExaminerOnce()
+    {
+        var exam = SchedulePracticeExam();
+        exam.ClearDomainEvents();
+
+        exam.AssignExaminer(_managerId, 90, _instructorId, _now).IsSuccess.Should().BeTrue();
+        exam.AssignExaminer(_managerId, 45, _instructorId, _now).IsSuccess.Should().BeTrue();
+
+        exam.ExaminerId.Should().Be(_managerId);
+        exam.EndsAtUtc.Should().Be(_examStart.AddMinutes(45));
+        exam.DomainEvents.Should().ContainSingle().Which.Should().Be(new ExaminerAssignedDomainEvent(
+            exam.Id, _group.Id, _managerId, ExamKind.Practice, _examStart, _instructorId, _now));
+    }
+
+    [Fact]
+    public void AssignExaminer_CancelledExamOrWrongValues_IsRefused()
+    {
+        var exam = SchedulePracticeExam();
+
+        exam.AssignExaminer(Guid.Empty, 60, _instructorId, _now).Error.Should().Be(DomainErrors.Exam.UserIdEmpty);
+        exam.AssignExaminer(_managerId, 0, _instructorId, _now).Error.Should().Be(DomainErrors.Exam.DurationOutOfRange);
+        exam.Cancel("Snow", _now);
+        exam.AssignExaminer(_managerId, 60, _instructorId, _now).Error.Should().Be(DomainErrors.Exam.NotScheduled);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecordPracticeResult_MakesTheRecorderTheExaminerUnlessOneIsChosen(bool isChosen)
+    {
+        var contract = EnrollStudent();
+        var exam = SchedulePracticeExam();
+        if (isChosen)
+            exam.AssignExaminer(_instructorId, 60, _instructorId, _now);
+
+        exam.RecordPracticeResult(_group, contract, true, 95, null, _managerId, _duringExam).IsSuccess.Should().BeTrue();
+
+        exam.ExaminerId.Should().Be(isChosen ? _instructorId : _managerId);
+    }
+
     [Fact]
     public void Schedule_PracticeExam_ReturnsExamWithoutTemplate()
     {

@@ -368,7 +368,10 @@ internal sealed partial class DemoDataSeeder
         var practiceAt = new DateTime(
             firstLesson.Year, firstLesson.Month, firstLesson.Day, firstLesson.Hour, 0, 0, DateTimeKind.Utc).AddHours(-1);
         var practiceExamId = await SendAsync(
-            school.Theory, new ScheduleExamCommand(school.CentralGroupId, ExamKind.Practice, practiceAt), cancellationToken);
+            school.Theory,
+            new ScheduleExamCommand(
+                school.CentralGroupId, ExamKind.Practice, practiceAt, ExaminerId: school.Driving.UserId, DurationMinutes: 60),
+            cancellationToken);
         var retakeAt = school.UtcOf(school.Today.AddDays(10), 17, 0);
         await SendAsync(
             school.Theory,

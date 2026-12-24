@@ -121,6 +121,7 @@ public static class DependencyInjection
         services.AddScoped<PracticeContracts>();
         services.AddScoped<TestAttempts>();
         services.AddScoped<ExamAccess>();
+        services.AddScoped<Examiners>();
         services.AddScoped<ChatAccess>();
         services.AddScoped<ChatUsers>();
         services.AddScoped<ChatAttachments>();

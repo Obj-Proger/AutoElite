@@ -11,6 +11,8 @@ namespace AutoElite.Application.Settings.UpdateExamSettings;
 /// <param name="ContractCompletion">When a contract is completed.</param>
 /// <param name="StudentsMayReportStateExam">Whether students may report their attempts in the traffic police.</param>
 /// <param name="StateExam">The rules of the exam in the traffic police.</param>
+/// <param name="TheoryExamMinutes">How long a new theory exam lasts, from 10 to 600 minutes; empty to leave as it is.</param>
+/// <param name="PracticeExamMinutes">How long a new practice exam lasts; empty to leave as it is.</param>
 [RequireRoles(UserRole.Administrator)]
 public sealed record UpdateExamSettingsCommand(
     AdmissionRules Admission,
@@ -20,7 +22,9 @@ public sealed record UpdateExamSettingsCommand(
     int MedicalCertificateReminderDays,
     ContractCompletionMode ContractCompletion,
     bool StudentsMayReportStateExam,
-    StateExamRules StateExam) : ICommand;
+    StateExamRules StateExam,
+    int? TheoryExamMinutes = null,
+    int? PracticeExamMinutes = null) : ICommand;
 
 /// <summary>Checks that the retake service is offered and updates the settings; the stages follow at the next refresh.</summary>
 internal sealed class UpdateExamSettingsCommandHandler(
@@ -41,6 +45,11 @@ internal sealed class UpdateExamSettingsCommandHandler(
         }
 
         var settings = await settingsProvider.GetAsync(cancellationToken);
+
+        var durationResult = settings.UpdateExamDurations(
+            command.TheoryExamMinutes ?? settings.TheoryExamMinutes, command.PracticeExamMinutes ?? settings.PracticeExamMinutes);
+        if (durationResult.IsFailure)
+            return durationResult;
 
         return settings.UpdateExams(
             command.Admission ?? AdmissionRules.Default,

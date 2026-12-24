@@ -10,7 +10,7 @@ internal sealed class PayRateConfiguration : IEntityTypeConfiguration<PayRate>
     {
         builder.ConfigureAggregateRoot("pay_rates");
 
-        foreach (var amount in new[] { nameof(PayRate.DrivingHour), nameof(PayRate.TheoryHour), nameof(PayRate.MonthlySalary) })
+        foreach (var amount in new[] { nameof(PayRate.DrivingHour), nameof(PayRate.TheoryHour), nameof(PayRate.ExamHour), nameof(PayRate.MonthlySalary) })
         {
             builder.Property<decimal?>(amount)
                 .HasPrecision(EntityTypeBuilderExtensions.MoneyPrecision, EntityTypeBuilderExtensions.MoneyScale);

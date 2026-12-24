@@ -16,6 +16,7 @@ internal sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
         builder.Property(exam => exam.CancellationReason).HasMaxLength(Exam.MaxCancellationReasonLength);
         builder.HasOne<StudyGroup>().WithMany().HasForeignKey(exam => exam.GroupId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TestTemplate>().WithMany().HasForeignKey(exam => exam.TestTemplateId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(exam => exam.ExaminerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(exam => exam.ScheduledAtUtc);
 
         builder.HasMany(exam => exam.Results).WithOne().HasForeignKey(ExamKey).OnDelete(DeleteBehavior.Cascade);

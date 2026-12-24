@@ -18,6 +18,9 @@ public sealed class PayRate : AuditableEntity
     /// <summary>Gets the rate of an academic hour of theory, if such work is paid.</summary>
     public decimal? TheoryHour { get; private set; }
 
+    /// <summary>Gets the rate of an hour of an internal exam, if such work is paid.</summary>
+    public decimal? ExamHour { get; private set; }
+
     /// <summary>Gets the share of the driving rate paid for a late cancellation or a no-show, in percent.</summary>
     public int BurntPercent { get; private set; }
 
@@ -25,7 +28,7 @@ public sealed class PayRate : AuditableEntity
     public decimal? MonthlySalary { get; private set; }
 
     /// <summary>Gets the terms as one value.</summary>
-    public PayTerms Terms => new(DrivingHour, TheoryHour, BurntPercent, MonthlySalary);
+    public PayTerms Terms => new(DrivingHour, TheoryHour, BurntPercent, MonthlySalary, ExamHour);
 
     private PayRate(Guid id, Guid userId, DateOnly startsOn) : base(id)
     {
@@ -67,6 +70,7 @@ public sealed class PayRate : AuditableEntity
 
         DrivingHour = terms.DrivingHour;
         TheoryHour = terms.TheoryHour;
+        ExamHour = terms.ExamHour;
         BurntPercent = terms.BurntPercent;
         MonthlySalary = terms.MonthlySalary;
 

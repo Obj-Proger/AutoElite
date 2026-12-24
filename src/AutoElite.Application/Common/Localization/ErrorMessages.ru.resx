@@ -859,6 +859,12 @@
   <data name="Exam.CommentTooLong" xml:space="preserve">
     <value>Комментарий превышает допустимую длину.</value>
   </data>
+  <data name="Exam.DurationOutOfRange" xml:space="preserve">
+    <value>Экзамен длится от 10 минут до 10 часов.</value>
+  </data>
+  <data name="Exam.ExaminerNotSuitable" xml:space="preserve">
+    <value>Выберите действующего инструктора этого филиала: для практики — инструктора по вождению, для теории — преподавателя.</value>
+  </data>
   <data name="Exam.GroupInactive" xml:space="preserve">
     <value>Нельзя назначить экзамен деактивированной группе.</value>
   </data>

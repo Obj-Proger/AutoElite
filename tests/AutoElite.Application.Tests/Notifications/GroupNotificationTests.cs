@@ -121,6 +121,39 @@ public class GroupNotificationTests
             .Which.Body.Should().Be("Практический экзамен группы «B-12» 10 марта в 13:00 отменён. Причина: Examiner unavailable");
     }
 
+    [Fact]
+    public async Task Examiner_IsToldOfTheirExamItsMoveAndItsCancellation_ButNotOfTheirOwnChoice()
+    {
+        var examiner = _fixture.SeedUser("examiner@example.com");
+        var exam = SeedExam();
+        exam.AssignExaminer(examiner.Id, 60, _group.TheoryInstructorId, TestData.Now);
+        NotifyExaminerHandler handler = new(_exams, _groups, _fixture.CreateLocalTimes(), _fixture.CreateNotifier());
+        var assigned = exam.DomainEvents.OfType<ExaminerAssignedDomainEvent>().Single();
+
+        await handler.Handle(assigned with { AssignedByUserId = examiner.Id }, TestContext.Current.CancellationToken);
+        await handler.Handle(assigned, TestContext.Current.CancellationToken);
+        exam.Cancel("Snow", TestData.Now);
+        await handler.Handle(
+            exam.DomainEvents.OfType<ExamCancelledDomainEvent>().Single(), TestContext.Current.CancellationToken);
+
+        _fixture.Of(examiner.Id).Select(notification => notification.Body).Should().Equal(
+            "Практический экзамен группы «B-12» 10 марта в 13:00. Экзаменатор — вы.",
+            "Практический экзамен группы «B-12» 10 марта в 13:00 отменён. Причина: Snow");
+    }
+
+    [Fact]
+    public async Task ExamRescheduled_DoesNotTellTheInstructorOfTheGroupOfTheirOwnChange()
+    {
+        var exam = SeedExam();
+        exam.AssignExaminer(_group.TheoryInstructorId, 60, _group.TheoryInstructorId, TestData.Now);
+        exam.Reschedule(_start.AddDays(1), TestData.Now);
+
+        await new NotifyExaminerHandler(_exams, _groups, _fixture.CreateLocalTimes(), _fixture.CreateNotifier()).Handle(
+            exam.DomainEvents.OfType<ExamRescheduledDomainEvent>().Single(), TestContext.Current.CancellationToken);
+
+        _fixture.Notifications.Items.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(true, "Экзамен сдан", "Теоретический экзамен сдан. Поздравляем!")]
     [InlineData(false, "Экзамен не сдан", "Теоретический экзамен не сдан.")]

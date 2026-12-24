@@ -125,13 +125,34 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
             ]);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ExaminerItem>> GetExaminersAsync(
+        UserRole role, Guid? branchId, CancellationToken cancellationToken = default)
+    {
+        var people = await dbContext.Set<User>().AsNoTracking()
+            .Where(user => user.IsActive
+                && (user.BranchId == null || branchId == null || user.BranchId == branchId)
+                && dbContext.Set<UserRoleAssignment>().Any(assignment => assignment.UserId == user.Id && assignment.Role == role))
+            .Select(user => new { user.Id, user.FullName.LastName, user.FullName.FirstName, user.FullName.MiddleName })
+            .ToListAsync(cancellationToken);
+
+        return
+        [
+            .. people
+                .Select(person => new ExaminerItem(
+                    person.Id, PersonNames.Format(person.LastName, person.FirstName, person.MiddleName)!))
+                .OrderBy(person => person.Name, StringComparer.CurrentCulture)
+        ];
+    }
+
     private static IQueryable<ExamRow> Earliest(IQueryable<ExamRow> rows) =>
         rows.OrderBy(row => row.ScheduledAtUtc).ThenBy(row => row.Id);
 
     private static ExamItem ToItem(ExamRow row) =>
         new(
             row.Id, row.GroupId, row.GroupName, row.BranchId, row.ResponsibleInstructorId, row.Kind, row.TestTemplateId,
-            row.TestTemplateName, row.ScheduledAtUtc, row.Status, row.CancellationReason, row.ResultCount);
+            row.TestTemplateName, row.ScheduledAtUtc, row.Status, row.CancellationReason, row.ResultCount,
+            row.DurationMinutes, row.ExaminerId, PersonNames.Format(row.ExaminerLastName, row.ExaminerFirstName, row.ExaminerMiddleName));
 
     private static ExamResultItem ToResultItem(ResultRow row) =>
         new(
@@ -145,6 +166,8 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
         join studyGroup in dbContext.Set<StudyGroup>() on exam.GroupId equals studyGroup.Id
         join template in dbContext.Set<TestTemplate>() on exam.TestTemplateId equals (Guid?)template.Id into templates
         from template in templates.DefaultIfEmpty()
+        join examiner in dbContext.Set<User>() on exam.ExaminerId equals (Guid?)examiner.Id into examiners
+        from examiner in examiners.DefaultIfEmpty()
         select new ExamRow
         {
             Id = exam.Id,
@@ -158,7 +181,12 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
             ScheduledAtUtc = exam.ScheduledAtUtc,
             Status = exam.Status,
             CancellationReason = exam.CancellationReason,
-            ResultCount = exam.Results.Count
+            ResultCount = exam.Results.Count,
+            DurationMinutes = exam.DurationMinutes,
+            ExaminerId = exam.ExaminerId,
+            ExaminerLastName = examiner == null ? null : examiner.FullName.LastName,
+            ExaminerFirstName = examiner == null ? null : examiner.FullName.FirstName,
+            ExaminerMiddleName = examiner == null ? null : examiner.FullName.MiddleName
         };
 
     /// <summary>The results that match the condition, with the contract number and the student's name.</summary>
@@ -211,6 +239,16 @@ internal sealed class ExamQueries(AutoEliteDbContext dbContext) : IExamQueries
         public string? CancellationReason { get; init; }
 
         public int ResultCount { get; init; }
+
+        public int DurationMinutes { get; init; }
+
+        public Guid? ExaminerId { get; init; }
+
+        public string? ExaminerLastName { get; init; }
+
+        public string? ExaminerFirstName { get; init; }
+
+        public string? ExaminerMiddleName { get; init; }
     }
 
     /// <summary>The columns of a result with its contract and student.</summary>

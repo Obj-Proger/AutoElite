@@ -637,6 +637,11 @@ public static class ApplicationErrors
         public static readonly Error AttemptAlreadyTaken = Error.Conflict(
             "Exam.AttemptAlreadyTaken", "The exam has already been taken on this contract.");
 
+        /// <summary>The user cannot conduct an exam of this kind in the branch of the group.</summary>
+        public static readonly Error ExaminerNotSuitable = Error.Validation(
+            "Exam.ExaminerNotSuitable",
+            "Choose an active instructor of the branch: a driving instructor for practice, a theory instructor for theory.");
+
         /// <summary>The student is not admitted and the school does not let such students take the exam.</summary>
         public static readonly Error NotAdmitted = Error.Conflict(
             "Exam.NotAdmitted", "The student is not admitted to the internal exam; a manager can admit them by hand.");

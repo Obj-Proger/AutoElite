@@ -1552,6 +1552,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<Guid?>("ExaminerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("examiner_id");
+
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid")
                         .HasColumnName("group_id");
@@ -1592,6 +1600,9 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_exams");
+
+                    b.HasIndex("ExaminerId")
+                        .HasDatabaseName("ix_exams_examiner_id");
 
                     b.HasIndex("GroupId")
                         .HasDatabaseName("ix_exams_group_id");
@@ -2589,6 +2600,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("driving_hour");
+
+                    b.Property<decimal?>("ExamHour")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("exam_hour");
 
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -3819,6 +3835,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("phone");
 
+                    b.Property<int>("PracticeExamMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("practice_exam_minutes");
+
                     b.Property<int>("QualityWindowSize")
                         .HasColumnType("integer")
                         .HasColumnName("quality_window_size");
@@ -3898,6 +3918,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<bool>("StudentsMayReportStateExam")
                         .HasColumnType("boolean")
                         .HasColumnName("students_may_report_state_exam");
+
+                    b.Property<int>("TheoryExamMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("theory_exam_minutes");
 
                     b.Property<string>("TimeZoneId")
                         .IsRequired()
@@ -6713,6 +6737,12 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AutoElite.Domain.Entities.Exam", b =>
                 {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ExaminerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_exams_user_examiner_id");
+
                     b.HasOne("AutoElite.Domain.Entities.StudyGroup", null)
                         .WithMany()
                         .HasForeignKey("GroupId")

@@ -128,6 +128,7 @@ internal static class ReportDocuments
         [
             (Column(ReportTexts.ColumnDrivingHours, ReportValueKind.Number, culture), sheet => sheet.DrivingHours),
             (Column(ReportTexts.ColumnTheoryHours, ReportValueKind.Number, culture), sheet => sheet.TheoryHours),
+            (Column(ReportTexts.ColumnExamHours, ReportValueKind.Number, culture), sheet => sheet.ExamHours),
             (Column(ReportTexts.ColumnBurntHours, ReportValueKind.Number, culture), sheet => sheet.BurntHours)
         ];
         if (pay.CountsPay)
@@ -135,7 +136,7 @@ internal static class ReportDocuments
             columns.AddRange(
             [
                 (Column(ReportTexts.ColumnLessonsPay, ReportValueKind.Money, culture),
-                    sheet => Sum(sheet, PayLineKind.Driving, PayLineKind.Theory, PayLineKind.Burnt)),
+                    sheet => Sum(sheet, PayLineKind.Driving, PayLineKind.Theory, PayLineKind.Exam, PayLineKind.Burnt)),
                 (Column(ReportTexts.ColumnSalary, ReportValueKind.Money, culture), sheet => Sum(sheet, PayLineKind.Salary)),
                 (Column(ReportTexts.ColumnAdjustments, ReportValueKind.Money, culture),
                     sheet => Sum(sheet, PayLineKind.Adjustment, PayLineKind.Correction)),

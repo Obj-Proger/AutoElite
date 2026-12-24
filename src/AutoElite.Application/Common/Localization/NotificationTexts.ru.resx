@@ -169,6 +169,12 @@
   <data name="ExamScheduled.Title" xml:space="preserve">
     <value>Назначен экзамен</value>
   </data>
+  <data name="ExaminerAssigned.Body" xml:space="preserve">
+    <value>{0} группы «{1}» {2:d MMMM 'в' HH:mm}. Экзаменатор — вы.</value>
+  </data>
+  <data name="ExaminerAssigned.Title" xml:space="preserve">
+    <value>Вы принимаете экзамен</value>
+  </data>
   <data name="LeadAssigned.Body" xml:space="preserve">
     <value>Теперь вы отвечаете за заявку от {0}.</value>
   </data>

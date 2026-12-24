@@ -12,6 +12,8 @@ namespace AutoElite.Application.Settings;
 /// <param name="ContractCompletion">When a contract is completed.</param>
 /// <param name="StudentsMayReportStateExam">Whether students may report their attempts in the traffic police.</param>
 /// <param name="StateExam">The rules of the exam in the traffic police.</param>
+/// <param name="TheoryExamMinutes">How long a new theory exam lasts, in minutes.</param>
+/// <param name="PracticeExamMinutes">How long a new practice exam lasts, in minutes.</param>
 public sealed record ExamSettingsDetails(
     AdmissionRules Admission,
     NotAdmittedPolicy NotAdmittedPolicy,
@@ -20,7 +22,9 @@ public sealed record ExamSettingsDetails(
     int MedicalCertificateReminderDays,
     ContractCompletionMode ContractCompletion,
     bool StudentsMayReportStateExam,
-    StateExamRules StateExam)
+    StateExamRules StateExam,
+    int TheoryExamMinutes,
+    int PracticeExamMinutes)
 {
     /// <summary>Copies the values of the settings record.</summary>
     /// <param name="settings">The settings record.</param>
@@ -36,6 +40,8 @@ public sealed record ExamSettingsDetails(
             settings.MedicalCertificateReminderDays,
             settings.ContractCompletion,
             settings.StudentsMayReportStateExam,
-            settings.StateExamRules);
+            settings.StateExamRules,
+            settings.TheoryExamMinutes,
+            settings.PracticeExamMinutes);
     }
 }

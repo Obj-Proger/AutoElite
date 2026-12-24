@@ -38,6 +38,14 @@ internal sealed class PayQueries(AutoEliteDbContext dbContext) : IPayQueries
                     && lesson.Status == TheoryLessonStatus.Completed
                 select new { lesson.InstructorId, lesson.Time.StartUtc, lesson.AcademicHours, studyGroup.Name })
             .ToListAsync(cancellationToken);
+        var exams = await (
+                from exam in dbContext.Set<Exam>().AsNoTracking()
+                join studyGroup in dbContext.Set<StudyGroup>() on exam.GroupId equals studyGroup.Id
+                where exam.ScheduledAtUtc >= startUtc && exam.ScheduledAtUtc < endUtc
+                    && exam.ExaminerId != null && (userId == null || exam.ExaminerId == userId)
+                    && exam.Status == ExamStatus.Scheduled && exam.Results.Any()
+                select new { ExaminerId = exam.ExaminerId!.Value, exam.ScheduledAtUtc, exam.DurationMinutes, studyGroup.Name })
+            .ToListAsync(cancellationToken);
 
         return
         [
@@ -51,6 +59,8 @@ internal sealed class PayQueries(AutoEliteDbContext dbContext) : IPayQueries
                     PersonNames.Format(row.LastName, row.FirstName, row.MiddleName)!))
                 .Concat(theory.Select(row => new WorkRow(
                     row.InstructorId, PayLineKind.Theory, row.StartUtc, row.AcademicHours, row.Name)))
+                .Concat(exams.Select(row => new WorkRow(
+                    row.ExaminerId, PayLineKind.Exam, row.ScheduledAtUtc, row.DurationMinutes / 60m, row.Name)))
                 .OrderBy(row => row.StartUtc)
         ];
     }
@@ -68,7 +78,15 @@ internal sealed class PayQueries(AutoEliteDbContext dbContext) : IPayQueries
                 && lesson.Time.EndUtc < endUtc)
             .Select(lesson => lesson.InstructorId);
 
-        return await driving.Concat(theory)
+        var exams = dbContext.Set<Exam>().AsNoTracking()
+            .Where(exam => exam.Status == ExamStatus.Scheduled
+                && exam.ExaminerId != null
+                && !exam.Results.Any()
+                && exam.ScheduledAtUtc >= startUtc
+                && exam.ScheduledAtUtc.AddMinutes(exam.DurationMinutes) < endUtc)
+            .Select(exam => exam.ExaminerId!.Value);
+
+        return await driving.Concat(theory).Concat(exams)
             .GroupBy(instructorId => instructorId)
             .Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);

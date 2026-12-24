@@ -81,6 +81,32 @@ public sealed class ExamsController(IDispatcher dispatcher) : ApiControllerBase
     public async Task<IActionResult> Reschedule(Guid examId, RescheduleExamCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { ExamId = examId }, cancellationToken));
 
+    /// <summary>
+    /// Chooses who conducts an exam and how long it lasts, also after the results, as the hours of the examiner depend on
+    /// both. The responsible instructor of the group does it, as do managers of the branch and administrators.
+    /// </summary>
+    /// <param name="examId">The exam; it takes the place of the one in the body.</param>
+    /// <param name="command">The instructor, or nobody yet, and the duration.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("{examId:guid}/examiner")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    public async Task<IActionResult> AssignExaminer(
+        Guid examId, AssignExaminerCommand command, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(command with { ExamId = examId }, cancellationToken));
+
+    /// <summary>Lists the instructors who can conduct an exam of a group, and its duration by the settings.</summary>
+    /// <param name="groupId">The study group.</param>
+    /// <param name="kind">Theory or practice.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The instructors and the duration.</returns>
+    [HttpGet("examiners")]
+    [ProducesResponseType<ExaminerChoice>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetExaminers(Guid groupId, ExamKind kind, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetExaminersQuery(groupId, kind), cancellationToken));
+
     /// <summary>Cancels a scheduled exam that has no results yet, with the reason; the students are notified.</summary>
     /// <param name="examId">The exam; it takes the place of the one in the body.</param>
     /// <param name="command">The reason.</param>

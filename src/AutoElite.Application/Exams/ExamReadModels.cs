@@ -20,6 +20,9 @@ public sealed record ExamScheduleFilter(TimeInterval Period, ExamKind? Kind, Gui
 /// <param name="Status">The exam status.</param>
 /// <param name="CancellationReason">Why the exam was cancelled, if it was.</param>
 /// <param name="ResultCount">The number of recorded results.</param>
+/// <param name="DurationMinutes">How long the exam lasts, in minutes.</param>
+/// <param name="ExaminerId">The instructor who conducts the exam, if chosen.</param>
+/// <param name="ExaminerName">The full name of the instructor.</param>
 public sealed record ExamItem(
     Guid Id,
     Guid GroupId,
@@ -32,7 +35,10 @@ public sealed record ExamItem(
     DateTime ScheduledAtUtc,
     ExamStatus Status,
     string? CancellationReason,
-    int ResultCount);
+    int ResultCount,
+    int DurationMinutes,
+    Guid? ExaminerId,
+    string? ExaminerName);
 
 /// <summary>The result of a student at an exam.</summary>
 /// <param name="ContractId">The contract.</param>

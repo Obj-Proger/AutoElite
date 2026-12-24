@@ -21,6 +21,18 @@ public sealed partial class SchoolSettings
     /// <summary>The most days before the medical certificate ends that a reminder can come.</summary>
     public const int MaxMedicalCertificateReminderDays = 90;
 
+    /// <summary>How long a theory exam lasts unless the school chooses otherwise, in minutes.</summary>
+    public const int DefaultTheoryExamMinutes = 60;
+
+    /// <summary>How long a practice exam lasts unless the school chooses otherwise, in minutes.</summary>
+    public const int DefaultPracticeExamMinutes = 120;
+
+    /// <summary>Gets how long a new theory exam lasts, in minutes.</summary>
+    public int TheoryExamMinutes { get; private set; } = DefaultTheoryExamMinutes;
+
+    /// <summary>Gets how long a new practice exam lasts, in minutes.</summary>
+    public int PracticeExamMinutes { get; private set; } = DefaultPracticeExamMinutes;
+
     /// <summary>Gets a value indicating whether admission needs a share of the group's theory lessons attended.</summary>
     public bool AdmissionRequiresTheory { get; private set; } = AdmissionRules.Default.RequireTheory;
 
@@ -88,6 +100,25 @@ public sealed partial class SchoolSettings
     /// <summary>Gets the rules of the exam in the traffic police.</summary>
     public StateExamRules StateExamRules => new(
         StateExamRetakeDays, StateExamLongRetakeAfterFailures, StateExamLongRetakeMonths, StateExamTheoryValidMonths);
+
+    /// <summary>Gets how long a new exam of a kind lasts, in minutes.</summary>
+    /// <param name="kind">Theory or practice.</param>
+    public int MinutesOf(ExamKind kind) => kind == ExamKind.Practice ? PracticeExamMinutes : TheoryExamMinutes;
+
+    /// <summary>Changes how long new exams last; exams already scheduled keep their duration.</summary>
+    /// <param name="theoryMinutes">The duration of a theory exam, in minutes.</param>
+    /// <param name="practiceMinutes">The duration of a practice exam, in minutes.</param>
+    /// <returns>A failure if a duration is outside the allowed range.</returns>
+    public Result UpdateExamDurations(int theoryMinutes, int practiceMinutes)
+    {
+        if (!Exam.IsDuration(theoryMinutes) || !Exam.IsDuration(practiceMinutes))
+            return Result.Failure(DomainErrors.Exam.DurationOutOfRange);
+
+        TheoryExamMinutes = theoryMinutes;
+        PracticeExamMinutes = practiceMinutes;
+
+        return Result.Success();
+    }
 
     /// <summary>Replaces the settings of admission, exams, the medical certificate and the completion of the contract.</summary>
     /// <param name="admission">The conditions of admission to the internal exam.</param>

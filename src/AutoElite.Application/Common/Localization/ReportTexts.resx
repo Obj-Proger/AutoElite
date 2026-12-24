@@ -106,6 +106,9 @@
   <data name="Column.Due" xml:space="preserve">
     <value>Due</value>
   </data>
+  <data name="Column.ExamHours" xml:space="preserve">
+    <value>Exams, h</value>
+  </data>
   <data name="Column.Instructor" xml:space="preserve">
     <value>Instructor</value>
   </data>
@@ -113,7 +116,7 @@
     <value>Leads</value>
   </data>
   <data name="Column.LessonsPay" xml:space="preserve">
-    <value>For lessons</value>
+    <value>For lessons and exams</value>
   </data>
   <data name="Column.Month" xml:space="preserve">
     <value>Month</value>

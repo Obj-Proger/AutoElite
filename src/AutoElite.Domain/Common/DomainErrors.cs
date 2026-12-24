@@ -733,6 +733,9 @@ public static class DomainErrors
         /// <summary>The exam would start at or before the current time.</summary>
         public static readonly Error ScheduledInPast = new("Exam.ScheduledInPast", "An exam must be scheduled in the future.", ErrorType.Validation);
 
+        /// <summary>The duration is outside the allowed range.</summary>
+        public static readonly Error DurationOutOfRange = new("Exam.DurationOutOfRange", "An exam must last from 10 minutes to 10 hours.", ErrorType.Validation);
+
         /// <summary>The exam is cancelled.</summary>
         public static readonly Error NotScheduled = new("Exam.NotScheduled", "The exam is cancelled.", ErrorType.Conflict);
 

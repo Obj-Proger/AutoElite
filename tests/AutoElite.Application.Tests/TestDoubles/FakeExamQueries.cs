@@ -1,5 +1,6 @@
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.Exams;
+using AutoElite.Domain.Enums;
 
 namespace AutoElite.Application.Tests.TestDoubles;
 
@@ -8,6 +9,10 @@ internal sealed class FakeExamQueries : IExamQueries
 {
     private readonly Dictionary<Guid, GroupExams> _groups = [];
     private readonly Dictionary<Guid, ExamDetails> _details = [];
+
+    public IReadOnlyList<ExaminerItem> Examiners { get; init; } = [];
+
+    public UserRole? ExaminerRole { get; private set; }
 
     public List<StudentExamItem> StudentExams { get; } = [];
 
@@ -35,6 +40,14 @@ internal sealed class FakeExamQueries : IExamQueries
         LastStudentId = studentId;
 
         return Task.FromResult<IReadOnlyList<StudentExamItem>>([.. StudentExams]);
+    }
+
+    public Task<IReadOnlyList<ExaminerItem>> GetExaminersAsync(
+        UserRole role, Guid? branchId, CancellationToken cancellationToken = default)
+    {
+        ExaminerRole = role;
+
+        return Task.FromResult(Examiners);
     }
 
     public Task<ExamDetails?> GetDetailsAsync(Guid examId, CancellationToken cancellationToken = default) =>

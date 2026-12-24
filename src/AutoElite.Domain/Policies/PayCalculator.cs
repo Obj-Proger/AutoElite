@@ -56,6 +56,7 @@ public static class PayCalculator
         return entry.Kind switch
         {
             PayLineKind.Theory => rate?.TheoryHour,
+            PayLineKind.Exam => rate?.ExamHour,
             PayLineKind.Burnt => rate?.DrivingHour is { } hour ? Round(hour * rate.BurntPercent / 100) : null,
             _ => rate?.DrivingHour
         };

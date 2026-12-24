@@ -16,10 +16,11 @@ namespace AutoElite.Application.Pay;
 /// <param name="DrivingHours">The hours of driving.</param>
 /// <param name="TheoryHours">The academic hours of theory.</param>
 /// <param name="BurntHours">The hours written off for late cancellations and no-shows.</param>
+/// <param name="ExamHours">The hours of internal exams.</param>
 /// <param name="Total">The pay; empty when the school counts only the hours or does not show the pay to the caller.</param>
 /// <param name="Lines">The lines of the pay; empty along with the pay.</param>
 /// <param name="LacksRate">Whether some of the work has no rate, so it is not paid.</param>
-/// <param name="UnmarkedLessons">How many lessons that are over are not marked, so their hours are not counted.</param>
+/// <param name="UnmarkedLessons">How many lessons and exams that are over are not marked, so their hours are not counted.</param>
 public sealed record PaySheet(
     Guid UserId,
     string Name,
@@ -28,6 +29,7 @@ public sealed record PaySheet(
     decimal DrivingHours,
     decimal TheoryHours,
     decimal BurntHours,
+    decimal ExamHours,
     decimal? Total,
     IReadOnlyList<PayLine> Lines,
     bool LacksRate,
@@ -129,6 +131,7 @@ internal sealed class PaySheets(
             HoursOf(PayLineKind.Driving),
             HoursOf(PayLineKind.Theory),
             HoursOf(PayLineKind.Burnt),
+            HoursOf(PayLineKind.Exam),
             showsPay ? lines.Sum(line => line.Amount) : null,
             showsPay ? lines : [],
             showsPay && lines.Any(line => line is { Hours: > 0, Rate: null }),

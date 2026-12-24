@@ -1,6 +1,8 @@
+using AutoElite.Application.Exams;
 using AutoElite.Application.Exams.CancelExam;
 using AutoElite.Application.Exams.RescheduleExam;
 using AutoElite.Application.Exams.ScheduleExam;
+using AutoElite.Application.Settings;
 using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Events;
@@ -13,10 +15,75 @@ public class ExamScheduleHandlerTests
 
     private readonly ExamFixture _fixture = new();
 
-    private Task<Result<Guid>> Schedule(ExamKind kind, Guid? templateId, FakeCurrentUser? caller = null, DateTime? time = null) =>
+    private Task<Result<Guid>> Schedule(ExamKind kind, Guid? templateId, FakeCurrentUser? caller = null, DateTime? time = null, Guid? examinerId = null, int? minutes = null) =>
         new ScheduleExamCommandHandler(
-                _fixture.Exams, _fixture.Groups, _fixture.Templates, caller ?? _fixture.Instructor, TestData.Clock())
-            .Handle(new ScheduleExamCommand(_fixture.Group.Id, kind, time ?? _time, templateId), TestContext.Current.CancellationToken);
+                _fixture.Exams, _fixture.Groups, _fixture.Templates, _fixture.Examiners, new SchoolSettingsProvider(_fixture.Settings),
+                caller ?? _fixture.Instructor, TestData.Clock())
+            .Handle(
+                new ScheduleExamCommand(_fixture.Group.Id, kind, time ?? _time, templateId, examinerId, minutes),
+                TestContext.Current.CancellationToken);
+
+    private Task<Result> Assign(Guid examId, Guid? examinerId, FakeCurrentUser? caller = null) =>
+        new AssignExaminerCommandHandler(
+                _fixture.CreateAccess(caller ?? _fixture.Instructor), _fixture.Examiners, caller ?? _fixture.Instructor, TestData.Clock())
+            .Handle(new AssignExaminerCommand(examId, examinerId, 90), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task Schedule_WithoutAnExaminer_TakesTheCallerForTheoryAndTheDurationOfTheSettings()
+    {
+        _fixture.Settings.Settings!.UpdateExamDurations(40, 150);
+
+        await Schedule(ExamKind.Theory, _fixture.Template.Id);
+        await Schedule(ExamKind.Practice, null);
+
+        _fixture.Exams.Items.Select(exam => (exam.ExaminerId, exam.DurationMinutes))
+            .Should().BeEquivalentTo([(_fixture.Instructor.UserId, 40), ((Guid?)null, 150)]);
+    }
+
+    [Fact]
+    public async Task Schedule_WithAnExaminer_ChecksTheirRole()
+    {
+        var driving = _fixture.SeedStaff("driving@example.com", UserRole.DrivingInstructor);
+
+        (await Schedule(ExamKind.Theory, _fixture.Template.Id, examinerId: driving.UserId)).Error
+            .Should().Be(ApplicationErrors.Exam.ExaminerNotSuitable);
+        (await Schedule(ExamKind.Practice, null, examinerId: driving.UserId, minutes: 60)).IsSuccess.Should().BeTrue();
+
+        var exam = _fixture.Exams.Items.Should().ContainSingle().Which;
+        exam.ExaminerId.Should().Be(driving.UserId);
+        exam.DurationMinutes.Should().Be(60);
+    }
+
+    [Fact]
+    public async Task AssignExaminer_ByTheInstructorOrTheOffice_ButNotByAnotherInstructor()
+    {
+        var driving = _fixture.SeedStaff("driving@example.com", UserRole.DrivingInstructor);
+        var exam = _fixture.SeedExam(ExamKind.Practice);
+
+        (await Assign(exam.Id, driving.UserId, FakeCurrentUser.SignedIn(UserRole.TheoryInstructor))).Error
+            .Should().Be(ApplicationErrors.NotFound<Exam>());
+        (await Assign(exam.Id, _fixture.Instructor.UserId)).Error.Should().Be(ApplicationErrors.Exam.ExaminerNotSuitable);
+        (await Assign(exam.Id, driving.UserId, FakeCurrentUser.SignedIn(UserRole.Manager))).IsSuccess.Should().BeTrue();
+        exam.ExaminerId.Should().Be(driving.UserId);
+        exam.DurationMinutes.Should().Be(90);
+        (await Assign(exam.Id, null)).IsSuccess.Should().BeTrue();
+        exam.ExaminerId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Examiners_AreReadByTheRoleOfTheKind()
+    {
+        ExaminerItem person = new(Guid.CreateVersion7(), "Ivanov Ivan");
+        FakeExamQueries queries = new() { Examiners = [person] };
+
+        var choice = await new GetExaminersQueryHandler(
+                queries, _fixture.Groups, new SchoolSettingsProvider(_fixture.Settings), _fixture.Instructor)
+            .Handle(new GetExaminersQuery(_fixture.Group.Id, ExamKind.Practice), TestContext.Current.CancellationToken);
+
+        choice.Value.Instructors.Should().Equal(person);
+        choice.Value.DurationMinutes.Should().Be(SchoolSettings.DefaultPracticeExamMinutes);
+        queries.ExaminerRole.Should().Be(UserRole.DrivingInstructor);
+    }
 
     [Fact]
     public async Task Schedule_TheoryExamWithATemplate_SchedulesItAndNotifiesTheGroup()

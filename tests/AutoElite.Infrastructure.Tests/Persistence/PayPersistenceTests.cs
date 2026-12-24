@@ -61,12 +61,47 @@ public sealed class PayPersistenceTests(DatabaseFixture database) : IClassFixtur
     }
 
     [Fact]
+    public async Task Work_CountsExamsWithResults_AndTellsOfThoseWithout()
+    {
+        var examiner = TrainingRecords.Person("Никитин");
+        var student = TrainingRecords.Person("Ершов");
+        var course = TrainingRecords.NewCourse();
+        var contract = TrainingRecords.NewContract(TrainingRecords.Number(), student, course);
+        var group = TrainingRecords.NewGroup(course, examiner);
+        group.Enroll(contract, Now).IsSuccess.Should().BeTrue();
+
+        Exam Planned(int hour)
+        {
+            var exam = Exam.Schedule(group, ExamKind.Practice, null, _day.AddHours(hour), Now, 90).Value;
+            exam.AssignExaminer(examiner.Id, 90, examiner.Id, Now).IsSuccess.Should().BeTrue();
+
+            return exam;
+        }
+
+        var held = Planned(6);
+        held.RecordPracticeResult(group, contract, true, 90, null, examiner.Id, _day.AddHours(7)).IsSuccess.Should().BeTrue();
+        var notMarked = Planned(10);
+        var cancelled = Planned(14);
+        cancelled.Cancel("Снег", Now).IsSuccess.Should().BeTrue();
+        await SaveAsync(examiner, student, course, contract, group, held, notMarked, cancelled);
+        await using var context = database.CreateContext();
+        var queries = new PayQueries(context);
+
+        var work = await queries.GetWorkAsync(_day, _day.AddDays(1), examiner.Id, CancellationToken);
+        var unmarked = await queries.CountUnmarkedAsync(_day, _day.AddDays(1), CancellationToken);
+
+        var row = work.Should().ContainSingle().Which;
+        (row.Kind, row.Hours, row.Subject).Should().Be((PayLineKind.Exam, 1.5m, group.Name));
+        unmarked[examiner.Id].Should().Be(1);
+    }
+
+    [Fact]
     public async Task Pay_KeepsRatesAdjustmentsAndClosedMonths()
     {
         var person = TrainingRecords.Person("Морозов");
         await SaveAsync(person);
         var month = new DateOnly(2026, 2, 1);
-        var rate = PayRate.Set(person.Id, month, new PayTerms(700, null, 50, 30_000)).Value;
+        var rate = PayRate.Set(person.Id, month, new PayTerms(700, null, 50, 30_000, 450)).Value;
         var adjustment = PayAdjustment.Enter(person.Id, month, -500, "Штраф", person.Id).Value;
         PayLine[] lines =
         [
@@ -83,7 +118,7 @@ public sealed class PayPersistenceTests(DatabaseFixture database) : IClassFixtur
         {
             var queries = new PayQueries(context);
             (await queries.GetRatesAsync(person.Id, CancellationToken)).Should().ContainSingle()
-                .Which.Terms.Should().Be(new PayTerms(700, null, 50, 30_000));
+                .Which.Terms.Should().Be(new PayTerms(700, null, 50, 30_000, 450));
             (await queries.GetAdjustmentsAsync(month, CancellationToken))
                 .Should().ContainSingle(item => item.UserId == person.Id).Which.Amount.Should().Be(-500);
             var stored = (await queries.GetPeriodsAsync(CancellationToken)).Should().ContainSingle(item => item.Month == month).Which;
