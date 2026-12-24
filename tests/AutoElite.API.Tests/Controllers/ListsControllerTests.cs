@@ -39,7 +39,7 @@ public sealed class ListsControllerTests(ApiFactory api)
         overview.EnumerateArray().Select(list => list.GetProperty("list").GetString())
             .Should().Equal(
                 nameof(SchoolList.LeadSources), nameof(SchoolList.LostReasons), nameof(SchoolList.DrivingSkills),
-                nameof(SchoolList.VehiclePapers), nameof(SchoolList.VehicleWorks));
+                nameof(SchoolList.VehiclePapers), nameof(SchoolList.VehicleWorks), nameof(SchoolList.StaffPapers));
 
         var order = Ids(items).ToList();
         var reversed = Enumerable.Reverse(order).ToList();

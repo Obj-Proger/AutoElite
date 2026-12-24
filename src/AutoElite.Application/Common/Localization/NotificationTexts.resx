@@ -13,6 +13,42 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AbsenceCancelled.Body" xml:space="preserve">
+    <value>From {0:d MMMM} to {1:d MMMM}.</value>
+  </data>
+  <data name="AbsenceCancelled.Title" xml:space="preserve">
+    <value>Your absence was called off</value>
+  </data>
+  <data name="AbsenceCancelledByStaff.Body" xml:space="preserve">
+    <value>{0} called off the absence from {1:d MMMM} to {2:d MMMM}.</value>
+  </data>
+  <data name="AbsenceCancelledByStaff.Title" xml:space="preserve">
+    <value>An absence was called off</value>
+  </data>
+  <data name="AbsenceDeclined.Body" xml:space="preserve">
+    <value>From {0:d MMMM} to {1:d MMMM}. The reason is on your card.</value>
+  </data>
+  <data name="AbsenceDeclined.Title" xml:space="preserve">
+    <value>Your absence was declined</value>
+  </data>
+  <data name="AbsenceInForce.Body" xml:space="preserve">
+    <value>From {0:d MMMM} to {1:d MMMM}.</value>
+  </data>
+  <data name="AbsenceInForce.Title" xml:space="preserve">
+    <value>Your absence is approved</value>
+  </data>
+  <data name="AbsenceReported.Body" xml:space="preserve">
+    <value>{0}: from {1:d MMMM} to {2:d MMMM}.</value>
+  </data>
+  <data name="AbsenceReported.Title" xml:space="preserve">
+    <value>A staff member is away</value>
+  </data>
+  <data name="AbsenceRequested.Body" xml:space="preserve">
+    <value>{0} asks to be away from {1:d MMMM} to {2:d MMMM}. Your decision is needed.</value>
+  </data>
+  <data name="AbsenceRequested.Title" xml:space="preserve">
+    <value>An absence to approve</value>
+  </data>
   <data name="AdmittedToExam.Body" xml:space="preserve">
     <value>You meet the conditions of contract {0} and may take the internal exam.</value>
   </data>
@@ -66,6 +102,12 @@
   </data>
   <data name="DrivingLessonsToMove.Title" xml:space="preserve">
     <value>Lessons to move</value>
+  </data>
+  <data name="DrivingLessonsToMoveOfInstructor.Body" xml:space="preserve">
+    <value>{0} gives no lessons on these days. Bookings to move: {1}.</value>
+  </data>
+  <data name="DrivingLessonsToMoveOfInstructor.Title" xml:space="preserve">
+    <value>Lessons need to be moved</value>
   </data>
   <data name="DrivingWindowForAll.Body" xml:space="preserve">
     <value>Driving on {0:MMMM d 'at' h:mm tt} with {1}. Everybody sees it, so be the first to book.</value>
@@ -217,6 +259,12 @@
   <data name="OwnInstructorReleased.Title" xml:space="preserve">
     <value>Choose a new instructor</value>
   </data>
+  <data name="OwnPaperExpiring.Body" xml:space="preserve">
+    <value>“{0}” is valid until {1:d MMMM}. Give the new one to an administrator.</value>
+  </data>
+  <data name="OwnPaperExpiring.Title" xml:space="preserve">
+    <value>Your document ends soon</value>
+  </data>
   <data name="OwnStudentAssigned.Body" xml:space="preserve">
     <value>{0} is now your driving student.</value>
   </data>
@@ -282,6 +330,18 @@
   </data>
   <data name="RateDrivingLesson.Title" xml:space="preserve">
     <value>Rate your lesson</value>
+  </data>
+  <data name="StaffPaperExpiring.Body" xml:space="preserve">
+    <value>{0}: “{1}” is valid until {2:d MMMM}.</value>
+  </data>
+  <data name="StaffPaperExpiring.Title" xml:space="preserve">
+    <value>A staff document ends soon</value>
+  </data>
+  <data name="StandInNamed.Body" xml:space="preserve">
+    <value>{0}: from {1:d MMMM} to {2:d MMMM}.</value>
+  </data>
+  <data name="StandInNamed.Title" xml:space="preserve">
+    <value>You stand in for a colleague</value>
   </data>
   <data name="StateExamOutcome.Failed" xml:space="preserve">
     <value>failed</value>

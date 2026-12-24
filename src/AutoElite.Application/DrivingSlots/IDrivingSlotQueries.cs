@@ -40,15 +40,20 @@ public interface IDrivingSlotQueries
     /// <returns>The card, or <see langword="null"/> if the slot does not exist.</returns>
     Task<DrivingSlotDetails?> GetDetailsAsync(Guid slotId, CancellationToken cancellationToken = default);
 
-    /// <summary>Reads the booked lessons of vehicles that start after a time, the earliest first.</summary>
-    /// <param name="vehicleIds">The vehicles.</param>
+    /// <summary>Reads the booked lessons inside the scope that start after a time, the earliest first.</summary>
     /// <param name="afterUtc">Only lessons that start later than this UTC time.</param>
+    /// <param name="scope">The branches the caller may see.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    Task<IReadOnlyList<DrivingScheduleItem>> GetBookedOfVehiclesAsync(
-        IReadOnlyCollection<Guid> vehicleIds, DateTime afterUtc, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DrivingScheduleItem>> GetBookedAfterAsync(
+        DateTime afterUtc, DataScope scope, CancellationToken cancellationToken = default);
 
     /// <summary>Reads which vehicles have a slot, not withdrawn, that overlaps the time.</summary>
     /// <param name="time">The time.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<Guid>> GetBusyVehicleIdsAsync(TimeInterval time, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads which instructors have a slot, not withdrawn, that overlaps the time.</summary>
+    /// <param name="time">The time.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<IReadOnlyList<Guid>> GetBusyInstructorIdsAsync(TimeInterval time, CancellationToken cancellationToken = default);
 }

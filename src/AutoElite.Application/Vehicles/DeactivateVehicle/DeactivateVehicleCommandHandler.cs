@@ -1,7 +1,9 @@
+using AutoElite.Application.DrivingSlots;
+
 namespace AutoElite.Application.Vehicles.DeactivateVehicle;
 
 /// <summary>Deactivates the vehicle, closes its free windows and tells the office of the lessons to move.</summary>
-internal sealed class DeactivateVehicleCommandHandler(IVehicleRepository vehicleRepository, VehicleChanges changes) : ICommandHandler<DeactivateVehicleCommand>
+internal sealed class DeactivateVehicleCommandHandler(IVehicleRepository vehicleRepository, WindowSync changes) : ICommandHandler<DeactivateVehicleCommand>
 {
     /// <inheritdoc />
     public async Task<Result> Handle(DeactivateVehicleCommand command, CancellationToken cancellationToken)

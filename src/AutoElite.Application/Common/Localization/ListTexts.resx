@@ -82,6 +82,18 @@
   <data name="ScheduleTemplates.ThreeParts" xml:space="preserve">
     <value>In three parts</value>
   </data>
+  <data name="StaffPapers.DrivingLicence" xml:space="preserve">
+    <value>Driving licence</value>
+  </data>
+  <data name="StaffPapers.InstructorCertificate" xml:space="preserve">
+    <value>Instructor certificate</value>
+  </data>
+  <data name="StaffPapers.MedicalCertificate" xml:space="preserve">
+    <value>Medical certificate</value>
+  </data>
+  <data name="StaffPapers.Other" xml:space="preserve">
+    <value>Other document</value>
+  </data>
   <data name="VehiclePapers.ComprehensiveInsurance" xml:space="preserve">
     <value>Comprehensive insurance</value>
   </data>

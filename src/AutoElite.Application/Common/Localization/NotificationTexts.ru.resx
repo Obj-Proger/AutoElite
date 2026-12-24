@@ -13,6 +13,42 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AbsenceCancelled.Body" xml:space="preserve">
+    <value>С {0:d MMMM} по {1:d MMMM}.</value>
+  </data>
+  <data name="AbsenceCancelled.Title" xml:space="preserve">
+    <value>Отсутствие отменено</value>
+  </data>
+  <data name="AbsenceCancelledByStaff.Body" xml:space="preserve">
+    <value>{0} отменяет отсутствие с {1:d MMMM} по {2:d MMMM}.</value>
+  </data>
+  <data name="AbsenceCancelledByStaff.Title" xml:space="preserve">
+    <value>Отсутствие отменено</value>
+  </data>
+  <data name="AbsenceDeclined.Body" xml:space="preserve">
+    <value>С {0:d MMMM} по {1:d MMMM}. Причина — в вашей карточке.</value>
+  </data>
+  <data name="AbsenceDeclined.Title" xml:space="preserve">
+    <value>Отсутствие не согласовано</value>
+  </data>
+  <data name="AbsenceInForce.Body" xml:space="preserve">
+    <value>С {0:d MMMM} по {1:d MMMM}.</value>
+  </data>
+  <data name="AbsenceInForce.Title" xml:space="preserve">
+    <value>Отсутствие согласовано</value>
+  </data>
+  <data name="AbsenceReported.Body" xml:space="preserve">
+    <value>{0}: с {1:d MMMM} по {2:d MMMM}.</value>
+  </data>
+  <data name="AbsenceReported.Title" xml:space="preserve">
+    <value>Сотрудник отсутствует</value>
+  </data>
+  <data name="AbsenceRequested.Body" xml:space="preserve">
+    <value>{0} просит отсутствие с {1:d MMMM} по {2:d MMMM}. Нужно ваше решение.</value>
+  </data>
+  <data name="AbsenceRequested.Title" xml:space="preserve">
+    <value>Просьба об отсутствии</value>
+  </data>
   <data name="AdmittedToExam.Body" xml:space="preserve">
     <value>Условия по договору {0} выполнены — вы допущены к внутреннему экзамену.</value>
   </data>
@@ -65,6 +101,12 @@
     <value>{0}: в эти дни ездить нельзя. Записей на перенос: {1}.</value>
   </data>
   <data name="DrivingLessonsToMove.Title" xml:space="preserve">
+    <value>Нужно перенести занятия</value>
+  </data>
+  <data name="DrivingLessonsToMoveOfInstructor.Body" xml:space="preserve">
+    <value>{0}: в эти дни не проводит занятия. Записей на перенос: {1}.</value>
+  </data>
+  <data name="DrivingLessonsToMoveOfInstructor.Title" xml:space="preserve">
     <value>Нужно перенести занятия</value>
   </data>
   <data name="DrivingWindowForAll.Body" xml:space="preserve">
@@ -217,6 +259,12 @@
   <data name="OwnInstructorReleased.Title" xml:space="preserve">
     <value>Нужен новый инструктор</value>
   </data>
+  <data name="OwnPaperExpiring.Body" xml:space="preserve">
+    <value>«{0}» действует до {1:d MMMM}. Передайте новый администратору.</value>
+  </data>
+  <data name="OwnPaperExpiring.Title" xml:space="preserve">
+    <value>Заканчивается ваш документ</value>
+  </data>
   <data name="OwnStudentAssigned.Body" xml:space="preserve">
     <value>{0} теперь ваш ученик по вождению.</value>
   </data>
@@ -282,6 +330,18 @@
   </data>
   <data name="RateDrivingLesson.Title" xml:space="preserve">
     <value>Оцените занятие</value>
+  </data>
+  <data name="StaffPaperExpiring.Body" xml:space="preserve">
+    <value>{0}: «{1}» действует до {2:d MMMM}.</value>
+  </data>
+  <data name="StaffPaperExpiring.Title" xml:space="preserve">
+    <value>Заканчивается документ сотрудника</value>
+  </data>
+  <data name="StandInNamed.Body" xml:space="preserve">
+    <value>{0}: с {1:d MMMM} по {2:d MMMM}.</value>
+  </data>
+  <data name="StandInNamed.Title" xml:space="preserve">
+    <value>Вы замещаете коллегу</value>
   </data>
   <data name="StateExamOutcome.Failed" xml:space="preserve">
     <value>не сдал(а)</value>

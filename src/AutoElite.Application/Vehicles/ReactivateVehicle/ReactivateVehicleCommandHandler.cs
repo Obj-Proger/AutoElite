@@ -1,7 +1,9 @@
+using AutoElite.Application.DrivingSlots;
+
 namespace AutoElite.Application.Vehicles.ReactivateVehicle;
 
 /// <summary>Reactivates the vehicle and opens the windows closed when it was taken out of service.</summary>
-internal sealed class ReactivateVehicleCommandHandler(IVehicleRepository vehicleRepository, VehicleChanges changes) : ICommandHandler<ReactivateVehicleCommand>
+internal sealed class ReactivateVehicleCommandHandler(IVehicleRepository vehicleRepository, WindowSync changes) : ICommandHandler<ReactivateVehicleCommand>
 {
     /// <inheritdoc />
     public async Task<Result> Handle(ReactivateVehicleCommand command, CancellationToken cancellationToken)

@@ -1747,6 +1747,9 @@
   <data name="SchoolSettings.SessionIdleLifetimeOutOfRange" xml:space="preserve">
     <value>Сеанс без действий может жить от 1 до 90 дней.</value>
   </data>
+  <data name="SchoolSettings.StaffRulesOutOfRange" xml:space="preserve">
+    <value>Проверьте правила для сотрудников: одно из значений вне допустимых границ.</value>
+  </data>
   <data name="SchoolSettings.StateExamRulesOutOfRange" xml:space="preserve">
     <value>Правило экзамена в ГИБДД вне допустимых пределов.</value>
   </data>
@@ -1794,6 +1797,54 @@
   </data>
   <data name="SkillGrade.SkillIdEmpty" xml:space="preserve">
     <value>Идентификатор навыка не может быть пустым.</value>
+  </data>
+  <data name="Staff.AbsenceOverlaps" xml:space="preserve">
+    <value>На часть этих дней уже есть другое отсутствие.</value>
+  </data>
+  <data name="Staff.InstructorAway" xml:space="preserve">
+    <value>В этот день инструктор отсутствует.</value>
+  </data>
+  <data name="Staff.LicenceExpired" xml:space="preserve">
+    <value>Права инструктора заканчиваются раньше этого дня.</value>
+  </data>
+  <data name="Staff.NotStaff" xml:space="preserve">
+    <value>Выберите работающего сотрудника.</value>
+  </data>
+  <data name="StaffAbsence.AlreadyDecided" xml:space="preserve">
+    <value>Решение по этому отсутствию уже принято.</value>
+  </data>
+  <data name="StaffAbsence.CommentTooLong" xml:space="preserve">
+    <value>Комментарий слишком длинный.</value>
+  </data>
+  <data name="StaffAbsence.EndsBeforeStart" xml:space="preserve">
+    <value>Последний день раньше первого.</value>
+  </data>
+  <data name="StaffAbsence.KindNotDefined" xml:space="preserve">
+    <value>Укажите, почему сотрудник отсутствует.</value>
+  </data>
+  <data name="StaffAbsence.NotFound" xml:space="preserve">
+    <value>Отсутствие не найдено.</value>
+  </data>
+  <data name="StaffAbsence.NotOpen" xml:space="preserve">
+    <value>Это отсутствие уже отклонено или отменено.</value>
+  </data>
+  <data name="StaffAbsence.Over" xml:space="preserve">
+    <value>Это отсутствие уже закончилось.</value>
+  </data>
+  <data name="StaffAbsence.StandInIsAbsent" xml:space="preserve">
+    <value>Замещать должен другой сотрудник.</value>
+  </data>
+  <data name="StaffAbsence.TooLong" xml:space="preserve">
+    <value>Отсутствие не может длиться больше года.</value>
+  </data>
+  <data name="StaffAbsence.UserIdEmpty" xml:space="preserve">
+    <value>Выберите сотрудника.</value>
+  </data>
+  <data name="StaffPaper.NotFound" xml:space="preserve">
+    <value>Документ не найден.</value>
+  </data>
+  <data name="StaffPaper.UserIdEmpty" xml:space="preserve">
+    <value>Выберите сотрудника.</value>
   </data>
   <data name="StaffTask.AlreadyAssigned" xml:space="preserve">
     <value>Задача уже назначена этому сотруднику.</value>
@@ -1968,6 +2019,18 @@
   </data>
   <data name="StudyGroup.TopicNotOpened" xml:space="preserve">
     <value>Тема не была открыта заранее.</value>
+  </data>
+  <data name="TermPaper.EndsBeforeStart" xml:space="preserve">
+    <value>Документ заканчивается раньше, чем начинает действовать.</value>
+  </data>
+  <data name="TermPaper.KindIdEmpty" xml:space="preserve">
+    <value>Выберите вид документа.</value>
+  </data>
+  <data name="TermPaper.NoteTooLong" xml:space="preserve">
+    <value>Примечание слишком длинное.</value>
+  </data>
+  <data name="TermPaper.NumberTooLong" xml:space="preserve">
+    <value>Номер документа слишком длинный.</value>
   </data>
   <data name="TestBlock.DuplicateTopic" xml:space="preserve">
     <value>Каждую тему можно указать только один раз.</value>
@@ -2500,20 +2563,8 @@
   <data name="VehicleEvent.WorkRequired" xml:space="preserve">
     <value>Выберите вид работы.</value>
   </data>
-  <data name="VehiclePaper.EndsBeforeStart" xml:space="preserve">
-    <value>Документ заканчивается раньше, чем начинает действовать.</value>
-  </data>
-  <data name="VehiclePaper.KindIdEmpty" xml:space="preserve">
-    <value>Выберите вид документа.</value>
-  </data>
-  <data name="VehiclePaper.NoteTooLong" xml:space="preserve">
-    <value>Примечание слишком длинное.</value>
-  </data>
   <data name="VehiclePaper.NotFound" xml:space="preserve">
     <value>Документ машины не найден.</value>
-  </data>
-  <data name="VehiclePaper.NumberTooLong" xml:space="preserve">
-    <value>Номер документа слишком длинный.</value>
   </data>
   <data name="VehiclePaper.VehicleIdEmpty" xml:space="preserve">
     <value>Выберите машину.</value>

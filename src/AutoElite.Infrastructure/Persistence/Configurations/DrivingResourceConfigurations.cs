@@ -46,8 +46,8 @@ internal sealed class VehiclePaperConfiguration : IEntityTypeConfiguration<Vehic
     {
         builder.ConfigureAggregateRoot("vehicle_papers");
 
-        builder.Property(paper => paper.Number).HasMaxLength(VehiclePaper.MaxNumberLength);
-        builder.Property(paper => paper.Note).HasMaxLength(VehiclePaper.MaxNoteLength);
+        builder.Property(paper => paper.Number).HasMaxLength(TermPaper.MaxNumberLength);
+        builder.Property(paper => paper.Note).HasMaxLength(TermPaper.MaxNoteLength);
         builder.HasOne<Vehicle>().WithMany().HasForeignKey(paper => paper.VehicleId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ListItem>().WithMany().HasForeignKey(paper => paper.KindId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(paper => new { paper.VehicleId, paper.KindId });

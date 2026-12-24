@@ -1,5 +1,4 @@
 using AutoElite.Application.DrivingPractice;
-using AutoElite.Application.Vehicles;
 
 namespace AutoElite.Application.DrivingSlots.MoveDrivingSlot;
 
@@ -26,7 +25,7 @@ internal sealed class MoveDrivingSlotCommandHandler(
     IRepository<Vehicle> vehicleRepository,
     DrivingInstructors instructors,
     WindowOffers windowOffers,
-    VehicleAvailability availability,
+    DrivingWindows windows,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : ICommandHandler<MoveDrivingSlotCommand>
 {
@@ -63,7 +62,7 @@ internal sealed class MoveDrivingSlotCommandHandler(
         if (moveResult.IsFailure)
             return moveResult;
 
-        var usableResult = await availability.CheckAsync(vehicle, timeResult.Value, cancellationToken);
+        var usableResult = await windows.CheckAsync(instructorId, vehicle, timeResult.Value, cancellationToken);
         if (usableResult.IsFailure)
             return usableResult;
 

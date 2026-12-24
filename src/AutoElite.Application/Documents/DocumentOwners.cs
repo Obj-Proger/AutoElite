@@ -2,6 +2,7 @@ using AutoElite.Application.Chats;
 using AutoElite.Application.Contracts;
 using AutoElite.Application.Courses;
 using AutoElite.Application.Questions;
+using AutoElite.Application.Staff;
 using AutoElite.Application.StaffTasks;
 using AutoElite.Application.StudyGroups;
 using AutoElite.Application.TheoryLessons;
@@ -37,6 +38,10 @@ namespace AutoElite.Application.Documents;
 /// <item>
 /// <term>Vehicle journal entry</term>
 /// <description>As its vehicle; the instructor who keeps the journal of the vehicle contributes.</description>
+/// </item>
+/// <item>
+/// <term>Staff paper</term>
+/// <description>Administrators manage; the staff member reads.</description>
 /// </item>
 /// <item>
 /// <term>Study group</term>
@@ -75,6 +80,7 @@ internal sealed class DocumentOwners(
     IVehiclePaperRepository paperRepository,
     IVehicleEventRepository eventRepository,
     VehicleAccess vehicleAccess,
+    IStaffPaperRepository staffPaperRepository,
     IStudyGroupRepository groupRepository,
     ITheoryLessonRepository lessonRepository,
     ICourseRepository courseRepository,
@@ -88,7 +94,7 @@ internal sealed class DocumentOwners(
     {
         EntityKind.Lead, EntityKind.Contract, EntityKind.User, EntityKind.Vehicle, EntityKind.StudyGroup,
         EntityKind.TheoryLesson, EntityKind.CourseTopic, EntityKind.Chat, EntityKind.StaffTask, EntityKind.Question,
-        EntityKind.VehiclePaper, EntityKind.VehicleEvent
+        EntityKind.VehiclePaper, EntityKind.VehicleEvent, EntityKind.StaffPaper
     };
 
     private DataScope Scope => DataScope.For(currentUser);
@@ -110,6 +116,7 @@ internal sealed class DocumentOwners(
             EntityKind.Vehicle => ForVehicleAsync(owner.Id, cancellationToken),
             EntityKind.VehiclePaper => ForVehiclePaperAsync(owner.Id, cancellationToken),
             EntityKind.VehicleEvent => ForVehicleEventAsync(owner.Id, cancellationToken),
+            EntityKind.StaffPaper => ForStaffPaperAsync(owner.Id, cancellationToken),
             EntityKind.StudyGroup => ForGroupAsync(owner.Id, cancellationToken),
             EntityKind.TheoryLesson => ForLessonAsync(owner.Id, cancellationToken),
             EntityKind.CourseTopic => ForTopicAsync(owner.Id, cancellationToken),
@@ -180,6 +187,17 @@ internal sealed class DocumentOwners(
             && (await vehicleAccess.LoadForJournalAsync(entry.VehicleId, cancellationToken)).IsSuccess
             ? DocumentAccessLevel.Contribute
             : access;
+    }
+
+    private async Task<DocumentAccessLevel> ForStaffPaperAsync(Guid paperId, CancellationToken cancellationToken)
+    {
+        if (await staffPaperRepository.GetByIdAsync(paperId, cancellationToken) is not { } paper)
+            return DocumentAccessLevel.None;
+
+        if (IsAdministrator)
+            return DocumentAccessLevel.Manage;
+
+        return paper.UserId == currentUser.UserId ? DocumentAccessLevel.Read : DocumentAccessLevel.None;
     }
 
     private async Task<DocumentAccessLevel> ForGroupAsync(Guid groupId, CancellationToken cancellationToken)

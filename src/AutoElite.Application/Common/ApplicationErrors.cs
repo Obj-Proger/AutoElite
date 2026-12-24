@@ -427,6 +427,24 @@ public static class ApplicationErrors
             "TheoryLesson.StatusNotDefined", "Lesson status is not valid.");
     }
 
+    /// <summary>Errors of the staff that need more than the staff member to check.</summary>
+    public static class Staff
+    {
+        /// <summary>The instructor is away on the day.</summary>
+        public static readonly Error InstructorAway = Error.Conflict("Staff.InstructorAway", "The instructor is away on this day.");
+
+        /// <summary>The driving licence of the instructor ends before the day.</summary>
+        public static readonly Error LicenceExpired = Error.Conflict(
+            "Staff.LicenceExpired", "The driving licence of the instructor ends before this day.");
+
+        /// <summary>The user is not an active member of the staff.</summary>
+        public static readonly Error NotStaff = Error.Validation("Staff.NotStaff", "Choose an active member of the staff.");
+
+        /// <summary>The staff member is away on some of the days already.</summary>
+        public static readonly Error AbsenceOverlaps = Error.Conflict(
+            "Staff.AbsenceOverlaps", "Another absence is already entered for some of these days.");
+    }
+
     /// <summary>Errors of the fleet that need more than the vehicle to check.</summary>
     public static class Vehicle
     {

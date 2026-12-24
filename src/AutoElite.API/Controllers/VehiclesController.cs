@@ -1,4 +1,5 @@
 using AutoElite.API.Common;
+using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Vehicles;
 using AutoElite.Application.Vehicles.DeactivateVehicle;
 using AutoElite.Application.Vehicles.GetVehicle;
@@ -142,7 +143,7 @@ public sealed class VehiclesController(IDispatcher dispatcher) : ApiControllerBa
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     /// <returns>The numbers.</returns>
     [HttpGet("{vehicleId:guid}/repair-preview")]
-    [ProducesResponseType<VehicleChangeSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType<WindowChangeSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> PreviewRepair(Guid vehicleId, DateOnly from, DateOnly until, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new PreviewVehicleRepairQuery(vehicleId, from, until), cancellationToken));
@@ -153,7 +154,7 @@ public sealed class VehiclesController(IDispatcher dispatcher) : ApiControllerBa
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     /// <returns>The windows closed and opened and the lessons to move.</returns>
     [HttpPut("{vehicleId:guid}/repair")]
-    [ProducesResponseType<VehicleChangeSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType<WindowChangeSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
@@ -166,7 +167,7 @@ public sealed class VehiclesController(IDispatcher dispatcher) : ApiControllerBa
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     /// <returns>The windows closed and opened and the lessons to move.</returns>
     [HttpDelete("{vehicleId:guid}/repair")]
-    [ProducesResponseType<VehicleChangeSummary>(StatusCodes.Status200OK)]
+    [ProducesResponseType<WindowChangeSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> ReturnFromRepair(Guid vehicleId, CancellationToken cancellationToken) =>

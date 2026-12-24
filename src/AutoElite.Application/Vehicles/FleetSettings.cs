@@ -1,3 +1,4 @@
+using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Settings;
 
 namespace AutoElite.Application.Vehicles;
@@ -59,7 +60,7 @@ public sealed record UpdateFleetRulesCommand(FleetRulesDetails Rules) : ICommand
 /// vehicle follow it at once.
 /// </summary>
 internal sealed class UpdateFleetRulesCommandHandler(
-    SchoolSettingsProvider settingsProvider, IVehicleRepository vehicleRepository, VehicleChanges changes)
+    SchoolSettingsProvider settingsProvider, IVehicleRepository vehicleRepository, WindowSync changes)
     : ICommandHandler<UpdateFleetRulesCommand>
 {
     /// <inheritdoc />

@@ -120,6 +120,7 @@ public static class SettingsTexts
         SchoolList.DrivingSkills => L["Lists.DrivingSkills"],
         SchoolList.VehiclePapers => L["Lists.VehiclePapers"],
         SchoolList.VehicleWorks => L["Lists.VehicleWorks"],
+        SchoolList.StaffPapers => L["Lists.StaffPapers"],
         _ => L["Lists.LeadSources"]
     };
 
@@ -133,6 +134,7 @@ public static class SettingsTexts
         SchoolList.DrivingSkills => L["Lists.SkillsLead"],
         SchoolList.VehiclePapers => L["Lists.PapersLead"],
         SchoolList.VehicleWorks => L["Lists.WorksLead"],
+        SchoolList.StaffPapers => L["Lists.StaffPapersLead"],
         _ => L["Lists.SourcesLead"]
     };
 
@@ -143,7 +145,7 @@ public static class SettingsTexts
     public static string ListUses(this IStringLocalizer<WebTexts> L, SchoolList list) => list switch
     {
         SchoolList.DrivingSkills => L["Lists.Graded"],
-        SchoolList.VehiclePapers or SchoolList.VehicleWorks => L["Lists.Records"],
+        SchoolList.VehiclePapers or SchoolList.VehicleWorks or SchoolList.StaffPapers => L["Lists.Records"],
         _ => L["Lists.Used"]
     };
 
@@ -155,6 +157,7 @@ public static class SettingsTexts
     {
         SchoolList.DrivingSkills => L["SettingsSection.Practice"],
         SchoolList.VehiclePapers or SchoolList.VehicleWorks => L["Lists.GroupVehicles"],
+        SchoolList.StaffPapers => L["Lists.GroupStaff"],
         _ => L["Lists.GroupLeads"]
     };
 
@@ -168,6 +171,7 @@ public static class SettingsTexts
         SchoolList.DrivingSkills => L["Lists.NewSkill"],
         SchoolList.VehiclePapers => L["Lists.NewPaper"],
         SchoolList.VehicleWorks => L["Lists.NewWork"],
+        SchoolList.StaffPapers => L["Lists.NewPaper"],
         _ => L["Lists.NewSource"]
     };
 

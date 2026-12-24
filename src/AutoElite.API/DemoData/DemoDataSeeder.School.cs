@@ -56,6 +56,7 @@ internal sealed partial class DemoDataSeeder
         clock.Reset();
         await OfferFutureDrivingAsync(school, cancellationToken);
         await KeepFleetAsync(school, cancellationToken);
+        await KeepStaffAsync(school, cancellationToken);
         await SecureSignInAsync(school, cancellationToken);
 
         return school.Facts;

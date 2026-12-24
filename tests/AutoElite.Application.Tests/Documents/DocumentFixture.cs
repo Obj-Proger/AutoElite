@@ -50,8 +50,10 @@ internal sealed class DocumentFixture
 
     public DocumentOwners CreateOwners(FakeCurrentUser caller) =>
         new(Leads, Contracts, Users, Vehicles, Papers, VehicleEvents,
-            new VehicleAccess(Vehicles, new SchoolSettingsProvider(Settings), caller), Groups, Lessons, Courses, Chats, Questions, new StaffTaskAccess(Tasks, Users, caller),
-            caller);
+            new VehicleAccess(Vehicles, new SchoolSettingsProvider(Settings), caller), StaffPapers, Groups, Lessons, Courses, Chats,
+            Questions, new StaffTaskAccess(Tasks, Users, caller), caller);
+
+    public FakeStaffPaperRepository StaffPapers { get; } = new();
 
     public FakeTopicMaterialRepository Materials { get; } = new();
 

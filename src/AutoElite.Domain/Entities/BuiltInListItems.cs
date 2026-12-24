@@ -133,6 +133,22 @@ public static class BuiltInListItems
     public static readonly BuiltInListItem OtherWork = new(
         new Guid("0193c0de-0005-7000-8000-000000000007"), SchoolList.VehicleWorks, "Other", 7);
 
+    /// <summary>The driving licence; an expired one may close new windows, so it cannot be hidden.</summary>
+    public static readonly BuiltInListItem DrivingLicence = new(
+        new Guid("0193c0de-0006-7000-8000-000000000001"), SchoolList.StaffPapers, "DrivingLicence", 1, IsSystem: true);
+
+    /// <summary>The medical certificate of a driver.</summary>
+    public static readonly BuiltInListItem StaffMedicalCertificate = new(
+        new Guid("0193c0de-0006-7000-8000-000000000002"), SchoolList.StaffPapers, "MedicalCertificate", 2);
+
+    /// <summary>The certificate that lets a person teach.</summary>
+    public static readonly BuiltInListItem InstructorCertificate = new(
+        new Guid("0193c0de-0006-7000-8000-000000000003"), SchoolList.StaffPapers, "InstructorCertificate", 3);
+
+    /// <summary>Any other paper.</summary>
+    public static readonly BuiltInListItem OtherStaffPaper = new(
+        new Guid("0193c0de-0006-7000-8000-000000000004"), SchoolList.StaffPapers, "Other", 4);
+
     /// <summary>Gets every built-in item, list by list in their initial order.</summary>
     public static IReadOnlyList<BuiltInListItem> All { get; } =
     [
@@ -140,7 +156,8 @@ public static class BuiltInListItems
         TooExpensive, OtherSchool, NoAnswer, ChangedMind, ScheduleMismatch, OtherReason,
         VehicleControl, GearShifting, Manoeuvring, TrafficRules, Observation, CityDriving,
         Insurance, Inspection, Registration, ComprehensiveInsurance, OtherPaper,
-        OilChange, Service, BrakePads, BrakeFluid, TimingBelt, SeasonalTyres, OtherWork
+        OilChange, Service, BrakePads, BrakeFluid, TimingBelt, SeasonalTyres, OtherWork,
+        DrivingLicence, StaffMedicalCertificate, InstructorCertificate, OtherStaffPaper
     ];
 }
 

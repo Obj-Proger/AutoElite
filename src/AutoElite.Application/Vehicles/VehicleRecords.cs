@@ -1,4 +1,5 @@
 using AutoElite.Application.Documents;
+using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Lists;
 
 namespace AutoElite.Application.Vehicles;
@@ -103,7 +104,7 @@ internal sealed class VehiclePapers(
     IVehiclePaperRepository paperRepository,
     VehicleAccess access,
     VehicleAvailability availability,
-    VehicleChanges changes,
+    WindowSync changes,
     Settings.SchoolSettingsProvider settingsProvider)
 {
     /// <summary>Loads a paper and its vehicle, if the caller may see it.</summary>

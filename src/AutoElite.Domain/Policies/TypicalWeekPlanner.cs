@@ -32,7 +32,10 @@ public static class TypicalWeekPlanner
     /// <param name="utcNow">The current UTC time; windows that have started are left out.</param>
     /// <param name="taken">The times the instructor or the vehicle is taken, and the windows withdrawn before.</param>
     /// <param name="isDayOff">Tells whether the school rests on a day.</param>
-    /// <param name="isVehicleAvailable">Tells whether the vehicle can be used on a day; always, when not given.</param>
+    /// <param name="obstacleOn">
+    /// Tells why no lesson can be given on a day although the time is free, such as a vehicle in repair; nothing prevents it
+    /// when not given.
+    /// </param>
     /// <returns>The windows to open and those skipped.</returns>
     public static TypicalWeekPlan Plan(
         TypicalWeek week,
@@ -42,7 +45,7 @@ public static class TypicalWeekPlanner
         DateTime utcNow,
         IReadOnlyList<TakenTime> taken,
         Func<DateOnly, bool> isDayOff,
-        Func<DateOnly, bool>? isVehicleAvailable = null)
+        Func<DateOnly, WindowSkipReason?>? obstacleOn = null)
     {
         ArgumentNullException.ThrowIfNull(week);
         ArgumentNullException.ThrowIfNull(timeZone);
@@ -67,8 +70,8 @@ public static class TypicalWeekPlanner
                     alreadyOpen++;
                 else if (isDayOff(day))
                     skipped.Add(new SkippedWindow(time, WindowSkipReason.DayOff));
-                else if (isVehicleAvailable?.Invoke(day) == false)
-                    skipped.Add(new SkippedWindow(time, WindowSkipReason.VehicleUnavailable));
+                else if (obstacleOn?.Invoke(day) is { } obstacle)
+                    skipped.Add(new SkippedWindow(time, obstacle));
                 else if (taken.Any(item => !item.IsWithdrawn && item.Time.Overlaps(time)))
                     skipped.Add(new SkippedWindow(time, WindowSkipReason.Busy));
                 else if (taken.Any(item => item.IsWithdrawn && item.Time.StartUtc == startUtc))

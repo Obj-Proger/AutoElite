@@ -5,6 +5,7 @@ using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;
 using AutoElite.Application.StudentPaths.Jobs;
+using AutoElite.Application.Staff;
 using AutoElite.Application.Vehicles;
 using AutoElite.Domain.Common;
 using AutoElite.Domain.Enums;
@@ -38,7 +39,8 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         RecurringJobsRegistrar.SendMedicalCertificateRemindersJobId,
         RecurringJobsRegistrar.RunWaitingListJobId,
         RecurringJobsRegistrar.OpenTypicalWeeksJobId,
-        RecurringJobsRegistrar.LookAfterFleetJobId
+        RecurringJobsRegistrar.LookAfterFleetJobId,
+        RecurringJobsRegistrar.LookAfterStaffJobId
     ];
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -58,10 +60,11 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         await jobs.RunWaitingListAsync(CancellationToken);
         await jobs.OpenTypicalWeeksAsync(CancellationToken);
         await jobs.LookAfterFleetAsync(CancellationToken);
+        await jobs.LookAfterStaffAsync(CancellationToken);
         dispatcher.Result = Result.Failure(Error.Failure("Test.Failed", "The command failed."));
         var failing = () => jobs.SendRemindersAsync(CancellationToken);
 
-        dispatcher.Sent.Should().HaveCount(9);
+        dispatcher.Sent.Should().HaveCount(10);
         dispatcher.Sent[0].Should().BeOfType<SendRemindersCommand>();
         dispatcher.Sent[1].Should().BeOfType<RemindOverdueStaffTasksCommand>();
         dispatcher.Sent[2].Should().BeOfType<RemindLeadContactsCommand>();
@@ -71,6 +74,7 @@ public sealed class BackgroundJobsTests(DatabaseFixture database) : IClassFixtur
         dispatcher.Sent[6].Should().BeOfType<RunWaitingListCommand>();
         dispatcher.Sent[7].Should().BeOfType<OpenTypicalWeeksCommand>();
         dispatcher.Sent[8].Should().BeOfType<LookAfterFleetCommand>();
+        dispatcher.Sent[9].Should().BeOfType<LookAfterStaffCommand>();
         await failing.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Test.Failed*");
     }
 

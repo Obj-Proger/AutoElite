@@ -33,6 +33,15 @@ internal sealed class SchoolSettingsConfiguration : IEntityTypeConfiguration<Sch
             .HasField("_paperReminderDays")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.Ignore(settings => settings.StaffRules);
+        builder.PrimitiveCollection(settings => settings.StaffPaperReminderDays)
+            .HasField("_staffPaperReminderDays")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.PrimitiveCollection(settings => settings.RolesWithPapers)
+            .HasField("_rolesWithPapers")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .ElementType(element => element.HasConversion<string>());
+
         // Stored by name, as every enumeration is, so that the stored values read the same after the enumeration grows.
         builder.PrimitiveCollection(settings => settings.AcceptedPaymentMethods)
             .HasField("_acceptedPaymentMethods")

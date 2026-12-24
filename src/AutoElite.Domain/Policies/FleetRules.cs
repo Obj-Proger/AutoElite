@@ -1,5 +1,3 @@
-using AutoElite.Domain.Enums;
-
 namespace AutoElite.Domain.Policies;
 
 /// <summary>The rules of the school for its vehicles: reminders, expired papers and the mileage.</summary>
@@ -38,21 +36,19 @@ public sealed record FleetRules(
     /// <summary>Tells whether every rule is within its range and no reminder is repeated.</summary>
     /// <returns><see langword="true"/> if the rules may be kept.</returns>
     public bool IsValid() =>
-        PaperReminderDays.Count <= MaxReminders
-        && PaperReminderDays.All(days => days is >= 0 and <= MaxReminderDays)
-        && PaperReminderDays.Distinct().Count() == PaperReminderDays.Count
+        AreValidReminders(PaperReminderDays)
         && MaintenanceWarningKm is >= 0 and <= MaxWarningKm
         && MaintenanceWarningDays is >= 0 and <= MaxWarningDays;
 
-    /// <summary>Tells how close the end of a document is.</summary>
-    /// <param name="validUntil">The last day of the document, or <see langword="null"/> if it has no term.</param>
-    /// <param name="today">The current day.</param>
-    /// <returns>The state of the term.</returns>
-    public DueState StateOf(DateOnly? validUntil, DateOnly today) => validUntil switch
+    /// <summary>Tells whether reminders about a document are few enough, within the range and not repeated.</summary>
+    /// <param name="reminderDays">How many days before the end the reminders are sent.</param>
+    /// <returns><see langword="true"/> if the reminders may be kept.</returns>
+    public static bool AreValidReminders(IReadOnlyList<int> reminderDays)
     {
-        null => DueState.Fine,
-        { } day when day < today => DueState.Overdue,
-        { } day when day.DayNumber - today.DayNumber <= PaperWarningDays => DueState.Soon,
-        _ => DueState.Fine
-    };
+        ArgumentNullException.ThrowIfNull(reminderDays);
+
+        return reminderDays.Count <= MaxReminders
+            && reminderDays.All(days => days is >= 0 and <= MaxReminderDays)
+            && reminderDays.Distinct().Count() == reminderDays.Count;
+    }
 }

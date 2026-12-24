@@ -154,27 +154,27 @@ public class VehicleFleetTests
     {
         var paper = Paper(_today.AddDays(30));
 
-        paper.TryRemind(_today.AddDays(-1), _rules).Should().BeFalse();
-        paper.TryRemind(_today, _rules).Should().BeTrue();
-        paper.TryRemind(_today.AddDays(1), _rules).Should().BeFalse();
-        paper.TryRemind(_today.AddDays(29), _rules).Should().BeTrue();
-        paper.TryRemind(_today.AddDays(30), _rules).Should().BeFalse();
-        paper.TryRemind(_today.AddDays(31), _rules).Should().BeFalse();
+        paper.TryRemind(_today.AddDays(-1), _rules.PaperReminderDays).Should().BeFalse();
+        paper.TryRemind(_today, _rules.PaperReminderDays).Should().BeTrue();
+        paper.TryRemind(_today.AddDays(1), _rules.PaperReminderDays).Should().BeFalse();
+        paper.TryRemind(_today.AddDays(29), _rules.PaperReminderDays).Should().BeTrue();
+        paper.TryRemind(_today.AddDays(30), _rules.PaperReminderDays).Should().BeFalse();
+        paper.TryRemind(_today.AddDays(31), _rules.PaperReminderDays).Should().BeFalse();
     }
 
     [Fact]
     public void Paper_Prolonged_RemindsAnew()
     {
         var paper = Paper(_today.AddDays(7));
-        paper.TryRemind(_today, _rules).Should().BeTrue();
+        paper.TryRemind(_today, _rules.PaperReminderDays).Should().BeTrue();
 
         paper.Update(new PaperContent(null, null, _today.AddDays(30), null)).IsSuccess.Should().BeTrue();
 
-        paper.TryRemind(_today, _rules).Should().BeTrue();
+        paper.TryRemind(_today, _rules.PaperReminderDays).Should().BeTrue();
     }
 
     [Fact]
-    public void Paper_WithoutATerm_NeverReminds() => Paper(null).TryRemind(_today, _rules).Should().BeFalse();
+    public void Paper_WithoutATerm_NeverReminds() => Paper(null).TryRemind(_today, _rules.PaperReminderDays).Should().BeFalse();
 
     [Fact]
     public void Event_ServiceWithoutTheKindOfWork_IsRefused() =>
@@ -192,7 +192,7 @@ public class VehicleFleetTests
     [InlineData(0, DueState.Soon)]
     [InlineData(-1, DueState.Overdue)]
     public void StateOf_Paper_FollowsTheFirstReminder(int? daysLeft, DueState expected) =>
-        _rules.StateOf(daysLeft is { } days ? _today.AddDays(days) : null, _today).Should().Be(expected);
+        TermPaper.StateOf(daysLeft is { } days ? _today.AddDays(days) : null, _today, _rules.PaperWarningDays).Should().Be(expected);
 
     [Fact]
     public void Rules_RepeatedReminder_AreNotValid()

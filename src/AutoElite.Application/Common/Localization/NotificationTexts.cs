@@ -89,6 +89,46 @@ internal static class NotificationTexts
     public const string DrivingLessonsToMove = "DrivingLessonsToMove";
 
     /// <summary>
+    /// Instructor <c>{0}</c> is not available as planned, and <c>{1}</c> booked lessons need another instructor or time; to
+    /// the office.
+    /// </summary>
+    public const string DrivingLessonsToMoveOfInstructor = "DrivingLessonsToMoveOfInstructor";
+
+    /// <summary>Paper <c>{0}</c> of the recipient ends on <c>{1}</c> (a day).</summary>
+    public const string OwnPaperExpiring = "OwnPaperExpiring";
+
+    /// <summary>Paper <c>{1}</c> of staff member <c>{0}</c> ends on <c>{2}</c> (a day); to the administrators.</summary>
+    public const string StaffPaperExpiring = "StaffPaperExpiring";
+
+    /// <summary>
+    /// Staff member <c>{0}</c> asks for an absence from <c>{1}</c> to <c>{2}</c> (days); to the administrators.
+    /// </summary>
+    public const string AbsenceRequested = "AbsenceRequested";
+
+    /// <summary>
+    /// Staff member <c>{0}</c> entered an absence from <c>{1}</c> to <c>{2}</c> (days) that is in force; to the
+    /// administrators.
+    /// </summary>
+    public const string AbsenceReported = "AbsenceReported";
+
+    /// <summary>
+    /// Staff member <c>{0}</c> called off an absence from <c>{1}</c> to <c>{2}</c> (days); to the administrators.
+    /// </summary>
+    public const string AbsenceCancelledByStaff = "AbsenceCancelledByStaff";
+
+    /// <summary>The absence of the recipient from <c>{0}</c> to <c>{1}</c> (days) is in force.</summary>
+    public const string AbsenceInForce = "AbsenceInForce";
+
+    /// <summary>The absence of the recipient from <c>{0}</c> to <c>{1}</c> (days) was declined.</summary>
+    public const string AbsenceDeclined = "AbsenceDeclined";
+
+    /// <summary>The absence of the recipient from <c>{0}</c> to <c>{1}</c> (days) was called off.</summary>
+    public const string AbsenceCancelled = "AbsenceCancelled";
+
+    /// <summary>The recipient stands in for staff member <c>{0}</c> from <c>{1}</c> to <c>{2}</c> (days).</summary>
+    public const string StandInNamed = "StandInNamed";
+
+    /// <summary>
     /// A paper of vehicle <c>{0}</c> ends: <c>{1}</c> is its kind, <c>{2}</c> the last day; to the administrators and the
     /// instructor of the vehicle.
     /// </summary>

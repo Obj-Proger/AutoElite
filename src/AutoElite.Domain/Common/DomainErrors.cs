@@ -1441,6 +1441,10 @@ public static class DomainErrors
         public static readonly Error FleetRulesOutOfRange = new(
             "SchoolSettings.FleetRulesOutOfRange", "A rule for the vehicles is out of range or a reminder is repeated.", ErrorType.Validation);
 
+        /// <summary>A rule for the staff is out of range.</summary>
+        public static readonly Error StaffRulesOutOfRange = new(
+            "SchoolSettings.StaffRulesOutOfRange", "A rule for the staff is out of range.", ErrorType.Validation);
+
         /// <summary>Missed lessons are charged, but no service is chosen.</summary>
         public static readonly Error MissedLessonServiceRequired = new(
             "SchoolSettings.MissedLessonServiceRequired", "Choose the service to charge for a missed lesson.", ErrorType.Validation);
@@ -2128,22 +2132,74 @@ public static class DomainErrors
         /// <summary>Vehicle ID cannot be empty.</summary>
         public static readonly Error VehicleIdEmpty = new(
             "VehiclePaper.VehicleIdEmpty", "Vehicle ID cannot be empty.", ErrorType.Validation);
+    }
 
+    /// <summary>Errors related to <see cref="Entities.TermPaper"/>.</summary>
+    public static class TermPaper
+    {
         /// <summary>Choose the kind of the document.</summary>
         public static readonly Error KindIdEmpty = new(
-            "VehiclePaper.KindIdEmpty", "Choose the kind of the document.", ErrorType.Validation);
+            "TermPaper.KindIdEmpty", "Choose the kind of the document.", ErrorType.Validation);
 
         /// <summary>The number of the document is too long.</summary>
         public static readonly Error NumberTooLong = new(
-            "VehiclePaper.NumberTooLong", "The number of the document is too long.", ErrorType.Validation);
+            "TermPaper.NumberTooLong", "The number of the document is too long.", ErrorType.Validation);
 
         /// <summary>The note is too long.</summary>
         public static readonly Error NoteTooLong = new(
-            "VehiclePaper.NoteTooLong", "The note is too long.", ErrorType.Validation);
+            "TermPaper.NoteTooLong", "The note is too long.", ErrorType.Validation);
 
         /// <summary>The document ends before it starts.</summary>
         public static readonly Error EndsBeforeStart = new(
-            "VehiclePaper.EndsBeforeStart", "The document ends before it starts.", ErrorType.Validation);
+            "TermPaper.EndsBeforeStart", "The document ends before it starts.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.StaffPaper"/>.</summary>
+    public static class StaffPaper
+    {
+        /// <summary>Choose the staff member.</summary>
+        public static readonly Error UserIdEmpty = new(
+            "StaffPaper.UserIdEmpty", "Choose the staff member.", ErrorType.Validation);
+    }
+
+    /// <summary>Errors related to <see cref="Entities.StaffAbsence"/>.</summary>
+    public static class StaffAbsence
+    {
+        /// <summary>Choose the staff member.</summary>
+        public static readonly Error UserIdEmpty = new(
+            "StaffAbsence.UserIdEmpty", "Choose the staff member.", ErrorType.Validation);
+
+        /// <summary>Choose why the staff member is away.</summary>
+        public static readonly Error KindNotDefined = new(
+            "StaffAbsence.KindNotDefined", "Choose why the staff member is away.", ErrorType.Validation);
+
+        /// <summary>The absence ends before it starts.</summary>
+        public static readonly Error EndsBeforeStart = new(
+            "StaffAbsence.EndsBeforeStart", "The absence ends before it starts.", ErrorType.Validation);
+
+        /// <summary>The absence is too long.</summary>
+        public static readonly Error TooLong = new(
+            "StaffAbsence.TooLong", "The absence is too long.", ErrorType.Validation);
+
+        /// <summary>The comment is too long.</summary>
+        public static readonly Error CommentTooLong = new(
+            "StaffAbsence.CommentTooLong", "The comment is too long.", ErrorType.Validation);
+
+        /// <summary>The stand-in must be someone else.</summary>
+        public static readonly Error StandInIsAbsent = new(
+            "StaffAbsence.StandInIsAbsent", "The stand-in must be someone else.", ErrorType.Validation);
+
+        /// <summary>The absence was declined or called off.</summary>
+        public static readonly Error NotOpen = new(
+            "StaffAbsence.NotOpen", "The absence was declined or called off.", ErrorType.Conflict);
+
+        /// <summary>The absence does not wait for a decision.</summary>
+        public static readonly Error AlreadyDecided = new(
+            "StaffAbsence.AlreadyDecided", "The absence does not wait for a decision.", ErrorType.Conflict);
+
+        /// <summary>The absence is over.</summary>
+        public static readonly Error Over = new(
+            "StaffAbsence.Over", "The absence is over.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to <see cref="Entities.VehicleEvent"/>.</summary>

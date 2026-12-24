@@ -134,9 +134,3 @@ public sealed record PaperRow(VehiclePaper Paper, int FileCount);
 /// <param name="RecordedByName">The full name of the writer.</param>
 /// <param name="FileCount">How many files are attached.</param>
 public sealed record VehicleEventRow(VehicleEvent Entry, string RecordedByName, int FileCount);
-
-/// <summary>A booked lesson that cannot take place as planned, because its vehicle cannot be used that day.</summary>
-/// <param name="Lesson">The lesson with its booking.</param>
-/// <param name="Reason">Why the vehicle cannot be used.</param>
-/// <param name="VehicleBackOn">The day the vehicle is expected back, if it is in repair.</param>
-public sealed record LessonToMoveItem(DrivingSlots.DrivingScheduleItem Lesson, VehicleObstacle Reason, DateOnly? VehicleBackOn);

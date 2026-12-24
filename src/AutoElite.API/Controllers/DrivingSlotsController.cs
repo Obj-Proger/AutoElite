@@ -223,7 +223,9 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
     public async Task<IActionResult> Rate(Guid slotId, RateDrivingLessonCommand command, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(command with { SlotId = slotId }, cancellationToken));
 
-    /// <summary>Lists the booked lessons whose vehicle cannot be used then and that need another one or another time.</summary>
+    /// <summary>
+    /// Lists the booked lessons whose vehicle or instructor is not available then and that need another one or another time.
+    /// </summary>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     /// <returns>The lessons, the earliest first.</returns>
     [HttpGet("to-move")]
@@ -240,4 +242,14 @@ public sealed class DrivingSlotsController(IDispatcher dispatcher) : ApiControll
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> GetReplacementVehicles(Guid slotId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new GetReplacementVehiclesQuery(slotId), cancellationToken));
+
+    /// <summary>Lists the instructors who can give a lesson instead of its own: free, at work and with a licence then.</summary>
+    /// <param name="slotId">The slot of the lesson.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The instructors; the stand-in of an absent one first, then the student's own.</returns>
+    [HttpGet("{slotId:guid}/replacement-instructors")]
+    [ProducesResponseType<IReadOnlyList<ReplacementInstructorItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetReplacementInstructors(Guid slotId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetReplacementInstructorsQuery(slotId), cancellationToken));
 }

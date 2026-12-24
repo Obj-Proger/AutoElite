@@ -1,7 +1,6 @@
 using AutoElite.Application.Common.Events;
 using AutoElite.Application.Contracts;
 using AutoElite.Application.DrivingPractice;
-using AutoElite.Application.Vehicles;
 
 namespace AutoElite.Application.DrivingSlots.ContractClosure;
 
@@ -18,7 +17,7 @@ internal sealed class CancelBookingsWhenContractClosedHandler(
     IContractRepository contractRepository,
     IWaitingListRepository waitingListRepository,
     WindowOffers windowOffers,
-    VehicleAvailability availability)
+    DrivingWindows windows)
     : IDomainEventHandler<ContractClosedDomainEvent>
 {
     /// <summary>The reason recorded on the cancelled bookings.</summary>
@@ -45,7 +44,7 @@ internal sealed class CancelBookingsWhenContractClosedHandler(
         foreach (var slot in slots)
             slot.CancelBooking(contract, null, Reason, MissedLessonTerms.None, domainEvent.OccurredOnUtc);
 
-        await availability.PauseUnusableAsync(slots, cancellationToken);
+        await windows.PauseUnusableAsync(slots, cancellationToken);
         await windowOffers.OfferAsync(slots, domainEvent.StudentId, cancellationToken);
     }
 }

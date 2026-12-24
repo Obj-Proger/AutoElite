@@ -39,7 +39,7 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
                 orderby entry.HappenedOn descending, entry.Id descending
                 select new { Entry = entry, author.FullName.LastName, author.FullName.FirstName, author.FullName.MiddleName })
             .ToListAsync(cancellationToken);
-        var files = await FilesAsync(EntityKind.VehicleEvent, [.. rows.Select(row => row.Entry.Id)], cancellationToken);
+        var files = await OwnedFiles.CountAsync(dbContext, EntityKind.VehicleEvent, [.. rows.Select(row => row.Entry.Id)], cancellationToken);
 
         return
         [
@@ -85,7 +85,7 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
         var papers = await dbContext.Set<VehiclePaper>().AsNoTracking()
             .Where(paper => ids.Contains(paper.VehicleId))
             .ToListAsync(cancellationToken);
-        var files = await FilesAsync(EntityKind.VehiclePaper, papers.ConvertAll(paper => paper.Id), cancellationToken);
+        var files = await OwnedFiles.CountAsync(dbContext, EntityKind.VehiclePaper, papers.ConvertAll(paper => paper.Id), cancellationToken);
         var papersOf = papers.ToLookup(paper => paper.VehicleId, paper => new PaperRow(paper, files.GetValueOrDefault(paper.Id)));
         var starts = (await dbContext.Set<DrivingSlot>().AsNoTracking()
                 .Where(slot => ids.Contains(slot.VehicleId)
@@ -107,14 +107,6 @@ internal sealed class VehicleQueries(AutoEliteDbContext dbContext) : IVehicleQue
                 [.. starts[item.Id]]);
         });
     }
-
-    // How many files are attached to each of the records.
-    private Task<Dictionary<Guid, int>> FilesAsync(EntityKind kind, List<Guid> ownerIds, CancellationToken cancellationToken) =>
-        dbContext.Set<Document>().AsNoTracking()
-            .Where(document => document.Owner.Kind == kind && ownerIds.Contains(document.Owner.Id) && !document.IsDeleted)
-            .GroupBy(document => document.Owner.Id)
-            .Select(group => new { group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
 
     // The plate is a converted value object: it is read as such and its text taken in memory.
     private async Task<List<VehicleItem>> ReadAsync(IQueryable<Vehicle> vehicles, CancellationToken cancellationToken)

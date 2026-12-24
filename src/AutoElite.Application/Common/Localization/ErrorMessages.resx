@@ -151,6 +151,12 @@
   <data name="SignatureAgreementAcceptance.NotFound" xml:space="preserve">
     <value>The acceptance of the agreement on the electronic signature was not found.</value>
   </data>
+  <data name="StaffAbsence.NotFound" xml:space="preserve">
+    <value>The absence was not found.</value>
+  </data>
+  <data name="StaffPaper.NotFound" xml:space="preserve">
+    <value>The document was not found.</value>
+  </data>
   <data name="StaffTask.NotFound" xml:space="preserve">
     <value>Staff task was not found.</value>
   </data>

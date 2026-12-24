@@ -35,6 +35,13 @@ internal sealed class ListItemQueries(AutoEliteDbContext dbContext) : IListItemQ
                 .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
         }
 
+        if (list == SchoolList.StaffPapers)
+        {
+            return await dbContext.Set<StaffPaper>().AsNoTracking()
+                .GroupBy(paper => paper.KindId)
+                .ToDictionaryAsync(group => group.Key, group => group.Count(), cancellationToken);
+        }
+
         if (list == SchoolList.VehicleWorks)
         {
             // Grouping a union of the two tables is beyond the query translator, so each is counted on its own.

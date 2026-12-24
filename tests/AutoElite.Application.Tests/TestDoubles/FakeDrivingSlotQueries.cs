@@ -1,5 +1,6 @@
 using AutoElite.Application.Common.Authorization;
 using AutoElite.Application.DrivingSlots;
+using AutoElite.Domain.Enums;
 
 namespace AutoElite.Application.Tests.TestDoubles;
 
@@ -50,12 +51,12 @@ internal sealed class FakeDrivingSlotQueries : IDrivingSlotQueries
     public Task<DrivingSlotDetails?> GetDetailsAsync(Guid slotId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_details.GetValueOrDefault(slotId));
 
-    public Task<IReadOnlyList<DrivingScheduleItem>> GetBookedOfVehiclesAsync(
-        IReadOnlyCollection<Guid> vehicleIds, DateTime afterUtc, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<DrivingScheduleItem>> GetBookedAfterAsync(
+        DateTime afterUtc, DataScope scope, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<DrivingScheduleItem>>(
         [
             .. _details.Values
-                .Where(details => vehicleIds.Contains(details.Slot.VehicleId) && details.Slot.StartUtc > afterUtc)
+                .Where(details => details.Slot.Status == DrivingSlotStatus.Booked && details.Slot.StartUtc > afterUtc)
                 .Select(details => new DrivingScheduleItem(details.Slot, null))
         ]);
 
@@ -63,4 +64,9 @@ internal sealed class FakeDrivingSlotQueries : IDrivingSlotQueries
         Task.FromResult<IReadOnlyList<Guid>>([.. BusyVehicleIds]);
 
     public List<Guid> BusyVehicleIds { get; } = [];
+
+    public Task<IReadOnlyList<Guid>> GetBusyInstructorIdsAsync(TimeInterval time, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([.. BusyInstructorIds]);
+
+    public List<Guid> BusyInstructorIds { get; } = [];
 }

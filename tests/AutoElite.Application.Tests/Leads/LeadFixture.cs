@@ -37,7 +37,9 @@ internal sealed class LeadFixture
     public LeadCapacity CreateLeadCapacity(FakeCurrentUser caller) => new(CreateLeadLimits(), new FakeLeadQueries(Leads.Items), caller);
 
     public LeadQueue CreateLeadQueue() =>
-        new(new SchoolSettingsProvider(Settings), Roles, new FakeLeadQueries(Leads.Items), TestData.Clock());
+        new(new SchoolSettingsProvider(Settings), Roles, new FakeLeadQueries(Leads.Items), Absences, TestData.Clock());
+
+    public FakeStaffAbsenceRepository Absences { get; } = new();
 
     /// <summary>Lets the manager work on no more leads at a time than the limit.</summary>
     public void SetLeadLimit(FakeCurrentUser manager, int limit) =>

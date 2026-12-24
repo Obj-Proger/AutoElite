@@ -1,4 +1,5 @@
 using AutoElite.Application.Settings;
+using AutoElite.Application.Staff;
 using AutoElite.Application.Users;
 
 namespace AutoElite.Application.Leads;
@@ -17,6 +18,7 @@ internal sealed class LeadQueue(
     SchoolSettingsProvider settingsProvider,
     IUserRoleRepository roleRepository,
     ILeadQueries leadQueries,
+    IStaffAbsenceRepository absenceRepository,
     TimeProvider timeProvider)
 {
     private readonly Dictionary<Guid, int> _givenNow = [];
@@ -29,7 +31,11 @@ internal sealed class LeadQueue(
     public async Task<LeadQueueStanding?> PickAsync(Guid? branchId, CancellationToken cancellationToken)
     {
         var settings = await settingsProvider.GetAsync(cancellationToken);
-        var managers = await roleRepository.GetActiveHoldersAsync(UserRole.Manager, branchId, cancellationToken);
+        var away = await absenceRepository.GetAwayOnAsync(
+            DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime), cancellationToken);
+        var managers = (await roleRepository.GetActiveHoldersAsync(UserRole.Manager, branchId, cancellationToken))
+            .Where(manager => !away.Contains(manager.Id))
+            .ToList();
         if (managers.Count == 0)
             return null;
 

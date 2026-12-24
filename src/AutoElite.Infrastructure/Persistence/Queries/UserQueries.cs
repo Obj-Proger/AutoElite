@@ -12,7 +12,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
     /// <inheritdoc />
     public async Task<UserProfile?> GetProfileAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var row = await Rows(Users().Where(user => user.Id == userId)).FirstOrDefaultAsync(cancellationToken);
+        var row = await Rows(dbContext, Users().Where(user => user.Id == userId)).FirstOrDefaultAsync(cancellationToken);
 
         return row is null
             ? null
@@ -24,7 +24,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
     /// <inheritdoc />
     public async Task<UserDetails?> GetDetailsAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var row = await Rows(Users().Where(user => user.Id == userId)).FirstOrDefaultAsync(cancellationToken);
+        var row = await Rows(dbContext, Users().Where(user => user.Id == userId)).FirstOrDefaultAsync(cancellationToken);
         if (row is null)
             return null;
 
@@ -45,18 +45,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
         if (!scope.IsSchoolWide)
             users = users.Where(user => user.BranchId == null || scope.BranchIds.Contains(user.BranchId.Value));
 
-        if (QueryExtensions.ContainsPattern(filter.Search) is { } pattern)
-        {
-            // The email and phone columns hold their values as text; the casts let SQL search them although the
-            // properties are value objects.
-            users = users.Where(user =>
-                EF.Functions.ILike(user.FullName.LastName, pattern, QueryExtensions.LikeEscape)
-                || EF.Functions.ILike(user.FullName.FirstName, pattern, QueryExtensions.LikeEscape)
-                || EF.Functions.ILike(user.FullName.MiddleName!, pattern, QueryExtensions.LikeEscape)
-                || EF.Functions.ILike((string)(object)user.Email, pattern, QueryExtensions.LikeEscape)
-                || EF.Functions.ILike((string)(object)user.Phone!, pattern, QueryExtensions.LikeEscape));
-        }
-
+        users = Matching(users, filter.Search);
         if (filter.Role is { } role)
         {
             users = users.Where(user => dbContext.Set<UserRoleAssignment>()
@@ -69,26 +58,48 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
         if (filter.IsActive is { } isActive)
             users = users.Where(user => user.IsActive == isActive);
 
-        var ordered = Rows(users)
+        var ordered = Rows(dbContext, users)
             .OrderBy(row => row.LastName)
             .ThenBy(row => row.FirstName)
             .ThenBy(row => row.MiddleName)
             .ThenBy(row => row.Email)
             .ThenBy(row => row.Id);
         var (rows, totalCount) = await ordered.ReadPageAsync(page, cancellationToken);
-        UserListItem[] items =
-        [
-            .. rows.Select(row => new UserListItem(
-                row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.PhotoDocumentId,
-                row.BranchId, row.BranchName, row.IsActive, row.HasAcceptedInvitation, row.Roles))
-        ];
+        UserListItem[] items = [.. rows.Select(ToListItem)];
 
         return new PagedList<UserListItem>(items, page, totalCount);
     }
 
     private IQueryable<User> Users() => dbContext.Set<User>().AsNoTracking();
 
-    private IQueryable<UserRow> Rows(IQueryable<User> users) =>
+    /// <summary>Keeps the users whose name, email or phone contains a text.</summary>
+    /// <param name="users">The users.</param>
+    /// <param name="search">The text; nothing is left out when it is empty.</param>
+    internal static IQueryable<User> Matching(IQueryable<User> users, string? search)
+    {
+        if (QueryExtensions.ContainsPattern(search) is not { } pattern)
+            return users;
+
+        // The email and phone columns hold their values as text; the casts let SQL search them although the properties are
+        // value objects.
+        return users.Where(user =>
+            EF.Functions.ILike(user.FullName.LastName, pattern, QueryExtensions.LikeEscape)
+            || EF.Functions.ILike(user.FullName.FirstName, pattern, QueryExtensions.LikeEscape)
+            || EF.Functions.ILike(user.FullName.MiddleName!, pattern, QueryExtensions.LikeEscape)
+            || EF.Functions.ILike((string)(object)user.Email, pattern, QueryExtensions.LikeEscape)
+            || EF.Functions.ILike((string)(object)user.Phone!, pattern, QueryExtensions.LikeEscape));
+    }
+
+    /// <summary>Makes the row of a list from what was read about a user.</summary>
+    /// <param name="row">The columns.</param>
+    internal static UserListItem ToListItem(UserRow row) =>
+        new(row.Id, row.LastName, row.FirstName, row.MiddleName, row.Email.Value, row.Phone?.Value, row.PhotoDocumentId,
+            row.BranchId, row.BranchName, row.IsActive, row.HasAcceptedInvitation, row.Roles);
+
+    /// <summary>Selects the columns of users with their branch, roles and account state.</summary>
+    /// <param name="dbContext">The context.</param>
+    /// <param name="users">The users.</param>
+    internal static IQueryable<UserRow> Rows(AutoEliteDbContext dbContext, IQueryable<User> users) =>
         from user in users
         join branch in dbContext.Set<Branch>() on user.BranchId equals (Guid?)branch.Id into branches
         from branch in branches.DefaultIfEmpty()
@@ -118,7 +129,7 @@ internal sealed class UserQueries(AutoEliteDbContext dbContext) : IUserQueries
         };
 
     /// <summary>The columns of a user that the read models are built from.</summary>
-    private sealed class UserRow
+    internal sealed class UserRow
     {
         public Guid Id { get; init; }
 

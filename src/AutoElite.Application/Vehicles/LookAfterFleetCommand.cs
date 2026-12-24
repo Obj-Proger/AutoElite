@@ -1,4 +1,5 @@
 using AutoElite.Application.Common.Localization;
+using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Lists;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Settings;
@@ -23,7 +24,7 @@ internal sealed class LookAfterFleetCommandHandler(
     IVehiclePaperRepository paperRepository,
     IListItemRepository listRepository,
     IUserRoleRepository roleRepository,
-    VehicleChanges changes,
+    WindowSync changes,
     SchoolSettingsProvider settingsProvider,
     LocalTimes localTimes,
     Notifier notifier,
@@ -53,7 +54,7 @@ internal sealed class LookAfterFleetCommandHandler(
                 continue;
 
             var today = DateOnly.FromDateTime(localNow);
-            foreach (var paper in ending[vehicle.Id].Where(paper => paper.TryRemind(today, rules)))
+            foreach (var paper in ending[vehicle.Id].Where(paper => paper.TryRemind(today, rules.PaperReminderDays)))
             {
                 await TellAsync(
                     vehicle, NotificationType.VehiclePaperExpiring, NotificationTexts.VehiclePaperExpiring, utcNow, cancellationToken,

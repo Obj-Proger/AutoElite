@@ -1,3 +1,4 @@
+using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.DrivingSlots.CancelDrivingBooking;
 using AutoElite.Application.DrivingSlots.CompleteDrivingLesson;
 using AutoElite.Application.DrivingSlots.OfferDrivingSlot;
@@ -39,7 +40,7 @@ public class FleetHandlerTests
         return paper;
     }
 
-    private Task<Result<VehicleChangeSummary>> Repair(DateOnly from, DateOnly until) =>
+    private Task<Result<WindowChangeSummary>> Repair(DateOnly from, DateOnly until) =>
         _school.Send(new SendVehicleToRepairCommand(Vehicle.Id, from, until, "Clutch"), _administrator);
 
     private void Rules(Func<FleetRules, FleetRules> change)
@@ -61,7 +62,7 @@ public class FleetHandlerTests
 
         var result = await Repair(_slotDay, _slotDay.AddDays(1));
 
-        result.Value.Should().Be(new VehicleChangeSummary(1, 0, 1));
+        result.Value.Should().Be(new WindowChangeSummary(1, 0, 1));
         free.IsPaused.Should().BeTrue();
         free.Status.Should().Be(DrivingSlotStatus.Withdrawn);
         booked.Status.Should().Be(DrivingSlotStatus.Booked);
@@ -91,7 +92,7 @@ public class FleetHandlerTests
 
         var result = await _school.Send(new PreviewVehicleRepairQuery(Vehicle.Id, _slotDay, _slotDay.AddDays(1)), _administrator);
 
-        result.Value.Should().Be(new VehicleChangeSummary(1, 0, 1));
+        result.Value.Should().Be(new WindowChangeSummary(1, 0, 1));
         free.Status.Should().Be(DrivingSlotStatus.Available);
         Vehicle.RepairFrom.Should().BeNull();
     }

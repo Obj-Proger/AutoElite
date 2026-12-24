@@ -11,7 +11,9 @@ using AutoElite.Application.Notifications;
 using AutoElite.Application.Permissions;
 using AutoElite.Application.Pricing;
 using AutoElite.Application.Settings;
+using AutoElite.Application.Staff;
 using AutoElite.Application.Theory;
+using AutoElite.Application.TheoryLessons;
 using AutoElite.Application.Users;
 using AutoElite.Application.Vehicles;
 using AutoElite.Domain.Entities;
@@ -48,6 +50,14 @@ internal sealed class DrivingSlotFixture
     public FakeVehicleQueries VehicleQueries { get; } = new();
 
     public FakeVehiclePaperRepository Papers { get; } = new();
+
+    public FakeStaffAbsenceRepository Absences { get; } = new();
+
+    public FakeStaffPaperRepository StaffPapers { get; } = new();
+
+    public FakeStaffQueries StaffQueries { get; } = new();
+
+    public FakeTheoryLessonQueries TheoryLessons { get; } = new();
 
     public FakeVehicleEventRepository VehicleEvents { get; } = new();
 
@@ -203,6 +213,10 @@ internal sealed class DrivingSlotFixture
         services.AddSingleton<IVehicleQueries>(VehicleQueries);
         services.AddSingleton<IVehiclePaperRepository>(Papers);
         services.AddSingleton<IVehicleEventRepository>(VehicleEvents);
+        services.AddSingleton<IStaffAbsenceRepository>(Absences);
+        services.AddSingleton<IStaffPaperRepository>(StaffPapers);
+        services.AddSingleton<IStaffQueries>(StaffQueries);
+        services.AddSingleton<ITheoryLessonQueries>(TheoryLessons);
         services.AddSingleton<INotificationRepository>(Notifications);
         services.AddSingleton<IRepository<Notification>>(Notifications);
         services.AddSingleton<IDocumentRepository>(Documents);

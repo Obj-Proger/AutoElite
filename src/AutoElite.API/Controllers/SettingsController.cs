@@ -23,6 +23,7 @@ using AutoElite.Application.SignatureAgreements.GetDefaultSignatureAgreement;
 using AutoElite.Application.SignatureAgreements.GetSignatureAgreementEditions;
 using AutoElite.Application.SignatureAgreements.PublishSignatureAgreement;
 using AutoElite.Application.Theory;
+using AutoElite.Application.Staff;
 using AutoElite.Application.Vehicles;
 using Microsoft.AspNetCore.Mvc;
 
@@ -317,4 +318,21 @@ public sealed class SettingsController(IDispatcher dispatcher) : ApiControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     public async Task<IActionResult> UpdateFleetRules(FleetRulesDetails rules, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new UpdateFleetRulesCommand(rules), cancellationToken));
+
+    /// <summary>Reads the rules for the staff: documents, absences and what the staff see of their hours and pay.</summary>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The rules.</returns>
+    [HttpGet("staff")]
+    [ProducesResponseType<StaffRulesDetails>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStaffRules(CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetStaffRulesQuery(), cancellationToken));
+
+    /// <summary>Changes the rules for the staff; the windows of the instructors follow the rule about expired licences.</summary>
+    /// <param name="rules">The rules.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    [HttpPut("staff")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<IActionResult> UpdateStaffRules(StaffRulesDetails rules, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new UpdateStaffRulesCommand(rules), cancellationToken));
 }

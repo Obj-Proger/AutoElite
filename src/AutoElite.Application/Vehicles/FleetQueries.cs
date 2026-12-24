@@ -1,5 +1,4 @@
 using AutoElite.Application.Common.Validation;
-using AutoElite.Application.DrivingSlots;
 using FluentValidation;
 
 namespace AutoElite.Application.Vehicles;
@@ -70,101 +69,6 @@ internal sealed class GetVehicleCardQueryHandler(
             await views.JournalAsync(journal, cancellationToken),
             access.MayManage,
             await access.MayWriteJournalAsync(row.Aggregate, cancellationToken));
-    }
-}
-
-/// <summary>
-/// Reads the booked lessons that need another vehicle or time, because their vehicle is in repair, out of service or without
-/// insurance that day.
-/// </summary>
-[RequireRoles(UserRole.Administrator, UserRole.Manager)]
-public sealed record GetLessonsToMoveQuery : IQuery<IReadOnlyList<LessonToMoveItem>>;
-
-/// <summary>Handles <see cref="GetLessonsToMoveQuery"/>.</summary>
-internal sealed class GetLessonsToMoveQueryHandler(
-    IVehicleQueries vehicleQueries,
-    IDrivingSlotQueries slotQueries,
-    FleetViews views,
-    ICurrentUser currentUser,
-    TimeProvider timeProvider) : IQueryHandler<GetLessonsToMoveQuery, IReadOnlyList<LessonToMoveItem>>
-{
-    /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<LessonToMoveItem>>> Handle(
-        GetLessonsToMoveQuery query, CancellationToken cancellationToken)
-    {
-        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
-        var fleet = await vehicleQueries.GetFleetAsync(
-            new VehicleListFilter(null, null, null, null), DataScope.For(currentUser), utcNow, cancellationToken);
-        var calendars = new Dictionary<Guid, VehicleCalendar>();
-        foreach (var row in fleet)
-        {
-            var calendar = await views.CalendarAsync(row, cancellationToken);
-            if (row.BookedStartsUtc.Any(start => calendar.ObstacleAt(start) is not null))
-                calendars[row.Vehicle.Id] = calendar;
-        }
-
-        if (calendars.Count == 0)
-            return Result.Success<IReadOnlyList<LessonToMoveItem>>([]);
-
-        var lessons = await slotQueries.GetBookedOfVehiclesAsync(calendars.Keys, utcNow, cancellationToken);
-
-        return Result.Success<IReadOnlyList<LessonToMoveItem>>(
-        [
-            .. from lesson in lessons
-            let calendar = calendars[lesson.Slot.VehicleId]
-            let obstacle = calendar.ObstacleAt(lesson.Slot.StartUtc)
-            where obstacle is not null
-            select new LessonToMoveItem(
-                lesson, obstacle.Value, obstacle == VehicleObstacle.InRepair ? calendar.Vehicle.RepairUntil : null)
-        ]);
-    }
-}
-
-/// <summary>
-/// Finds the vehicles a lesson can be given on instead of its own at the same time: of the same category and gearbox, free
-/// and fit for use. The vehicles of the lesson's instructor come first.
-/// </summary>
-/// <param name="SlotId">The lesson.</param>
-[RequireRoles(UserRole.DrivingInstructor, UserRole.Manager, UserRole.Administrator)]
-public sealed record GetReplacementVehiclesQuery(Guid SlotId) : IQuery<IReadOnlyList<VehicleItem>>;
-
-/// <summary>Handles <see cref="GetReplacementVehiclesQuery"/>.</summary>
-internal sealed class GetReplacementVehiclesQueryHandler(
-    DrivingSlotAccess slotAccess,
-    IVehicleQueries vehicleQueries,
-    IDrivingSlotQueries slotQueries,
-    FleetViews views,
-    ICurrentUser currentUser,
-    TimeProvider timeProvider) : IQueryHandler<GetReplacementVehiclesQuery, IReadOnlyList<VehicleItem>>
-{
-    /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<VehicleItem>>> Handle(
-        GetReplacementVehiclesQuery query, CancellationToken cancellationToken)
-    {
-        var slotResult = await slotAccess.LoadManagedAsync(query.SlotId, cancellationToken);
-        if (slotResult.IsFailure)
-            return Result.Failure<IReadOnlyList<VehicleItem>>(slotResult.Error);
-
-        var slot = slotResult.Value;
-        var busy = (await slotQueries.GetBusyVehicleIdsAsync(slot.Time, cancellationToken)).ToHashSet();
-        var fleet = await vehicleQueries.GetFleetAsync(
-            new VehicleListFilter(slot.Category, slot.Transmission, null, true),
-            DataScope.For(currentUser),
-            timeProvider.GetUtcNow().UtcDateTime,
-            cancellationToken);
-        var fit = new List<FleetRow>();
-        foreach (var row in fleet.Where(row => row.Vehicle.Id != slot.VehicleId && !busy.Contains(row.Vehicle.Id)))
-        {
-            if ((await views.CalendarAsync(row, cancellationToken)).ObstacleAt(slot.Time.StartUtc) is null)
-                fit.Add(row);
-        }
-
-        return Result.Success<IReadOnlyList<VehicleItem>>(
-        [
-            .. fit.OrderBy(row => row.Aggregate.InstructorId == slot.InstructorId ? 0 : row.Aggregate.InstructorId is null ? 1 : 2)
-                .ThenBy(row => row.Vehicle.Plate, StringComparer.Ordinal)
-                .Select(row => row.Vehicle)
-        ]);
     }
 }
 

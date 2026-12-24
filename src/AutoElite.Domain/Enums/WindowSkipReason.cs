@@ -13,5 +13,8 @@ public enum WindowSkipReason
     Withdrawn = 3,
 
     /// <summary>The vehicle is in repair or its insurance ends before the day.</summary>
-    VehicleUnavailable = 4
+    VehicleUnavailable = 4,
+
+    /// <summary>The instructor is away or their driving licence ends before the day.</summary>
+    InstructorUnavailable = 5
 }

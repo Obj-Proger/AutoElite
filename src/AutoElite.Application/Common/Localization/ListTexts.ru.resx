@@ -82,6 +82,18 @@
   <data name="ScheduleTemplates.ThreeParts" xml:space="preserve">
     <value>Тремя частями</value>
   </data>
+  <data name="StaffPapers.DrivingLicence" xml:space="preserve">
+    <value>Водительское удостоверение</value>
+  </data>
+  <data name="StaffPapers.InstructorCertificate" xml:space="preserve">
+    <value>Удостоверение мастера обучения</value>
+  </data>
+  <data name="StaffPapers.MedicalCertificate" xml:space="preserve">
+    <value>Медицинская справка</value>
+  </data>
+  <data name="StaffPapers.Other" xml:space="preserve">
+    <value>Другой документ</value>
+  </data>
   <data name="VehiclePapers.ComprehensiveInsurance" xml:space="preserve">
     <value>КАСКО</value>
   </data>

@@ -22,6 +22,7 @@ using AutoElite.Application.Questions;
 using AutoElite.Application.Questions.ImportQuestions;
 using AutoElite.Application.Settings;
 using AutoElite.Application.SignatureAgreements;
+using AutoElite.Application.Staff;
 using AutoElite.Application.StaffTasks;
 using AutoElite.Application.StudentCards;
 using AutoElite.Application.StudentPaths;
@@ -157,6 +158,9 @@ public static class DependencyInjection
         services.AddScoped<IVehicleQueries, VehicleQueries>();
         services.AddScoped<IVehiclePaperRepository, VehiclePaperRepository>();
         services.AddScoped<IVehicleEventRepository, VehicleEventRepository>();
+        services.AddScoped<IStaffPaperRepository, StaffPaperRepository>();
+        services.AddScoped<IStaffAbsenceRepository, StaffAbsenceRepository>();
+        services.AddScoped<IStaffQueries, StaffQueries>();
         services.AddScoped<IRepository<Place>, PlaceRepository>();
         services.AddScoped<IPlaceQueries, PlaceQueries>();
         services.AddScoped<IPracticeProfileRepository, PracticeProfileRepository>();

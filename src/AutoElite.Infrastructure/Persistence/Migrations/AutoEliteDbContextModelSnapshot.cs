@@ -3418,6 +3418,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("contract_completion");
 
+                    b.Property<bool>("CountsPay")
+                        .HasColumnType("boolean")
+                        .HasColumnName("counts_pay");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -3453,6 +3457,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ExpiredInsuranceClosesWindows")
                         .HasColumnType("boolean")
                         .HasColumnName("expired_insurance_closes_windows");
+
+                    b.Property<bool>("ExpiredLicenceClosesWindows")
+                        .HasColumnType("boolean")
+                        .HasColumnName("expired_licence_closes_windows");
 
                     b.Property<int>("FreeExamRetakes")
                         .HasColumnType("integer")
@@ -3603,6 +3611,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("remind_on_due_date");
 
+                    b.PrimitiveCollection<string[]>("RolesWithPapers")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("roles_with_papers");
+
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -3628,6 +3641,19 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Singleton")
                         .HasColumnType("boolean")
                         .HasColumnName("singleton");
+
+                    b.PrimitiveCollection<int[]>("StaffPaperReminderDays")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("staff_paper_reminder_days");
+
+                    b.Property<bool>("StaffSeeHours")
+                        .HasColumnType("boolean")
+                        .HasColumnName("staff_see_hours");
+
+                    b.Property<bool>("StaffSeePay")
+                        .HasColumnType("boolean")
+                        .HasColumnName("staff_see_pay");
 
                     b.Property<int>("StateExamLongRetakeAfterFailures")
                         .HasColumnType("integer")
@@ -3675,6 +3701,10 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text[]")
                         .HasColumnName("two_factor_roles");
+
+                    b.Property<bool>("VacationNeedsApproval")
+                        .HasColumnType("boolean")
+                        .HasColumnName("vacation_needs_approval");
 
                     b.Property<bool>("WaitingListEnabled")
                         .HasColumnType("boolean")
@@ -3876,6 +3906,178 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_signature_agreement_acceptances_user_id_agreement_id");
 
                     b.ToTable("signature_agreement_acceptances", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffAbsence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_note");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date")
+                        .HasColumnName("from");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid?>("StandInId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stand_in_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("status");
+
+                    b.Property<DateOnly>("Until")
+                        .HasColumnType("date")
+                        .HasColumnName("until");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_absences");
+
+                    b.HasIndex("DecidedByUserId")
+                        .HasDatabaseName("ix_staff_absences_decided_by_user_id");
+
+                    b.HasIndex("RequestedByUserId")
+                        .HasDatabaseName("ix_staff_absences_requested_by_user_id");
+
+                    b.HasIndex("StandInId")
+                        .HasDatabaseName("ix_staff_absences_stand_in_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_staff_absences_status");
+
+                    b.HasIndex("UserId", "Until")
+                        .HasDatabaseName("ix_staff_absences_user_id_until");
+
+                    b.ToTable("staff_absences", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffPaper", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("KindId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kind_id");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at_utc");
+
+                    b.Property<Guid?>("ModifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by_user_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("number");
+
+                    b.Property<int?>("RemindedDaysBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("reminded_days_before");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateOnly?>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_until");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_papers");
+
+                    b.HasIndex("KindId")
+                        .HasDatabaseName("ix_staff_papers_kind_id");
+
+                    b.HasIndex("ValidUntil")
+                        .HasDatabaseName("ix_staff_papers_valid_until");
+
+                    b.HasIndex("UserId", "KindId")
+                        .HasDatabaseName("ix_staff_papers_user_id_kind_id");
+
+                    b.ToTable("staff_papers", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StaffTask", b =>
@@ -6774,6 +6976,52 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_signature_agreement_acceptances_user_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffAbsence", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_staff_absences_user_decided_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_absences_user_requested_by_user_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StandInId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_staff_absences_user_stand_in_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_absences_user_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffPaper", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.ListItem", null)
+                        .WithMany()
+                        .HasForeignKey("KindId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_papers_list_items_kind_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_papers_user_user_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StaffTask", b =>

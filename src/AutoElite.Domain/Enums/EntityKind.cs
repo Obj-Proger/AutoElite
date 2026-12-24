@@ -58,5 +58,8 @@ public enum EntityKind
     VehiclePaper = 18,
 
     /// <summary>A <see cref="Entities.VehicleEvent"/>.</summary>
-    VehicleEvent = 19
+    VehicleEvent = 19,
+
+    /// <summary>A <see cref="Entities.StaffPaper"/>.</summary>
+    StaffPaper = 20
 }

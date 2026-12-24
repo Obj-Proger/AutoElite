@@ -111,7 +111,7 @@ internal sealed class FleetViews(
             .. row.Papers
                 .Select(paper => new VehiclePaperItem(
                     paper.Paper.Id, paper.Paper.KindId, NameOf(names, paper.Paper.KindId), paper.Paper.Number, paper.Paper.ValidFrom,
-                    paper.Paper.ValidUntil, paper.Paper.Note, rules.StateOf(paper.Paper.ValidUntil, today),
+                    paper.Paper.ValidUntil, paper.Paper.Note, TermPaper.StateOf(paper.Paper.ValidUntil, today, rules.PaperWarningDays),
                     current.Contains(paper.Paper.Id), paper.FileCount))
                 .OrderBy(paper => paper.ValidUntil ?? DateOnly.MaxValue)
                 .ThenBy(paper => paper.KindName, StringComparer.CurrentCulture)

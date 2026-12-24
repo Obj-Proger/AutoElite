@@ -71,7 +71,8 @@ public class ListHandlerTests
             new SchoolListSummary(SchoolList.LostReasons, 6, 0, 0),
             new SchoolListSummary(SchoolList.DrivingSkills, 6, 0, 0),
             new SchoolListSummary(SchoolList.VehiclePapers, 5, 0, 0),
-            new SchoolListSummary(SchoolList.VehicleWorks, 7, 0, 0));
+            new SchoolListSummary(SchoolList.VehicleWorks, 7, 0, 0),
+            new SchoolListSummary(SchoolList.StaffPapers, 4, 0, 0));
     }
 
     [Fact]

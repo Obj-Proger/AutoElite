@@ -37,6 +37,7 @@ internal static class ListItemUses
             .Where(booking => booking.SkillGrades.Any(grade => grade.SkillId == itemId))
             .Select(booking => booking.Id),
         SchoolList.VehiclePapers => dbContext.Set<VehiclePaper>().Where(paper => paper.KindId == itemId).Select(paper => paper.Id),
+        SchoolList.StaffPapers => dbContext.Set<StaffPaper>().Where(paper => paper.KindId == itemId).Select(paper => paper.Id),
         SchoolList.VehicleWorks => dbContext.Set<VehicleEvent>().Where(entry => entry.WorkId == itemId).Select(entry => entry.Id)
             .Concat(dbContext.Set<MaintenanceRule>().Where(rule => rule.WorkId == itemId).Select(rule => rule.Id)),
         _ => throw new ArgumentOutOfRangeException(nameof(list), list, "The list is not known.")

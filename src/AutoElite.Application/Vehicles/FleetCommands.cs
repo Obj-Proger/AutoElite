@@ -1,9 +1,6 @@
-using AutoElite.Application.Common.Localization;
 using AutoElite.Application.DrivingPractice;
 using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Lists;
-using AutoElite.Application.Notifications;
-using AutoElite.Application.Users;
 
 namespace AutoElite.Application.Vehicles;
 
@@ -77,24 +74,24 @@ internal sealed class RecordVehicleOdometerCommandHandler(VehicleAccess access, 
 /// <param name="Reason">Why it is repaired, if given.</param>
 [RequireRoles(UserRole.Administrator)]
 public sealed record SendVehicleToRepairCommand(Guid VehicleId, DateOnly From, DateOnly Until, string? Reason)
-    : ICommand<VehicleChangeSummary>;
+    : ICommand<WindowChangeSummary>;
 
 /// <summary>Handles <see cref="SendVehicleToRepairCommand"/>.</summary>
-internal sealed class SendVehicleToRepairCommandHandler(VehicleAccess access, VehicleChanges changes)
-    : ICommandHandler<SendVehicleToRepairCommand, VehicleChangeSummary>
+internal sealed class SendVehicleToRepairCommandHandler(VehicleAccess access, WindowSync changes)
+    : ICommandHandler<SendVehicleToRepairCommand, WindowChangeSummary>
 {
     /// <inheritdoc />
-    public async Task<Result<VehicleChangeSummary>> Handle(SendVehicleToRepairCommand command, CancellationToken cancellationToken)
+    public async Task<Result<WindowChangeSummary>> Handle(SendVehicleToRepairCommand command, CancellationToken cancellationToken)
     {
         var vehicleResult = await access.LoadAsync(command.VehicleId, cancellationToken);
         if (vehicleResult.IsFailure)
-            return Result.Failure<VehicleChangeSummary>(vehicleResult.Error);
+            return Result.Failure<WindowChangeSummary>(vehicleResult.Error);
 
         var result = vehicleResult.Value.SendToRepair(command.From, command.Until, command.Reason);
 
         return result.IsSuccess
             ? await changes.ApplyAsync(vehicleResult.Value, cancellationToken)
-            : Result.Failure<VehicleChangeSummary>(result.Error);
+            : Result.Failure<WindowChangeSummary>(result.Error);
     }
 }
 
@@ -103,25 +100,25 @@ internal sealed class SendVehicleToRepairCommandHandler(VehicleAccess access, Ve
 /// </summary>
 /// <param name="VehicleId">The vehicle.</param>
 [RequireRoles(UserRole.Administrator)]
-public sealed record ReturnVehicleFromRepairCommand(Guid VehicleId) : ICommand<VehicleChangeSummary>;
+public sealed record ReturnVehicleFromRepairCommand(Guid VehicleId) : ICommand<WindowChangeSummary>;
 
 /// <summary>Handles <see cref="ReturnVehicleFromRepairCommand"/>.</summary>
-internal sealed class ReturnVehicleFromRepairCommandHandler(VehicleAccess access, VehicleChanges changes)
-    : ICommandHandler<ReturnVehicleFromRepairCommand, VehicleChangeSummary>
+internal sealed class ReturnVehicleFromRepairCommandHandler(VehicleAccess access, WindowSync changes)
+    : ICommandHandler<ReturnVehicleFromRepairCommand, WindowChangeSummary>
 {
     /// <inheritdoc />
-    public async Task<Result<VehicleChangeSummary>> Handle(
+    public async Task<Result<WindowChangeSummary>> Handle(
         ReturnVehicleFromRepairCommand command, CancellationToken cancellationToken)
     {
         var vehicleResult = await access.LoadAsync(command.VehicleId, cancellationToken);
         if (vehicleResult.IsFailure)
-            return Result.Failure<VehicleChangeSummary>(vehicleResult.Error);
+            return Result.Failure<WindowChangeSummary>(vehicleResult.Error);
 
         var result = vehicleResult.Value.ReturnFromRepair();
 
         return result.IsSuccess
             ? await changes.ApplyAsync(vehicleResult.Value, cancellationToken)
-            : Result.Failure<VehicleChangeSummary>(result.Error);
+            : Result.Failure<WindowChangeSummary>(result.Error);
     }
 }
 
@@ -130,19 +127,19 @@ internal sealed class ReturnVehicleFromRepairCommandHandler(VehicleAccess access
 /// <param name="From">The first day without the vehicle.</param>
 /// <param name="Until">The day it is expected back.</param>
 [RequireRoles(UserRole.Administrator)]
-public sealed record PreviewVehicleRepairQuery(Guid VehicleId, DateOnly From, DateOnly Until) : IQuery<VehicleChangeSummary>;
+public sealed record PreviewVehicleRepairQuery(Guid VehicleId, DateOnly From, DateOnly Until) : IQuery<WindowChangeSummary>;
 
 /// <summary>Handles <see cref="PreviewVehicleRepairQuery"/>.</summary>
 internal sealed class PreviewVehicleRepairQueryHandler(
     VehicleAccess access, VehicleAvailability availability, IDrivingSlotRepository slotRepository, TimeProvider timeProvider)
-    : IQueryHandler<PreviewVehicleRepairQuery, VehicleChangeSummary>
+    : IQueryHandler<PreviewVehicleRepairQuery, WindowChangeSummary>
 {
     /// <inheritdoc />
-    public async Task<Result<VehicleChangeSummary>> Handle(PreviewVehicleRepairQuery query, CancellationToken cancellationToken)
+    public async Task<Result<WindowChangeSummary>> Handle(PreviewVehicleRepairQuery query, CancellationToken cancellationToken)
     {
         var vehicleResult = await access.LoadAsync(query.VehicleId, cancellationToken);
         if (vehicleResult.IsFailure)
-            return Result.Failure<VehicleChangeSummary>(vehicleResult.Error);
+            return Result.Failure<WindowChangeSummary>(vehicleResult.Error);
 
         var calendar = await availability.GetCalendarAsync(vehicleResult.Value, cancellationToken);
         var slots = await slotRepository.GetOfVehicleAfterAsync(
@@ -151,7 +148,7 @@ internal sealed class PreviewVehicleRepairQueryHandler(
             .Where(slot => calendar.DayOf(slot.Time.StartUtc) is var day && day >= query.From && day < query.Until)
             .ToList();
 
-        return new VehicleChangeSummary(
+        return new WindowChangeSummary(
             affected.Count(slot => slot.Status == DrivingSlotStatus.Available),
             0,
             affected.Count(slot => slot.Status == DrivingSlotStatus.Booked));
@@ -211,60 +208,6 @@ internal sealed class StopVehicleMaintenanceCommandHandler(VehicleAccess access)
         var vehicleResult = await access.LoadAsync(command.VehicleId, cancellationToken);
 
         return vehicleResult.IsSuccess ? vehicleResult.Value.StopMaintenance(command.WorkId) : vehicleResult;
-    }
-}
-
-/// <summary>
-/// Follows a change of a vehicle through: closes and opens its windows, offers the opened ones to the waiting list and
-/// tells the office of the lessons to move.
-/// </summary>
-internal sealed class VehicleChanges(
-    VehicleAvailability availability,
-    WindowOffers windowOffers,
-    IUserRoleRepository roleRepository,
-    Notifier notifier,
-    ICurrentUser currentUser,
-    TimeProvider timeProvider)
-{
-    /// <summary>Brings the windows of the vehicle in line with the days it can be used on now.</summary>
-    /// <param name="vehicle">The changed vehicle.</param>
-    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    /// <returns>What changed, in numbers.</returns>
-    public async Task<VehicleChangeSummary> ApplyAsync(Vehicle vehicle, CancellationToken cancellationToken) =>
-        await ApplyAsync(await availability.GetCalendarAsync(vehicle, cancellationToken), cancellationToken);
-
-    /// <summary>Brings the windows of a vehicle in line with the days it can be used on.</summary>
-    /// <param name="calendar">The days.</param>
-    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    /// <returns>What changed, in numbers.</returns>
-    public async Task<VehicleChangeSummary> ApplyAsync(VehicleCalendar calendar, CancellationToken cancellationToken)
-    {
-        var vehicle = calendar.Vehicle;
-        var windows = await availability.SyncWindowsAsync(calendar, cancellationToken);
-        foreach (var slot in windows.Closed)
-            await windowOffers.OnClosedAsync(slot.Id, cancellationToken);
-
-        await windowOffers.OfferAsync(windows.Opened, null, cancellationToken);
-
-        // The system closes windows day by day as terms end; the office is told only when a person changed the vehicle.
-        if (windows.ToMove.Count > 0 && currentUser.UserId is { } callerId)
-            await TellOfficeAsync(vehicle, windows.ToMove.Count, callerId, cancellationToken);
-
-        return new VehicleChangeSummary(windows.Closed.Count, windows.Opened.Count, windows.ToMove.Count);
-    }
-
-    private async Task TellOfficeAsync(Vehicle vehicle, int lessons, Guid callerId, CancellationToken cancellationToken)
-    {
-        var managers = await roleRepository.GetActiveHoldersAsync(UserRole.Manager, vehicle.BranchId, cancellationToken);
-        var administrators = await roleRepository.GetActiveHoldersAsync(UserRole.Administrator, vehicle.BranchId, cancellationToken);
-        notifier.NotifyAll(
-            managers.Concat(administrators).Where(user => user.Id != callerId),
-            NotificationType.DrivingLessonsToMove,
-            EntityReference.Create(EntityKind.Vehicle, vehicle.Id).Value,
-            NotificationTexts.DrivingLessonsToMove,
-            timeProvider.GetUtcNow().UtcDateTime,
-            VehicleNames.Of(vehicle),
-            lessons);
     }
 }
 

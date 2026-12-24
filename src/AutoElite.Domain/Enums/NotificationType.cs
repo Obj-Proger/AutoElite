@@ -99,6 +99,18 @@ public enum NotificationType
     /// <summary>A planned service of a vehicle is due soon or overdue.</summary>
     VehicleMaintenanceDue = 32,
 
+    /// <summary>A paper of a member of the staff ends soon.</summary>
+    StaffPaperExpiring = 33,
+
+    /// <summary>An absence waits for a decision; to the administrators.</summary>
+    AbsenceRequested = 34,
+
+    /// <summary>An absence was approved, declined, entered or called off by someone else; to the staff member.</summary>
+    AbsenceDecided = 35,
+
+    /// <summary>The recipient was named the stand-in of an absent colleague.</summary>
+    StandInNamed = 36,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }

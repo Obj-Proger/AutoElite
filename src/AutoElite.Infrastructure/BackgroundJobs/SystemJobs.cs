@@ -5,6 +5,7 @@ using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
 using AutoElite.Application.Payments.Online.ReconcileOnlinePayments;
 using AutoElite.Application.Payments.Reminders.SendPaymentReminders;
+using AutoElite.Application.Staff;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;
 using AutoElite.Application.StudentPaths.Jobs;
 using AutoElite.Application.Vehicles;
@@ -102,6 +103,13 @@ internal sealed class SystemJobs(IDispatcher dispatcher)
     [DisableConcurrentExecution(OverlapTimeoutSeconds)]
     public Task LookAfterFleetAsync(CancellationToken cancellationToken) =>
         SendAsync(new LookAfterFleetCommand(), cancellationToken);
+
+    /// <summary>Reminds of the documents of the staff, and closes the windows of instructors without a licence.</summary>
+    /// <param name="cancellationToken">The token Hangfire cancels when the server stops.</param>
+    [AutomaticRetry(Attempts = 0)]
+    [DisableConcurrentExecution(OverlapTimeoutSeconds)]
+    public Task LookAfterStaffAsync(CancellationToken cancellationToken) =>
+        SendAsync(new LookAfterStaffCommand(), cancellationToken);
 
     private async Task SendAsync(ICommand command, CancellationToken cancellationToken)
     {

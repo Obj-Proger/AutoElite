@@ -21,5 +21,8 @@ public enum SchoolList
     VehiclePapers = 4,
 
     /// <summary>The kinds of work done on vehicles, such as an oil change.</summary>
-    VehicleWorks = 5
+    VehicleWorks = 5,
+
+    /// <summary>The kinds of papers a member of the staff has, such as a driving licence.</summary>
+    StaffPapers = 6
 }
