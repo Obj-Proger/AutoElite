@@ -47,8 +47,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<ITrustedDeviceStore, SecretTrustedDeviceStore>();
         builder.Services.AddSingleton(new ClientDeviceName(DeviceNameOf));
 
-        // The address of the API is the one the user gave, read again for every client of the API.
-        builder.Services.AddAutoEliteClient(() => ApiAddress.Current);
+        // The address of the API is the one the user gave, read again for every client of the API. Without a network a read
+        // gives up at once, and on a connection that died soon, so that a page shows what is on the device.
+        builder.Services.AddAutoEliteClient(
+            () => ApiAddress.Current,
+            client => client.AddHttpMessageHandler(() => new NetworkHandler(
+                () => Connectivity.Current.NetworkAccess != NetworkAccess.None, TimeSpan.FromSeconds(15))));
         builder.Services.AddSingleton<Func<AutoEliteApiClient>>(provider => () => provider.GetRequiredService<AutoEliteApiClient>());
 
         // What the user read and the actions they took without a network, in the private storage of the application.
