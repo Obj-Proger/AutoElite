@@ -5,33 +5,137 @@
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    The practice: until when a student may cancel a driving lesson, when the participants of a lesson are reminded,
+    The practice: how much a student books ahead and with whom, what a late cancellation or a lesson not attended costs,
+    the waiting list for a free window, the skills the instructors grade, when the participants of a lesson are reminded,
     how many recent grades the quality of the training is judged by, and which rating of a lesson alerts the managers.
-    The standard values can be put back with one click and are saved like any change.
+    The standard values can be put back with one click and are saved like any change; the skills are saved at once.
 *@
 <div class="settings-head">
     <div>
         <h2>@L["SettingsSection.Practice"]</h2>
         <p>@L["Settings.PracticeLead"]</p>
     </div>
-    @if (!_draft.Equals(Draft.Standard))
+    @if (_rules is not null && !(_draft.Equals(Draft.Standard) && Same(_rules, StandardRules())))
     {
         <button class="link-button" type="button" @onclick="PutStandard">@L["Settings.Standard"]</button>
     }
 </div>
 
-<section class="card">
-    <h3>@L["Settings.CancellationTitle"]</h3>
-    <SettingRule Name="@L["Settings.CancellationNotice"]" Hint="@L["Settings.CancellationHint"]" For="practice-notice"
-                 Was="@(_draft.Notice == _saved.Notice ? null : NoticeText(_saved.Notice))">
-        <select id="practice-notice" class="field" value="@_draft.Notice" @onchange="change => _draft.Notice = MinutesOf(change) ?? 0">
-            @foreach (var minutes in WithCurrent(_noticeChoices, _draft.Notice))
+@if (_rules is { } rules)
+{
+    <section class="card">
+        <h3>@L["Settings.BookingTitle"]</h3>
+        <SettingRule Name="@L["Settings.ActiveBookings"]" For="practice-active" Was="@WasNumber(rules => rules.MaxActiveBookings)">
+            <input id="practice-active" class="field number" type="number" min="1" max="20" @bind="rules.MaxActiveBookings" @bind:event="oninput" />
+        </SettingRule>
+        <SettingRule Name="@L["Settings.HoursPerDay"]" For="practice-day" Was="@WasNumber(rules => rules.MaxHoursPerDay)">
+            <input id="practice-day" class="field number" type="number" min="1" max="12" @bind="rules.MaxHoursPerDay" @bind:event="oninput" />
+        </SettingRule>
+        <SettingRule Name="@L["Settings.HoursPerWeek"]" For="practice-week" Was="@WasNumber(rules => rules.MaxHoursPerWeek)">
+            <input id="practice-week" class="field number" type="number" min="1" max="60" @bind="rules.MaxHoursPerWeek" @bind:event="oninput" />
+        </SettingRule>
+        <SettingRule Name="@L["Settings.Horizon"]" Hint="@L["Settings.HorizonHint"]" For="practice-horizon" Was="@WasNumber(rules => rules.BookingHorizonDays)">
+            <input id="practice-horizon" class="field number" type="number" min="1" max="90" @bind="rules.BookingHorizonDays" @bind:event="oninput" />
+        </SettingRule>
+        <SettingRule Name="@L["Settings.OnlyPaid"]" Hint="@L["Settings.OnlyPaidHint"]" For="practice-paid" Was="@WasSwitch(rules => rules.OnlyPaidHours)">
+            <input id="practice-paid" class="switch" type="checkbox" role="switch" checked="@(rules.OnlyPaidHours == true)" @onchange="change => rules.OnlyPaidHours = change.Value is true" />
+        </SettingRule>
+        <SettingRule Name="@L["Settings.BlockOnDebt"]" For="practice-debt" Was="@WasSwitch(rules => rules.BlockOnOverdueDebt)">
+            <input id="practice-debt" class="switch" type="checkbox" role="switch" checked="@(rules.BlockOnOverdueDebt == true)" @onchange="change => rules.BlockOnOverdueDebt = change.Value is true" />
+        </SettingRule>
+        <p class="caption">@L["Settings.StaffNoLimits"]</p>
+    </section>
+
+    <section class="card">
+        <h3>@L["Settings.InstructorTitle"]</h3>
+        <div class="radios" role="radiogroup" aria-label="@L["Settings.InstructorTitle"]">
+            @foreach (var choice in _instructorChoices)
             {
-                <option value="@minutes">@NoticeText(minutes)</option>
+                var current = choice;
+                <div class="radio-card @(rules.InstructorChoice == current ? "on" : null)">
+                    <input id="practice-instructorchoice-@current" type="radio" name="practice-instructorchoice" checked="@(rules.InstructorChoice == current)"
+                           @onchange="() => rules.InstructorChoice = current" />
+                    <div class="radio-text">
+                        <label for="practice-instructorchoice-@current">
+                            <strong>@ChoiceName(current)</strong>
+                            <span>@ChoiceHint(current)</span>
+                        </label>
+                    </div>
+                </div>
             }
-        </select>
-    </SettingRule>
-</section>
+        </div>
+        <SettingRule Name="@L["Settings.ChangesInstructor"]" Hint="@L["Settings.ChangesInstructorHint"]" For="practice-changes" Was="@WasSwitch(rules => rules.StudentChangesInstructor)">
+            <input id="practice-changes" class="switch" type="checkbox" role="switch" checked="@(rules.StudentChangesInstructor == true)" @onchange="change => rules.StudentChangesInstructor = change.Value is true" />
+        </SettingRule>
+    </section>
+
+    <section class="card">
+        <h3>@L["Settings.MissedTitle"]</h3>
+        <SettingRule Name="@L["Settings.FreeCancellation"]" Hint="@L["Settings.FreeCancellationHint"]" For="practice-notice"
+                     Was="@(_draft.Notice == _saved.Notice ? null : NoticeText(_saved.Notice))">
+            <select id="practice-notice" class="field" value="@_draft.Notice" @onchange="change => _draft.Notice = MinutesOf(change) ?? 0">
+                @foreach (var minutes in WithCurrent(_noticeChoices, _draft.Notice))
+                {
+                    <option value="@minutes">@NoticeText(minutes)</option>
+                }
+            </select>
+        </SettingRule>
+        <div class="radios" role="radiogroup" aria-label="@L["Settings.MissedTitle"]">
+            @foreach (var choice in _consequences)
+            {
+                var current = choice;
+                <div class="radio-card @(rules.MissedLesson == current ? "on" : null)">
+                    <input id="practice-missedlesson-@current" type="radio" name="practice-missedlesson" checked="@(rules.MissedLesson == current)"
+                           @onchange="() => rules.MissedLesson = current" />
+                    <div class="radio-text">
+                        <label for="practice-missedlesson-@current">
+                            <strong>@ConsequenceName(current)</strong>
+                            <span>@ConsequenceHint(current)</span>
+                        </label>
+                        @if (current == MissedLessonConsequence.ChargeService && rules.MissedLesson == current)
+                        {
+                            <select class="field" aria-label="@L["Settings.MissedService"]" value="@rules.MissedLessonServiceId" @onchange="ChooseService">
+                                <option value="">@L["Settings.ChooseService"]</option>
+                                @foreach (var service in Services)
+                                {
+                                    <option value="@service.Id">@service.Name · @ContractTexts.Sum(service.Price, service.Currency)</option>
+                                }
+                            </select>
+                            @if (Services.Count == 0)
+                            {
+                                <span class="caption">@L["Settings.NoServices"]</span>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <p class="caption">@L["Settings.MissedForgive"]</p>
+    </section>
+
+    <section class="card">
+        <h3>@L["Waiting.Title"]</h3>
+        <SettingRule Name="@L["Settings.WaitingOn"]" Hint="@L["Settings.WaitingHint"]" For="practice-waiting" Was="@WasSwitch(rules => rules.WaitingList)">
+            <input id="practice-waiting" class="switch" type="checkbox" role="switch" checked="@(rules.WaitingList == true)" @onchange="change => rules.WaitingList = change.Value is true" />
+        </SettingRule>
+        @if (rules.WaitingList == true)
+        {
+            <SettingRule Name="@L["Settings.Hold"]" For="practice-hold" Was="@WasNumber(rules => rules.HoldMinutes)">
+                <input id="practice-hold" class="field number" type="number" min="5" max="240" @bind="rules.HoldMinutes" @bind:event="oninput" />
+            </SettingRule>
+            <SettingRule Name="@L["Settings.OpenToAll"]" Hint="@L["Settings.OpenToAllHint"]" For="practice-all" Was="@WasNumber(rules => rules.OpenToAllHours)">
+                <input id="practice-all" class="field number" type="number" min="0" max="48" @bind="rules.OpenToAllHours" @bind:event="oninput" />
+            </SettingRule>
+        }
+    </section>
+
+    @if (RulesProblem is { } problem)
+    {
+        <p class="error" role="alert">@problem</p>
+    }
+}
+
+<SchoolListEditor ListName="@SchoolList.DrivingSkills.ToString()" IsEmbedded="true" />
 
 <section class="card">
     <h3>@L["Settings.RemindersTitle"]</h3>
@@ -80,12 +184,21 @@
 </section>
 
 <Problems Failure="_failure" />
-<SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="_draft.IsValid" OnCancel="Cancel" OnSave="SaveAsync" />
+<SaveBar Changes="Changes" IsBusy="_isBusy" CanSave="@(_draft.IsValid && RulesProblem is null)" OnCancel="Cancel" OnSave="SaveAsync" />
 
 @code {
     // The choices of the time before a lesson until which a student may cancel it, in minutes.
     private static readonly IReadOnlyList<int> _noticeChoices = [0, 60, 120, 180, 360, 720, 1440, 2160, 2880, 4320];
 
+    private static readonly IReadOnlyList<InstructorChoice> _instructorChoices = [InstructorChoice.OwnFirst, InstructorChoice.OwnUnlessFull, InstructorChoice.OwnOnly];
+
+    private static readonly IReadOnlyList<MissedLessonConsequence> _consequences =
+        [MissedLessonConsequence.BurnHours, MissedLessonConsequence.ChargeService, MissedLessonConsequence.Nothing];
+
+    // The rules of booking and missed lessons, null until they are read; the standard ones stand for a school that changed nothing.
+    private PracticeRulesDetails? _rules;
+    private PracticeRulesDetails _savedRules = StandardRules();
+    private List<AdditionalServiceDetails> _services = [];
     private SchoolSettingsDetails? _source;
     private Draft _saved = Draft.Standard;
     private Draft _draft = Draft.Standard;
@@ -102,7 +215,31 @@
 
     private int Changes =>
         (_draft.Notice != _saved.Notice ? 1 : 0) + (_draft.SameReminders(_saved) ? 0 : 1)
-        + (_draft.Window != _saved.Window ? 1 : 0) + (_draft.LowRating != _saved.LowRating ? 1 : 0);
+        + (_draft.Window != _saved.Window ? 1 : 0) + (_draft.LowRating != _saved.LowRating ? 1 : 0)
+        + (_rules is null ? 0 : Values(_rules).Zip(Values(_savedRules)).Count(pair => !Equals(pair.First, pair.Second)));
+
+    // A missed lesson is charged once, so the services sold by the hour do not fit.
+    private List<AdditionalServiceDetails> Services => [.. _services
+        .Where(service => service.Id == _rules?.MissedLessonServiceId || (service.IsHidden != true && service.Unit != ServiceUnit.Hour))];
+
+    private string? RulesProblem => _rules is null ? null : ProblemOf(_rules);
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var pricing = api.Pricing.GetAsync();
+            _savedRules = await api.Settings.PracticeRules.GetAsync() ?? StandardRules();
+            _rules = CopyOf(_savedRules);
+            _services = (await pricing)?.Services ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -136,11 +273,16 @@
             : string.Join(", ", reminders.Select(minutes => string.Format(CultureInfo.CurrentCulture, L["Settings.ReminderValue"], SettingsTexts.Duration(L, minutes))));
     }
 
-    private void PutStandard() => _draft = Draft.Standard.Copy();
+    private void PutStandard()
+    {
+        _draft = Draft.Standard.Copy();
+        _rules = StandardRules();
+    }
 
     private void Cancel()
     {
         _draft = _saved.Copy();
+        _rules = CopyOf(_savedRules);
         _failure = null;
     }
 
@@ -150,7 +292,14 @@
         _failure = null;
         try
         {
-            await CreateApi().Api.V1.Settings.Practice.PutAsync(new UpdatePracticeSettingsCommand
+            var settings = CreateApi().Api.V1.Settings;
+            if (_rules is not null && !Same(_rules, _savedRules))
+            {
+                await settings.PracticeRules.PutAsync(CopyOf(_rules));
+                _savedRules = CopyOf(_rules);
+            }
+
+            await settings.Practice.PutAsync(new UpdatePracticeSettingsCommand
             {
                 StudentCancellationNoticeMinutes = _draft.Notice,
                 LessonReminderLeadTimeMinutes = [.. _draft.Chosen.Cast<int?>()],
@@ -167,6 +316,114 @@
         {
             _isBusy = false;
         }
+    }
+
+    private void ChooseService(ChangeEventArgs change)
+    {
+        if (_rules is not null)
+            _rules.MissedLessonServiceId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+    }
+
+    private string? WasNumber(Func<PracticeRulesDetails, int?> value) =>
+        _rules is null || value(_rules) == value(_savedRules) ? null : value(_savedRules)?.ToString(CultureInfo.CurrentCulture);
+
+    private string? WasSwitch(Func<PracticeRulesDetails, bool?> value) =>
+        _rules is null || value(_rules) == value(_savedRules) ? null : value(_savedRules) == true ? L["Settings.On"].Value : L["Settings.Off"].Value;
+
+    private string ChoiceName(InstructorChoice choice) => choice switch
+    {
+        InstructorChoice.OwnUnlessFull => L["InstructorChoice.OwnUnlessFull"],
+        InstructorChoice.OwnOnly => L["InstructorChoice.OwnOnly"],
+        _ => L["InstructorChoice.OwnFirst"]
+    };
+
+    private string ChoiceHint(InstructorChoice choice) => choice switch
+    {
+        InstructorChoice.OwnUnlessFull => L["InstructorChoice.OwnUnlessFullHint"],
+        InstructorChoice.OwnOnly => L["InstructorChoice.OwnOnlyHint"],
+        _ => L["InstructorChoice.OwnFirstHint"]
+    };
+
+    private string ConsequenceName(MissedLessonConsequence consequence) => consequence switch
+    {
+        MissedLessonConsequence.ChargeService => L["MissedLesson.ChargeService"],
+        MissedLessonConsequence.Nothing => L["MissedLesson.Nothing"],
+        _ => L["MissedLesson.BurnHours"]
+    };
+
+    private string ConsequenceHint(MissedLessonConsequence consequence) => consequence switch
+    {
+        MissedLessonConsequence.ChargeService => L["MissedLesson.ChargeServiceHint"],
+        MissedLessonConsequence.Nothing => L["MissedLesson.NothingHint"],
+        _ => L["MissedLesson.BurnHoursHint"]
+    };
+
+    // The rules of a school that has changed nothing, the same as the API's defaults.
+    private static PracticeRulesDetails StandardRules() => new()
+    {
+        MaxActiveBookings = 2,
+        MaxHoursPerDay = 3,
+        MaxHoursPerWeek = 6,
+        BookingHorizonDays = 14,
+        OnlyPaidHours = false,
+        BlockOnOverdueDebt = false,
+        InstructorChoice = InstructorChoice.OwnFirst,
+        StudentChangesInstructor = true,
+        MissedLesson = MissedLessonConsequence.BurnHours,
+        WaitingList = true,
+        HoldMinutes = 30,
+        OpenToAllHours = 3
+    };
+
+    // A service belongs to the rules only while a missed lesson is charged.
+    private static PracticeRulesDetails CopyOf(PracticeRulesDetails rules) => new()
+    {
+        MaxActiveBookings = rules.MaxActiveBookings,
+        MaxHoursPerDay = rules.MaxHoursPerDay,
+        MaxHoursPerWeek = rules.MaxHoursPerWeek,
+        BookingHorizonDays = rules.BookingHorizonDays,
+        OnlyPaidHours = rules.OnlyPaidHours,
+        BlockOnOverdueDebt = rules.BlockOnOverdueDebt,
+        InstructorChoice = rules.InstructorChoice,
+        StudentChangesInstructor = rules.StudentChangesInstructor,
+        MissedLesson = rules.MissedLesson,
+        MissedLessonServiceId = rules.MissedLesson == MissedLessonConsequence.ChargeService ? rules.MissedLessonServiceId : null,
+        WaitingList = rules.WaitingList,
+        HoldMinutes = rules.HoldMinutes,
+        OpenToAllHours = rules.OpenToAllHours
+    };
+
+    private static object?[] Values(PracticeRulesDetails rules) =>
+    [
+        rules.MaxActiveBookings, rules.MaxHoursPerDay, rules.MaxHoursPerWeek, rules.BookingHorizonDays, rules.OnlyPaidHours,
+        rules.BlockOnOverdueDebt, rules.InstructorChoice, rules.StudentChangesInstructor, rules.MissedLesson,
+        rules.MissedLesson == MissedLessonConsequence.ChargeService ? rules.MissedLessonServiceId : null, rules.WaitingList, rules.HoldMinutes, rules.OpenToAllHours
+    ];
+
+    private static bool Same(PracticeRulesDetails first, PracticeRulesDetails second) => Values(first).SequenceEqual(Values(second));
+
+    // The first rule out of its range, as the rules of the domain set the ranges.
+    private string? ProblemOf(PracticeRulesDetails rules)
+    {
+        if (rules.MaxActiveBookings is not (>= 1 and <= 20))
+            return L["Settings.ActiveRange"];
+
+        if (rules.MaxHoursPerDay is not (>= 1 and <= 12))
+            return L["Settings.DayRange"];
+
+        if (rules.MaxHoursPerWeek is not (>= 1 and <= 60) || rules.MaxHoursPerWeek < rules.MaxHoursPerDay)
+            return L["Settings.WeekRange"];
+
+        if (rules.BookingHorizonDays is not (>= 1 and <= 90))
+            return L["Settings.HorizonRange"];
+
+        if (rules is { MissedLesson: MissedLessonConsequence.ChargeService, MissedLessonServiceId: null })
+            return L["Settings.MissingService"];
+
+        if (rules.HoldMinutes is not (>= 5 and <= 240))
+            return L["Settings.HoldRange"];
+
+        return rules.OpenToAllHours is not (>= 0 and <= 48) ? L["Settings.OpenToAllRange"].Value : null;
     }
 
     // The practice settings as the controls hold them; the reminders in three places, an empty place for none.

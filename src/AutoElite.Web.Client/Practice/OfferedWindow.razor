@@ -1,0 +1,91 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+@implements IDisposable
+
+@*
+    A window held for the student from the waiting list: when, with whom and where, and how long it is held yet. The
+    student books it or turns it down, and then it goes to the next; the student stays on the list.
+*@
+@if (Practice?.Waiting is { Offer: { } offer, OfferExpiresAtUtc: { } expires } && expires > Time.GetUtcNow())
+{
+    <section class="card offered-window">
+        <h2 class="title">@L["Offered.Title"]</h2>
+        <div class="person-line">
+            <Avatar Name="@(offer.InstructorName ?? string.Empty)" PhotoId="offer.InstructorPhotoDocumentId" />
+            <div class="person-text">
+                <strong>@PracticeTexts.When(offer, Time.LocalTimeZone)</strong>
+                <span class="caption">@string.Join(" · ", new[] { ScheduleTexts.ShortName(offer.InstructorName), offer.VehicleName, offer.PlaceName }.Where(part => !string.IsNullOrWhiteSpace(part)))</span>
+            </div>
+        </div>
+        <p class="note ok">
+            <Icon Name="clock" Class="small" />
+            @string.Format(CultureInfo.CurrentCulture, L["Offered.Held"], L.Minutes(Math.Max(1, (int)Math.Ceiling((expires - Time.GetUtcNow()).TotalMinutes))))
+        </p>
+        <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["Offered.ThenNext"], TimeZoneInfo.ConvertTime(expires, Time.LocalTimeZone).ToString("t", CultureInfo.CurrentCulture))</p>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" disabled="@_isBusy" @onclick="PassAsync">@L["Offered.Pass"]</button>
+            <button class="button" type="button" disabled="@_isBusy" @onclick="BookAsync">@L["Booking.Submit"]</button>
+        </div>
+    </section>
+}
+
+@code {
+    private Timer? _clock;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the practice of the student, with the window offered, if one is.</summary>
+    [Parameter]
+    public ContractPractice? Practice { get; set; }
+
+    /// <summary>Gets or sets what is told once the window is booked or turned down.</summary>
+    [Parameter]
+    public EventCallback OnAnswered { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // While a window is held the minutes left are counted down.
+        if (Practice?.Waiting?.Offer is not null && _clock is null)
+            _clock = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+    }
+
+    private Task BookAsync() => RunAsync(async contractId =>
+    {
+        if (Practice?.Waiting?.Offer?.Id is { } slotId)
+            await CreateApi().Api.V1.DrivingSlots[slotId].Book.PostAsync(new BookDrivingSlotCommand { SlotId = slotId, ContractId = contractId });
+    });
+
+    private Task PassAsync() => RunAsync(contractId => CreateApi().Api.V1.DrivingPractice.Contracts[contractId].WaitingList.Pass.PostAsync());
+
+    private async Task RunAsync(Func<Guid, Task> answer)
+    {
+        if (Practice?.ContractId is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await answer(contractId);
+            await OnAnswered.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _clock?.Dispose();
+}

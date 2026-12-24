@@ -1,0 +1,168 @@
+@page "/my-students"
+@attribute [Authorize(Roles = WebRoles.DrivingInstructor)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The students of a driving instructor: the hours driven, the last lesson and the next one. A student opens on a page of
+    their own. The students without an instructor whose category and gearbox fit are on the second list, and are taken there.
+*@
+<PageHeader Title="@L["Menu.MyStudents"]" />
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Menu.MyStudents"]">
+            <button type="button" aria-pressed="@(IsFree ? "false" : "true")" @onclick="() => Open(false)">@L["MyStudents.Mine"]</button>
+            <button type="button" aria-pressed="@(IsFree ? "true" : "false")" @onclick="() => Open(true)">@L["MyStudents.Free"]</button>
+        </div>
+        <input class="field grow" type="search" placeholder="@L["MyStudents.Search"]" aria-label="@L["MyStudents.Search"]" @bind="_search" @bind:event="oninput" />
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["MyStudents.Failed"]</p>
+    }
+    else if (_students is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@(IsFree ? L["MyStudents.NoFree"] : L["MyStudents.Empty"])</p>
+    }
+    else
+    {
+        <Problems Failure="_failure" />
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Students.Student"]</th>
+                        <th>@L["Practice.Driven"]</th>
+                        <th data-priority="medium">@L["MyStudents.Last"]</th>
+                        <th data-priority="low">@L["MyStudents.Next"]</th>
+                        @if (IsFree)
+                        {
+                            <th></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var student in Shown)
+                    {
+                        var current = student;
+                        <tr class="@(IsFree ? null : "clickable")" @onclick="() => OpenStudent(current)">
+                            <td>
+                                <span class="person-line">
+                                    <Avatar Name="@(student.StudentName ?? string.Empty)" PhotoId="student.StudentPhotoDocumentId" />
+                                    <span class="person-text">
+                                        @if (IsFree)
+                                        {
+                                            <strong>@student.StudentName</strong>
+                                        }
+                                        else
+                                        {
+                                            <a class="cell-title" href="my-students/@student.ContractId">@student.StudentName</a>
+                                        }
+                                        <span class="caption">@student.Category · @L.TransmissionName(student.Transmission) · @string.Format(CultureInfo.CurrentCulture, L["Students.Number"], student.ContractNumber)</span>
+                                    </span>
+                                </span>
+                            </td>
+                            <td class="nowrap">@ScheduleTexts.Number(student.DrivenHours) <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Practice.OfPlanned"], ScheduleTexts.Number(student.PlannedHours))</span></td>
+                            <td data-priority="medium" class="secondary nowrap">@WhenOf(student.LastLessonUtc)</td>
+                            <td data-priority="low" class="secondary nowrap">@WhenOf(student.NextLessonUtc)</td>
+                            @if (IsFree)
+                            {
+                                <td><button class="button secondary small" type="button" disabled="@_isBusy" @onclick="() => TakeAsync(current)">@L["MyStudents.Take"]</button></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<PracticeStudentItem>? _students;
+    private string _search = string.Empty;
+    private bool? _read;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets which students are listed: free for those without an instructor.</summary>
+    [SupplyParameterFromQuery(Name = "list")]
+    public string? List { get; set; }
+
+    private bool IsFree => List == "free";
+
+    private List<PracticeStudentItem> Shown => [.. (_students ?? [])
+        .Where(student => string.IsNullOrWhiteSpace(_search)
+            || student.StudentName?.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase) == true
+            || student.ContractNumber?.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase) == true)];
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_read == IsFree)
+            return;
+
+        _read = IsFree;
+        _students = null;
+        _failure = null;
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            var isFree = IsFree;
+            _students = await CreateApi().Api.V1.DrivingPractice.Students.GetAsync(request => request.QueryParameters.WithoutInstructor = isFree) ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Open(bool free) => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("list", free ? "free" : null));
+
+    private void OpenStudent(PracticeStudentItem student)
+    {
+        if (!IsFree)
+            Navigation.NavigateTo($"my-students/{student.ContractId}");
+    }
+
+    private async Task TakeAsync(PracticeStudentItem student)
+    {
+        if (student.ContractId is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.DrivingPractice.Contracts[contractId].Take.PostAsync();
+            Navigation.NavigateTo($"my-students/{contractId}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : "—";
+}

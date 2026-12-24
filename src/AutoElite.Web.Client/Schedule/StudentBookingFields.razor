@@ -1,0 +1,164 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The fields that book a driving lesson for a student: the student with the hours they have done, a comment to them,
+    and a notice when the lesson goes past a limit of the school, which holds students back but not the staff. An
+    instructor chooses among their own students and those without an instructor; the office finds a student by name.
+*@
+@if (IsStaff)
+{
+    <ContractPicker Label="@L["Students.Student"]" Selected="_contract" SelectedChanged="contract => ChooseAsync(contract?.Id, contract)"
+                    Fits="Fits" Line="ContractLine" />
+}
+else
+{
+    <label class="label" for="booking-student">@L["Students.Student"]</label>
+    <select id="booking-student" class="field" value="@Draft.ContractId" @onchange="change => ChooseAsync(Guid.TryParse(change.Value as string, out var id) ? id : null, null)">
+        <option value="">@(IsOptional ? L["Schedule.WithoutStudent"] : L["Schedule.ChooseStudent"])</option>
+        @foreach (var student in _students.Where(student => FitsVehicle(student.Category, student.Transmission)))
+        {
+            <option value="@student.ContractId">@student.StudentName</option>
+        }
+    </select>
+}
+@if (_practice?.Hours is { } hours)
+{
+    <p class="caption">@HoursLine(hours)</p>
+}
+@if (Draft.ContractId is not null)
+{
+    <label class="label" for="booking-comment">@L["Schedule.CommentToStudent"]</label>
+    <input id="booking-comment" class="field" maxlength="500" placeholder="@L["Schedule.CommentHint"]" @bind="Draft.Comment" @bind:event="oninput" />
+}
+@if (!string.IsNullOrWhiteSpace(_notice))
+{
+    <p class="note warning" role="status">@_notice @L["Schedule.OverLimit"]</p>
+}
+
+@code {
+    private List<PracticeStudentItem> _students = [];
+    private ContractListItem? _contract;
+    private ContractPractice? _practice;
+    private string? _notice;
+    private (Guid?, Guid?, DateTimeOffset?, DateTimeOffset?) _checked;
+
+    /// <summary>Gets or sets what is entered.</summary>
+    [Parameter, EditorRequired]
+    public StudentBooking Draft { get; set; } = new();
+
+    /// <summary>Gets or sets a value indicating whether the user works in the office.</summary>
+    [Parameter]
+    public bool IsStaff { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the student may be left out, as in a new free window.</summary>
+    [Parameter]
+    public bool IsOptional { get; set; }
+
+    /// <summary>Gets or sets the instructor of the lesson.</summary>
+    [Parameter]
+    public Guid? InstructorId { get; set; }
+
+    /// <summary>Gets or sets the licence category of the vehicle, which the contract must be of.</summary>
+    [Parameter]
+    public LicenseCategory? Category { get; set; }
+
+    /// <summary>Gets or sets the gearbox of the vehicle, which the contract must be of.</summary>
+    [Parameter]
+    public Transmission? Transmission { get; set; }
+
+    /// <summary>Gets or sets the start of the lesson.</summary>
+    [Parameter]
+    public DateTimeOffset? Start { get; set; }
+
+    /// <summary>Gets or sets the end of the lesson.</summary>
+    [Parameter]
+    public DateTimeOffset? End { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsStaff)
+            return;
+
+        try
+        {
+            var students = CreateApi().Api.V1.DrivingPractice.Students;
+            var own = students.GetAsync();
+            var free = students.GetAsync(request => request.QueryParameters.WithoutInstructor = true);
+            _students = [.. (await own ?? []).Concat(await free ?? []).DistinctBy(student => student.ContractId)
+                .OrderBy(student => student.StudentName, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The list stays empty; the form then says that a student has to be chosen.
+        }
+    }
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => CheckAsync();
+
+    private async Task ChooseAsync(Guid? contractId, ContractListItem? contract)
+    {
+        _contract = contract;
+        Draft.ContractId = contractId;
+        _practice = null;
+        await CheckAsync();
+        if (contractId is not { } id)
+            return;
+
+        try
+        {
+            var practice = await CreateApi().Api.V1.DrivingPractice.Contracts[id].GetAsync();
+            if (Draft.ContractId == id)
+                _practice = practice;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The hours only help to choose; the lesson is booked without them.
+        }
+    }
+
+    // Asks whether the lesson goes past a limit, once for each student and time.
+    private async Task CheckAsync()
+    {
+        var asked = (Draft.ContractId, InstructorId, Start, End);
+        if (asked == _checked)
+            return;
+
+        _checked = asked;
+        _notice = null;
+        if (asked is not ({ } contractId, { } instructorId, { } start, { } end) || end <= start)
+            return;
+
+        try
+        {
+            var notice = await CreateApi().Api.V1.DrivingPractice.Contracts[contractId].BookingNotice.GetAsync(request =>
+            {
+                request.QueryParameters.InstructorId = instructorId;
+                request.QueryParameters.StartUtc = start;
+                request.QueryParameters.EndUtc = end;
+            });
+            if (_checked == asked)
+                _notice = notice?.Text;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // The notice does not stop the booking; the API checks the rest when it is made.
+        }
+    }
+
+    private bool Fits(ContractListItem contract) => FitsVehicle(contract.Category, contract.Transmission);
+
+    private bool FitsVehicle(LicenseCategory? category, Transmission? transmission) =>
+        (Category is null || category == Category) && (Transmission is null || transmission == Transmission);
+
+    private string ContractLine(ContractListItem contract) =>
+        $"{string.Format(CultureInfo.CurrentCulture, L["Students.Number"], contract.Number)} · {contract.CourseName}";
+
+    private string HoursLine(PracticeHoursItem hours) => string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursDriven"],
+        ScheduleTexts.Number(hours.Driven), ScheduleTexts.Number(hours.Planned), ScheduleTexts.Number(hours.Left));
+}

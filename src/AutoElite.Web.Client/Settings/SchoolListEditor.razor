@@ -8,19 +8,23 @@
     A list of the school with its items in the order the forms show them. The order changes by dragging an item by its
     handle; each change is saved at once. A built-in item can be renamed, and gets its standard name back when the name
     is cleared; an item that records use can only be hidden, so that they keep it while new records no longer offer it.
-    The system item that the website's form sets itself can only be renamed.
+    The system item that the website's form sets itself can only be renamed. The driving skills are also edited in the
+    settings of the practice, as one of its cards.
 *@
-<a class="settings-back caption" href="settings/lists">‹ @L.SectionName(SettingsSection.Lists)</a>
+@if (!IsEmbedded)
+{
+    <a class="settings-back caption" href="settings/lists">‹ @L.SectionName(SettingsSection.Lists)</a>
 
-<div class="settings-head">
-    <div>
-        @if (List is { } list)
-        {
-            <h2>@L.ListName(list)</h2>
-            <p>@L.ListLead(list)</p>
-        }
+    <div class="settings-head">
+        <div>
+            @if (List is { } list)
+            {
+                <h2>@L.ListName(list)</h2>
+                <p>@L.ListLead(list)</p>
+            }
+        </div>
     </div>
-</div>
+}
 
 @if (List is not { } shown)
 {
@@ -37,10 +41,15 @@ else if (_items is null)
 else
 {
     <section class="card list-editor">
+        @if (IsEmbedded)
+        {
+            <h3>@L.ListName(shown)</h3>
+            <p class="caption">@L.ListLead(shown)</p>
+        }
         <div class="list-row head">
             <span></span>
             <span>@L["Lists.Name"]</span>
-            <span>@L["Lists.Used"]</span>
+            <span>@(shown == SchoolList.DrivingSkills ? L["Lists.Graded"] : L["Lists.Used"])</span>
             <span></span>
         </div>
         @foreach (var item in _items)
@@ -131,6 +140,10 @@ else
     /// <summary>Gets or sets the list, the name of a <see cref="SchoolList"/>.</summary>
     [Parameter, EditorRequired]
     public string ListName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the list is a card of another section rather than a page of its own.</summary>
+    [Parameter]
+    public bool IsEmbedded { get; set; }
 
     // The list the page edits, or null when the address names no list.
     private SchoolList? List => Enum.TryParse<SchoolList>(ListName, out var list) && Enum.IsDefined(list) ? list : null;

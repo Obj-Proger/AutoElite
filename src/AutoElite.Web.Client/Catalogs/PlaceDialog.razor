@@ -1,0 +1,203 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Adding a place where driving lessons start, or changing one: a training ground or a meeting point, its name, the
+    branch it serves, its address, a link to a map and how to find it. A place in use is closed here, so that it is no
+    longer offered, and opened again.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Place is null ? L["Places.NewTitle"] : L["Places.EditTitle"])" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        <span class="label">@L["Places.Kind"]</span>
+        <div class="segments stretch" role="group" aria-label="@L["Places.Kind"]">
+            <button type="button" aria-pressed="@(_draft.Kind == PlaceKind.MeetingPoint ? "true" : "false")" @onclick="() => _draft.Kind = PlaceKind.MeetingPoint">@L["PlaceKind.MeetingPoint"]</button>
+            <button type="button" aria-pressed="@(_draft.Kind == PlaceKind.TrainingGround ? "true" : "false")" @onclick="() => _draft.Kind = PlaceKind.TrainingGround">@L["PlaceKind.TrainingGround"]</button>
+        </div>
+
+        <label class="label" for="place-name">@L["Places.Name"]</label>
+        <InputText id="place-name" class="field" autocomplete="off" placeholder="@L["Places.NameHint"]" @bind-Value="_draft.Name" />
+
+        <label class="label" for="place-branch">@L["NewLead.Branch"]</label>
+        <select id="place-branch" class="field" value="@_draft.BranchId" @onchange="change => _draft.BranchId = GuidOf(change)">
+            <option value="">@L["Places.AllBranches"]</option>
+            @foreach (var branch in Branches.Where(branch => branch.IsActive != false || branch.Id == _draft.BranchId))
+            {
+                <option value="@branch.Id">@branch.Name</option>
+            }
+        </select>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="place-city">@L["Branches.City"]</label>
+                <InputText id="place-city" class="field" autocomplete="address-level2" @bind-Value="_draft.City" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="place-street">@L["Branches.Street"]</label>
+                <InputText id="place-street" class="field" autocomplete="street-address" @bind-Value="_draft.Street" />
+            </div>
+        </div>
+
+        <label class="label" for="place-map">@L["Places.MapLink"]</label>
+        <InputText id="place-map" class="field" type="url" inputmode="url" placeholder="https://" @bind-Value="_draft.MapLink" />
+
+        <label class="label" for="place-description">@L["Courses.Description"]</label>
+        <InputTextArea id="place-description" class="field area" rows="3" placeholder="@L["Places.DescriptionHint"]" @bind-Value="_draft.Description" />
+
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Place is not null)
+            {
+                <span class="dialog-aside">
+                    <button class="link-button @(IsActive ? "danger" : null)" type="button" disabled="@_isBusy" @onclick="SwitchAsync">
+                        @(IsActive ? L["Places.ClosePlace"] : L["Groups.Reopen"])
+                    </button>
+                </span>
+            }
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Place is null ? L["Places.CreateSubmit"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private string? _missing;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the place to change, or <see langword="null"/> to add a new one.</summary>
+    [Parameter]
+    public PlaceItem? Place { get; set; }
+
+    /// <summary>Gets or sets the branches of the school, for the choice of the branch of the place.</summary>
+    [Parameter]
+    public IReadOnlyList<BranchItem> Branches { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the place is saved, closed or opened again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private bool IsActive => Place?.IsActive != false;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Every opening starts from the place as it stands, or from a clean form in the city of the only branch.
+        if (IsOpen && !_wasOpen)
+        {
+            _missing = null;
+            _failure = null;
+            var active = Branches.Where(branch => branch.IsActive != false).ToList();
+            var only = active.Count == 1 ? active[0] : null;
+            _draft.Kind = Place?.Kind ?? PlaceKind.MeetingPoint;
+            _draft.MapLink = Place?.MapLink ?? string.Empty;
+            _draft.Name = Place?.Name ?? string.Empty;
+            _draft.BranchId = Place?.BranchId ?? only?.Id;
+            _draft.City = Place?.City ?? only?.City ?? string.Empty;
+            _draft.Street = Place?.Street ?? string.Empty;
+            _draft.Description = Place?.Description ?? string.Empty;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private async Task SaveAsync()
+    {
+        _missing = string.IsNullOrWhiteSpace(_draft.Name) ? L["Places.MissingName"].Value
+            : string.IsNullOrWhiteSpace(_draft.City) || string.IsNullOrWhiteSpace(_draft.Street) ? L["Branches.MissingAddress"].Value
+            : null;
+        if (_missing is not null)
+            return;
+
+        await RunAsync(places =>
+        {
+            var description = string.IsNullOrWhiteSpace(_draft.Description) ? null : _draft.Description.Trim();
+            var mapLink = string.IsNullOrWhiteSpace(_draft.MapLink) ? null : _draft.MapLink.Trim();
+            if (Place?.Id is { } placeId)
+            {
+                return places[placeId].PutAsync(new UpdatePlaceCommand
+                {
+                    PlaceId = placeId,
+                    Kind = _draft.Kind,
+                    Name = _draft.Name.Trim(),
+                    BranchId = _draft.BranchId,
+                    City = _draft.City.Trim(),
+                    Street = _draft.Street.Trim(),
+                    MapLink = mapLink,
+                    Description = description
+                });
+            }
+
+            return places.PostAsync(new CreatePlaceCommand
+            {
+                Kind = _draft.Kind,
+                Name = _draft.Name.Trim(),
+                BranchId = _draft.BranchId,
+                City = _draft.City.Trim(),
+                Street = _draft.Street.Trim(),
+                MapLink = mapLink,
+                Description = description
+            });
+        });
+    }
+
+    // Closes the place, or opens it again; lessons planned there stay as they are.
+    private Task SwitchAsync() => Place?.Id is { } placeId
+        ? RunAsync(places => IsActive ? places[placeId].Deactivate.PostAsync() : places[placeId].Reactivate.PostAsync())
+        : Task.CompletedTask;
+
+    private async Task RunAsync(Func<AutoElite.Client.Api.Api.V1.Places.PlacesRequestBuilder, Task> change)
+    {
+        _failure = null;
+        _isBusy = true;
+        try
+        {
+            await change(CreateApi().Api.V1.Places);
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private static Guid? GuidOf(ChangeEventArgs change) => Guid.TryParse(change.Value?.ToString(), out var id) ? id : null;
+
+    private sealed class Draft
+    {
+        public PlaceKind Kind { get; set; }
+
+        public string MapLink { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+
+        public Guid? BranchId { get; set; }
+
+        public string City { get; set; } = string.Empty;
+
+        public string Street { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,223 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    How a driving lesson went: the hours, the mileage of the car if the instructor writes it down, the grades of the
+    skills with an eye or a lock that tells whether the student sees them, a note to the student and one the student never
+    sees. Pressing the eye or the lock changes what the student sees of that skill from now on. If the student did not
+    come, only the notes are kept.
+*@
+<EditForm class="form" Model="_draft" OnSubmit="CompleteAsync">
+    <div class="person-line">
+        <Avatar Name="@(Booking.StudentName ?? string.Empty)" PhotoId="Booking.StudentPhotoDocumentId" />
+        <div class="person-text">
+            <strong>@Booking.StudentName</strong>
+            <span class="caption">@When</span>
+        </div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(_lastNote))
+    {
+        <p class="note quiet" role="note">@string.Format(CultureInfo.CurrentCulture, L["Schedule.LastColleagueNote"], _lastNote)</p>
+    }
+    <div class="form-grid">
+        <div class="form-cell">
+            <label class="label" for="slot-hours">@L["Schedule.ActualHours"]</label>
+            <InputNumber id="slot-hours" class="field" min="0.25" max="12" step="0.25" @bind-Value="_draft.Hours" />
+        </div>
+        <div class="form-cell">
+            <label class="label" for="slot-odometer">@L["Schedule.Odometer"]</label>
+            <InputNumber id="slot-odometer" class="field" min="0" placeholder="@L["Schedule.Optional"]" @bind-Value="_draft.Odometer" />
+        </div>
+    </div>
+
+    @if (_skills.Count > 0)
+    {
+        <div class="skills-head">
+            <strong>@L["Schedule.Skills"]</strong>
+            <span class="caption"><Icon Name="eye" Class="small" /> @L["Schedule.SeenByStudent"] · <Icon Name="lock" Class="small" /> @L["Schedule.SeenByStaff"]</span>
+        </div>
+        <ul class="plain-list skills">
+            @foreach (var skill in _skills)
+            {
+                var id = skill.SkillId!.Value;
+                var isOpen = _open.Contains(id);
+                <li class="line-item">
+                    <span class="line-main">@skill.Name</span>
+                    <span class="segments compact" role="group" aria-label="@skill.Name">
+                        @for (var value = 1; value <= 5; value++)
+                        {
+                            var grade = value;
+                            <button type="button" aria-pressed="@(_grades.GetValueOrDefault(id) == grade ? "true" : "false")" @onclick="() => Grade(id, grade)">@grade</button>
+                        }
+                    </span>
+                    <button class="icon-button skill-access @(isOpen ? "open" : null)" type="button" aria-pressed="@(isOpen ? "true" : "false")"
+                            aria-label="@string.Format(CultureInfo.CurrentCulture, L["Schedule.ShowSkill"], skill.Name)"
+                            title="@(isOpen ? L["Schedule.SeenByStudent"] : L["Schedule.SeenByStaff"])" @onclick="() => Toggle(id)">
+                        <Icon Name="@(isOpen ? "eye" : "lock")" Class="small" />
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+
+    <label class="label" for="slot-note">@L["Schedule.NoteToStudent"]</label>
+    <InputTextArea id="slot-note" class="field area short" rows="2" maxlength="2000" @bind-Value="_draft.Note" />
+    <label class="label" for="slot-colleagues">@L["Schedule.NoteToColleagues"]</label>
+    <InputTextArea id="slot-colleagues" class="field area short" rows="2" maxlength="2000" @bind-Value="_draft.ColleagueNote" />
+
+    @if (_missing is not null)
+    {
+        <p class="error" role="alert">@_missing</p>
+    }
+    <Problems Failure="_failure" />
+    <div class="dialog-actions">
+        <span class="dialog-aside">
+            @if (_isNoShowAsked)
+            {
+                <span class="secondary">@L["Schedule.NoShowSure"]</span>
+                <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="NoShowAsync">@L["Schedule.NoShowYes"]</button>
+            }
+            else
+            {
+                <button class="link-button danger" type="button" @onclick="() => _isNoShowAsked = true">@L["Schedule.NoShow"]</button>
+            }
+        </span>
+        <button class="button secondary" type="button" @onclick="OnCancel">@L["LeadCard.Cancel"]</button>
+        <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CompleteSubmit"]</button>
+    </div>
+</EditForm>
+
+@code {
+    private readonly Draft _draft = new();
+    private readonly Dictionary<Guid, int> _grades = [];
+    private readonly HashSet<Guid> _open = [];
+    private List<SkillProgressItem> _skills = [];
+    private string? _lastNote;
+    private string? _missing;
+    private bool _isNoShowAsked;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the slot of the lesson.</summary>
+    [Parameter, EditorRequired]
+    public DrivingSlotItem Slot { get; set; } = new();
+
+    /// <summary>Gets or sets the booking of the student.</summary>
+    [Parameter, EditorRequired]
+    public DrivingBookingItem Booking { get; set; } = new();
+
+    /// <summary>Gets or sets when the lesson was, as the dialog writes it.</summary>
+    [Parameter]
+    public string? When { get; set; }
+
+    /// <summary>Gets or sets what is told when the form is left without saving.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>Gets or sets what is told once the lesson is recorded.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _draft.Hours = Slot is { StartUtc: { } start, EndUtc: { } end } ? Math.Round((decimal)(end - start).TotalHours, 2) : null;
+        if (Booking.ContractId is not { } contractId)
+            return;
+
+        try
+        {
+            var contract = CreateApi().Api.V1.DrivingPractice.Contracts[contractId];
+            var skills = contract.Skills.GetAsync();
+            var lessons = contract.Lessons.GetAsync();
+            _skills = [.. (await skills ?? []).Where(skill => skill.SkillId is not null)];
+            _open.UnionWith(_skills.Where(skill => skill.IsOpen == true).Select(skill => skill.SkillId!.Value));
+            _lastNote = (await lessons ?? [])
+                .Where(lesson => lesson.Booking?.Id != Booking.Id && !string.IsNullOrWhiteSpace(lesson.Booking?.ColleagueNote))
+                .MaxBy(lesson => lesson.Slot?.StartUtc)?.Booking?.ColleagueNote;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    // A grade chosen again is taken back, since a skill that was not practised stays without one.
+    private void Grade(Guid skillId, int grade)
+    {
+        if (_grades.GetValueOrDefault(skillId) == grade)
+            _grades.Remove(skillId);
+        else
+            _grades[skillId] = grade;
+    }
+
+    private void Toggle(Guid skillId)
+    {
+        if (!_open.Remove(skillId))
+            _open.Add(skillId);
+    }
+
+    private Task CompleteAsync()
+    {
+        _missing = _draft.Hours is not { } hours || hours <= 0 || hours > 12 || decimal.Round(hours, 2) != hours
+            ? L["Schedule.HoursRange"].Value
+            : null;
+        if (_missing is not null)
+            return Task.CompletedTask;
+
+        // The access is sent only when it changed, so that another instructor's change is not undone.
+        var opened = _skills.Where(skill => skill.IsOpen == true).Select(skill => skill.SkillId!.Value).ToHashSet();
+
+        return RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].Complete.PostAsync(new CompleteDrivingLessonCommand
+        {
+            SlotId = id,
+            ActualHours = (double)_draft.Hours!.Value,
+            Grades = [.. _grades.Select(pair => new SkillGradeInput { SkillId = pair.Key, Grade = pair.Value })],
+            Note = Blank(_draft.Note),
+            ColleagueNote = Blank(_draft.ColleagueNote),
+            OdometerKm = _draft.Odometer,
+            OpenSkillIds = _open.SetEquals(opened) ? null : [.. _open.Select(skill => (Guid?)skill)]
+        }));
+    }
+
+    private Task NoShowAsync() => RunAsync(id => CreateApi().Api.V1.DrivingSlots[id].NoShow.PostAsync(
+        new MarkDrivingNoShowCommand { SlotId = id, Note = Blank(_draft.Note), ColleagueNote = Blank(_draft.ColleagueNote) }));
+
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (Slot.Id is not { } id)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(id);
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private sealed class Draft
+    {
+        public decimal? Hours { get; set; }
+
+        public int? Odometer { get; set; }
+
+        public string Note { get; set; } = string.Empty;
+
+        public string ColleagueNote { get; set; } = string.Empty;
+    }
+}

@@ -1,0 +1,33 @@
+@using System.Globalization
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject IStringLocalizer<WebTexts> L
+
+@* The driving hours of a contract: done, booked, burned by missed lessons, and left. *@
+<dl class="hour-numbers">
+    <div>
+        <dt>@L["Practice.Driven"]</dt>
+        <dd>@ScheduleTexts.Number(Hours.Driven) <span class="caption">@string.Format(CultureInfo.CurrentCulture, L["Practice.OfPlanned"], ScheduleTexts.Number(Hours.Planned))</span></dd>
+    </div>
+    <div>
+        <dt>@L["Practice.Booked"]</dt>
+        <dd>@ScheduleTexts.Number(Hours.Booked)</dd>
+    </div>
+    @if (Hours.Burned is > 0)
+    {
+        <div class="burned">
+            <dt>@L["Practice.Burned"]</dt>
+            <dd>@ScheduleTexts.Number(Hours.Burned)</dd>
+        </div>
+    }
+    <div class="left">
+        <dt>@L["Practice.Left"]</dt>
+        <dd>@ScheduleTexts.Number(Hours.Left)</dd>
+    </div>
+</dl>
+
+@code {
+    /// <summary>Gets or sets the hours.</summary>
+    [Parameter, EditorRequired]
+    public PracticeHoursItem Hours { get; set; } = new();
+}

@@ -1,0 +1,240 @@
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The driving of a contract: the hours done, booked, burned and left, the own instructor, the lessons that cost the
+    student something, and what the student waits for. The office changes the instructor here and gives the hours of a
+    missed lesson back, with the reason. The student sees the same on their own page and changes the instructor if the
+    school allows it.
+*@
+@if (_practice is { } practice)
+{
+    <section class="card">
+        <div class="card-heading">
+            <h2 class="title">@L["StudentCard.Driving"]</h2>
+            @if (CanChangeInstructor)
+            {
+                <button class="link-button" type="button" @onclick="() => _isChoosing = true">@InstructorLine</button>
+            }
+            else
+            {
+                <span class="caption">@InstructorLine</span>
+            }
+        </div>
+        @if (practice.Hours is { } hours)
+        {
+            <PracticeHours Hours="hours" />
+        }
+        @if (_missed.Count > 0 || practice.Waiting is not null || LastChange is not null)
+        {
+            <ul class="plain-list">
+                @foreach (var missed in _missed)
+                {
+                    var lesson = missed;
+                    <li class="line-item fixed">
+                        <span class="place-icon @(missed.Booking?.ForgivenAtUtc is null ? "danger" : null)"><Icon Name="calendar-x" Class="small" /></span>
+                        <span class="cell-text line-main">
+                            <strong>@MissedTitle(missed)</strong>
+                            <span class="caption">@MissedLine(missed)</span>
+                        </span>
+                        @if (_canManage && missed.Booking is { } booking && MissedLessons.CanForgive(booking))
+                        {
+                            <button class="button secondary small" type="button" @onclick="() => Forgive(lesson)">@(booking.BurnedHours is > 0 ? L["Schedule.Forgive"] : L["Schedule.ForgiveService"])</button>
+                        }
+                    </li>
+                }
+                @if (practice.Waiting is { } waiting)
+                {
+                    <li class="line-item fixed">
+                        <span class="place-icon"><Icon Name="clock" Class="small" /></span>
+                        <span class="cell-text line-main">
+                            <strong>@L["Waiting.Title"]</strong>
+                            <span class="caption">@PracticeTexts.WaitingFor(L, waiting)</span>
+                        </span>
+                        @if (waiting.Offer is not null)
+                        {
+                            <span class="badge accent">@L["Waiting.Offered"]</span>
+                        }
+                    </li>
+                }
+                @if (LastChange is { } change)
+                {
+                    <li class="line-item fixed">
+                        <span class="place-icon"><Icon Name="arrow-right-left" Class="small" /></span>
+                        <span class="cell-text line-main">
+                            <strong>@(change.InstructorName is { Length: > 0 } name ? string.Format(CultureInfo.CurrentCulture, L["OwnInstructor.Changed"], ScheduleTexts.ShortName(name)) : L["OwnInstructor.Released"])</strong>
+                            <span class="caption">@Join(WhenOf(change.ChangedAtUtc), change.ChangedByName, change.Reason)</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <InstructorDialog IsOpen="_isChoosing" Practice="practice" OnClose="() => _isChoosing = false" OnSaved="ChangedAsync" />
+
+    <Dialog IsOpen="_forgiven is not null" Title="@L["Schedule.ForgiveTitle"]" OnClose="() => _forgiven = null">
+        <div class="form">
+            <p>@(_forgiven is null ? null : Join(MissedTitle(_forgiven), _forgiven.Booking is null ? null : MissedLessons.Consequence(L, _forgiven.Booking)))</p>
+            <label class="label" for="forgive-reason">@L["StudentCard.Reason"]</label>
+            <textarea id="forgive-reason" class="field area" rows="3" maxlength="500" @bind="_reason" @bind:event="oninput"></textarea>
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                <button class="button secondary" type="button" @onclick="() => _forgiven = null">@L["LeadCard.Cancel"]</button>
+                <button class="button" type="button" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_reason))" @onclick="ForgiveAsync">@L["Schedule.Forgive"]</button>
+            </div>
+        </div>
+    </Dialog>
+}
+
+@code {
+    // Older instructor changes are of no use on the card.
+    private static readonly TimeSpan _changeShown = TimeSpan.FromDays(60);
+
+    private ContractPractice? _practice;
+    private List<DrivingScheduleItem> _missed = [];
+    private DrivingScheduleItem? _forgiven;
+    private Guid? _read;
+    private string _reason = string.Empty;
+    private bool _isChoosing;
+
+    // Whether the user changes the instructor and gives hours back for the office.
+    private bool _canManage;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the contract whose driving is shown.</summary>
+    [Parameter, EditorRequired]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the student looks at their own driving.</summary>
+    [Parameter]
+    public bool IsStudent { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the contract is active, so that its instructor can be changed.</summary>
+    [Parameter]
+    public bool IsActive { get; set; } = true;
+
+    /// <summary>Gets or sets what is told once the instructor is changed or hours are given back.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool CanChangeInstructor => IsActive && (_canManage || (IsStudent && _practice?.StudentChangesInstructor == true));
+
+    private string InstructorLine => _practice?.OwnInstructor?.Name is { Length: > 0 } name
+        ? string.Format(CultureInfo.CurrentCulture, L["Practice.Instructor"], ScheduleTexts.ShortName(name))
+        : CanChangeInstructor ? L["OwnInstructor.Choose"] : L["Practice.NoInstructor"];
+
+    // The first instructor of the student is no change worth telling of.
+    private InstructorChangeItem? LastChange => _practice?.InstructorChanges is { Count: > 1 } changes
+        && changes[0].ChangedAtUtc > Time.GetUtcNow() - _changeShown ? changes[0] : null;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_read == ContractId)
+            return;
+
+        _read = ContractId;
+        _practice = null;
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _canManage = (user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager)) && user.Holds(Permission.ManageDrivingBookings);
+        await ReadAsync();
+    }
+
+    // A failure leaves the card out: the page tells the rest without it.
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var contract = CreateApi().Api.V1.DrivingPractice.Contracts[ContractId];
+            var lessons = contract.Lessons.GetAsync();
+            _practice = await contract.GetAsync();
+            _missed = [.. (await lessons ?? []).Select(lesson => new DrivingScheduleItem { Slot = lesson.Slot, Booking = lesson.Booking })
+                .Where(lesson => lesson.Booking is { } booking && MissedLessons.IsMissed(booking))
+                .OrderByDescending(lesson => lesson.Slot?.StartUtc)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _practice = null;
+        }
+    }
+
+    private void Forgive(DrivingScheduleItem lesson)
+    {
+        _forgiven = lesson;
+        _reason = string.Empty;
+        _failure = null;
+    }
+
+    private async Task ForgiveAsync()
+    {
+        if (_forgiven is not { Slot.Id: { } slotId, Booking.Id: { } bookingId })
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.DrivingSlots[slotId].Bookings[bookingId].Forgive.PostAsync(
+                new ForgiveMissedLessonCommand { SlotId = slotId, BookingId = bookingId, Reason = _reason.Trim() });
+            _forgiven = null;
+            await ChangedAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ChangedAsync()
+    {
+        _isChoosing = false;
+        await ReadAsync();
+        await OnChanged.InvokeAsync();
+    }
+
+    private string MissedTitle(DrivingScheduleItem lesson)
+    {
+        var day = lesson.Slot?.StartUtc is { } start
+            ? TimeZoneInfo.ConvertTime(start, Time.LocalTimeZone).ToString("ddd d MMMM", CultureInfo.CurrentCulture)
+            : string.Empty;
+
+        return lesson.Booking is null ? day : $"{day}, {MissedLessons.Name(L, lesson.Booking).ToLower(CultureInfo.CurrentCulture)}";
+    }
+
+    // Such as «за 5 ч · Заболела · сгорело 1,5 ч».
+    private string MissedLine(DrivingScheduleItem lesson)
+    {
+        if (lesson.Booking is not { } booking)
+            return string.Empty;
+
+        var ahead = booking.CancelledAtUtc is { } cancelled && lesson.Slot?.StartUtc is { } start && start > cancelled
+            ? string.Format(CultureInfo.CurrentCulture, L["Practice.Ahead"], SpanText(start - cancelled))
+            : null;
+
+        return Join(ahead, booking.CancellationReason, MissedLessons.Consequence(L, booking), booking.ForgivenessReason);
+    }
+
+    private string SpanText(TimeSpan span) => span.TotalHours >= 1
+        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], Math.Floor(span.TotalHours).ToString(CultureInfo.CurrentCulture))
+        : L.Minutes(Math.Max(1, (int)span.TotalMinutes));
+
+    private string WhenOf(DateTimeOffset? moment) => moment is { } value ? Moments.Short(L, value, Time) : string.Empty;
+
+    private static string Join(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+}

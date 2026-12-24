@@ -1,5 +1,6 @@
 using System.Globalization;
 using AutoElite.Client.Api.Models;
+using AutoElite.Web.Theory;
 using Microsoft.Extensions.Localization;
 
 namespace AutoElite.Web.Schedule;
@@ -10,55 +11,80 @@ internal static class ScheduleTexts
     // An exam has a start but no end; the week shows it as an hour, which is about as long as one lasts.
     private static readonly TimeSpan _examLength = TimeSpan.FromHours(1);
 
-    /// <summary>Gives a driving slot as an entry: the student who booked it, or that it is free or withdrawn.</summary>
+    /// <summary>Gives a driving slot as an entry: the student who booked it, or that it is free.</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="item">The slot with the booking that holds it.</param>
     /// <param name="zone">The time zone of the user.</param>
     /// <param name="now">The current moment.</param>
     /// <returns>
-    /// The entry, or <see langword="null"/> if the slot has no times or is a free slot that passed with nobody booked,
-    /// which is nothing to look at.
+    /// The entry, or <see langword="null"/> if the slot has no times, was withdrawn, or passed with nobody booked, which is
+    /// nothing to look at.
     /// </returns>
     public static ScheduleEvent? FromDriving(IStringLocalizer<WebTexts> L, DrivingScheduleItem item, TimeZoneInfo zone, DateTimeOffset now)
     {
-        if (item.Slot is not { Id: { } id, StartUtc: { } start, EndUtc: { } end } slot)
+        if (item.Slot is not { Id: { } id, StartUtc: { } start, EndUtc: { } end } slot || slot.Status == DrivingSlotStatus.Withdrawn)
             return null;
 
         if (slot.Status == DrivingSlotStatus.Available && start <= now)
             return null;
 
         var booking = item.Booking;
-        var (title, state) = (slot.Status, booking?.Status) switch
+        var (state, detail) = (slot.Status, booking?.Status) switch
         {
-            (DrivingSlotStatus.Withdrawn, _) => (L["Schedule.Withdrawn"].Value, ScheduleState.Off),
-            (_, DrivingBookingStatus.NoShow) => (string.Format(CultureInfo.CurrentCulture, L["Schedule.NoShowOf"], booking.StudentName), ScheduleState.Off),
-            (DrivingSlotStatus.Completed, _) => (booking?.StudentName ?? string.Empty, ScheduleState.Done),
-            (DrivingSlotStatus.Booked, _) => (booking?.StudentName ?? string.Empty, ScheduleState.Planned),
-            _ => (L["Schedule.Free"].Value, ScheduleState.Free)
+            (_, DrivingBookingStatus.NoShow) => (ScheduleState.Off, L["Schedule.WasMissed"].Value),
+            (DrivingSlotStatus.Completed, _) => (ScheduleState.Done, DoneText(L, booking?.ActualHours)),
+            (DrivingSlotStatus.Booked, _) when end <= now => (ScheduleState.Awaiting, L["Schedule.ToRecord"].Value),
+            (DrivingSlotStatus.Booked, _) => (ScheduleState.Planned, slot.PlaceName),
+            _ when slot.HeldForStudentId is not null && slot.HeldUntilUtc > now => (ScheduleState.Free, L["Schedule.HeldForQueue"].Value),
+            _ => (ScheduleState.Free, slot.PlaceName)
         };
-        var line = Join(ShortName(slot.InstructorName), slot.VehiclePlate);
+        var free = L["Schedule.Free"].Value;
+        var title = state == ScheduleState.Free ? free : booking?.StudentName ?? string.Empty;
+        var person = ShortName(slot.InstructorName);
 
-        return new ScheduleEvent(ScheduleKind.Driving, id, Local(start, zone), Local(end, zone), title, line, state, slot.InstructorId, slot.BranchId);
+        return new ScheduleEvent(ScheduleKind.Driving, id, Local(start, zone), Local(end, zone), title,
+            Join(person, slot.VehiclePlate, detail), state, slot.InstructorId, slot.BranchId)
+        {
+            Heading = state == ScheduleState.Free ? free : FirstTwo(title),
+            Brief = state == ScheduleState.Free ? free.ToLower(CultureInfo.CurrentCulture) : LastName(title),
+            Detail = detail,
+            Person = person,
+            VehicleId = slot.VehicleId
+        };
     }
 
     /// <summary>Gives a theory lesson as an entry: its topic, its group and who gives it.</summary>
+    /// <param name="L">The texts of the site.</param>
     /// <param name="item">The lesson.</param>
     /// <param name="zone">The time zone of the user.</param>
+    /// <param name="now">The current moment.</param>
     /// <returns>The entry, or <see langword="null"/> if the lesson has no times.</returns>
-    public static ScheduleEvent? FromTheory(TheoryLessonItem item, TimeZoneInfo zone)
+    public static ScheduleEvent? FromTheory(IStringLocalizer<WebTexts> L, TheoryLessonItem item, TimeZoneInfo zone, DateTimeOffset now)
     {
         if (item is not { Id: { } id, StartUtc: { } start, EndUtc: { } end })
             return null;
 
-        var state = item.Status switch
+        var where = item.Format == LessonFormat.Online ? L.FormatName(LessonFormat.Online) : item.ClassroomName;
+        var (state, detail) = item.Status switch
         {
-            TheoryLessonStatus.Completed => ScheduleState.Done,
-            TheoryLessonStatus.Cancelled => ScheduleState.Off,
-            _ => ScheduleState.Planned
+            TheoryLessonStatus.Completed => (ScheduleState.Done, L["Schedule.WasHeld"].Value),
+            TheoryLessonStatus.Cancelled => (ScheduleState.Off, L["Schedule.WasCancelled"].Value),
+            _ when end <= now => (ScheduleState.Awaiting, L["Schedule.ToMark"].Value),
+            _ => (ScheduleState.Planned, where)
         };
+        var person = ShortName(item.InstructorName);
+        var topic = item.TopicTitle ?? string.Empty;
 
-        return new ScheduleEvent(ScheduleKind.Theory, id, Local(start, zone), Local(end, zone), item.TopicTitle ?? string.Empty,
-            Join(item.GroupName, ShortName(item.InstructorName)), state, item.InstructorId, item.BranchId);
+        return new ScheduleEvent(ScheduleKind.Theory, id, Local(start, zone), Local(end, zone), topic,
+            Join(item.GroupName, person), state, item.InstructorId, item.BranchId)
+        {
+            Heading = Join(item.GroupName, topic),
+            Brief = string.IsNullOrWhiteSpace(item.GroupName) ? topic : item.GroupName,
+            Detail = detail,
+            Person = person,
+            Classroom = item.Format == LessonFormat.Online ? null : item.ClassroomName,
+            AcademicHours = item.AcademicHours ?? 0
+        };
     }
 
     /// <summary>Gives an exam as an entry: its kind and its group; an exam with results counts as held.</summary>
@@ -77,8 +103,45 @@ internal static class ScheduleTexts
         var local = Local(start, zone);
 
         return new ScheduleEvent(ScheduleKind.Exam, id, local, local + _examLength, L.ExamName(item.Kind),
-            Join(item.GroupName, item.TestTemplateName), state, item.ResponsibleInstructorId, item.BranchId);
+            Join(item.GroupName, item.TestTemplateName), state, item.ResponsibleInstructorId, item.BranchId)
+        {
+            Brief = string.Format(CultureInfo.CurrentCulture, L["Schedule.ExamOf"], item.GroupName),
+            IsDrivingExam = item.Kind == ExamKind.Practice,
+            Detail = state == ScheduleState.Off ? L["Schedule.WasCancelled"].Value : item.GroupName
+        };
     }
+
+    /// <summary>Gives the class that colours an entry by its kind.</summary>
+    /// <param name="kind">The kind of the entry.</param>
+    /// <returns>The class.</returns>
+    public static string KindClass(ScheduleKind kind) => kind switch
+    {
+        ScheduleKind.Theory => "kind-theory",
+        ScheduleKind.Exam => "kind-exam",
+        _ => "kind-driving"
+    };
+
+    /// <summary>Gives the class that shows where an entry stands.</summary>
+    /// <param name="state">The state of the entry.</param>
+    /// <returns>The class.</returns>
+    public static string StateClass(ScheduleState state) => state switch
+    {
+        ScheduleState.Free => "free",
+        ScheduleState.Awaiting => "awaiting",
+        ScheduleState.Done => "done",
+        ScheduleState.Off => "off",
+        _ => "planned"
+    };
+
+    /// <summary>Gives everything a block may have no room for: the times, the name and the lines under it.</summary>
+    /// <param name="entry">The entry.</param>
+    /// <returns>The text.</returns>
+    public static string Tooltip(ScheduleEvent entry) => Join(Hours(entry.Start, entry.End), entry.Title, entry.Line);
+
+    /// <summary>Gives hours as a number, such as «1,5».</summary>
+    /// <param name="hours">The hours.</param>
+    /// <returns>The number.</returns>
+    public static string Number(double? hours) => (hours ?? 0).ToString("0.##", CultureInfo.CurrentCulture);
 
     /// <summary>Names an exam by its kind.</summary>
     /// <param name="L">The texts of the site.</param>
@@ -122,20 +185,6 @@ internal static class ScheduleTexts
         _ => L["TheoryLessonStatus.Scheduled"]
     };
 
-    /// <summary>Gives the name of a driving skill that an instructor grades after a lesson.</summary>
-    /// <param name="L">The texts of the site.</param>
-    /// <param name="skill">The skill.</param>
-    /// <returns>The name.</returns>
-    public static string SkillName(this IStringLocalizer<WebTexts> L, DrivingSkill? skill) => skill switch
-    {
-        DrivingSkill.VehicleControl => L["Skill.VehicleControl"],
-        DrivingSkill.GearShifting => L["Skill.GearShifting"],
-        DrivingSkill.Manoeuvring => L["Skill.Manoeuvring"],
-        DrivingSkill.TrafficRules => L["Skill.TrafficRules"],
-        DrivingSkill.Observation => L["Skill.Observation"],
-        _ => L["Skill.CityDriving"]
-    };
-
     /// <summary>Gives the tone of the badge of a state.</summary>
     /// <param name="state">The state.</param>
     /// <returns>The class of the badge.</returns>
@@ -144,6 +193,7 @@ internal static class ScheduleTexts
         ScheduleState.Done => "success",
         ScheduleState.Off => "muted",
         ScheduleState.Free => "accent",
+        ScheduleState.Awaiting => "warning",
         _ => string.Empty
     };
 
@@ -165,6 +215,16 @@ internal static class ScheduleTexts
     /// <returns>The times.</returns>
     public static string Hours(DateTime start, DateTime end) =>
         $"{start.ToString("t", CultureInfo.CurrentCulture)}–{end.ToString("t", CultureInfo.CurrentCulture)}";
+
+    private static string DoneText(IStringLocalizer<WebTexts> L, double? hours) => hours is null
+        ? L["Schedule.WasHeld"]
+        : string.Format(CultureInfo.CurrentCulture, L["Schedule.WasHeldFor"], Number(hours));
+
+    // The last and the first name, which is enough to know a student by in a block.
+    private static string FirstTwo(string fullName) =>
+        string.Join(' ', fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2));
+
+    private static string LastName(string fullName) => fullName.Split(' ', 2)[0];
 
     private static DateTime Local(DateTimeOffset moment, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(moment, zone).DateTime;
 

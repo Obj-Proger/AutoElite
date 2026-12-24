@@ -1,0 +1,430 @@
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.Kiota.Abstractions
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The typical week of a driving instructor: how long a lesson is, the car, the meeting place and the start times of each
+    day. The windows then open by themselves every night for as many days ahead as the school takes bookings. Before it is
+    saved the dialog tells how many windows open now and which stay closed, and why. Windows open already do not change.
+    The office makes the week of any instructor.
+*@
+<Dialog IsOpen="IsOpen" Class="wide" Title="@L["TypicalWeek.Title"]" OnClose="CloseAsync">
+    <div class="form">
+        @if (_isStaff)
+        {
+            <label class="label" for="week-instructor">@L["Schedule.Instructor"]</label>
+            <select id="week-instructor" class="field" value="@_instructorId" @onchange="ChooseInstructorAsync">
+                <option value="">@L["Schedule.ChooseInstructor"]</option>
+                @foreach (var instructor in Instructors)
+                {
+                    <option value="@instructor.Id">@instructor.Name</option>
+                }
+            </select>
+        }
+        @if (_isStaff && _instructorId is null)
+        {
+            <p class="secondary">@L["TypicalWeek.ChooseFirst"]</p>
+        }
+        else if (_isLoading)
+        {
+            <p class="secondary">@L["Layout.Loading"]</p>
+        }
+        else
+        {
+            <div class="form-grid thirds">
+                <div class="form-cell">
+                    <label class="label" for="week-length">@L["TypicalWeek.Length"]</label>
+                    <select id="week-length" class="field" value="@_minutes" @onchange="ChangeLengthAsync">
+                        @foreach (var minutes in _lengths.Append(_minutes).Distinct().Order())
+                        {
+                            <option value="@minutes">@LengthText(minutes)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-cell">
+                    <label class="label" for="week-vehicle">@L["Schedule.Vehicle"]</label>
+                    <select id="week-vehicle" class="field" value="@_vehicleId" @onchange="ChangeVehicleAsync">
+                        <option value="">@L["Schedule.ChooseVehicle"]</option>
+                        @foreach (var vehicle in _vehicles)
+                        {
+                            <option value="@vehicle.Id">@vehicle.Name · @vehicle.Plate</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-cell">
+                    <PlaceField @key="_instructorId" Draft="_place" IdPrefix="week" />
+                </div>
+            </div>
+
+            <ul class="plain-list week-days">
+                @foreach (var day in _days)
+                {
+                    var current = day;
+                    var name = DayName(day);
+                    <li class="line-item">
+                        <strong class="week-days-name">@name</strong>
+                        <span class="chips line-main">
+                            @foreach (var start in _windows[day])
+                            {
+                                var time = start;
+                                <button class="chip on" type="button" title="@L["TypicalWeek.Remove"]" @onclick="() => RemoveAsync(current, time)">
+                                    @start.ToString("t", CultureInfo.CurrentCulture)
+                                    <Icon Name="x" Class="small" />
+                                </button>
+                            }
+                            @if (_windows[day].Count == 0 && _adding != day)
+                            {
+                                <span class="caption">@L["TypicalWeek.DayOff"]</span>
+                            }
+                            @if (_adding == day)
+                            {
+                                <span class="inline">
+                                    <input class="field small" type="time" step="300" aria-label="@L["Schedule.Start"]" @bind="_newStart" />
+                                    <button class="button small" type="button" disabled="@(_newStart is null)" @onclick="AddAsync">@L["Lists.Add"]</button>
+                                    <button class="link-button" type="button" @onclick="() => _adding = null">@L["LeadCard.Cancel"]</button>
+                                </span>
+                            }
+                        </span>
+                        <span class="inline">
+                            <button class="icon-button" type="button" aria-label="@string.Format(CultureInfo.CurrentCulture, L["TypicalWeek.AddTo"], name)"
+                                    title="@L["TypicalWeek.Add"]" @onclick="() => StartAdding(current)">
+                                <Icon Name="plus" Class="small" />
+                            </button>
+                            <button class="icon-button" type="button" aria-label="@string.Format(CultureInfo.CurrentCulture, L["TypicalWeek.CopyOf"], name)"
+                                    title="@(_copied == day ? L["TypicalWeek.PasteHint"] : L["TypicalWeek.Copy"])" aria-pressed="@(_copied == day ? "true" : "false")"
+                                    disabled="@(_windows[day].Count == 0 && _copied is null)" @onclick="() => CopyAsync(current)">
+                                <Icon Name="@(_copied is null || _copied == day ? "copy" : "check")" Class="small" />
+                            </button>
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (_copied is { } source)
+            {
+                <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["TypicalWeek.CopyHint"], DayName(source))</p>
+            }
+
+            <div class="rule">
+                <div>
+                    <label class="rule-name" for="week-automatic">@L["TypicalWeek.Automatic"]</label>
+                    <div class="rule-hint">@L["TypicalWeek.AutomaticHint"]</div>
+                </div>
+                <div class="rule-control">
+                    <input id="week-automatic" class="switch" type="checkbox" role="switch" @bind="_automatic" />
+                </div>
+            </div>
+
+            @if (_preview is { } preview)
+            {
+                <p class="preview-box" role="status">@PreviewText(preview)</p>
+            }
+            @if (_missing is not null)
+            {
+                <p class="error" role="alert">@_missing</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                <button class="button" type="button" disabled="@_isBusy" @onclick="SaveAsync">
+                    @(_preview?.ToOpen is > 0 ? L["TypicalWeek.SaveAndOpen"] : L["LeadCard.Save"])
+                </button>
+            </div>
+        }
+    </div>
+</Dialog>
+
+@code {
+    private static readonly int[] _lengths = [45, 60, 90, 120, 180];
+
+    // The week from Monday, as the site shows it.
+    private static readonly DayOfWeekObject[] _days =
+    [
+        DayOfWeekObject.Monday, DayOfWeekObject.Tuesday, DayOfWeekObject.Wednesday, DayOfWeekObject.Thursday,
+        DayOfWeekObject.Friday, DayOfWeekObject.Saturday, DayOfWeekObject.Sunday
+    ];
+
+    private readonly Dictionary<DayOfWeekObject, List<TimeOnly>> _windows = _days.ToDictionary(day => day, _ => new List<TimeOnly>());
+    private readonly PlaceDraft _place = new();
+    private List<ScheduleVehicle> _vehicles = [];
+    private Guid? _instructorId;
+    private Guid? _vehicleId;
+    private int _minutes = 90;
+    private bool _automatic = true;
+    private DayOfWeekObject? _adding;
+    private DayOfWeekObject? _copied;
+    private TimeOnly? _newStart;
+    private TypicalWeekPreview? _preview;
+    private int _previewed;
+    private bool _isStaff;
+    private bool _isLoading;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private string? _missing;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the instructors and the vehicles of the office; an instructor reads their own vehicles.</summary>
+    [Parameter]
+    public ScheduleColumns? Columns { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the week is saved.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private IEnumerable<ScheduleInstructor> Instructors => (Columns?.Instructors ?? [])
+        .Where(instructor => instructor.TeachesDriving == true)
+        .OrderBy(instructor => instructor.Name, StringComparer.CurrentCulture);
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isStaff = user.IsInRole(WebRoles.Administrator) || user.IsInRole(WebRoles.Manager);
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        _instructorId = null;
+        if (!_isStaff)
+            await ReadAsync();
+    }
+
+    private async Task ChooseInstructorAsync(ChangeEventArgs change)
+    {
+        _instructorId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+        if (_instructorId is not null)
+            await ReadAsync();
+    }
+
+    // Reads the week as it is saved, or starts an empty one with the car the instructor usually drives.
+    private async Task ReadAsync()
+    {
+        _isLoading = true;
+        _failure = null;
+        _missing = null;
+        _preview = null;
+        _adding = null;
+        _copied = null;
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var answer = api.DrivingPractice.TypicalWeek.GetAsync(request => request.QueryParameters.InstructorId = _instructorId);
+            _vehicles = _isStaff
+                ? [.. Columns?.Vehicles ?? []]
+                : [.. (await api.Vehicles.GetAsync(request => request.QueryParameters.IsActive = true) ?? [])
+                    .Select(vehicle => new ScheduleVehicle { Id = vehicle.Id, Name = $"{vehicle.Make} {vehicle.Model}".Trim(), Plate = vehicle.Plate })];
+            var week = (await answer)?.Week;
+            _minutes = week?.LessonMinutes ?? 90;
+            _vehicleId = week?.VehicleId ?? Instructors.FirstOrDefault(instructor => instructor.Id == _instructorId)?.VehicleId
+                ?? (_vehicles.Count == 1 ? _vehicles[0].Id : null);
+            _automatic = week?.OpensAutomatically ?? true;
+            _place.Fill(week?.PlaceId, week?.PlaceText);
+            foreach (var day in _days)
+            {
+                _windows[day].Clear();
+                _windows[day].AddRange((week?.Windows ?? []).Where(window => window.Day == day && window.Start is not null)
+                    .Select(window => new TimeOnly(window.Start!.Value.Hour, window.Start.Value.Minute)).Order());
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        await PreviewAsync();
+    }
+
+    private Task ChangeLengthAsync(ChangeEventArgs change)
+    {
+        if (int.TryParse(change.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes))
+            _minutes = minutes;
+
+        return PreviewAsync();
+    }
+
+    private Task ChangeVehicleAsync(ChangeEventArgs change)
+    {
+        _vehicleId = Guid.TryParse(change.Value as string, out var id) ? id : null;
+
+        return PreviewAsync();
+    }
+
+    // The next window is offered after the last one of the day with half an hour between, or in the morning.
+    private void StartAdding(DayOfWeekObject day)
+    {
+        _adding = day;
+        _copied = null;
+        _newStart = _windows[day] is { Count: > 0 } starts ? starts[^1].AddMinutes(_minutes + 30) : new TimeOnly(9, 0);
+    }
+
+    private Task AddAsync()
+    {
+        if (_adding is not { } day || _newStart is not { } start)
+            return Task.CompletedTask;
+
+        // Windows of a day never overlap: the length of a lesson lies between any two starts.
+        if (_windows[day].Any(other => Math.Abs((other - start).TotalMinutes) < _minutes || Math.Abs((start - other).TotalMinutes) < _minutes))
+        {
+            _missing = L["TypicalWeek.Overlap"];
+            return Task.CompletedTask;
+        }
+
+        _missing = null;
+        _windows[day].Add(start);
+        _windows[day].Sort();
+        _adding = null;
+
+        return PreviewAsync();
+    }
+
+    private Task RemoveAsync(DayOfWeekObject day, TimeOnly start)
+    {
+        _windows[day].Remove(start);
+
+        return PreviewAsync();
+    }
+
+    // The first press takes the times of a day, the next ones put them into other days; the same day again stops it.
+    private Task CopyAsync(DayOfWeekObject day)
+    {
+        _adding = null;
+        if (_copied is null || _copied == day)
+        {
+            _copied = _copied is null ? day : null;
+            return Task.CompletedTask;
+        }
+
+        _windows[day].Clear();
+        _windows[day].AddRange(_windows[_copied.Value]);
+
+        return PreviewAsync();
+    }
+
+    private TypicalWeekInput Input() => new()
+    {
+        LessonMinutes = _minutes,
+        VehicleId = _vehicleId,
+        PlaceId = _place.SentId,
+        PlaceText = _place.SentText,
+        OpensAutomatically = _automatic,
+        Windows = [.. _days.SelectMany(day => _windows[day].Select(start => new WeeklyWindowItem { Day = day, Start = new Time(start.Hour, start.Minute, 0) }))]
+    };
+
+    // Asks what the week as entered would open; only the answer to the latest question is shown.
+    private async Task PreviewAsync()
+    {
+        var asked = ++_previewed;
+        _preview = null;
+        _failure = null;
+        if (_vehicleId is null || _windows.Values.All(starts => starts.Count == 0))
+            return;
+
+        try
+        {
+            var preview = await CreateApi().Api.V1.DrivingPractice.TypicalWeek.Preview.PostAsync(
+                new PreviewTypicalWeekQuery { Week = Input(), InstructorId = _instructorId });
+            if (asked == _previewed)
+                _preview = preview;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            if (asked == _previewed)
+                _failure = exception;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _failure = null;
+        _missing = _vehicleId is null ? L["Schedule.MissingVehicle"].Value : null;
+        if (_missing is not null)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            await CreateApi().Api.V1.DrivingPractice.TypicalWeek.PutAsync(
+                new SaveTypicalWeekCommand { Week = Input(), InstructorId = _instructorId, OpenNow = true });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string PreviewText(TypicalWeekPreview preview)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var first = DayText(preview.FirstDay);
+        var last = DayText(preview.LastDay);
+        var text = preview.ToOpen is > 0 and var count
+            ? string.Format(culture, L["TypicalWeek.WillOpen"], L.Windows(count), first, last)
+            : string.Format(culture, L["TypicalWeek.NothingToOpen"], first, last);
+        if (preview.AlreadyOpen is > 0 and var open)
+            text += " " + string.Format(culture, L["TypicalWeek.AlreadyOpen"], open);
+
+        if (preview.Skipped is { Count: > 0 } skipped)
+        {
+            const int Named = 3;
+            var named = string.Join(", ", skipped.Take(Named).Select(SkippedText));
+            text += " " + string.Format(culture, L["TypicalWeek.Skipped"], skipped.Count, skipped.Count > Named ? $"{named}…" : named);
+        }
+
+        return text;
+    }
+
+    private string SkippedText(SkippedWindowItem window)
+    {
+        var start = TimeZoneInfo.ConvertTime(window.StartUtc!.Value, Time.LocalTimeZone);
+        var reason = window.Reason switch
+        {
+            WindowSkipReason.DayOff => L["TypicalWeek.SkippedDayOff"],
+            WindowSkipReason.Withdrawn => L["TypicalWeek.SkippedWithdrawn"],
+            _ => L["TypicalWeek.SkippedBusy"]
+        };
+
+        return $"{start.ToString("ddd d MMM, HH:mm", CultureInfo.CurrentCulture)} {reason}";
+    }
+
+    private string LengthText(int minutes) => minutes % 30 == 0
+        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], ScheduleTexts.Number(minutes / 60.0))
+        : L.Minutes(minutes);
+
+    private static string DayText(Date? day) => day is { } value ? new DateTime(value.Year, value.Month, value.Day).ToString("d MMMM", CultureInfo.CurrentCulture) : string.Empty;
+
+    private static string DayName(DayOfWeekObject day) =>
+        CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(Enum.Parse<DayOfWeek>(day.ToString()));
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

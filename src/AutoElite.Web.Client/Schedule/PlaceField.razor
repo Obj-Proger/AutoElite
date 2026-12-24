@@ -1,0 +1,69 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The choice of where a driving lesson starts: a place of the catalogue, whose address shows under it, or another one
+    typed by hand. The catalogue is read once, when the field first shows.
+*@
+<label class="label" for="@($"{IdPrefix}-place")">@L["Schedule.MeetingPlace"]</label>
+<select id="@($"{IdPrefix}-place")" class="field" value="@Value" @onchange="Choose">
+    <option value="">@L["Schedule.NoPlace"]</option>
+    @foreach (var place in _places)
+    {
+        <option value="@place.Id">@place.Name</option>
+    }
+    <option value="@TypedValue">@L["Schedule.OtherPlace"]</option>
+</select>
+@if (Draft.IsTyped)
+{
+    <input class="field" maxlength="200" aria-label="@L["Schedule.OtherPlace"]" placeholder="@L["Schedule.OtherPlaceHint"]"
+           @bind="Draft.Text" @bind:event="oninput" />
+}
+else if (Address is { Length: > 0 } address)
+{
+    <p class="caption">@address</p>
+}
+
+@code {
+    private const string TypedValue = "typed";
+
+    private List<PlaceItem> _places = [];
+
+    /// <summary>Gets or sets the place chosen.</summary>
+    [Parameter, EditorRequired]
+    public PlaceDraft Draft { get; set; } = new();
+
+    /// <summary>Gets or sets the start of the identifiers of the fields, unique on the page.</summary>
+    [Parameter]
+    public string IdPrefix { get; set; } = "slot";
+
+    private string Value => Draft.IsTyped ? TypedValue : $"{Draft.PlaceId}";
+
+    private string? Address => _places.FirstOrDefault(place => place.Id == Draft.PlaceId) is { } chosen
+        ? string.Join(", ", new[] { chosen.City, chosen.Street }.Where(part => !string.IsNullOrWhiteSpace(part)))
+        : null;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _places = [.. (await CreateApi().Api.V1.Places.GetAsync() ?? [])
+                .Where(place => place.IsActive != false || place.Id == Draft.PlaceId)
+                .OrderBy(place => place.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // Without the catalogue a place is still typed by hand.
+        }
+    }
+
+    private void Choose(ChangeEventArgs change)
+    {
+        var value = change.Value as string;
+        Draft.IsTyped = value == TypedValue;
+        Draft.PlaceId = Guid.TryParse(value, out var id) ? id : null;
+    }
+}

@@ -18,7 +18,7 @@
     <ChildContent>
         @if (_contract?.Status == ContractStatus.Active && _contract.CoursePracticeHours is > 0)
         {
-            <a class="button" href="my-schedule?book=true">
+            <a class="button" href="my-schedule/book">
                 <Icon Name="plus" Class="small" />
                 @L["Learning.BookDriving"]
             </a>
@@ -76,7 +76,12 @@
                 {
                     <StudentProgramme Theory="_theory" ContractId="theoryContract" />
                 }
-                <TrainingCard Current="_current" Contract="_contract" ShowTheory="_theory is not { Topics.Count: > 0 }" />
+                @if (_contract.Id is { } drivingContract)
+                {
+                    <PracticeCard ContractId="drivingContract" IsStudent="true" IsActive="IsActive" />
+                    <SkillsCard ContractId="drivingContract" IsStudent="true" />
+                }
+                <TrainingCard Current="_current" ShowTheory="_theory is not { Topics.Count: > 0 }" />
                 <ExamsCard Exams="_current.Exams" Attempts="_path?.InternalExam?.Results" FreeRetakes="_path?.Rules?.FreeExamRetakes ?? 0" />
                 @if (_path is not null)
                 {

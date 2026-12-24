@@ -170,7 +170,7 @@
             IsStudent ? L["Admission.DrivingStudent"] : L["Admission.Driving"],
             string.Format(CultureInfo.CurrentCulture, L["Admission.Hours"], PathTexts.Hours(check.Actual), PathTexts.Hours(check.Required)),
             check.Met == true ? null : DrivingHint(check),
-            check.Met != true && IsStudent ? new RowAction(L["Admission.Book"], "my-schedule?book=true", default) : null),
+            check.Met != true && IsStudent ? new RowAction(L["Admission.Book"], "my-schedule/book", default) : null),
         AdmissionCriterion.Payments => new Row(
             check.Met,
             IsStudent ? L["Admission.PaymentsStudent"] : L["Admission.Payments"],

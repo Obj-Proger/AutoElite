@@ -1,0 +1,65 @@
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@* The new time of a driving slot and, for the office, its new instructor and car. *@
+<MomentFields Draft="Moment" HasEnd="true" IdPrefix="move" />
+@if (Columns is not null)
+{
+    <div class="form-grid">
+        <div class="form-cell">
+            <label class="label" for="move-instructor">@L["Schedule.Instructor"]</label>
+            <select id="move-instructor" class="field" value="@InstructorId" @onchange="ChooseInstructorAsync">
+                @foreach (var instructor in (Columns.Instructors ?? []).Where(instructor => instructor.TeachesDriving == true).OrderBy(instructor => instructor.Name, StringComparer.CurrentCulture))
+                {
+                    <option value="@instructor.Id">@ScheduleTexts.ShortName(instructor.Name)</option>
+                }
+            </select>
+        </div>
+        <div class="form-cell">
+            <label class="label" for="move-vehicle">@L["Schedule.Vehicle"]</label>
+            <select id="move-vehicle" class="field" value="@VehicleId" @onchange="change => VehicleIdChanged.InvokeAsync(GuidOf(change))">
+                @foreach (var vehicle in (Columns.Vehicles ?? []).OrderBy(vehicle => vehicle.Name, StringComparer.CurrentCulture))
+                {
+                    <option value="@vehicle.Id">@vehicle.Name · @vehicle.Plate</option>
+                }
+            </select>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Gets or sets the new day and times.</summary>
+    [Parameter, EditorRequired]
+    public MomentDraft Moment { get; set; } = new();
+
+    /// <summary>Gets or sets the instructor.</summary>
+    [Parameter]
+    public Guid? InstructorId { get; set; }
+
+    /// <summary>Gets or sets what is told when another instructor is chosen.</summary>
+    [Parameter]
+    public EventCallback<Guid?> InstructorIdChanged { get; set; }
+
+    /// <summary>Gets or sets the vehicle.</summary>
+    [Parameter]
+    public Guid? VehicleId { get; set; }
+
+    /// <summary>Gets or sets what is told when another vehicle is chosen.</summary>
+    [Parameter]
+    public EventCallback<Guid?> VehicleIdChanged { get; set; }
+
+    /// <summary>Gets or sets the instructors and the vehicles to choose from; none for an instructor, who changes only the time.</summary>
+    [Parameter]
+    public ScheduleColumns? Columns { get; set; }
+
+    // Another instructor comes with the car they usually drive.
+    private async Task ChooseInstructorAsync(ChangeEventArgs change)
+    {
+        var id = GuidOf(change);
+        await InstructorIdChanged.InvokeAsync(id);
+        if (Columns?.Instructors?.FirstOrDefault(instructor => instructor.Id == id)?.VehicleId is { } vehicleId)
+            await VehicleIdChanged.InvokeAsync(vehicleId);
+    }
+
+    private static Guid? GuidOf(ChangeEventArgs change) => Guid.TryParse(change.Value as string, out var id) ? id : null;
+}

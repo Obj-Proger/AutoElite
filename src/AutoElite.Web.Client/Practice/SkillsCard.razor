@@ -1,0 +1,138 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The driving skills of a student by the grades of the latest lessons: where each one started and where it stands. The
+    student sees the skills their instructor has opened; those who teach also choose here which of them are open.
+*@
+@if (_skills is { Count: > 0 } skills && (CanOpen || skills.Any(skill => skill.IsOpen == true) || !IsStudent))
+{
+    <section class="card">
+        <div class="card-heading">
+            <h2 class="title">@(IsStudent ? L["Skills.Mine"] : L["Skills.Title"])</h2>
+            @if (CanOpen)
+            {
+                <label class="inline caption" for="skills-all">
+                    @L["Skills.ShowAll"]
+                    <input id="skills-all" class="switch" type="checkbox" role="switch" checked="@skills.All(skill => skill.IsOpen == true)" disabled="@_isBusy" @onchange="ToggleAllAsync" />
+                </label>
+            }
+            else
+            {
+                <span class="caption">@L["Skills.Latest"]</span>
+            }
+        </div>
+        <ul class="plain-list skill-progress">
+            @foreach (var skill in skills.Where(skill => !IsStudent || skill.IsOpen == true))
+            {
+                var current = skill;
+                var grades = (skill.Grades ?? []).Select(grade => grade.Grade ?? 0).ToList();
+                <li class="line-item fixed">
+                    <span class="line-main">
+                        <span>@skill.Name</span>
+                        <span class="bar" aria-hidden="true"><span style="width: @(grades.Count == 0 ? 0 : grades[^1] * 20)%"></span></span>
+                    </span>
+                    <span class="skill-grades nowrap">
+                        @if (grades.Count == 0)
+                        {
+                            <span class="caption">@L["Skills.NoGrades"]</span>
+                        }
+                        else
+                        {
+                            @if (grades.Count > 1)
+                            {
+                                <span class="caption">@grades[0] →</span>
+                            }
+                            <strong>@grades[^1]</strong>
+                        }
+                    </span>
+                    @if (CanOpen)
+                    {
+                        <input class="switch" type="checkbox" role="switch" aria-label="@string.Format(CultureInfo.CurrentCulture, L["Schedule.ShowSkill"], skill.Name)"
+                               checked="@(skill.IsOpen == true)" disabled="@_isBusy" @onchange="() => ToggleAsync(current)" />
+                    }
+                    else if (!IsStudent)
+                    {
+                        <span class="skill-access @(skill.IsOpen == true ? "open" : null)" title="@(skill.IsOpen == true ? L["Schedule.SeenByStudent"] : L["Schedule.SeenByStaff"])">
+                            <Icon Name="@(skill.IsOpen == true ? "eye" : "lock")" Class="small" />
+                        </span>
+                    }
+                </li>
+            }
+        </ul>
+        <Problems Failure="_failure" />
+        <p class="caption">@(CanOpen ? L["Skills.OpenHint"] : string.Format(CultureInfo.CurrentCulture, IsStudent ? L["Skills.OpenedByInstructor"] : L["Skills.OpenedOf"], skills.Count(skill => skill.IsOpen == true), skills.Count))</p>
+    </section>
+}
+
+@code {
+    private List<SkillProgressItem>? _skills;
+    private Guid? _read;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the contract whose skills are shown.</summary>
+    [Parameter, EditorRequired]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the student looks at their own skills.</summary>
+    [Parameter]
+    public bool IsStudent { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user chooses what the student sees.</summary>
+    [Parameter]
+    public bool CanOpen { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_read == ContractId)
+            return;
+
+        _read = ContractId;
+        _skills = null;
+        await ReadAsync();
+    }
+
+    // A failure leaves the card out: the page tells the rest without it.
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _skills = await CreateApi().Api.V1.DrivingPractice.Contracts[ContractId].Skills.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _skills = null;
+        }
+    }
+
+    private Task ToggleAsync(SkillProgressItem changed) => OpenAsync(
+        (_skills ?? []).Where(skill => skill == changed ? skill.IsOpen != true : skill.IsOpen == true));
+
+    private Task ToggleAllAsync(ChangeEventArgs change) => OpenAsync(change.Value is true ? _skills ?? [] : []);
+
+    private async Task OpenAsync(IEnumerable<SkillProgressItem> open)
+    {
+        var ids = open.Select(skill => skill.SkillId).ToList();
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.DrivingPractice.Contracts[ContractId].OpenSkills.PutAsync(new OpenSkillsCommand { ContractId = ContractId, SkillIds = ids });
+            foreach (var skill in _skills ?? [])
+                skill.IsOpen = ids.Contains(skill.SkillId);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

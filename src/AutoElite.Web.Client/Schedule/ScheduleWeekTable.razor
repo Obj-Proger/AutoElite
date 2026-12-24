@@ -1,0 +1,153 @@
+@using System.Globalization
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The week of the office: a row for each person, vehicle or classroom and a column for each day, with the entries of a
+    day one under another as chips, so that nothing overlaps. Under the name stand the hours taken and the free windows
+    left. Sunday shows only when it has something. A driving slot ahead is dragged to another day or another person; the
+    page then asks to confirm the new place.
+*@
+<div class="week-table" style="--week-days: @_days.Count">
+    <div class="week-table-row head">
+        <span></span>
+        @foreach (var day in _days)
+        {
+            <span class="week-table-day @(day == _today ? "today" : null)">
+                <strong>@day.Day</strong>
+                <span class="caption">@day.ToString("ddd", CultureInfo.CurrentCulture)</span>
+            </span>
+        }
+    </div>
+    @foreach (var row in Rows)
+    {
+        var current = row;
+        <div class="week-table-row">
+            <div class="week-table-name">
+                @if (row.IsPerson)
+                {
+                    <Avatar Name="@row.Title" PhotoId="row.PhotoId" />
+                }
+                <div class="week-table-text">
+                    <strong>@row.Title</strong>
+                    @if (!string.IsNullOrWhiteSpace(row.Caption))
+                    {
+                        <span class="caption">@row.Caption</span>
+                    }
+                    <span class="caption">@Summary(row)</span>
+                </div>
+            </div>
+            @foreach (var day in _days)
+            {
+                var cell = day;
+                <div class="week-table-cell @(day == _today ? "today" : null) @(row.CanAdd && day >= _today ? "can-add" : null) @(IsTarget(current, cell) ? "drop-target" : null)"
+                     title="@(row.CanAdd && day >= _today ? L["Schedule.PressToAdd"].Value : null)"
+                     @onclick="() => PickAsync(current, cell)" @ondragenter="() => Enter(current, cell)" @ondrop="() => DropAsync(current, cell)"
+                     ondragover="event.preventDefault()">
+                    @foreach (var entry in row.Events.Where(entry => entry.Day == cell).OrderBy(entry => entry.Start))
+                    {
+                        var item = entry;
+                        <button type="button" class="week-chip @ScheduleTexts.KindClass(entry.Kind) @ScheduleTexts.StateClass(entry.State)"
+                                title="@ScheduleTexts.Tooltip(entry)" draggable="@(CanDrag(entry) ? "true" : "false")"
+                                @ondragstart="() => _dragged = item" @ondragend="StopDragging"
+                                @onclick="() => OnOpen.InvokeAsync(item)" @onclick:stopPropagation="true">
+                            <strong>@entry.Start.ToString("t", CultureInfo.CurrentCulture)</strong> @entry.Brief
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<DateOnly> _days = [];
+    private DateOnly _today;
+    private ScheduleEvent? _dragged;
+    private (string Key, DateOnly Day)? _target;
+
+    /// <summary>Gets or sets the rows.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ScheduleColumn> Rows { get; set; } = [];
+
+    /// <summary>Gets or sets the Monday of the week.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly Monday { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user moves driving slots.</summary>
+    [Parameter]
+    public bool CanMove { get; set; }
+
+    /// <summary>Gets or sets what is told when an entry is pressed.</summary>
+    [Parameter]
+    public EventCallback<ScheduleEvent> OnOpen { get; set; }
+
+    /// <summary>Gets or sets what is told when the empty place of a day is pressed.</summary>
+    [Parameter]
+    public EventCallback<SchedulePick> OnPick { get; set; }
+
+    /// <summary>Gets or sets what is told when a slot is dropped on another cell.</summary>
+    [Parameter]
+    public EventCallback<ScheduleDrop> OnDrop { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        var sunday = Monday.AddDays(6);
+        var hasSunday = sunday == _today || Rows.Any(row => row.Events.Any(entry => entry.Day == sunday));
+        _days = [.. Enumerable.Range(0, hasSunday ? 7 : 6).Select(Monday.AddDays)];
+    }
+
+    // The hours behind the wheel with the windows left, and the academic hours of theory.
+    private string Summary(ScheduleColumn row)
+    {
+        var parts = new List<string>();
+        var driving = row.Events.Where(entry => entry.Kind == ScheduleKind.Driving).ToList();
+        if (driving.Count > 0 || row.CanAdd)
+        {
+            var hours = driving.Where(entry => entry.IsBusy).Sum(entry => (entry.End - entry.Start).TotalHours);
+            var windows = driving.Count(entry => entry.State == ScheduleState.Free);
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], ScheduleTexts.Number(hours)));
+            parts.Add(windows == 0 ? L["Schedule.NoWindows"] : L.Windows(windows));
+        }
+
+        var academic = row.Events.Where(entry => entry is { Kind: ScheduleKind.Theory, IsBusy: true }).Sum(entry => entry.AcademicHours);
+        if (academic > 0)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["Schedule.AcademicHours"], academic));
+
+        return parts.Count == 0 ? L["Schedule.NothingHere"] : string.Join(" · ", parts);
+    }
+
+    private bool CanDrag(ScheduleEvent entry) =>
+        CanMove && entry is { Kind: ScheduleKind.Driving, State: ScheduleState.Free or ScheduleState.Planned }
+        && entry.Start > Time.GetLocalNow().DateTime;
+
+    // A slot goes to a day still ahead, of an instructor or a vehicle.
+    private bool Accepts(ScheduleColumn row, DateOnly day) =>
+        _dragged is not null && day >= _today && (row.InstructorId is not null || row.VehicleId is not null);
+
+    private bool IsTarget(ScheduleColumn row, DateOnly day) => _target == (row.Key, day) && Accepts(row, day);
+
+    private void Enter(ScheduleColumn row, DateOnly day) => _target = (row.Key, day);
+
+    private void StopDragging()
+    {
+        _dragged = null;
+        _target = null;
+    }
+
+    private Task DropAsync(ScheduleColumn row, DateOnly day)
+    {
+        var dragged = _dragged;
+        var accepts = Accepts(row, day);
+        StopDragging();
+        if (dragged is null || !accepts || (dragged.Day == day && row.Events.Any(entry => entry.Id == dragged.Id)))
+            return Task.CompletedTask;
+
+        return OnDrop.InvokeAsync(new ScheduleDrop(dragged, row, day));
+    }
+
+    private Task PickAsync(ScheduleColumn row, DateOnly day) =>
+        row.CanAdd && day >= _today ? OnPick.InvokeAsync(new SchedulePick(row, day, null)) : Task.CompletedTask;
+}

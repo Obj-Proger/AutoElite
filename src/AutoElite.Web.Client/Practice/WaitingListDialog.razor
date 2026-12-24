@@ -1,0 +1,175 @@
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using Microsoft.Kiota.Abstractions
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The waiting list for a free window of driving: with whom, on which days, from what time to what time and until which
+    date. When a window like this opens it is offered to those who wait in turn, and held for each for a while.
+*@
+<Dialog IsOpen="IsOpen" Title="@L["Waiting.Title"]" OnClose="CloseAsync">
+    <EditForm class="form" Model="_draft" OnSubmit="SaveAsync">
+        @if (Practice?.OwnInstructor is not null)
+        {
+            <span class="label">@L["Schedule.Instructor"]</span>
+            <div class="segments" role="group" aria-label="@L["Schedule.Instructor"]">
+                <button type="button" aria-pressed="@(_draft.IsOwn ? "true" : "false")" @onclick="() => _draft.IsOwn = true">@L["Booking.Own"]</button>
+                <button type="button" aria-pressed="@(_draft.IsOwn ? "false" : "true")" disabled="@(Practice.InstructorChoice == InstructorChoice.OwnOnly)"
+                        @onclick="() => _draft.IsOwn = false">@L["Waiting.AnyFitting"]</button>
+            </div>
+        }
+
+        <span class="label">@L["Waiting.Days"]</span>
+        <div class="chips" role="group" aria-label="@L["Waiting.Days"]">
+            @foreach (var day in PracticeTexts.WeekDays)
+            {
+                var current = day;
+                <button type="button" class="chip" aria-pressed="@(_draft.Days.Contains(day) ? "true" : "false")" @onclick="() => Toggle(current)">@PracticeTexts.DayName(day)</button>
+            }
+        </div>
+
+        <div class="form-grid">
+            <div class="form-cell">
+                <label class="label" for="wait-from">@L["Waiting.From"]</label>
+                <InputDate Type="InputDateType.Time" id="wait-from" class="field" @bind-Value="_draft.From" />
+            </div>
+            <div class="form-cell">
+                <label class="label" for="wait-to">@L["Waiting.To"]</label>
+                <InputDate Type="InputDateType.Time" id="wait-to" class="field" @bind-Value="_draft.To" />
+            </div>
+        </div>
+
+        <label class="label" for="wait-until">@L["Waiting.UntilDate"]</label>
+        <InputDate id="wait-until" class="field" @bind-Value="_draft.Until" />
+
+        <p class="caption">@string.Format(System.Globalization.CultureInfo.CurrentCulture, L["Waiting.Hint"], L.Minutes(Practice?.HoldMinutes ?? 30))</p>
+        @if (_missing is not null)
+        {
+            <p class="error" role="alert">@_missing</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            @if (Practice?.Waiting is not null)
+            {
+                <span class="dialog-aside">
+                    <button class="link-button danger" type="button" disabled="@_isBusy" @onclick="LeaveAsync">@L["Waiting.Leave"]</button>
+                </span>
+            }
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="submit" disabled="@_isBusy">@(Practice?.Waiting is null ? L["Waiting.Join"] : L["LeadCard.Save"])</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Draft _draft = new();
+    private bool _wasOpen;
+    private bool _isBusy;
+    private string? _missing;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the practice of the student, with what they wait for already.</summary>
+    [Parameter]
+    public ContractPractice? Practice { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the student joins the list, changes what they wait for or leaves it.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens)
+            return;
+
+        // The dialog starts from what the student waits for, or from the evenings of the next two weeks.
+        var waiting = Practice?.Waiting;
+        _missing = null;
+        _failure = null;
+        _draft.IsOwn = waiting is null ? Practice?.OwnInstructor is not null : waiting.InstructorId is not null;
+        _draft.Days.Clear();
+        _draft.Days.UnionWith(waiting?.Days?.OfType<DayOfWeekObject>() ?? PracticeTexts.WeekDays);
+        _draft.From = waiting?.FromTime is { } from ? new TimeOnly(from.Hour, from.Minute) : new TimeOnly(17, 0);
+        _draft.To = waiting?.ToTime is { } to ? new TimeOnly(to.Hour, to.Minute) : new TimeOnly(21, 0);
+        _draft.Until = waiting?.UntilDate is { } until
+            ? new DateOnly(until.Year, until.Month, until.Day)
+            : DateOnly.FromDateTime(Time.GetLocalNow().DateTime).AddDays(14);
+    }
+
+    private void Toggle(DayOfWeekObject day)
+    {
+        if (!_draft.Days.Remove(day))
+            _draft.Days.Add(day);
+    }
+
+    private Task SaveAsync()
+    {
+        _missing = _draft.Days.Count == 0 ? L["Waiting.MissingDays"].Value
+            : _draft.From is null || _draft.To is null || _draft.To <= _draft.From ? L["Waiting.MissingTime"].Value
+            : _draft.Until is null ? L["Waiting.MissingDate"].Value
+            : null;
+        if (_missing is not null || _draft is not { From: { } from, To: { } to, Until: { } until })
+            return Task.CompletedTask;
+
+        return RunAsync(contractId => CreateApi().Api.V1.DrivingPractice.Contracts[contractId].WaitingList.PutAsync(new JoinWaitingListCommand
+        {
+            ContractId = contractId,
+            InstructorId = _draft.IsOwn ? Practice?.OwnInstructor?.Id : null,
+            Days = [.. PracticeTexts.WeekDays.Where(_draft.Days.Contains).Select(day => (DayOfWeekObject?)day)],
+            FromTime = new Time(from.Hour, from.Minute, 0),
+            ToTime = new Time(to.Hour, to.Minute, 0),
+            UntilDate = new Date(until.Year, until.Month, until.Day)
+        }));
+    }
+
+    private Task LeaveAsync() => RunAsync(contractId => CreateApi().Api.V1.DrivingPractice.Contracts[contractId].WaitingList.DeleteAsync());
+
+    private async Task RunAsync(Func<Guid, Task> change)
+    {
+        if (Practice?.ContractId is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(contractId);
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private sealed class Draft
+    {
+        public bool IsOwn { get; set; }
+
+        public HashSet<DayOfWeekObject> Days { get; } = [];
+
+        public TimeOnly? From { get; set; }
+
+        public TimeOnly? To { get; set; }
+
+        public DateOnly? Until { get; set; }
+    }
+}

@@ -114,22 +114,34 @@ public static class SettingsTexts
     /// <param name="L">The texts of the site.</param>
     /// <param name="list">The list.</param>
     /// <returns>The name.</returns>
-    public static string ListName(this IStringLocalizer<WebTexts> L, SchoolList list) =>
-        list == SchoolList.LostReasons ? L["Lists.LostReasons"] : L["Lists.LeadSources"];
+    public static string ListName(this IStringLocalizer<WebTexts> L, SchoolList list) => list switch
+    {
+        SchoolList.LostReasons => L["Lists.LostReasons"],
+        SchoolList.DrivingSkills => L["Lists.DrivingSkills"],
+        _ => L["Lists.LeadSources"]
+    };
 
     /// <summary>Gives what a list of the school is for.</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="list">The list.</param>
     /// <returns>The lead of the list.</returns>
-    public static string ListLead(this IStringLocalizer<WebTexts> L, SchoolList list) =>
-        list == SchoolList.LostReasons ? L["Lists.ReasonsLead"] : L["Lists.SourcesLead"];
+    public static string ListLead(this IStringLocalizer<WebTexts> L, SchoolList list) => list switch
+    {
+        SchoolList.LostReasons => L["Lists.ReasonsLead"],
+        SchoolList.DrivingSkills => L["Lists.SkillsLead"],
+        _ => L["Lists.SourcesLead"]
+    };
 
     /// <summary>Gives the placeholder of a new item of a list of the school.</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="list">The list.</param>
     /// <returns>The placeholder.</returns>
-    public static string NewItem(this IStringLocalizer<WebTexts> L, SchoolList list) =>
-        list == SchoolList.LostReasons ? L["Lists.NewReason"] : L["Lists.NewSource"];
+    public static string NewItem(this IStringLocalizer<WebTexts> L, SchoolList list) => list switch
+    {
+        SchoolList.LostReasons => L["Lists.NewReason"],
+        SchoolList.DrivingSkills => L["Lists.NewSkill"],
+        _ => L["Lists.NewSource"]
+    };
 
     /// <summary>Gives how a payment method works at the school.</summary>
     /// <param name="L">The texts of the site.</param>

@@ -1,0 +1,38 @@
+@using System.Globalization
+@inject TimeProvider Time
+
+@* The entries of a week as a list by day, which a narrow screen shows instead of the week. *@
+<div class="agenda">
+    @foreach (var day in Events.Select(entry => entry.Day).Distinct().Order())
+    {
+        <section class="agenda-day">
+            <h3 class="label @(day == DateOnly.FromDateTime(Time.GetLocalNow().DateTime) ? "today" : null)">@day.ToString("dddd, d MMMM", CultureInfo.CurrentCulture)</h3>
+            <ul class="plain-list">
+                @foreach (var entry in Events.Where(entry => entry.Day == day).OrderBy(entry => entry.Start))
+                {
+                    var item = entry;
+                    <li>
+                        <button type="button" class="row-button agenda-item @ScheduleTexts.KindClass(entry.Kind) @ScheduleTexts.StateClass(entry.State)"
+                                @onclick="() => OnOpen.InvokeAsync(item)">
+                            <span class="caption nowrap">@ScheduleTexts.Hours(entry.Start, entry.End)</span>
+                            <span class="cell-text">
+                                <span class="cell-title">@entry.Title</span>
+                                <span class="caption">@entry.Line</span>
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    /// <summary>Gets or sets the entries.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ScheduleEvent> Events { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when an entry is pressed.</summary>
+    [Parameter]
+    public EventCallback<ScheduleEvent> OnOpen { get; set; }
+}

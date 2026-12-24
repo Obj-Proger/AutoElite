@@ -1,0 +1,154 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Choosing the own instructor of a student, by the student or by the office: every instructor whose car fits the
+    contract, with the car, the rating and how soon they have a free window. The lessons booked already stay.
+*@
+<Dialog IsOpen="IsOpen" Title="@(Practice?.OwnInstructor is null ? L["OwnInstructor.Choose"] : L["OwnInstructor.Change"])" OnClose="CloseAsync">
+    <div class="form">
+        @if (_options is null)
+        {
+            @if (_failure is null)
+            {
+                <p class="secondary">@L["Layout.Loading"]</p>
+            }
+        }
+        else if (_options.Count == 0)
+        {
+            <p class="secondary">@L["OwnInstructor.None"]</p>
+        }
+        else
+        {
+            <div class="instructor-options" role="radiogroup" aria-label="@L["Schedule.Instructor"]">
+                @foreach (var option in _options)
+                {
+                    var current = option;
+                    var isOwn = option.Id == Practice?.OwnInstructor?.Id;
+                    <button type="button" class="instructor-option @(_chosen == option.Id ? "chosen" : null)" role="radio"
+                            aria-checked="@(_chosen == option.Id ? "true" : "false")" disabled="@isOwn" @onclick="() => _chosen = current.Id">
+                        <Avatar Name="@(option.Name ?? string.Empty)" PhotoId="option.PhotoDocumentId" />
+                        <span class="person-text">
+                            <strong>@option.Name</strong>
+                            <span class="caption">@Line(option)</span>
+                        </span>
+                        @if (isOwn)
+                        {
+                            <span class="badge accent">@L["OwnInstructor.Now"]</span>
+                        }
+                        else if (_chosen == option.Id)
+                        {
+                            <Icon Name="check" Class="small" />
+                        }
+                    </button>
+                }
+            </div>
+            <label class="label" for="instructor-reason">@L["OwnInstructor.Reason"]</label>
+            <input id="instructor-reason" class="field" maxlength="500" @bind="_reason" @bind:event="oninput" />
+            <p class="caption">@L["OwnInstructor.Hint"]</p>
+        }
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+            <button class="button" type="button" disabled="@(_isBusy || _chosen is null)" @onclick="SaveAsync">
+                @(Practice?.OwnInstructor is null ? L["OwnInstructor.ChooseSubmit"] : L["OwnInstructor.ChangeSubmit"])
+            </button>
+        </div>
+    </div>
+</Dialog>
+
+@code {
+    private List<InstructorOption>? _options;
+    private Guid? _chosen;
+    private string _reason = string.Empty;
+    private bool _wasOpen;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets a value indicating whether the dialog is open.</summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>Gets or sets the practice of the student.</summary>
+    [Parameter]
+    public ContractPractice? Practice { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the instructor is chosen.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opens = IsOpen && !_wasOpen;
+        _wasOpen = IsOpen;
+        if (!opens || Practice?.ContractId is not { } contractId)
+            return;
+
+        _options = null;
+        _chosen = null;
+        _reason = string.Empty;
+        _failure = null;
+        try
+        {
+            _options = await CreateApi().Api.V1.DrivingPractice.Contracts[contractId].InstructorOptions.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+    }
+
+    private string Line(InstructorOption option)
+    {
+        var parts = new List<string> { string.IsNullOrWhiteSpace(option.Vehicle) ? L["OwnInstructor.NoVehicle"].Value : option.Vehicle };
+        if (option.AverageRating is { } rating && option.RatingCount is > 0)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, L["OwnInstructor.Rating"], rating.ToString("0.0", CultureInfo.CurrentCulture)));
+
+        parts.Add(option.FreeWindows is > 0 and var windows
+            ? L.FreeWindows(windows) + (option.NextFreeStartUtc is { } next
+                ? ", " + string.Format(CultureInfo.CurrentCulture, L["OwnInstructor.Nearest"], TimeZoneInfo.ConvertTime(next, Time.LocalTimeZone).ToString("d MMM", CultureInfo.CurrentCulture))
+                : null)
+            : L["Schedule.NoWindows"].Value);
+
+        return string.Join(" · ", parts);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Practice?.ContractId is not { } contractId || _chosen is not { } instructorId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.DrivingPractice.Contracts[contractId].Instructor.PutAsync(new ChooseOwnInstructorCommand
+            {
+                ContractId = contractId,
+                InstructorId = instructorId,
+                Reason = string.IsNullOrWhiteSpace(_reason) ? null : _reason.Trim()
+            });
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

@@ -1,6 +1,7 @@
 @using System.Globalization
 @using AutoElite.Client.Api
 @using AutoElite.Client.Api.Models
+@using AutoElite.Web.Practice
 @using AutoElite.Web.Schedule
 @inject Func<AutoEliteApiClient> CreateApi
 @inject NavigationManager Navigation
@@ -9,8 +10,8 @@
 
 @*
     One entry of the student's own schedule in a dialog, from what the list already read. A driving lesson tells who
-    teaches, in which car and where, and once it is over how it went; the student cancels it ahead of the school's
-    notice and rates it once it is completed. A theory lesson tells its topic and whether the student was marked as
+    teaches, in which car and where, and once it is over how it went; the student cancels it until it starts, warned of what
+    a late cancellation costs, and rates it once it is completed. A theory lesson tells its topic and whether the student was marked as
     present; an exam, its test and the result of the student. A theory exam that has begun is taken from here as a test,
     and its attempt is continued or looked back on from here too.
 *@
@@ -20,8 +21,16 @@
         case Step.Cancel:
             <EditForm class="form" Model="_draft" OnSubmit="CancelAsync">
                 <p>@string.Format(CultureInfo.CurrentCulture, L["MySchedule.CancelText"], SlotWhen)</p>
+                @if (IsLate && Practice is not null)
+                {
+                    <p class="note danger" role="alert"><Icon Name="triangle-alert" Class="small" /> @LateText</p>
+                }
                 <label class="label" for="cancel-reason">@L["StudentCard.TerminateReason"]</label>
                 <InputTextArea id="cancel-reason" class="field area" rows="3" maxlength="1000" @bind-Value="_draft.Text" />
+                @if (IsLate)
+                {
+                    <p class="caption">@L["MySchedule.MayForgive"]</p>
+                }
                 @if (_missing is not null)
                 {
                     <p class="error" role="alert">@_missing</p>
@@ -29,7 +38,7 @@
                 <Problems Failure="_failure" />
                 <div class="dialog-actions">
                     <button class="button secondary" type="button" @onclick="() => Go(Step.None)">@L["MySchedule.Keep"]</button>
-                    <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.CancelBookingSubmit"]</button>
+                    <button class="button @(IsLate ? "danger" : null)" type="submit" disabled="@_isBusy">@CancelSubmit</button>
                 </div>
             </EditForm>
             break;
@@ -91,15 +100,13 @@
                     <dt>@L["Schedule.Vehicle"]</dt>
                     <dd>@Join(slot.VehicleName, slot.VehiclePlate, L.TransmissionName(slot.Transmission))</dd>
 
-                    @if (!string.IsNullOrWhiteSpace(slot.TrainingGroundName))
+                    <dt>@L["Schedule.MeetingPlace"]</dt>
+                    <dd><PlaceText Slot="slot" /></dd>
+
+                    @if (!string.IsNullOrWhiteSpace(booking.BookingComment))
                     {
-                        <dt>@L["Schedule.Ground"]</dt>
-                        <dd>@Join(slot.TrainingGroundName, slot.TrainingGroundAddress)</dd>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(slot.RouteName))
-                    {
-                        <dt>@L["Schedule.Route"]</dt>
-                        <dd>@slot.RouteName</dd>
+                        <dt>@L["MySchedule.Comment"]</dt>
+                        <dd><span class="prose">@booking.BookingComment</span></dd>
                     }
                     @if (booking.ActualHours is { } hours)
                     {
@@ -113,7 +120,7 @@
                             @grade.ToString("0.#", CultureInfo.CurrentCulture)
                             @if (booking.SkillGrades is { Count: > 0 } grades)
                             {
-                                <span class="caption"> · @string.Join(", ", grades.Select(item => $"{L.SkillName(item.Skill)} {item.Grade}"))</span>
+                                <span class="caption"> · @string.Join(", ", grades.Select(item => $"{item.SkillName} {item.Grade}"))</span>
                             }
                         </dd>
                     }
@@ -127,15 +134,20 @@
                         <dt>@L["StudentCard.Reason"]</dt>
                         <dd>@booking.CancellationReason</dd>
                     }
+                    @if (MissedLessons.IsMissed(booking))
+                    {
+                        <dt>@MissedLessons.Name(L, booking)</dt>
+                        <dd>@MissedLessons.Consequence(L, booking)@(string.IsNullOrWhiteSpace(booking.ForgivenessReason) ? null : $" · {booking.ForgivenessReason}")</dd>
+                    }
                     @if (booking.StudentRating is { } given)
                     {
                         <dt>@L["MySchedule.YourRating"]</dt>
                         <dd>@string.Format(CultureInfo.CurrentCulture, L["Schedule.RatingOf"], given)@(string.IsNullOrWhiteSpace(booking.StudentComment) ? null : $" · {booking.StudentComment}")</dd>
                     }
                 </dl>
-                @if (booking.Status == DrivingBookingStatus.Active && IsAhead && !CanCancel && _notice is { } notice)
+                @if (CanCancel && Terms is { } terms)
                 {
-                    <p class="caption">@string.Format(CultureInfo.CurrentCulture, L["MySchedule.TooLateToCancel"], NoticeText(notice))</p>
+                    <p class="note @(IsLate ? "warning" : "quiet")">@terms</p>
                 }
                 <div class="dialog-actions">
                     @if (CanCancel)
@@ -250,7 +262,6 @@
 @code {
     private readonly Draft _draft = new();
     private object? _shown;
-    private int? _notice;
     private int? _rating;
     private string? _missing;
     private TestSessionItem? _attempt;
@@ -283,6 +294,10 @@
     [Parameter]
     public Guid? ContractId { get; set; }
 
+    /// <summary>Gets or sets the practice of the active contract, with what a late cancellation costs.</summary>
+    [Parameter]
+    public ContractPractice? Practice { get; set; }
+
     /// <summary>Gets or sets what is told when the dialog closes.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -297,9 +312,24 @@
 
     private bool IsAhead => Start is { } start && start > Time.GetUtcNow();
 
-    // The student cancels a booked lesson until the notice the school asks for before it starts.
-    private bool CanCancel => Driving?.Booking?.Status == DrivingBookingStatus.Active && _notice is { } notice
-        && Start is { } start && start - Time.GetUtcNow() >= TimeSpan.FromMinutes(notice);
+    // The student cancels a booked lesson until it starts; late, it costs what the rules of the school say.
+    private bool CanCancel => Driving?.Booking?.Status == DrivingBookingStatus.Active && IsAhead;
+
+    private bool IsLate => Start is { } start && PracticeTexts.IsLate(Practice, start, Time.GetUtcNow());
+
+    private string? Terms => Practice is not null && Start is { } start
+        ? PracticeTexts.CancellationTerms(L, Practice, start, Time.GetUtcNow(), Time.LocalTimeZone)
+        : null;
+
+    private string LateText => Practice?.MissedLesson == MissedLessonConsequence.ChargeService
+        ? string.Format(CultureInfo.CurrentCulture, L["MySchedule.LateCharge"], PracticeTexts.Cost(L, Practice))
+        : string.Format(CultureInfo.CurrentCulture, L["MySchedule.LateBurn"], ScheduleTexts.Number(LessonHours));
+
+    private string CancelSubmit => !IsLate ? L["Schedule.CancelBookingSubmit"]
+        : Practice?.MissedLesson == MissedLessonConsequence.ChargeService ? L["MySchedule.CancelCharge"]
+        : L["MySchedule.CancelBurn"];
+
+    private double LessonHours => Driving?.Slot is { StartUtc: { } start, EndUtc: { } end } ? (end - start).TotalHours : 0;
 
     private string? SlotWhen => Driving?.Slot is { StartUtc: { } start, EndUtc: { } end } ? When(start, end) : null;
 
@@ -330,19 +360,6 @@
         Go(Step.None);
         if (Exam?.Exam is { Kind: ExamKind.Theory } exam)
             await ReadExamAttemptAsync(exam);
-
-        // The notice for cancelling is the school's; it is read once, when a driving lesson first opens.
-        if (Driving is not null && _notice is null)
-        {
-            try
-            {
-                _notice = (await CreateApi().Api.V1.Settings.GetAsync())?.StudentCancellationNoticeMinutes;
-            }
-            catch (Exception exception) when (exception is ApiException or HttpRequestException)
-            {
-                // Without the notice the student is not offered to cancel; the school still can.
-            }
-        }
     }
 
     // The attempt of the contract at a theory exam, if one was started, and the template the exam follows otherwise.
@@ -487,11 +504,6 @@
         TheoryLessonStatus.Cancelled => "muted",
         _ => string.Empty
     };
-
-    // The notice in whole hours where it is, in minutes otherwise.
-    private string NoticeText(int minutes) => minutes % 60 == 0
-        ? string.Format(CultureInfo.CurrentCulture, L["Schedule.HoursOf"], minutes / 60)
-        : string.Format(CultureInfo.CurrentCulture, L["MySchedule.MinutesOf"], minutes);
 
     private string When(DateTimeOffset start, DateTimeOffset? end)
     {

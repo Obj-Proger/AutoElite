@@ -1,0 +1,149 @@
+@using System.Globalization
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The schedule by the hour: a column for each person, vehicle or classroom of a day, or for each day of the week of an
+    instructor, and an hour a row. Entries at the same time in one column stand side by side. A press on an empty time
+    plans a lesson there where the column allows it. When the columns do not fit, the grid scrolls sideways under the hours.
+*@
+<div class="day-grid @(Columns.Any(column => column.IsPerson) ? "people" : null)" style="--grid-hours: @(_last - _first); --grid-columns: @Columns.Count">
+    <div class="day-grid-head">
+        <span class="day-grid-corner"></span>
+        @foreach (var column in Columns)
+        {
+            <span class="day-grid-name @(IsToday(column) ? "today" : null)">
+                @if (column.IsPerson)
+                {
+                    <Avatar Name="@column.Title" PhotoId="column.PhotoId" />
+                }
+                <span class="day-grid-title">
+                    <strong>@column.Title</strong>
+                    @if (!string.IsNullOrWhiteSpace(column.Caption))
+                    {
+                        <span class="caption">@column.Caption</span>
+                    }
+                </span>
+            </span>
+        }
+    </div>
+    <div class="day-grid-body">
+        <div class="day-grid-hours" aria-hidden="true">
+            @for (var hour = _first; hour < _last; hour++)
+            {
+                <span class="caption">@(new TimeOnly(hour, 0).ToString("t", CultureInfo.CurrentCulture))</span>
+            }
+        </div>
+        @foreach (var column in Columns)
+        {
+            var current = column;
+            <div class="day-grid-column @(IsToday(column) ? "today" : null) @(column.CanAdd ? "can-add" : null)"
+                 title="@(column.CanAdd ? L["Schedule.PressToAdd"].Value : null)" @onclick="press => PickAsync(current, press)">
+                @if (!IsOneDay && IsToday(column) && NowOffset is { } moment)
+                {
+                    <span class="day-grid-now" style="@NowPlace(moment)" aria-hidden="true"></span>
+                }
+                @foreach (var placed in ScheduleLayout.Place(column.Events))
+                {
+                    var entry = placed.Event;
+                    <button type="button" class="event @ScheduleTexts.KindClass(entry.Kind) @ScheduleTexts.StateClass(entry.State)"
+                            style="@Position(placed)" title="@ScheduleTexts.Tooltip(entry)"
+                            @onclick="() => OnOpen.InvokeAsync(entry)" @onclick:stopPropagation="true">
+                        <span class="event-title">@entry.Heading</span>
+                        <span class="event-line">@ScheduleTexts.Hours(entry.Start, entry.End)</span>
+                        @if (!string.IsNullOrWhiteSpace(entry.Detail))
+                        {
+                            <span class="event-line">@entry.Detail</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+        @if (IsOneDay && NowOffset is { } now)
+        {
+            <span class="day-grid-now across" style="@NowPlace(now)" aria-hidden="true"></span>
+        }
+    </div>
+</div>
+
+@code {
+    // The day the grid shows by default, stretched to take in earlier or later entries.
+    private const int DefaultFirstHour = 8;
+    private const int DefaultLastHour = 20;
+
+    // The height of an hour in pixels, the same as in the style sheet, which turns a press into a time.
+    private const double HourHeight = 56;
+
+    private int _first = DefaultFirstHour;
+    private int _last = DefaultLastHour;
+
+    /// <summary>Gets or sets the columns.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ScheduleColumn> Columns { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when an entry is pressed.</summary>
+    [Parameter]
+    public EventCallback<ScheduleEvent> OnOpen { get; set; }
+
+    /// <summary>Gets or sets what is told when an empty time is pressed in a column that allows it.</summary>
+    [Parameter]
+    public EventCallback<SchedulePick> OnPick { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    // Where the current time crosses the grid; the line is drawn only while today is shown.
+    private double? NowOffset
+    {
+        get
+        {
+            var hours = Time.GetLocalNow().TimeOfDay.TotalHours;
+
+            return Columns.All(column => column.Day != Today) || hours < _first || hours > _last
+                ? null
+                : (hours - _first) / (_last - _first) * 100;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        var events = Columns.SelectMany(column => column.Events).ToList();
+        _first = Math.Min(DefaultFirstHour, events.Count == 0 ? DefaultFirstHour : events.Min(entry => entry.Start.Hour));
+        _last = Math.Max(DefaultLastHour, events.Count == 0 ? DefaultLastHour : events.Max(EndHour));
+    }
+
+    // Days are marked in the week of an instructor; a day of the office is one day, so there is nothing to mark.
+    private bool IsToday(ScheduleColumn column) => column.Day == Today && Columns.Any(other => other.Day != column.Day);
+
+    // An entry that runs past midnight is shown to the end of its day.
+    private static int EndHour(ScheduleEvent entry) =>
+        entry.End.Date > entry.Start.Date ? 24 : (int)Math.Ceiling(entry.End.TimeOfDay.TotalHours);
+
+    // Where an entry stands in its column, as shares of the column.
+    // The columns of one day share the line of the current time; in a week it crosses today alone.
+    private bool IsOneDay => Columns.Select(column => column.Day).Distinct().Count() < 2;
+
+    private static string NowPlace(double offset) => string.Create(CultureInfo.InvariantCulture, $"top: {offset:0.##}%");
+
+    private string Position(PlacedEvent placed)
+    {
+        var total = (_last - _first) * 60.0;
+        var start = placed.Event.Start.TimeOfDay.TotalMinutes;
+        var end = placed.Event.End.Date > placed.Event.Start.Date ? 24 * 60.0 : placed.Event.End.TimeOfDay.TotalMinutes;
+        var width = 100.0 / placed.Lanes;
+
+        return string.Create(CultureInfo.InvariantCulture,
+            $"top: {(start - _first * 60.0) / total * 100:0.##}%; height: {(end - start) / total * 100:0.##}%; left: {placed.Lane * width:0.##}%; width: calc({width:0.##}% - 8px)");
+    }
+
+    // The time pressed, down to the half hour it is in.
+    private Task PickAsync(ScheduleColumn column, MouseEventArgs press)
+    {
+        if (!column.CanAdd)
+            return Task.CompletedTask;
+
+        var halves = Math.Clamp((int)Math.Floor(press.OffsetY / HourHeight * 2), 0, (_last - _first) * 2 - 1);
+
+        return OnPick.InvokeAsync(new SchedulePick(column, column.Day, new TimeOnly(_first, 0).AddMinutes(halves * 30)));
+    }
+}

@@ -1,0 +1,222 @@
+@page "/places"
+@attribute [Authorize(Roles = WebRoles.AdministratorAndDriving)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The places where driving lessons start: training grounds and meeting points, with the address, a link to a map and how
+    many lessons of the month start there. An administrator adds a place here and opens one to change or close it; a
+    driving instructor sees the places of their branch.
+*@
+<PageHeader Title="@(_isAdministrator ? L["Places.Title"] : L["Places.MeetingPoints"])">
+    @if (_isAdministrator)
+    {
+        <button class="button" type="button" @onclick="() => Edit(null)">
+            <Icon Name="plus" Class="small" />
+            @L["Places.Create"]
+        </button>
+    }
+</PageHeader>
+
+<section class="page">
+    <div class="filters">
+        <div class="segments" role="group" aria-label="@L["Groups.State"]">
+            @foreach (var choice in CatalogStates.Choices)
+            {
+                <button type="button" aria-pressed="@(choice == StateChoice ? "true" : "false")" @onclick="() => Open(state: choice)">
+                    @StateName(choice)
+                </button>
+            }
+        </div>
+        @if (_isAdministrator && _branches.Count > 1)
+        {
+            <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
+                    @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
+                <option value="">@L["Leads.AnyBranch"]</option>
+                @foreach (var branch in _branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        }
+    </div>
+
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Places.Failed"]</p>
+    }
+    else if (_places is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (Shown.Count == 0)
+    {
+        <p class="secondary">@L["Places.Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>@L["Places.Name"]</th>
+                        <th data-priority="medium">@L["Places.Kind"]</th>
+                        <th data-priority="low">@L["Places.Usage"]</th>
+                        <th><span class="visually-hidden">@L["Schedule.OnMap"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var place in Shown)
+                    {
+                        var current = place;
+                        <tr>
+                            <td>
+                                <span class="place-cell">
+                                    <span class="place-icon"><Icon Name="@(place.Kind == PlaceKind.TrainingGround ? "navigation" : "map-pin")" Class="small" /></span>
+                                    @if (_isAdministrator)
+                                    {
+                                        <button class="cell-text row-link" type="button" @onclick="() => Edit(current)">
+                                            <span class="cell-title">@place.Name</span>
+                                            <span class="caption">@AddressLine(place)</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="cell-text">
+                                            <span class="cell-title">@place.Name</span>
+                                            <span class="caption">@AddressLine(place)</span>
+                                        </span>
+                                    }
+                                </span>
+                            </td>
+                            <td data-priority="medium"><span class="badge muted">@KindName(place.Kind)</span></td>
+                            <td data-priority="low" class="secondary">@Usage(place)</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(place.MapLink))
+                                {
+                                    <a class="map-link" href="@place.MapLink" target="_blank" rel="noopener noreferrer">
+                                        <Icon Name="external-link" Class="small" /> @L["Places.Map"]
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<PlaceDialog IsOpen="_isEditing" Place="_edited" Branches="_branches" OnClose="() => _isEditing = false" OnSaved="SavedAsync" />
+
+@code {
+    private List<PlaceItem>? _places;
+    private List<BranchItem> _branches = [];
+    private PlaceItem? _edited;
+    private bool _isEditing;
+    private bool _isAdministrator;
+    private bool _hasFailed;
+
+    /// <summary>Gets or sets whether the places are in use: Active, Closed or All.</summary>
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    /// <summary>Gets or sets the branch of the places.</summary>
+    [SupplyParameterFromQuery(Name = "branch")]
+    public string? Branch { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private string StateChoice => CatalogStates.Of(State);
+
+    private List<PlaceItem> Shown => [.. (_places ?? [])
+        .Where(place => CatalogStates.Shows(StateChoice, place.IsActive))
+        .Where(place => !Guid.TryParse(Branch, out var branchId) || place.BranchId == branchId)
+        .OrderBy(place => place.Kind)
+        .ThenBy(place => place.Name, StringComparer.CurrentCulture)];
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _isAdministrator = user.IsInRole(WebRoles.Administrator);
+        await ReadAsync();
+        if (!_isAdministrator)
+            return;
+
+        try
+        {
+            _branches = [.. (await CreateApi().Api.V1.Branches.GetAsync() ?? []).OrderBy(branch => branch.Name, StringComparer.CurrentCulture)];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            // Without the branches the list is not narrowed; the dialog says that a branch is missing.
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            _places = await CreateApi().Api.V1.Places.GetAsync() ?? [];
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private void Edit(PlaceItem? place)
+    {
+        _edited = place;
+        _isEditing = true;
+    }
+
+    private Task SavedAsync()
+    {
+        _isEditing = false;
+
+        return ReadAsync();
+    }
+
+    private string AddressLine(PlaceItem place)
+    {
+        var line = string.Join(" · ", new[] { string.Join(", ", new[] { place.City, place.Street }.Where(part => !string.IsNullOrWhiteSpace(part))), place.BranchName }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return place.IsActive == false ? $"{line} · {L["Places.Closed"]}" : line;
+    }
+
+    private string KindName(PlaceKind? kind) => kind == PlaceKind.TrainingGround ? L["PlaceKind.TrainingGround"] : L["PlaceKind.MeetingPoint"];
+
+    private string Usage(PlaceItem place) => string.Format(CultureInfo.CurrentCulture, L["Places.LessonsInMonth"],
+        L.Lessons(place.LessonsInMonth ?? 0), Time.GetLocalNow().ToString("MMMM", CultureInfo.CurrentCulture));
+
+    private string StateName(string choice)
+    {
+        var active = _places?.Count(place => place.IsActive != false) ?? 0;
+
+        return choice switch
+        {
+            CatalogStates.Active => active > 0 ? string.Create(CultureInfo.CurrentCulture, $"{L["Places.StateActive"]} · {active}") : L["Places.StateActive"],
+            CatalogStates.Closed => L["Places.StateClosed"],
+            _ => L["Leads.StatusAll"]
+        };
+    }
+
+    private void Open(string? state = null, string? branch = null) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["state"] = CatalogStates.InAddress(CatalogStates.Of(state ?? State)),
+            ["branch"] = string.IsNullOrEmpty(branch ?? Branch) ? null : branch ?? Branch
+        }));
+}

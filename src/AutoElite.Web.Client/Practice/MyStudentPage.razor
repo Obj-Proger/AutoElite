@@ -1,0 +1,200 @@
+@page "/my-students/{ContractId:guid}"
+@attribute [Authorize(Roles = WebRoles.DrivingInstructor)]
+@using System.Globalization
+@using System.Security.Claims
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    One student of a driving instructor: every lesson with its grades and both notes, whoever gave it, and on the right the
+    hours and the skills, with what the student sees of them. The instructor takes a student who has none, or gives the
+    student up with a reason; the lessons booked stay.
+*@
+<PageHeader Title="@(_practice?.StudentName ?? L["Menu.MyStudents"])" ParentTitle="@L["Menu.MyStudents"]" ParentHref="my-students"
+            Subtitle="@(_practice is null ? null : $"{_practice.Category} · {L.TransmissionName(_practice.Transmission)} · {string.Format(CultureInfo.CurrentCulture, L["Students.Number"], _practice.ContractNumber)}")">
+    @if (IsMine)
+    {
+        <button class="button secondary" type="button" @onclick="() => _isReleasing = true">@L["MyStudents.Release"]</button>
+    }
+    else if (_practice is { OwnInstructor: null })
+    {
+        <button class="button" type="button" disabled="@_isBusy" @onclick="TakeAsync">@L["MyStudents.Take"]</button>
+    }
+</PageHeader>
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["MyStudents.StudentFailed"]</p>
+    }
+    else if (_practice is null)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else
+    {
+        @if (!_isReleasing)
+        {
+            <Problems Failure="_failure" />
+        }
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <h2 class="title">@L["MyStudents.Lessons"]</h2>
+                    @if (_lessons.Count == 0)
+                    {
+                        <p class="secondary">@L["MyStudents.NoLessons"]</p>
+                    }
+                    else
+                    {
+                        <ul class="plain-list">
+                            @foreach (var lesson in _lessons)
+                            {
+                                var slotId = lesson.Slot?.Id;
+                                <li>
+                                    <button class="row-button lesson-row" type="button" disabled="@(lesson.Slot?.InstructorId != _userId)" @onclick="() => _open = slotId">
+                                        <span class="line-item fixed">
+                                            <strong class="line-main">@(lesson.Slot is null ? null : PracticeTexts.When(lesson.Slot, Time.LocalTimeZone))</strong>
+                                            <span class="badge @Tone(lesson.Booking)">@StateName(lesson)</span>
+                                        </span>
+                                        <span class="caption">@LessonLine(lesson)</span>
+                                        @if (!string.IsNullOrWhiteSpace(lesson.Booking?.InstructorNote))
+                                        {
+                                            <span class="lesson-note"><Icon Name="eye" Class="small" /> @lesson.Booking.InstructorNote</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(lesson.Booking?.ColleagueNote))
+                                        {
+                                            <span class="lesson-note"><Icon Name="lock" Class="small" /> @lesson.Booking.ColleagueNote</span>
+                                        }
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+            <aside class="record-side">
+                <PracticeCard @key="_version" ContractId="ContractId" />
+                <SkillsCard @key="(_version, 1)" ContractId="ContractId" CanOpen="true" />
+            </aside>
+        </div>
+    }
+</section>
+
+<DrivingSlotDialog SlotId="_open" OnClose="() => _open = null" OnChanged="ReadAsync" />
+
+<Dialog IsOpen="_isReleasing" Title="@L["MyStudents.ReleaseTitle"]" OnClose="() => _isReleasing = false">
+    <div class="form">
+        <p>@L["MyStudents.ReleaseText"]</p>
+        <label class="label" for="release-reason">@L["StudentCard.Reason"]</label>
+        <textarea id="release-reason" class="field area" rows="3" maxlength="500" @bind="_reason" @bind:event="oninput"></textarea>
+        <Problems Failure="_failure" />
+        <div class="dialog-actions">
+            <button class="button secondary" type="button" @onclick="() => _isReleasing = false">@L["LeadCard.Cancel"]</button>
+            <button class="button danger" type="button" disabled="@(_isBusy || string.IsNullOrWhiteSpace(_reason))" @onclick="ReleaseAsync">@L["MyStudents.Release"]</button>
+        </div>
+    </div>
+</Dialog>
+
+@code {
+    private ContractPractice? _practice;
+    private List<DrivingScheduleItem> _lessons = [];
+    private Guid? _userId;
+    private Guid? _open;
+    private int _version;
+    private string _reason = string.Empty;
+    private bool _isReleasing;
+    private bool _isBusy;
+    private bool _hasFailed;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the contract of the student.</summary>
+    [Parameter]
+    public Guid ContractId { get; set; }
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [CascadingParameter]
+    public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool IsMine => _userId is { } id && _practice?.OwnInstructor?.Id == id;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
+        _userId = Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        _hasFailed = false;
+        try
+        {
+            var contract = CreateApi().Api.V1.DrivingPractice.Contracts[ContractId];
+            var lessons = contract.Lessons.GetAsync();
+            _practice = await contract.GetAsync();
+            _lessons = [.. (await lessons ?? []).Select(lesson => new DrivingScheduleItem { Slot = lesson.Slot, Booking = lesson.Booking })
+                .OrderByDescending(lesson => lesson.Slot?.StartUtc)];
+            _version++;
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+    }
+
+    private Task TakeAsync() => RunAsync(contract => contract.Take.PostAsync());
+
+    private Task ReleaseAsync() => RunAsync(contract => contract.Release.PostAsync(new ReleaseStudentCommand { ContractId = ContractId, Reason = _reason.Trim() }));
+
+    private async Task RunAsync(Func<AutoElite.Client.Api.Api.V1.DrivingPractice.Contracts.Item.WithContractItemRequestBuilder, Task> change)
+    {
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await change(CreateApi().Api.V1.DrivingPractice.Contracts[ContractId]);
+            _isReleasing = false;
+            await ReadAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private bool IsOver(DrivingScheduleItem lesson) => lesson.Slot?.EndUtc <= Time.GetUtcNow();
+
+    private string StateName(DrivingScheduleItem lesson) => lesson.Booking switch
+    {
+        null => string.Empty,
+        { Status: DrivingBookingStatus.Active } when IsOver(lesson) => L["Schedule.ToRecord"],
+        { IsLateCancellation: true } => L["Schedule.LateCancellation"],
+        { } booking => L.BookingStatusName(booking.Status)
+    };
+
+    private static string Tone(DrivingBookingItem? booking) => booking switch
+    {
+        { Status: DrivingBookingStatus.Completed } => "success",
+        { Status: DrivingBookingStatus.NoShow } or { IsLateCancellation: true } => "danger",
+        { Status: DrivingBookingStatus.Cancelled } => "muted",
+        _ => "accent"
+    };
+
+    private string LessonLine(DrivingScheduleItem lesson)
+    {
+        var grades = string.Join(", ", (lesson.Booking?.SkillGrades ?? []).Select(grade => $"{grade.SkillName} {grade.Grade}"));
+
+        return string.Join(" · ", new[] { ScheduleTexts.ShortName(lesson.Slot?.InstructorName), lesson.Slot?.VehicleName, lesson.Slot?.PlaceName, grades }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+    }
+}

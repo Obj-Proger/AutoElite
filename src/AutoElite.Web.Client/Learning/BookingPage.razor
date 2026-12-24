@@ -1,0 +1,314 @@
+@page "/my-schedule/book"
+@attribute [Authorize(Roles = WebRoles.Student)]
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@using AutoElite.Web.Practice
+@using AutoElite.Web.Schedule
+@inject Func<AutoEliteApiClient> CreateApi
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    Booking a driving lesson: the free windows by day for as long ahead as the school takes bookings, those of the own
+    instructor first, and beside them the window chosen with where to meet and until when it is cancelled for free, and
+    the hours of the contract with the limits. Without a window that suits, the student joins the waiting list.
+*@
+<PageHeader Title="@L["Booking.Title"]" ParentTitle="@L["MySchedule.Title"]" ParentHref="my-schedule" />
+
+<section class="page">
+    @if (_hasFailed)
+    {
+        <p class="error" role="alert">@L["Booking.Failed"]</p>
+    }
+    else if (_isLoading)
+    {
+        <p class="secondary">@L["Layout.Loading"]</p>
+    }
+    else if (_practice is null)
+    {
+        <p class="secondary">@L["Learning.NoContracts"]</p>
+    }
+    else
+    {
+        <OfferedWindow Practice="_practice" OnAnswered="ReadAsync" />
+        <div class="record">
+            <div class="record-main">
+                <section class="card">
+                    <div class="card-heading">
+                        <h2 class="title">@L["Booking.When"]</h2>
+                        @if (Own is not null && MayBookOthers)
+                        {
+                            <div class="segments" role="group" aria-label="@L["Schedule.Instructor"]">
+                                <button type="button" aria-pressed="@(ShowsAll ? "false" : "true")" @onclick="() => ShowAll(false)">@L["Booking.Own"]</button>
+                                <button type="button" aria-pressed="@(ShowsAll ? "true" : "false")" @onclick="() => ShowAll(true)">@L["Booking.All"]</button>
+                            </div>
+                        }
+                    </div>
+
+                    @if (Own is { } own && !ShowsAll)
+                    {
+                        <div class="person-line">
+                            <Avatar Name="@(own.Name ?? string.Empty)" PhotoId="own.PhotoDocumentId" />
+                            <div class="person-text">
+                                <strong>@own.Name</strong>
+                                <span class="caption">@OwnLine</span>
+                            </div>
+                            @if (_practice.StudentChangesInstructor == true)
+                            {
+                                <button class="link-button aside" type="button" @onclick="() => _dialog = Opened.Instructor">@L["OwnInstructor.ChangeSubmit"]</button>
+                            }
+                        </div>
+                    }
+                    else if (Own is null && _practice.StudentChangesInstructor == true)
+                    {
+                        <div class="line-item fixed">
+                            <span class="cell-text line-main">
+                                <strong>@L["OwnInstructor.NoneYet"]</strong>
+                                <span class="caption">@L["OwnInstructor.NoneYetHint"]</span>
+                            </span>
+                            <button class="button secondary small" type="button" @onclick="() => _dialog = Opened.Instructor">@L["OwnInstructor.ChooseSubmit"]</button>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(_practice.BookingProblem))
+                    {
+                        <p class="note warning" role="status">@_practice.BookingProblem</p>
+                    }
+
+                    @if (Shown.Count == 0)
+                    {
+                        <p class="secondary">@string.Format(CultureInfo.CurrentCulture, L["Booking.Empty"], UntilText)</p>
+                    }
+                    @foreach (var day in Shown.GroupBy(DayOf))
+                    {
+                        <h3 class="label window-day">@day.Key.ToString("ddd d MMMM", CultureInfo.CurrentCulture)</h3>
+                        <div class="windows">
+                            @foreach (var window in day)
+                            {
+                                var current = window;
+                                <button type="button" class="window @(_chosen?.Id == window.Id ? "chosen" : null)" aria-pressed="@(_chosen?.Id == window.Id ? "true" : "false")"
+                                        @onclick="() => Choose(current)">
+                                    <strong>@HoursOf(window)</strong>
+                                    @if (ShowsAll)
+                                    {
+                                        <span class="caption">@ScheduleTexts.ShortName(window.InstructorName)@(window.InstructorId == Own?.Id ? $" · {L["Booking.IsOwn"]}" : null)</span>
+                                    }
+                                    <span class="caption"><Icon Name="map-pin" Class="small" /> @(string.IsNullOrWhiteSpace(window.PlaceName) ? L["Booking.PlaceLater"] : window.PlaceName)</span>
+                                </button>
+                            }
+                        </div>
+                    }
+
+                    @if (_practice.WaitingListEnabled == true)
+                    {
+                        <div class="line-item fixed waiting-line">
+                            <span class="place-icon accent"><Icon Name="bell" Class="small" /></span>
+                            <span class="cell-text line-main">
+                                <strong>@(_practice.Waiting is null ? L["Waiting.NoTime"] : L["Waiting.Waiting"])</strong>
+                                <span class="caption">@(_practice.Waiting is { } waiting ? PracticeTexts.WaitingFor(L, waiting) : L["Waiting.NoTimeHint"])</span>
+                            </span>
+                            <button class="button secondary small" type="button" @onclick="() => _dialog = Opened.Waiting">@(_practice.Waiting is null ? L["Waiting.Join"] : L["LeadCard.Change"])</button>
+                        </div>
+                    }
+                </section>
+            </div>
+
+            <aside class="record-side">
+                <section class="card">
+                    <h2 class="title">@L["Booking.Yours"]</h2>
+                    @if (_chosen is not { } slot)
+                    {
+                        <p class="secondary">@L["Booking.ChooseWindow"]</p>
+                    }
+                    else
+                    {
+                        <dl class="facts">
+                            <dt>@L["Booking.When"]</dt>
+                            <dd>@PracticeTexts.When(slot, Time.LocalTimeZone)</dd>
+
+                            <dt>@L["Schedule.Instructor"]</dt>
+                            <dd>@slot.InstructorName</dd>
+
+                            <dt>@L["Schedule.Vehicle"]</dt>
+                            <dd>@slot.VehicleName @slot.VehiclePlate</dd>
+
+                            <dt>@L["Schedule.MeetingPlace"]</dt>
+                            <dd><PlaceText Slot="slot" /></dd>
+                        </dl>
+                        @if (Terms is { } terms)
+                        {
+                            <p class="note warning"><Icon Name="info" Class="small" /> @terms</p>
+                        }
+                        <label class="label" for="booking-comment">@L["Booking.Comment"]</label>
+                        <input id="booking-comment" class="field" maxlength="500" placeholder="@L["Booking.CommentHint"]" @bind="_comment" @bind:event="oninput" />
+                        <Problems Failure="_failure" />
+                        <button class="button wide" type="button" disabled="@(_isBusy || !string.IsNullOrWhiteSpace(_practice.BookingProblem))" @onclick="BookAsync">@L["Booking.Submit"]</button>
+                    }
+                </section>
+                @if (_practice.Hours is { } hours)
+                {
+                    <section class="card">
+                        <h2 class="title">@L["Practice.Hours"]</h2>
+                        <PracticeHours Hours="hours" />
+                        <p class="caption">@LimitsLine</p>
+                    </section>
+                }
+            </aside>
+        </div>
+    }
+</section>
+
+<InstructorDialog IsOpen="_dialog == Opened.Instructor" Practice="_practice" OnClose="CloseDialog" OnSaved="ReadAsync" />
+<WaitingListDialog IsOpen="_dialog == Opened.Waiting" Practice="_practice" OnClose="CloseDialog" OnSaved="ReadAsync" />
+
+@code {
+    private ContractPractice? _practice;
+    private List<DrivingSlotItem> _slots = [];
+    private int _togetherLessons;
+    private DrivingSlotItem? _chosen;
+    private string _comment = string.Empty;
+    private bool? _showsAll;
+    private Opened _dialog;
+    private bool _isLoading = true;
+    private bool _hasFailed;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    private enum Opened
+    {
+        None,
+        Instructor,
+        Waiting
+    }
+
+    private PersonItem? Own => _practice?.OwnInstructor;
+
+    // Whether the school lets the student book with others: always, or while the own instructor has no windows.
+    private bool MayBookOthers => _practice?.InstructorChoice switch
+    {
+        InstructorChoice.OwnOnly => Own is null,
+        InstructorChoice.OwnUnlessFull => _practice.OwnInstructorHasWindows != true,
+        _ => true
+    };
+
+    // Without a choice of the student the own instructor is shown while they have a window.
+    private bool ShowsAll => Own is null || (MayBookOthers && (_showsAll ?? _slots.All(slot => slot.InstructorId != Own.Id)));
+
+    private List<DrivingSlotItem> Shown => [.. _slots.Where(slot => ShowsAll || slot.InstructorId == Own?.Id)
+        .OrderBy(DayOf).ThenByDescending(slot => slot.InstructorId == Own?.Id).ThenBy(slot => slot.StartUtc)];
+
+    private string OwnLine
+    {
+        get
+        {
+            var slot = _slots.FirstOrDefault(slot => slot.InstructorId == Own?.Id);
+            var parts = new List<string>();
+            if (slot is not null)
+                parts.Add($"{slot.VehicleName} {slot.VehiclePlate} · {L.TransmissionName(slot.Transmission)}");
+
+            parts.Add(_togetherLessons == 0 ? L["Booking.NoneTogether"].Value : string.Format(CultureInfo.CurrentCulture, L["Booking.Together"], L.Lessons(_togetherLessons)));
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private string? Terms => _practice is not null && _chosen?.StartUtc is { } start
+        ? PracticeTexts.CancellationTerms(L, _practice, start, Time.GetUtcNow(), Time.LocalTimeZone)
+        : null;
+
+    private string LimitsLine => string.Format(CultureInfo.CurrentCulture, L["Practice.Limits"],
+        _practice?.ActiveBookings ?? 0, _practice?.MaxActiveBookings ?? 0,
+        ScheduleTexts.Number(_practice?.HoursThisWeek), _practice?.MaxHoursPerWeek ?? 0);
+
+    private string UntilText => _practice?.BookUntil is { } until
+        ? new DateTime(until.Year, until.Month, until.Day).ToString("d MMMM", CultureInfo.CurrentCulture)
+        : string.Empty;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    // Reads the practice of the active contract and the windows for as many days as the school takes bookings.
+    private async Task ReadAsync()
+    {
+        _dialog = Opened.None;
+        _hasFailed = false;
+        try
+        {
+            var api = CreateApi().Api.V1;
+            var contract = (await api.Me.Contracts.GetAsync() ?? []).FirstOrDefault(contract => contract.Status == ContractStatus.Active);
+            if (contract?.Id is not { } contractId)
+                return;
+
+            var lessons = api.DrivingPractice.Contracts[contractId].Lessons.GetAsync();
+            _practice = await api.DrivingPractice.Contracts[contractId].GetAsync();
+            var last = _practice?.BookUntil is { } until ? new DateOnly(until.Year, until.Month, until.Day) : DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+            var end = last.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            _slots = await api.DrivingSlots.Available.GetAsync(request =>
+            {
+                request.QueryParameters.ContractId = contractId;
+                request.QueryParameters.FromUtc = Time.GetUtcNow();
+                request.QueryParameters.ToUtc = new DateTimeOffset(end, Time.LocalTimeZone.GetUtcOffset(end));
+            }) ?? [];
+            _togetherLessons = (await lessons ?? []).Count(lesson =>
+                lesson.Booking?.Status == DrivingBookingStatus.Completed && lesson.Slot?.InstructorId == _practice?.OwnInstructor?.Id);
+            _chosen = _slots.FirstOrDefault(slot => slot.Id == _chosen?.Id);
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _hasFailed = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void ShowAll(bool all)
+    {
+        _showsAll = all;
+        _chosen = null;
+    }
+
+    private void Choose(DrivingSlotItem slot)
+    {
+        _chosen = slot;
+        _failure = null;
+    }
+
+    private void CloseDialog() => _dialog = Opened.None;
+
+    private async Task BookAsync()
+    {
+        if (_chosen?.Id is not { } slotId || _practice?.ContractId is not { } contractId)
+            return;
+
+        _isBusy = true;
+        _failure = null;
+        try
+        {
+            await CreateApi().Api.V1.DrivingSlots[slotId].Book.PostAsync(new BookDrivingSlotCommand
+            {
+                SlotId = slotId,
+                ContractId = contractId,
+                Comment = string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim()
+            });
+            Navigation.NavigateTo($"my-schedule?lesson={slotId}");
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private DateOnly DayOf(DrivingSlotItem slot) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(slot.StartUtc ?? Time.GetUtcNow(), Time.LocalTimeZone).DateTime);
+
+    private string HoursOf(DrivingSlotItem slot) => slot is { StartUtc: { } start, EndUtc: { } end }
+        ? ScheduleTexts.Hours(TimeZoneInfo.ConvertTime(start, Time.LocalTimeZone).DateTime, TimeZoneInfo.ConvertTime(end, Time.LocalTimeZone).DateTime)
+        : string.Empty;
+}

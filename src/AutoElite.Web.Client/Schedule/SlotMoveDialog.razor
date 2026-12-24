@@ -1,0 +1,117 @@
+@using System.Globalization
+@using AutoElite.Client.Api
+@using AutoElite.Client.Api.Models
+@inject Func<AutoEliteApiClient> CreateApi
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    A driving slot dropped on another day or another person of the week: what it was and what it becomes, with the time
+    and the car left to change. The API checks that the instructor, the car and the student are free then.
+*@
+<Dialog IsOpen="Drop is not null" Title="@L["Schedule.MoveTitle"]" OnClose="CloseAsync">
+    @if (Drop is { } drop)
+    {
+        <EditForm class="form" Model="_moment" OnSubmit="SaveAsync">
+            <dl class="facts">
+                <dt>@L["Schedule.MoveWhat"]</dt>
+                <dd>@drop.Event.Heading</dd>
+
+                <dt>@L["Schedule.MoveFrom"]</dt>
+                <dd>@drop.Event.Start.ToString("ddd d MMMM", CultureInfo.CurrentCulture), @ScheduleTexts.Hours(drop.Event.Start, drop.Event.End) · @drop.Event.Person</dd>
+            </dl>
+            <SlotMoveFields Moment="_moment" @bind-InstructorId="_instructorId" @bind-VehicleId="_vehicleId" Columns="Columns" />
+            @if (_missing is not null)
+            {
+                <p class="error" role="alert">@_missing</p>
+            }
+            <Problems Failure="_failure" />
+            <div class="dialog-actions">
+                <button class="button secondary" type="button" @onclick="CloseAsync">@L["LeadCard.Cancel"]</button>
+                <button class="button" type="submit" disabled="@_isBusy">@L["Schedule.MoveSubmit"]</button>
+            </div>
+        </EditForm>
+    }
+</Dialog>
+
+@code {
+    private readonly MomentDraft _moment = new();
+    private Guid? _instructorId;
+    private Guid? _vehicleId;
+    private ScheduleDrop? _shown;
+    private string? _missing;
+    private bool _isBusy;
+    private Exception? _failure;
+
+    /// <summary>Gets or sets the slot and where it is dropped, or <see langword="null"/> while the dialog is closed.</summary>
+    [Parameter]
+    public ScheduleDrop? Drop { get; set; }
+
+    /// <summary>Gets or sets the instructors and the vehicles to choose from.</summary>
+    [Parameter]
+    public ScheduleColumns? Columns { get; set; }
+
+    /// <summary>Gets or sets what is told when the dialog closes.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Gets or sets what is told once the slot is moved.</summary>
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Drop, _shown))
+            return;
+
+        _shown = Drop;
+        _missing = null;
+        _failure = null;
+        if (Drop is not { } drop)
+            return;
+
+        _moment.Day = drop.Day;
+        _moment.Start = TimeOnly.FromDateTime(drop.Event.Start);
+        _moment.End = TimeOnly.FromDateTime(drop.Event.End);
+        _instructorId = drop.Column.InstructorId ?? drop.Event.InstructorId;
+
+        // Another instructor takes the lesson in the car they usually drive.
+        _vehicleId = drop.Column.VehicleId
+            ?? (_instructorId == drop.Event.InstructorId ? null : Columns?.Instructors?.FirstOrDefault(instructor => instructor.Id == _instructorId)?.VehicleId)
+            ?? drop.Event.VehicleId;
+    }
+
+    private async Task SaveAsync()
+    {
+        var zone = Time.LocalTimeZone;
+        _failure = null;
+        _missing = MomentFields.Check(L, _moment, hasEnd: true, zone);
+        if (_missing is not null || Drop is not { } drop)
+            return;
+
+        _isBusy = true;
+        try
+        {
+            await CreateApi().Api.V1.DrivingSlots[drop.Event.Id].Move.PostAsync(new MoveDrivingSlotCommand
+            {
+                SlotId = drop.Event.Id,
+                StartUtc = _moment.StartIn(zone),
+                EndUtc = _moment.EndIn(zone),
+                InstructorId = _instructorId,
+                VehicleId = _vehicleId
+            });
+            await OnMoved.InvokeAsync();
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException)
+        {
+            _failure = exception;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

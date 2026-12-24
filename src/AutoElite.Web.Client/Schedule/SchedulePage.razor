@@ -10,68 +10,60 @@
 @inject IStringLocalizer<WebTexts> L
 
 @*
-    The week of the school at a glance: theory lessons, driving slots and exams by day and hour, as a calendar lays them
-    out, and by day as a list on a narrow screen. Entries at the same time stand side by side. An entry opens in a dialog
-    with all it holds; a free driving slot is booked for a student there, and a booking is cancelled. A theory instructor
-    sees their own lessons and the exams of their groups, plans new ones here and marks, moves and cancels them in their
-    dialogs. A driving instructor sees their own slots and the driving exams of their branch, offers new slots here and
-    records in its dialog how a lesson went. The week, the kind of entries, the instructor and the branch are kept in
-    the address of the page.
+    The schedule of the school: theory lessons, driving slots and exams by day, week or month. The office opens a day with
+    a column for each person, vehicle or classroom, and a strip above it that tells how busy each day of the week is; its
+    week is a table of people by days. An instructor opens their own week by the hour. An entry opens in a dialog with all
+    it holds, and an empty time of a driving instructor plans a lesson there. The view, the day, what the columns are and
+    the branch are kept in the address of the page.
 *@
 <PageHeader Title="@L["Schedule.Title"]">
     @if (_isTheoryInstructor)
     {
-        <button class="button secondary" type="button" @onclick="() => _planning = Planning.Exam">@L["Schedule.NewExam"]</button>
-        <button class="button" type="button" @onclick="() => _planning = Planning.Lesson">
+        <button class="button secondary" type="button" @onclick="() => Plan(Planning.Exam)">@L["Schedule.NewExam"]</button>
+        <button class="button" type="button" @onclick="() => Plan(Planning.Lesson)">
             <Icon Name="plus" Class="small" />
             @L["Schedule.NewLesson"]
         </button>
     }
-    @if (_isDrivingInstructor)
+    @if (_isDrivingInstructor || (_isStaff && _canManage))
     {
-        <button class="button" type="button" @onclick="() => _planning = Planning.Slot">
+        <button class="button secondary" type="button" @onclick="() => Plan(Planning.Week)">
+            <Icon Name="repeat" Class="small" />
+            @L["TypicalWeek.Title"]
+        </button>
+        <button class="button" type="button" @onclick="() => Plan(Planning.Slot)">
             <Icon Name="plus" Class="small" />
-            @L["Schedule.Offer"]
+            @(_isStaff ? L["Schedule.NewLesson"] : L["Schedule.NewWindow"])
         </button>
     }
 </PageHeader>
 
-<section class="page">
-
-    <div class="filters">
-        <div class="segments" role="group" aria-label="@L["Schedule.Kind"]">
-            @foreach (var choice in KindChoices)
-            {
-                <button type="button" aria-pressed="@(choice == KindChoice ? "true" : "false")" @onclick="() => Open(kind: choice)">
-                    @KindChoiceName(choice)
-                </button>
-            }
-        </div>
-    </div>
-
+<section class="page schedule">
     <div class="filters">
         <div class="week-nav">
-            <button class="icon-button" type="button" aria-label="@L["Schedule.PreviousWeek"]" @onclick="() => Open(week: Monday.AddDays(-7))">
+            <button class="icon-button" type="button" aria-label="@L["Schedule.Earlier"]" @onclick="() => Open(day: Step(-1))">
                 <Icon Name="chevron-left" />
             </button>
-            <button class="button secondary" type="button" disabled="@IsThisWeek" @onclick="() => Open(week: MondayOf(_today))">@L["Schedule.Today"]</button>
-            <button class="icon-button" type="button" aria-label="@L["Schedule.NextWeek"]" @onclick="() => Open(week: Monday.AddDays(7))">
+            <button class="button secondary" type="button" disabled="@(_day == _today)" @onclick="() => Open(day: _today)">@L["Schedule.Today"]</button>
+            <button class="icon-button" type="button" aria-label="@L["Schedule.Later"]" @onclick="() => Open(day: Step(1))">
                 <Icon Name="chevron-right" />
             </button>
-            <h2 class="title week-title">@WeekText</h2>
+            <h2 class="title week-title">@PeriodText</h2>
         </div>
-        @if (_isStaff)
+        @if (!_isStaff && _events is not null && _view != ScheduleView.Month)
         {
-            <select class="field" aria-label="@L["Schedule.Instructor"]" value="@Instructor"
-                    @onchange="change => Open(instructor: change.Value as string ?? string.Empty)">
-                <option value="">@L["Schedule.AnyInstructor"]</option>
-                @foreach (var instructor in _instructors)
+            <span class="filters-note">@OwnSummary</span>
+        }
+        @if (_isStaff && _view != ScheduleView.Month)
+        {
+            <select class="field" aria-label="@L["Schedule.Columns"]" value="@_by" @onchange="change => Open(by: change.Value as string)">
+                @foreach (var choice in Enum.GetValues<ScheduleBy>())
                 {
-                    <option value="@instructor.Id">@ScheduleTexts.ShortName($"{instructor.LastName} {instructor.FirstName} {instructor.MiddleName}")</option>
+                    <option value="@choice">@ByName(choice)</option>
                 }
             </select>
         }
-        @if (_isAdministrator && _branches.Count > 0)
+        @if (_isAdministrator && _branches.Count > 1)
         {
             <select class="field" aria-label="@L["NewLead.Branch"]" value="@Branch"
                     @onchange="change => Open(branch: change.Value as string ?? string.Empty)">
@@ -82,6 +74,12 @@
                 }
             </select>
         }
+        <div class="segments" role="group" aria-label="@L["Schedule.View"]">
+            @foreach (var choice in Enum.GetValues<ScheduleView>())
+            {
+                <button type="button" aria-pressed="@(choice == _view ? "true" : "false")" @onclick="() => Open(view: choice)">@ViewName(choice)</button>
+            }
+        </div>
     </div>
 
     @if (_hasFailed)
@@ -94,126 +92,138 @@
     }
     else
     {
-        var shown = Shown.ToList();
-        @if (shown.Count == 0)
+        var shown = Shown;
+        @if (_view == ScheduleView.Day)
         {
-            <p class="secondary">@L["Schedule.Empty"]</p>
+            var busiest = Math.Max(1, WeekDays.Max(day => shown.Count(entry => entry.Day == day && entry.IsBusy)));
+            <div class="day-strip" role="group" aria-label="@L["Schedule.DaysOfWeek"]">
+                @foreach (var day in WeekDays)
+                {
+                    var current = day;
+                    var count = shown.Count(entry => entry.Day == current && entry.IsBusy);
+                    <button type="button" class="day-card @(day == _day ? "chosen" : null) @(count == 0 ? "empty" : null) @(day == _today ? "today" : null)"
+                            aria-pressed="@(day == _day ? "true" : "false")" @onclick="() => Open(day: current)">
+                        <span class="day-card-top">
+                            <span><strong>@day.Day</strong> @day.ToString("ddd", CultureInfo.CurrentCulture)</span>
+                            <span class="caption">@(count == 0 ? L["Schedule.None"] : string.Format(CultureInfo.CurrentCulture, L["Schedule.LessonsShort"], count))</span>
+                        </span>
+                        <span class="bar" aria-hidden="true"><span style="width: @(count * 100 / busiest)%"></span></span>
+                    </button>
+                }
+            </div>
+        }
+        @if (_view != ScheduleView.Month && _isStaff)
+        {
+            <div class="schedule-legend caption" aria-hidden="true">
+                <span class="kind-driving planned">@L["Schedule.LegendDriving"]</span>
+                <span class="kind-driving free">@L["Schedule.LegendFree"]</span>
+                <span class="kind-theory planned">@L["Schedule.LegendTheory"]</span>
+                <span class="kind-exam planned">@L["Schedule.LegendExam"]</span>
+                <span class="kind-driving awaiting">@L["Schedule.LegendAwaiting"]</span>
+            </div>
         }
 
-        @* The week as a calendar: a column a day, an hour a row. *@
-        <div class="week" style="--week-hours: @Hours(shown)">
-            <div class="week-head">
-                <span></span>
-                @foreach (var day in Days)
+        @switch (_view)
+        {
+            case ScheduleView.Month:
+                <ScheduleMonth Day="_day" FirstDay="_from" LastDay="_to" Events="shown" OnDay="day => Open(day: day)" OnOpen="entry => _open = entry" />
+                break;
+            case ScheduleView.Week when _isStaff:
+                <ScheduleWeekTable Rows="OfficeColumns(shown, _from)" Monday="_from" CanMove="_canManage" OnOpen="entry => _open = entry"
+                                   OnPick="PlanAt" OnDrop="drop => _moving = drop" />
+                <ScheduleAgenda Events="shown" OnOpen="entry => _open = entry" />
+                break;
+            case ScheduleView.Week:
+                <ScheduleGrid Columns="OwnColumns(shown)" OnOpen="entry => _open = entry" OnPick="PlanAt" />
+                <ScheduleAgenda Events="shown" OnOpen="entry => _open = entry" />
+                break;
+            default:
+                var today = shown.Where(entry => entry.Day == _day).ToList();
+                var columns = _isStaff ? OfficeColumns(today, _day) : [OwnDay(today, _day)];
+                @if (columns.Count == 0)
                 {
-                    <span class="week-day-name @(day == _today ? "today" : null)">
-                        <span class="caption">@day.ToString("ddd", CultureInfo.CurrentCulture)</span>
-                        <strong>@day.Day</strong>
-                    </span>
+                    <p class="secondary">@L["Schedule.NothingThatDay"]</p>
                 }
-            </div>
-            <div class="week-body">
-                <div class="week-hours" aria-hidden="true">
-                    @for (var hour = FirstHour(shown); hour < LastHour(shown); hour++)
-                    {
-                        <span class="caption">@HourText(hour)</span>
-                    }
-                </div>
-                @foreach (var day in Days)
+                else
                 {
-                    <div class="week-day @(day == _today ? "today" : null)">
-                        @foreach (var placed in ScheduleLayout.Place(shown.Where(entry => entry.Day == day)))
-                        {
-                            <button type="button" class="event @KindClass(placed.Event.Kind) @StateClass(placed.Event.State)"
-                                    style="@Position(placed, shown)" title="@Tooltip(placed.Event)" @onclick="() => _open = placed.Event">
-                                @* The hour stands on the side of the calendar; the time is in the tooltip and in the dialog. *@
-                                <span class="event-title">@placed.Event.Title</span>
-                                <span class="event-line">@placed.Event.Line</span>
-                            </button>
-                        }
-                        @if (day == _today && NowOffset(shown) is { } now)
-                        {
-                            <span class="week-now" style="top: @Percent(now)%" aria-hidden="true"></span>
-                        }
-                    </div>
+                    <ScheduleGrid Columns="columns" OnOpen="entry => _open = entry" OnPick="PlanAt" />
                 }
-            </div>
-        </div>
-
-        @* The same week as a list by day, for a narrow screen. *@
-        <div class="agenda">
-            @foreach (var day in Days.Where(day => shown.Any(entry => entry.Day == day)))
-            {
-                <section class="agenda-day">
-                    <h3 class="label @(day == _today ? "today" : null)">@day.ToString("dddd, d MMMM", CultureInfo.CurrentCulture)</h3>
-                    <ul class="plain-list">
-                        @foreach (var entry in shown.Where(entry => entry.Day == day).OrderBy(entry => entry.Start))
-                        {
-                            <li>
-                                <button type="button" class="row-button agenda-item @KindClass(entry.Kind) @StateClass(entry.State)"
-                                        @onclick="() => _open = entry">
-                                    <span class="caption nowrap">@ScheduleTexts.Hours(entry.Start, entry.End)</span>
-                                    <span class="cell-text">
-                                        <span class="cell-title">@entry.Title</span>
-                                        <span class="caption">@entry.Line</span>
-                                    </span>
-                                </button>
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
-        </div>
+                break;
+        }
     }
 </section>
 
-<DrivingSlotDialog SlotId="@(_open is { Kind: ScheduleKind.Driving } slot ? slot.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
+<DrivingSlotDialog SlotId="@(_open is { Kind: ScheduleKind.Driving } slot ? slot.Id : null)" Columns="_columns" OnClose="Close" OnChanged="LoadAsync" />
 <TheoryLessonDialog LessonId="@(_open is { Kind: ScheduleKind.Theory } lesson ? lesson.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
 <ExamDialog ExamId="@(_open is { Kind: ScheduleKind.Exam } exam ? exam.Id : null)" OnClose="Close" OnChanged="LoadAsync" />
 <LessonPlanDialog IsOpen="_planning == Planning.Lesson" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Theory, id)" />
 <ExamPlanDialog IsOpen="_planning == Planning.Exam" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Exam, id)" />
-<SlotOfferDialog IsOpen="_planning == Planning.Slot" Day="PlanDay" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Driving, id)" />
+<SlotOfferDialog IsOpen="_planning == Planning.Slot" Day="@(_pick?.Day ?? PlanDay)" Start="_pick?.Start" InstructorId="_pick?.Column.InstructorId"
+                 VehicleId="_pick?.Column.VehicleId" Columns="_columns" OnClose="StopPlanning" OnSaved="id => PlannedAsync(ScheduleKind.Driving, id)" />
+<TypicalWeekDialog IsOpen="_planning == Planning.Week" Columns="_columns" OnClose="StopPlanning" OnSaved="WeekSavedAsync" />
+<SlotMoveDialog Drop="_moving" Columns="_columns" OnClose="() => _moving = null" OnMoved="MovedAsync" />
 
 @code {
-    // The day the calendar shows by default starts and ends here, and stretches to take in earlier or later entries.
-    private const int DefaultFirstHour = 8;
-    private const int DefaultLastHour = 20;
-
-    private static readonly string[] _kindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Driving), nameof(ScheduleKind.Exam)];
-    private static readonly string[] _theoryKindChoices = ["All", nameof(ScheduleKind.Theory), nameof(ScheduleKind.Exam)];
-    private static readonly string[] _drivingKindChoices = ["All", nameof(ScheduleKind.Driving), nameof(ScheduleKind.Exam)];
-
     private List<ScheduleEvent>? _events;
-    private List<UserListItem> _instructors = [];
+    private ScheduleColumns? _columns;
+    private List<ClassroomItem> _classrooms = [];
     private List<BranchItem> _branches = [];
     private ScheduleEvent? _open;
+    private SchedulePick? _pick;
+    private ScheduleDrop? _moving;
     private DateOnly _today;
+    private DateOnly _day;
+    private DateOnly _from;
+    private DateOnly _to;
+    private (DateOnly From, DateOnly To)? _loaded;
+    private ScheduleView _view;
+    private ScheduleBy _by;
     private bool _isAdministrator;
     private bool _isStaff;
+    private bool _canManage;
     private bool _isTheoryInstructor;
     private bool _isDrivingInstructor;
     private Planning _planning;
     private bool _hasFailed;
+
+    // How much of the schedule is shown at once.
+    private enum ScheduleView
+    {
+        Day,
+        Week,
+        Month
+    }
+
+    // What the columns of a day and the rows of a week of the office are.
+    private enum ScheduleBy
+    {
+        People,
+        Driving,
+        Theory,
+        Vehicles,
+        Classrooms
+    }
 
     private enum Planning
     {
         None,
         Lesson,
         Exam,
-        Slot
+        Slot,
+        Week
     }
 
-    /// <summary>Gets or sets a day of the week shown, yyyy-MM-dd; the current week by default.</summary>
-    [SupplyParameterFromQuery(Name = "week")]
-    public string? Week { get; set; }
+    /// <summary>Gets or sets the view, the name of a day, a week or a month; a day for the office and a week for an instructor.</summary>
+    [SupplyParameterFromQuery(Name = "view")]
+    public string? View { get; set; }
 
-    /// <summary>Gets or sets the kind of entries shown, the name of a <see cref="ScheduleKind"/> or All.</summary>
-    [SupplyParameterFromQuery(Name = "kind")]
-    public string? Kind { get; set; }
+    /// <summary>Gets or sets the day shown, yyyy-MM-dd; today by default.</summary>
+    [SupplyParameterFromQuery(Name = "day")]
+    public string? Day { get; set; }
 
-    /// <summary>Gets or sets the instructor whose entries are shown.</summary>
-    [SupplyParameterFromQuery(Name = "instructor")]
-    public string? Instructor { get; set; }
+    /// <summary>Gets or sets what the columns are: people, only driving or theory instructors, vehicles or classrooms.</summary>
+    [SupplyParameterFromQuery(Name = "by")]
+    public string? By { get; set; }
 
     /// <summary>Gets or sets the branch whose entries are shown, for an administrator.</summary>
     [SupplyParameterFromQuery(Name = "branch")]
@@ -223,40 +233,61 @@
     [CascadingParameter]
     public Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    // The office sees every kind of entry; an instructor sees the kinds of their own work.
-    private string[] KindChoices => ReadsDriving && ReadsTheory ? _kindChoices : ReadsDriving ? _drivingKindChoices : _theoryKindChoices;
-
     private bool ReadsDriving => _isStaff || _isDrivingInstructor;
 
     private bool ReadsTheory => _isStaff || _isTheoryInstructor;
 
-    private string KindChoice => Kind is { } kind && KindChoices.Contains(kind) ? kind : "All";
+    private Guid? BranchId => Guid.TryParse(Branch, out var id) ? id : null;
 
-    // A new lesson or exam is offered on today in the current week, and on the Monday of a later week.
-    private DateOnly PlanDay => IsThisWeek || Monday < _today ? _today : Monday;
+    // A new lesson is offered on the day shown, or on today if that day has passed.
+    private DateOnly PlanDay => _day < _today ? _today : _day;
 
-    private DateOnly Monday => MondayOf(DateOnly.TryParseExact(Week, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
-        ? day
-        : _today);
+    private IEnumerable<DateOnly> WeekDays => Enumerable.Range(0, 7).Select(MondayOf(_day).AddDays);
 
-    private IEnumerable<DateOnly> Days => Enumerable.Range(0, 7).Select(Monday.AddDays);
+    // The entries that the conditions of the page let through.
+    private List<ScheduleEvent> Shown =>
+    [
+        .. (_events ?? [])
+            .Where(entry => BranchId is not { } branchId || entry.BranchId == branchId)
+            .Where(entry => !_isStaff || _view == ScheduleView.Month || _by switch
+            {
+                ScheduleBy.Driving or ScheduleBy.Vehicles => entry.Kind == ScheduleKind.Driving || (_by == ScheduleBy.Driving && entry.IsDrivingExam),
+                ScheduleBy.Theory or ScheduleBy.Classrooms => entry.Kind == ScheduleKind.Theory || (_by == ScheduleBy.Theory && entry is { Kind: ScheduleKind.Exam, IsDrivingExam: false }),
+                _ => true
+            })
+    ];
 
-    private bool IsThisWeek => Monday == MondayOf(_today);
-
-    // The entries of the week that the conditions of the page let through.
-    private IEnumerable<ScheduleEvent> Shown => (_events ?? [])
-        .Where(entry => KindChoice == "All" || entry.Kind.ToString() == KindChoice)
-        .Where(entry => !Guid.TryParse(Instructor, out var instructorId) || entry.InstructorId == instructorId)
-        .Where(entry => !Guid.TryParse(Branch, out var branchId) || entry.BranchId == branchId);
-
-    private string WeekText
+    private string PeriodText
     {
         get
         {
-            var sunday = Monday.AddDays(6);
-            var first = Monday.ToString(Monday.Year == sunday.Year ? (Monday.Month == sunday.Month ? "%d" : "d MMMM") : "d MMMM yyyy", CultureInfo.CurrentCulture);
+            var culture = CultureInfo.CurrentCulture;
+            if (_view == ScheduleView.Day)
+                return Capitalized(_day.ToString(_day.Year == _today.Year ? "dddd, d MMMM" : "dddd, d MMMM yyyy", culture));
 
-            return $"{first} – {sunday.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)}";
+            if (_view == ScheduleView.Month)
+                return Capitalized(_day.ToString("MMMM yyyy", culture));
+
+            var first = _from.ToString(_from.Year != _to.Year ? "d MMMM yyyy" : _from.Month != _to.Month ? "d MMMM" : "%d", culture);
+
+            return $"{first} – {_to.ToString(_to.Year == _today.Year ? "d MMMM" : "d MMMM yyyy", culture)}";
+        }
+    }
+
+    // How busy the week or the day of the instructor is.
+    private string OwnSummary
+    {
+        get
+        {
+            var own = Shown.Where(entry => _view == ScheduleView.Week || entry.Day == _day).ToList();
+            if (!_isDrivingInstructor)
+                return L.Lessons(own.Count(entry => entry.IsBusy));
+
+            var hours = own.Where(entry => entry is { Kind: ScheduleKind.Driving, IsBusy: true }).Sum(entry => (entry.End - entry.Start).TotalHours);
+            var free = own.Count(entry => entry.State == ScheduleState.Free);
+
+            return string.Format(CultureInfo.CurrentCulture, L["Schedule.OwnSummary"], ScheduleTexts.Number(hours),
+                free == 0 ? L["Schedule.NoWindows"] : L.FreeWindows(free));
         }
     }
 
@@ -266,6 +297,7 @@
         var user = AuthenticationState is null ? new ClaimsPrincipal() : (await AuthenticationState).User;
         _isAdministrator = user.IsInRole(WebRoles.Administrator);
         _isStaff = _isAdministrator || user.IsInRole(WebRoles.Manager);
+        _canManage = _isStaff && user.Holds(Permission.ManageDrivingBookings);
         _isTheoryInstructor = user.IsInRole(WebRoles.TheoryInstructor);
         _isDrivingInstructor = user.IsInRole(WebRoles.DrivingInstructor);
         _today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
@@ -275,32 +307,45 @@
 
         try
         {
-            var driving = ReadInstructorsAsync(UserRole.DrivingInstructor);
-            var theory = ReadInstructorsAsync(UserRole.TheoryInstructor);
-            _instructors = (await driving).Concat(await theory)
-                .DistinctBy(instructor => instructor.Id)
-                .OrderBy(instructor => instructor.LastName, StringComparer.CurrentCulture)
-                .ThenBy(instructor => instructor.FirstName, StringComparer.CurrentCulture)
-                .ToList();
+            var api = CreateApi().Api.V1;
+            var columns = api.DrivingPractice.ScheduleColumns.GetAsync();
+            var classrooms = api.Classrooms.GetAsync();
+            _columns = await columns;
+            _classrooms = [.. (await classrooms ?? []).Where(classroom => classroom.IsActive != false)];
             if (_isAdministrator)
-                _branches = await CreateApi().Api.V1.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
+                _branches = await api.Branches.GetAsync(request => request.QueryParameters.IsActive = true) ?? [];
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
-            // The instructors and the branches only narrow the week; it works without them.
+            // Without the people the columns are only those who have lessons.
         }
     }
 
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync() => LoadAsync();
+    protected override Task OnParametersSetAsync()
+    {
+        _view = Enum.TryParse<ScheduleView>(View, ignoreCase: true, out var view) ? view : _isStaff ? ScheduleView.Day : ScheduleView.Week;
+        _by = Enum.TryParse<ScheduleBy>(By, ignoreCase: true, out var by) ? by : ScheduleBy.People;
+        _day = DateOnly.TryParseExact(Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : _today;
+        (_from, _to) = _view == ScheduleView.Month
+            ? (MondayOf(new DateOnly(_day.Year, _day.Month, 1)), MondayOf(new DateOnly(_day.Year, _day.Month, 1).AddMonths(1).AddDays(-1)).AddDays(6))
+            : (MondayOf(_day), MondayOf(_day).AddDays(6));
 
-    // Reads the whole week at once; the conditions of the page then narrow it without asking the API again.
+        // Another day of the same week or month is shown from what was read.
+        return _loaded == (_from, _to) ? Task.CompletedTask : LoadAsync();
+    }
+
+    // Reads the whole week or month at once; the conditions of the page then narrow it without asking the API again.
     private async Task LoadAsync()
     {
+        var period = (_from, _to);
+        if (_loaded != period)
+            _events = null;
+
         _hasFailed = false;
         var zone = Time.LocalTimeZone;
-        var from = new DateTimeOffset(Monday.ToDateTime(TimeOnly.MinValue), zone.GetUtcOffset(Monday.ToDateTime(TimeOnly.MinValue)));
-        var to = from.AddDays(7);
+        var from = At(_from, zone);
+        var to = At(_to.AddDays(1), zone);
         var now = Time.GetUtcNow();
         try
         {
@@ -326,13 +371,21 @@
                 request.QueryParameters.ToUtc = to;
             });
 
-            _events = (await driving ?? []).Select(item => ScheduleTexts.FromDriving(L, item, zone, now))
-                .Concat((await theory ?? []).Select(item => ScheduleTexts.FromTheory(item, zone)))
-                .Concat((await exams ?? [])
+            List<ScheduleEvent> events =
+            [
+                .. (await driving ?? []).Select(item => ScheduleTexts.FromDriving(L, item, zone, now)).OfType<ScheduleEvent>(),
+                .. (await theory ?? []).Select(item => ScheduleTexts.FromTheory(L, item, zone, now)).OfType<ScheduleEvent>(),
+                .. (await exams ?? [])
                     .Where(item => ReadsTheory || item.Kind == ExamKind.Practice)
-                    .Select(item => ScheduleTexts.FromExam(L, item, zone)))
-                .OfType<ScheduleEvent>()
-                .ToList();
+                    .Select(item => ScheduleTexts.FromExam(L, item, zone)).OfType<ScheduleEvent>()
+            ];
+
+            // A quicker press may have asked for another period meanwhile, whose entries come on their own.
+            if (period != (_from, _to))
+                return;
+
+            _events = events;
+            _loaded = period;
         }
         catch (Exception exception) when (exception is ApiException or HttpRequestException)
         {
@@ -340,90 +393,159 @@
         }
     }
 
-    private async Task<List<UserListItem>> ReadInstructorsAsync(UserRole role)
+    // The columns of the office: every person, vehicle or classroom, with lessons or not, so that it is seen who is free.
+    private List<ScheduleColumn> OfficeColumns(List<ScheduleEvent> events, DateOnly day) => _by switch
     {
-        var page = await CreateApi().Api.V1.Users.GetAsync(request =>
-        {
-            request.QueryParameters.Role = role;
-            request.QueryParameters.IsActive = true;
-            request.QueryParameters.PageSize = 100;
-        });
-
-        return page?.Items ?? [];
-    }
-
-    private string KindChoiceName(string choice) => choice switch
-    {
-        nameof(ScheduleKind.Theory) => L["Schedule.KindTheory"],
-        nameof(ScheduleKind.Driving) => L["Schedule.KindDriving"],
-        nameof(ScheduleKind.Exam) => L["Schedule.KindExams"],
-        _ => L["Leads.StatusAll"]
+        ScheduleBy.Vehicles => VehicleColumns(events, day),
+        ScheduleBy.Classrooms => ClassroomColumns(events, day),
+        _ => PeopleColumns(events, day)
     };
 
-    private static string KindClass(ScheduleKind kind) => kind switch
+    private List<ScheduleColumn> PeopleColumns(List<ScheduleEvent> events, DateOnly day)
     {
-        ScheduleKind.Theory => "kind-theory",
-        ScheduleKind.Exam => "kind-exam",
-        _ => "kind-driving"
-    };
+        var people = (_columns?.Instructors ?? [])
+            .Where(person => _by switch
+            {
+                ScheduleBy.Driving => person.TeachesDriving == true,
+                ScheduleBy.Theory => person.TeachesTheory == true,
+                _ => true
+            })
+            .Where(person => BranchId is not { } branchId || person.BranchId == branchId || events.Any(entry => entry.InstructorId == person.Id))
+            .OrderByDescending(person => person.TeachesDriving == true)
+            .ThenBy(person => person.Name, StringComparer.CurrentCulture)
+            .Select(person =>
+            {
+                List<ScheduleEvent> own = [.. events.Where(entry => entry.InstructorId == person.Id)];
 
-    private static string StateClass(ScheduleState state) => state switch
-    {
-        ScheduleState.Free => "free",
-        ScheduleState.Done => "done",
-        ScheduleState.Off => "off",
-        _ => "planned"
-    };
+                return new ScheduleColumn($"{person.Id}", ScheduleTexts.ShortName(person.Name), PersonCaption(person, own), day, own)
+                {
+                    IsPerson = true,
+                    PhotoId = person.PhotoDocumentId,
+                    InstructorId = person.TeachesDriving == true ? person.Id : null,
+                    CanAdd = _canManage && person.TeachesDriving == true && (_view == ScheduleView.Week || day >= _today)
+                };
+            })
+            .ToList();
 
-    // The hours the calendar shows: the usual working day, stretched to take in every entry of the week.
-    private static int FirstHour(List<ScheduleEvent> shown) =>
-        Math.Min(DefaultFirstHour, shown.Count == 0 ? DefaultFirstHour : shown.Min(entry => entry.Start.Hour));
+        // Those who left the school or stand aside of the list keep their lessons in columns of their own.
+        var known = people.Select(column => column.Key).ToHashSet();
+        people.AddRange(events
+            .Where(entry => !known.Contains($"{entry.InstructorId}"))
+            .GroupBy(entry => entry.InstructorId)
+            .Select(group => new ScheduleColumn($"other-{group.Key}", group.Select(entry => entry.Person).FirstOrDefault(name => !string.IsNullOrEmpty(name)) ?? L["Schedule.NoInstructor"],
+                null, day, [.. group]) { IsPerson = group.Key is not null }));
 
-    private static int LastHour(List<ScheduleEvent> shown) =>
-        Math.Max(DefaultLastHour, shown.Count == 0 ? DefaultLastHour : shown.Max(entry => EndHour(entry)));
-
-    private static int Hours(List<ScheduleEvent> shown) => LastHour(shown) - FirstHour(shown);
-
-    // An entry that runs past midnight is shown to the end of its day.
-    private static int EndHour(ScheduleEvent entry) =>
-        entry.End.Date > entry.Start.Date ? 24 : (int)Math.Ceiling(entry.End.TimeOfDay.TotalHours);
-
-    // Where an entry stands in the column of its day, as shares of the column.
-    private static string Position(PlacedEvent placed, List<ScheduleEvent> shown)
-    {
-        var first = FirstHour(shown) * 60.0;
-        var total = Hours(shown) * 60.0;
-        var start = placed.Event.Start.TimeOfDay.TotalMinutes;
-        var end = placed.Event.End.Date > placed.Event.Start.Date ? 24 * 60.0 : placed.Event.End.TimeOfDay.TotalMinutes;
-        var width = 100.0 / placed.Lanes;
-
-        return string.Create(CultureInfo.InvariantCulture,
-            $"top: {Percent((start - first) / total)}%; height: {Percent((end - start) / total)}%; left: {placed.Lane * width:0.##}%; width: {width:0.##}%");
+        return people;
     }
 
-    private double? NowOffset(List<ScheduleEvent> shown)
+    private string PersonCaption(ScheduleInstructor person, List<ScheduleEvent> own)
     {
-        var now = Time.GetLocalNow().TimeOfDay.TotalMinutes;
-        var first = FirstHour(shown) * 60.0;
-        var last = LastHour(shown) * 60.0;
+        if (person.TeachesDriving == true)
+            return Join(person.Transmission is { } transmission ? L.TransmissionName(transmission) : null, person.Vehicle ?? L["Schedule.KindDriving"].Value);
 
-        return now < first || now > last ? null : (now - first) / (last - first);
+        return Join(L["Schedule.KindTheory"], own.Select(entry => entry.Classroom).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)));
     }
 
-    private static string Tooltip(ScheduleEvent entry) =>
-        $"{ScheduleTexts.Hours(entry.Start, entry.End)} · {entry.Title}{(entry.Line.Length > 0 ? $" · {entry.Line}" : null)}";
+    private List<ScheduleColumn> VehicleColumns(List<ScheduleEvent> events, DateOnly day) =>
+    [
+        .. (_columns?.Vehicles ?? [])
+            .Where(vehicle => BranchId is not { } branchId || vehicle.BranchId == branchId || events.Any(entry => entry.VehicleId == vehicle.Id))
+            .OrderBy(vehicle => vehicle.Name, StringComparer.CurrentCulture)
+            .ThenBy(vehicle => vehicle.Plate, StringComparer.CurrentCulture)
+            .Select(vehicle => new ScheduleColumn($"{vehicle.Id}", vehicle.Name ?? string.Empty,
+                Join(vehicle.Plate, L.TransmissionName(vehicle.Transmission)), day,
+                [.. events.Where(entry => entry.VehicleId == vehicle.Id).Select(ByPerson)])
+            {
+                VehicleId = vehicle.Id,
+                CanAdd = _canManage && (_view == ScheduleView.Week || day >= _today)
+            })
+    ];
 
-    private static string HourText(int hour) => new TimeOnly(hour, 0).ToString("t", CultureInfo.CurrentCulture);
+    private List<ScheduleColumn> ClassroomColumns(List<ScheduleEvent> events, DateOnly day)
+    {
+        var rooms = _classrooms
+            .Where(room => BranchId is not { } branchId || room.BranchId == branchId)
+            .OrderBy(room => room.Name, StringComparer.CurrentCulture)
+            .Select(room => new ScheduleColumn($"{room.Id}", room.Name ?? string.Empty,
+                Join(_branches.Count > 1 ? _branches.FirstOrDefault(branch => branch.Id == room.BranchId)?.Name : null,
+                    room.Capacity is { } capacity ? string.Format(CultureInfo.CurrentCulture, L["Schedule.Seats"], capacity) : null),
+                day, [.. events.Where(entry => entry.Classroom == room.Name && entry.BranchId == room.BranchId).Select(ByPerson)]))
+            .ToList();
+        List<ScheduleEvent> others = [.. events.Where(entry => rooms.All(room => room.Events.All(placed => placed.Id != entry.Id))).Select(ByPerson)];
+        if (others.Count > 0)
+            rooms.Add(new ScheduleColumn("other", L["Schedule.OutOfClassrooms"], null, day, others));
 
-    private static string Percent(double share) => (share * 100).ToString("0.##", CultureInfo.InvariantCulture);
+        return rooms;
+    }
+
+    // Where the column is not the instructor, the block tells who gives the lesson.
+    private static ScheduleEvent ByPerson(ScheduleEvent entry) => entry with { Detail = Join(entry.Person, entry.Detail) };
+
+    // The days of the instructor's own week; Sunday shows only when it has something or is today.
+    private List<ScheduleColumn> OwnColumns(List<ScheduleEvent> events) =>
+    [
+        .. WeekDays
+            .Where(day => day.DayOfWeek != DayOfWeek.Sunday || day == _today || events.Any(entry => entry.Day == day))
+            .Select(day => OwnDay([.. events.Where(entry => entry.Day == day)], day))
+    ];
+
+    private ScheduleColumn OwnDay(IReadOnlyList<ScheduleEvent> events, DateOnly day) =>
+        new($"{day:yyyy-MM-dd}", day.ToString("d ddd", CultureInfo.CurrentCulture), null, day, events) { CanAdd = _isDrivingInstructor && day >= _today };
+
+    private string ByName(ScheduleBy by) => by switch
+    {
+        ScheduleBy.Driving => L["Schedule.ByDriving"],
+        ScheduleBy.Theory => L["Schedule.ByTheory"],
+        ScheduleBy.Vehicles => L["Schedule.ByVehicles"],
+        ScheduleBy.Classrooms => L["Schedule.ByClassrooms"],
+        _ => L["Schedule.ByPeople"]
+    };
+
+    private string ViewName(ScheduleView view) => view switch
+    {
+        ScheduleView.Day => L["Schedule.ViewDay"],
+        ScheduleView.Week => L["Schedule.ViewWeek"],
+        _ => L["Schedule.ViewMonth"]
+    };
+
+    private DateOnly Step(int steps) => _view switch
+    {
+        ScheduleView.Day => _day.AddDays(steps),
+        ScheduleView.Week => _day.AddDays(7 * steps),
+        _ => _day.AddMonths(steps)
+    };
+
+    private static DateTimeOffset At(DateOnly day, TimeZoneInfo zone)
+    {
+        var midnight = day.ToDateTime(TimeOnly.MinValue);
+
+        return new DateTimeOffset(midnight, zone.GetUtcOffset(midnight));
+    }
 
     private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
+    private static string Capitalized(string text) =>
+        text.Length == 0 ? text : string.Concat(text[..1].ToUpper(CultureInfo.CurrentCulture), text.AsSpan(1));
+
+    private static string Join(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+
     private void Close() => _open = null;
+
+    private void Plan(Planning planning)
+    {
+        _pick = null;
+        _planning = planning;
+    }
+
+    private void PlanAt(SchedulePick pick)
+    {
+        _pick = pick;
+        _planning = Planning.Slot;
+    }
 
     private void StopPlanning() => _planning = Planning.None;
 
-    // Once a lesson or an exam is planned, the week is read again and the new entry opens if it falls in it.
+    // Once an entry is planned, the period is read again and the new entry opens if it falls in it.
     private async Task PlannedAsync(ScheduleKind kind, Guid id)
     {
         _planning = Planning.None;
@@ -431,19 +553,31 @@
         _open = _events?.FirstOrDefault(entry => entry.Kind == kind && entry.Id == id);
     }
 
-    // Opens the week with a condition changed.
-    private void Open(DateOnly? week = null, string? kind = null, string? instructor = null, string? branch = null)
+    private Task WeekSavedAsync()
     {
-        var parameters = new Dictionary<string, object?>
-        {
-            ["week"] = (week ?? Monday) == MondayOf(_today) ? null : (week ?? Monday).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["kind"] = Blank(kind ?? Kind) is "All" ? null : Blank(kind ?? Kind),
-            ["instructor"] = Blank(instructor ?? Instructor),
-            ["branch"] = Blank(branch ?? Branch)
-        };
+        _planning = Planning.None;
 
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters));
+        return LoadAsync();
     }
 
-    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+    private Task MovedAsync()
+    {
+        _moving = null;
+
+        return LoadAsync();
+    }
+
+    // Opens the schedule with a condition changed.
+    private void Open(DateOnly? day = null, ScheduleView? view = null, string? by = null, string? branch = null)
+    {
+        var shown = view ?? _view;
+        var columns = Enum.TryParse<ScheduleBy>(by, out var chosen) ? chosen : _by;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["day"] = (day ?? _day) == _today ? null : (day ?? _day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["view"] = shown == (_isStaff ? ScheduleView.Day : ScheduleView.Week) ? null : shown.ToString().ToLowerInvariant(),
+            ["by"] = columns == ScheduleBy.People ? null : columns.ToString().ToLowerInvariant(),
+            ["branch"] = string.IsNullOrWhiteSpace(branch ?? Branch) ? null : branch ?? Branch
+        }));
+    }
 }

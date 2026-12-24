@@ -1,0 +1,30 @@
+@using AutoElite.Client.Api.Models
+@inject IStringLocalizer<WebTexts> L
+
+@* Where a driving lesson starts, with the address of a place of the catalogue and its link to a map. *@
+<span>
+    @if (string.IsNullOrWhiteSpace(Slot.PlaceName))
+    {
+        <span class="secondary">@L["Schedule.NoPlace"]</span>
+    }
+    else
+    {
+        @Slot.PlaceName
+        @if (!string.IsNullOrWhiteSpace(Slot.PlaceAddress))
+        {
+            <span class="caption"> · @Slot.PlaceAddress</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Slot.PlaceMapLink))
+        {
+            <a class="map-link" href="@Slot.PlaceMapLink" target="_blank" rel="noopener noreferrer">
+                <Icon Name="map-pin" Class="small" /> @L["Schedule.OnMap"]
+            </a>
+        }
+    }
+</span>
+
+@code {
+    /// <summary>Gets or sets the slot.</summary>
+    [Parameter, EditorRequired]
+    public DrivingSlotItem Slot { get; set; } = new();
+}

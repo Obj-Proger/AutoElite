@@ -49,6 +49,38 @@ public static class Counts
         }, count);
     }
 
+    /// <summary>Gives a number of free windows of driving, without saying they are free, such as "3 windows".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the words.</returns>
+    public static string Windows(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.WindowOne"],
+            Form.Few => L["Count.WindowFew"],
+            _ => L["Count.WindowMany"]
+        }, count);
+    }
+
+    /// <summary>Gives a number of free windows of driving, such as "3 free windows".</summary>
+    /// <param name="L">The texts of the site.</param>
+    /// <param name="count">The number.</param>
+    /// <returns>The number with the words.</returns>
+    public static string FreeWindows(this IStringLocalizer<WebTexts> L, int count)
+    {
+        ArgumentNullException.ThrowIfNull(L);
+
+        return Format(FormOf(count) switch
+        {
+            Form.One => L["Count.FreeWindowOne"],
+            Form.Few => L["Count.FreeWindowFew"],
+            _ => L["Count.FreeWindowMany"]
+        }, count);
+    }
+
     /// <summary>Gives a number of signed-in devices, such as "2 sessions".</summary>
     /// <param name="L">The texts of the site.</param>
     /// <param name="count">The number.</param>

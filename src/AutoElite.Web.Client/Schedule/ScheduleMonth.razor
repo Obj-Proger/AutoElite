@@ -1,0 +1,131 @@
+@using System.Globalization
+@inject TimeProvider Time
+@inject IStringLocalizer<WebTexts> L
+
+@*
+    The month as a calendar with how many lessons and free windows each day has, and beside it the entries of the day
+    chosen in the order of time, each with how it went.
+*@
+<div class="month-view">
+    <div class="month">
+        <div class="month-row head">
+            @foreach (var day in Enumerable.Range(0, 7).Select(FirstDay.AddDays))
+            {
+                <span class="caption">@day.ToString("ddd", CultureInfo.CurrentCulture)</span>
+            }
+        </div>
+        @for (var week = FirstDay; week <= LastDay; week = week.AddDays(7))
+        {
+            <div class="month-row">
+                @foreach (var day in Enumerable.Range(0, 7).Select(week.AddDays))
+                {
+                    var current = day;
+                    var entries = Events.Where(entry => entry.Day == current).ToList();
+                    var lessons = entries.Count(entry => entry.IsBusy);
+                    var free = entries.Count(entry => entry.State == ScheduleState.Free);
+                    @if (day.Month != Day.Month)
+                    {
+                        <span class="month-day outside"><strong>@day.Day</strong></span>
+                    }
+                    else
+                    {
+                        <button type="button" class="month-day @(day == Day ? "chosen" : null) @(day == Today ? "today" : null)"
+                                aria-pressed="@(day == Day ? "true" : "false")" @onclick="() => OnDay.InvokeAsync(current)">
+                            <strong>@day.Day</strong>
+                            <span data-count="@(lessons == 0 ? null : lessons)" class="month-count @(lessons == 0 ? "caption" : null)">@(lessons == 0 ? L["Schedule.NoLessons"] : L.Lessons(lessons))</span>
+                            @if (free > 0)
+                            {
+                                <span class="month-free" data-count="@free">@string.Format(CultureInfo.CurrentCulture, L["Schedule.FreeCount"], free)</span>
+                            }
+                        </button>
+                    }
+                }
+            </div>
+        }
+    </div>
+    <section class="card month-list">
+        <div class="card-heading">
+            <h2 class="title">@Day.ToString("ddd, d MMMM", CultureInfo.CurrentCulture)</h2>
+            <span class="caption">@DaySummary</span>
+        </div>
+        @if (Entries.Count == 0)
+        {
+            <p class="secondary">@L["Schedule.NothingThatDay"]</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var entry in Entries)
+                {
+                    var item = entry;
+                    <li>
+                        <button type="button" class="row-button line-item" @onclick="() => OnOpen.InvokeAsync(item)">
+                            <strong class="nowrap month-time">@entry.Start.ToString("t", CultureInfo.CurrentCulture)</strong>
+                            <span class="cell-text line-main">
+                                <span class="cell-title">@entry.Heading</span>
+                                <span class="caption">@(entry.Person ?? entry.Detail)</span>
+                            </span>
+                            @if (Mark(entry) is { } mark)
+                            {
+                                <span class="badge @mark.Tone">@mark.Text</span>
+                            }
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    /// <summary>Gets or sets the day chosen, whose month is shown.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly Day { get; set; }
+
+    /// <summary>Gets or sets the first day of the calendar, a Monday.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly FirstDay { get; set; }
+
+    /// <summary>Gets or sets the last day of the calendar, a Sunday.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly LastDay { get; set; }
+
+    /// <summary>Gets or sets the entries of the calendar.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ScheduleEvent> Events { get; set; } = [];
+
+    /// <summary>Gets or sets what is told when another day is chosen.</summary>
+    [Parameter]
+    public EventCallback<DateOnly> OnDay { get; set; }
+
+    /// <summary>Gets or sets what is told when an entry is pressed.</summary>
+    [Parameter]
+    public EventCallback<ScheduleEvent> OnOpen { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    private List<ScheduleEvent> Entries => [.. Events.Where(entry => entry.Day == Day).OrderBy(entry => entry.Start).ThenBy(entry => entry.Person, StringComparer.CurrentCulture)];
+
+    private string DaySummary
+    {
+        get
+        {
+            var free = Entries.Count(entry => entry.State == ScheduleState.Free);
+            var lessons = L.Lessons(Entries.Count(entry => entry.IsBusy));
+
+            return free == 0 ? lessons : $"{lessons} · {L.Windows(free)}";
+        }
+    }
+
+    private (string Text, string Tone)? Mark(ScheduleEvent entry) => entry switch
+    {
+        { State: ScheduleState.Awaiting } => (L["Schedule.MarkToRecord"], "warning"),
+        { State: ScheduleState.Off, Kind: ScheduleKind.Driving } => (L["Schedule.WasMissed"], "danger"),
+        { State: ScheduleState.Off } => (L["Schedule.WasCancelled"], "muted"),
+        { State: ScheduleState.Done } => (L["Schedule.WasHeld"], "success"),
+        { State: ScheduleState.Free } => (L["Schedule.MarkFree"], "accent"),
+        { Kind: ScheduleKind.Theory } => (L["Schedule.MarkTheory"], "muted"),
+        { Kind: ScheduleKind.Exam } => (L["Schedule.MarkExam"], "danger"),
+        _ => null
+    };
+}

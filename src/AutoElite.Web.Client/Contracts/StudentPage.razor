@@ -92,7 +92,12 @@
                     {
                         <StaffTheoryCard ContractId="theoryContract" StudentName="@FullName" IsActive="IsActive" OnRead="shown => _hasTheory = shown" OnChanged="LoadAsync" />
                     }
-                    <TrainingCard Current="_current" Contract="_contract" ShowTheory="!_hasTheory" />
+                    @if (_contract.Id is { } drivingContract)
+                    {
+                        <PracticeCard ContractId="drivingContract" IsActive="IsActive" OnChanged="LoadAsync" />
+                        <SkillsCard ContractId="drivingContract" />
+                    }
+                    <TrainingCard Current="_current" ShowTheory="!_hasTheory" />
                     <ExamsCard Exams="_current.Exams" Attempts="_path?.InternalExam?.Results" FreeRetakes="_path?.Rules?.FreeExamRetakes ?? 0" />
                     @if (_path is not null && ShowsStateExam)
                     {

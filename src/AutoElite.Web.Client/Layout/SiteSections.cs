@@ -22,6 +22,8 @@ public static class SiteSections
 
     private static readonly string[] _administratorsAndDriving = [WebRoles.Administrator, WebRoles.DrivingInstructor];
 
+    private static readonly string[] _drivingInstructors = [WebRoles.DrivingInstructor];
+
     private static readonly string[] _students = [WebRoles.Student];
 
     private static readonly Permission[] _reports = [Permission.ViewAnalytics, Permission.ViewRevenue];
@@ -36,12 +38,14 @@ public static class SiteSections
         new("students", "graduation-cap", L => L["Menu.Students"], SiteMenuGroup.Work, _staff),
         new("payments", "wallet", L => L["Menu.Payments"], SiteMenuGroup.Work, _staff),
         new("schedule", "calendar", L => L["Menu.Schedule"], SiteMenuGroup.Work, _staffAndInstructors),
+        new("my-students", "graduation-cap", L => L["Menu.MyStudents"], SiteMenuGroup.Work, _drivingInstructors),
         new("groups", "book-open", L => L["Menu.Groups"], SiteMenuGroup.Work, _staffAndTheory),
         new("analytics", "chart-column", L => L["Menu.Analytics"], SiteMenuGroup.Work, _staff, Permissions: _reports),
         new("courses", "file-text", L => L["Menu.Courses"], SiteMenuGroup.Catalogs, _administrators),
         new("vehicles", "car", L => L["Menu.Vehicles"], SiteMenuGroup.Catalogs, _administratorsAndDriving),
-        new("grounds", "navigation", L => L["Menu.Grounds"], SiteMenuGroup.Catalogs, _administratorsAndDriving),
-        new("branches", "map-pin", L => L["Menu.Branches"], SiteMenuGroup.Catalogs, _administrators),
+        new("places", "map-pin", L => L["Menu.Places"], SiteMenuGroup.Catalogs, _administrators),
+        new("places", "map-pin", L => L["Menu.MeetingPoints"], SiteMenuGroup.Catalogs, _drivingInstructors),
+        new("branches", "home", L => L["Menu.Branches"], SiteMenuGroup.Catalogs, _administrators),
         new("users", "users", L => L["Menu.Users"], SiteMenuGroup.School, _staff),
         new("access-log", "scroll-text", L => L["Menu.AccessLog"], SiteMenuGroup.School, _administrators),
         new("settings", "settings", L => L["Menu.Settings"], SiteMenuGroup.School, _administrators)
