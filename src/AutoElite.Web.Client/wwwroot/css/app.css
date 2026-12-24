@@ -6598,3 +6598,51 @@ details.more summary {
 .with-action {
     margin-right: var(--space-sm);
 }
+
+/* A table whose rows become blocks on a phone, so that what is done with a row stays in sight. */
+@media (max-width: 599px) {
+    .table.stacked,
+    .table.stacked tbody {
+        display: block;
+    }
+
+    .table.stacked thead {
+        display: none;
+    }
+
+    .table.stacked tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--space-sm) var(--space-md);
+        padding: var(--space-md);
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .table.stacked tr:last-child {
+        border-bottom: 0;
+    }
+
+    .table.stacked td {
+        grid-column: 2;
+        height: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+    }
+
+    .table.stacked td.cell-check {
+        grid-column: 1;
+        width: auto;
+    }
+
+    .table .vehicle-name {
+        flex-wrap: wrap;
+    }
+
+    .table .badge {
+        height: auto;
+        min-height: 26px;
+        padding: 3px 10px;
+        white-space: normal;
+    }
+}
