@@ -36,6 +36,15 @@ public sealed class StaffController(IDispatcher dispatcher) : ApiControllerBase
     public async Task<IActionResult> GetCard(Guid userId, CancellationToken cancellationToken) =>
         Respond(await dispatcher.Send(new GetStaffCardQuery(userId), cancellationToken));
 
+    /// <summary>Reads the cars and the students of a driving instructor and, for an administrator, how the students rate them.</summary>
+    /// <param name="userId">The instructor; an instructor reads only their own.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
+    /// <returns>The cars, the number of students and the ratings.</returns>
+    [HttpGet("{userId:guid}/driving")]
+    [ProducesResponseType<InstructorWork>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetInstructorWork(Guid userId, CancellationToken cancellationToken) =>
+        Respond(await dispatcher.Send(new GetInstructorWorkQuery(userId), cancellationToken));
+
     /// <summary>Reads the card of the signed-in member of the staff.</summary>
     /// <param name="cancellationToken">A token that signals cancellation of the request.</param>
     /// <returns>The card.</returns>

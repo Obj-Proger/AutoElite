@@ -63,4 +63,8 @@ internal sealed class FakeStaffQueries : IStaffQueries
 
     public Task<int> CountOpenTasksAsync(Guid userId, DateTime dueBeforeUtc, CancellationToken cancellationToken = default) =>
         Task.FromResult(OpenTasks);
+
+    public Task<InstructorWork> GetInstructorWorkAsync(
+        Guid userId, DateTime recentSinceUtc, int reviewCount, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new InstructorWork([], 3, new InstructorRatings(4.5m, 2, null, [])));
 }

@@ -67,6 +67,62 @@ internal sealed class StaffQueries(AutoEliteDbContext dbContext) : IStaffQueries
                 task => task.AssigneeId == userId && task.Status != StaffTaskStatus.Done && task.DueAtUtc < dueBeforeUtc,
                 cancellationToken);
 
+    /// <inheritdoc />
+    public async Task<InstructorWork> GetInstructorWorkAsync(
+        Guid userId, DateTime recentSinceUtc, int reviewCount, CancellationToken cancellationToken = default)
+    {
+        var vehicles = await dbContext.Set<Vehicle>().AsNoTracking()
+            .Where(vehicle => vehicle.InstructorId == userId && vehicle.IsActive)
+            .OrderBy(vehicle => vehicle.Make)
+            .ThenBy(vehicle => vehicle.Model)
+            .ThenBy(vehicle => vehicle.Id)
+            .Select(vehicle => new { vehicle.Id, vehicle.Make, vehicle.Model, vehicle.Plate })
+            .ToListAsync(cancellationToken);
+        var students = await dbContext.Set<Contract>().AsNoTracking()
+            .CountAsync(
+                contract => contract.Status == ContractStatus.Active
+                    && dbContext.Set<PracticeProfile>().Any(profile => profile.ContractId == contract.Id && profile.InstructorId == userId),
+                cancellationToken);
+        var rated =
+            from slot in dbContext.Set<DrivingSlot>().AsNoTracking()
+            from booking in slot.Bookings
+            where slot.InstructorId == userId && booking.StudentRating != null
+            select new { booking.StudentId, booking.StudentRating, booking.StudentComment, slot.Time.StartUtc };
+        var count = await rated.CountAsync(cancellationToken);
+        var average = await rated.AverageAsync(row => (decimal?)row.StudentRating, cancellationToken);
+        var recent = await rated.Where(row => row.StartUtc >= recentSinceUtc)
+            .AverageAsync(row => (decimal?)row.StudentRating, cancellationToken);
+        var reviews = await (
+                from row in rated
+                where row.StudentComment != null && row.StudentComment != string.Empty
+                join student in dbContext.Set<User>() on row.StudentId equals student.Id
+                orderby row.StartUtc descending
+                select new
+                {
+                    student.FullName.LastName,
+                    student.FullName.FirstName,
+                    student.FullName.MiddleName,
+                    row.StartUtc,
+                    row.StudentRating,
+                    row.StudentComment
+                })
+            .Take(reviewCount)
+            .ToListAsync(cancellationToken);
+
+        return new InstructorWork(
+            vehicles.ConvertAll(vehicle => new InstructorVehicle(vehicle.Id, $"{vehicle.Make} {vehicle.Model}", vehicle.Plate.Value)),
+            students,
+            new InstructorRatings(
+                Rounded(average),
+                count,
+                Rounded(recent),
+                reviews.ConvertAll(row => new LessonReview(
+                    PersonNames.Format(row.LastName, row.FirstName, row.MiddleName)!, row.StartUtc, row.StudentRating!.Value,
+                    row.StudentComment!))));
+
+        static decimal? Rounded(decimal? value) => value is { } number ? Math.Round(number, 1) : null;
+    }
+
     private IQueryable<User> Staff() =>
         dbContext.Set<User>().AsNoTracking()
             .Where(user => dbContext.Set<UserRoleAssignment>()

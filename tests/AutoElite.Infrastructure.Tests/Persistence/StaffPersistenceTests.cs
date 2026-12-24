@@ -53,6 +53,46 @@ public sealed class StaffPersistenceTests(DatabaseFixture database) : IClassFixt
     }
 
     [Fact]
+    public async Task InstructorWork_CountsTheStudentsTheCarsAndTheRatings()
+    {
+        var instructor = TrainingRecords.Person("Лебедев");
+        var student = TrainingRecords.Person("Комаров");
+        var course = TrainingRecords.NewCourse();
+        var contract = TrainingRecords.NewContract(TrainingRecords.Number(), student, course);
+        var profile = PracticeProfile.Create(contract);
+        profile.ChooseInstructor(instructor.Id, instructor.Id, null, _now).IsSuccess.Should().BeTrue();
+        var vehicle = Vehicle.Register(
+                LicensePlate.Create("ЕК" + string.Concat(Guid.NewGuid().ToString("N").Where(char.IsDigit).Take(8))).Value,
+                "Lada", "Vesta", 2024, LicenseCategory.B, Transmission.Manual, null, _now)
+            .Value;
+        vehicle.AssignTo(instructor.Id).IsSuccess.Should().BeTrue();
+
+        DrivingSlot Rated(int day, int rating, string? comment)
+        {
+            var start = _now.Date.AddDays(day).AddHours(9);
+            var slot = DrivingSlot.Offer(
+                instructor.Id, vehicle, LessonPlace.Unknown, TimeInterval.Create(start, start.AddHours(1)).Value, _now).Value;
+            slot.Book(contract, _now).IsSuccess.Should().BeTrue();
+            slot.Complete(contract, new LessonOutcome(1m, []), 10, start.AddHours(1)).IsSuccess.Should().BeTrue();
+            slot.Rate(rating, comment, 2, start.AddHours(2)).IsSuccess.Should().BeTrue();
+
+            return slot;
+        }
+
+        await SaveAsync(
+            instructor, student, RoleOf(instructor, UserRole.DrivingInstructor), course, contract, profile, vehicle,
+            Rated(2, 5, "Explains calmly"), Rated(40, 4, null), Rated(41, 3, "Was late"));
+        await using var context = database.CreateContext();
+
+        var work = await new StaffQueries(context).GetInstructorWorkAsync(instructor.Id, _now.AddDays(30), 5, CancellationToken);
+
+        work.Vehicles.Should().ContainSingle().Which.Id.Should().Be(vehicle.Id);
+        work.Students.Should().Be(1);
+        work.Ratings.Should().BeEquivalentTo(new { Average = 4m, Count = 3, RecentAverage = 3.5m });
+        work.Ratings!.Reviews.Select(review => review.Comment).Should().Equal("Was late", "Explains calmly");
+    }
+
+    [Fact]
     public async Task Absences_AreFoundByDaysAndOverlap()
     {
         var instructor = TrainingRecords.Person("Орлов");

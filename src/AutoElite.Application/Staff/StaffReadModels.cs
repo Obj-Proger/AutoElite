@@ -163,6 +163,14 @@ public interface IStaffQueries
     /// <param name="dueBeforeUtc">The time.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<int> CountOpenTasksAsync(Guid userId, DateTime dueBeforeUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the cars, the students and the ratings of a driving instructor.</summary>
+    /// <param name="userId">The instructor.</param>
+    /// <param name="recentSinceUtc">From when the ratings count as recent.</param>
+    /// <param name="reviewCount">How many of the latest ratings with words to read.</param>
+    /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
+    Task<InstructorWork> GetInstructorWorkAsync(
+        Guid userId, DateTime recentSinceUtc, int reviewCount, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -50,6 +50,20 @@ public class StaffHandlerTests
         return paper;
     }
 
+    [Fact]
+    public async Task InstructorWork_ShowsTheRatingsOnlyToTheAdministrator()
+    {
+        var other = Seed("other@example.com", UserRole.DrivingInstructor);
+
+        var forAdministrator = await _school.Send(new GetInstructorWorkQuery(InstructorId), _administrator);
+        var forInstructor = await _school.Send(new GetInstructorWorkQuery(InstructorId), _school.Instructor);
+        var forOther = await _school.Send(new GetInstructorWorkQuery(InstructorId), other);
+
+        forAdministrator.Value.Ratings!.Average.Should().Be(4.5m);
+        forInstructor.Value.Should().BeEquivalentTo(new { Students = 3, Ratings = (InstructorRatings?)null });
+        forOther.Error.Should().Be(ApplicationErrors.Auth.Forbidden);
+    }
+
     private StaffRow Row(FakeCurrentUser person, UserRole role, params StaffAbsence[] absences) => new(
         new UserListItem(
             person.UserId!.Value, "Ivanov", "Ivan", null, "ivan@example.com", null, null, person.BranchId, null, true, true, [role]),
