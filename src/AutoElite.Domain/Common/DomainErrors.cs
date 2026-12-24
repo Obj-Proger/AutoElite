@@ -1576,6 +1576,33 @@ public static class DomainErrors
 
         /// <summary>The identifier of the acting user is an empty GUID.</summary>
         public static readonly Error UserIdEmpty = new("StaffTask.UserIdEmpty", "User ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The priority is not a defined <see cref="Enums.TaskPriority"/> value.</summary>
+        public static readonly Error PriorityNotDefined = new("StaffTask.PriorityNotDefined", "Priority is not valid.", ErrorType.Validation);
+
+        /// <summary>The identifier of a watcher is an empty GUID.</summary>
+        public static readonly Error WatcherIdEmpty = new("StaffTask.WatcherIdEmpty", "Watcher ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The task has more watchers than allowed.</summary>
+        public static readonly Error TooManyWatchers = new("StaffTask.TooManyWatchers", "The task has too many watchers.", ErrorType.Validation);
+
+        /// <summary>The comment is null, empty, or whitespace.</summary>
+        public static readonly Error CommentEmpty = new("StaffTask.CommentEmpty", "The comment cannot be empty.", ErrorType.Validation);
+
+        /// <summary>The comment exceeds the maximum allowed length.</summary>
+        public static readonly Error CommentTooLong = new("StaffTask.CommentTooLong", "The comment exceeds the maximum allowed length.", ErrorType.Validation);
+
+        /// <summary>The identifier of the record the system set the task for is an empty GUID.</summary>
+        public static readonly Error SourceIdEmpty = new("StaffTask.SourceIdEmpty", "Source ID cannot be an empty GUID.", ErrorType.Validation);
+
+        /// <summary>The task is closed without a check.</summary>
+        public static readonly Error ReviewNotNeeded = new("StaffTask.ReviewNotNeeded", "The task does not need a review.", ErrorType.Conflict);
+
+        /// <summary>The task is already waiting for the check.</summary>
+        public static readonly Error AlreadyOnReview = new("StaffTask.AlreadyOnReview", "The task is already on review.", ErrorType.Conflict);
+
+        /// <summary>Only a task on review can be returned to work.</summary>
+        public static readonly Error NotOnReview = new("StaffTask.NotOnReview", "Only a task on review can be returned to work.", ErrorType.Conflict);
     }
 
     /// <summary>Errors related to the <see cref="Entities.StateExamAttempt"/> aggregate.</summary>

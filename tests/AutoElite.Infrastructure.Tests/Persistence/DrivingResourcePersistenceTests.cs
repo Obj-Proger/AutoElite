@@ -155,9 +155,9 @@ public sealed class DrivingResourcePersistenceTests(DatabaseFixture database) : 
         await SaveAsync(ending, Insurance(second, today.AddDays(5)), Insurance(second, today.AddDays(300)));
 
         await using var context = database.CreateContext();
-        var papers = await new VehiclePaperRepository(context).GetEndingAsync(today, today.AddDays(30), CancellationToken);
+        var papers = await new VehiclePaperRepository(context).GetEndingAsync(today.AddDays(30), CancellationToken);
 
-        papers.Should().ContainSingle().Which.Id.Should().Be(ending.Id);
+        papers.Where(paper => paper.VehicleId == first.Id || paper.VehicleId == second.Id).Should().ContainSingle().Which.Id.Should().Be(ending.Id);
     }
 
     [Fact]

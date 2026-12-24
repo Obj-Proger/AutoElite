@@ -4335,9 +4335,19 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("modified_by_user_id");
 
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_review");
+
                     b.Property<DateTime?>("OverdueNotifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("overdue_notified_at_utc");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("priority");
 
                     b.Property<string>("Recurrence")
                         .IsRequired()
@@ -4351,6 +4361,14 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<Guid?>("SetByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("set_by_user_id");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -4362,6 +4380,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
+
+                    b.PrimitiveCollection<Guid[]>("WatcherIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("watcher_ids");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Subject", "AutoElite.Domain.Entities.StaffTask.Subject#EntityReference", b1 =>
                         {
@@ -4383,10 +4406,54 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_staff_tasks_due_at_utc_open")
                         .HasFilter("status <> 'Done'");
 
+                    b.HasIndex("SetByUserId")
+                        .HasDatabaseName("ix_staff_tasks_set_by_user_id");
+
+                    b.HasIndex("SourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_staff_tasks_source_id_open")
+                        .HasFilter("source_id is not null and status <> 'Done'");
+
                     b.HasIndex("AssigneeId", "DueAtUtc")
                         .HasDatabaseName("ix_staff_tasks_assignee_id_due_at_utc");
 
                     b.ToTable("staff_tasks", (string)null);
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffTaskComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<Guid>("StaffTaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("staff_task_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime>("WrittenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("written_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_task_comments");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_staff_task_comments_author_id");
+
+                    b.HasIndex("StaffTaskId")
+                        .HasDatabaseName("ix_staff_task_comments_staff_task_id");
+
+                    b.ToTable("staff_task_comments", (string)null);
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StateExamAttempt", b =>
@@ -7338,6 +7405,29 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_staff_tasks_user_assignee_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("SetByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_staff_tasks_user_set_by_user_id");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffTaskComment", b =>
+                {
+                    b.HasOne("AutoElite.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_task_comments_user_author_id");
+
+                    b.HasOne("AutoElite.Domain.Entities.StaffTask", null)
+                        .WithMany("Comments")
+                        .HasForeignKey("StaffTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_task_comments_staff_task_staff_task_id");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StateExamAttempt", b =>
@@ -7788,6 +7878,11 @@ namespace AutoElite.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("AutoElite.Domain.Entities.Question", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("AutoElite.Domain.Entities.StaffTask", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("AutoElite.Domain.Entities.StudyGroup", b =>

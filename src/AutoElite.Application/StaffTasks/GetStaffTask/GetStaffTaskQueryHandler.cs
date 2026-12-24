@@ -9,13 +9,14 @@ internal sealed class GetStaffTaskQueryHandler(IStaffTaskQueries taskQueries, IC
     {
         var details = await taskQueries.GetDetailsAsync(query.TaskId, cancellationToken);
 
-        return details is not null && CanSee(details)
-            ? details
+        var rights = details is null
+            ? StaffTaskRights.None
+            : StaffTaskRights.Of(
+                currentUser, details.AssigneeId, details.AssigneeBranchId, details.CreatedByUserId,
+                details.Watchers.Select(watcher => watcher.Id));
+
+        return details is not null && rights.MaySee
+            ? details with { Rights = rights }
             : Result.Failure<StaffTaskDetails>(ApplicationErrors.NotFound<StaffTask>());
     }
-
-    private bool CanSee(StaffTaskDetails details) =>
-        details.AssigneeId == currentUser.UserId
-        || currentUser.IsInRole(UserRole.Administrator)
-        || (currentUser.IsInRole(UserRole.Manager) && DataScope.For(currentUser).Includes(details.AssigneeBranchId));
 }

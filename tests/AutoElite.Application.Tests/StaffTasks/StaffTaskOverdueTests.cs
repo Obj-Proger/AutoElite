@@ -25,7 +25,7 @@ public class StaffTaskOverdueTests
 
     private StaffTask SeedTask(Guid? createdByUserId)
     {
-        var task = StaffTask.Create("Check the car", null, _assignee.Id, _due, null, TaskRecurrence.None, createdByUserId, TestData.Now)
+        var task = StaffTask.Create(new StaffTaskContent("Check the car", null, _due, null, TaskRecurrence.None), _assignee.Id, createdByUserId, TestData.Now)
             .Value;
         _tasks.Seed(task);
 
@@ -111,7 +111,7 @@ public class StaffTaskOverdueTests
         var task = SeedTask(_manager.Id);
         task.MarkOverdue(_due.AddMinutes(5)).IsSuccess.Should().BeTrue();
         var overdue = task.DomainEvents.OfType<StaffTaskOverdueDomainEvent>().Single();
-        task.UpdateDetails(task.Title, null, _due.AddDays(1), null, _due.AddMinutes(10)).IsSuccess.Should().BeTrue();
+        task.UpdateDetails(new StaffTaskContent(task.Title, null, _due.AddDays(1), null), null, _due.AddMinutes(10)).IsSuccess.Should().BeTrue();
 
         await Overdue(overdue);
 

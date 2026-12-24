@@ -14,6 +14,7 @@ using AutoElite.Application.Permissions;
 using AutoElite.Application.Pricing;
 using AutoElite.Application.Settings;
 using AutoElite.Application.Staff;
+using AutoElite.Application.StaffTasks;
 using AutoElite.Application.Theory;
 using AutoElite.Application.TheoryLessons;
 using AutoElite.Application.Users;
@@ -57,6 +58,8 @@ internal sealed class DrivingSlotFixture
     public FakeStaffAbsenceRepository Absences { get; } = new();
 
     public FakeStaffPaperRepository StaffPapers { get; } = new();
+
+    public FakeStaffTaskRepository Tasks { get; } = new();
 
     public FakeStaffQueries StaffQueries { get; } = new();
 
@@ -228,6 +231,7 @@ internal sealed class DrivingSlotFixture
         services.AddSingleton<IVehicleEventRepository>(VehicleEvents);
         services.AddSingleton<IStaffAbsenceRepository>(Absences);
         services.AddSingleton<IStaffPaperRepository>(StaffPapers);
+        services.AddSingleton<IStaffTaskRepository>(Tasks);
         services.AddSingleton<IStaffQueries>(StaffQueries);
         services.AddSingleton<IPayRateRepository>(PayRates);
         services.AddSingleton<IPayAdjustmentRepository>(PayAdjustments);

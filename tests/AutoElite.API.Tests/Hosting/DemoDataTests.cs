@@ -90,7 +90,7 @@ public sealed class DemoDataTests(ApiFactory api)
             (await first.GetJsonAsync($"/api/v1/me/driving-lessons?{Period(-30, 0)}")).EnumerateArray()
                 .Should().Contain(lesson => lesson.GetProperty("booking").GetProperty("status").GetString() == "Completed");
             (await first.GetJsonAsync("/api/v1/me/exams")).GetArrayLength().Should().Be(3);
-            (await driving.GetJsonAsync("/api/v1/me/staff-tasks?status=New")).GetProperty("items").GetArrayLength().Should().Be(2);
+            (await driving.GetJsonAsync("/api/v1/me/staff-tasks?status=New")).GetProperty("items").GetArrayLength().Should().Be(3);
             var newLead = await manager.GetJsonAsync($"/api/v1/leads?status=New&search={Uri.EscapeDataString("Ковалёва")}");
             newLead.GetProperty("items").GetArrayLength().Should().Be(1);
             var lostLead = await manager.GetJsonAsync($"/api/v1/leads?status=Lost&search={Uri.EscapeDataString("Белов Игорь")}");

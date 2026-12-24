@@ -64,6 +64,61 @@ public sealed class StaffTasksAndNotificationsControllerTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task TaskToCheck_IsReturnedCommentedAndAccepted()
+    {
+        var (admin, _) = await api.SignInAsync(UserRole.Administrator);
+        using var adminClient = admin;
+        var (instructor, instructorUser) = await api.SignInAsync(UserRole.DrivingInstructor);
+        using var instructorClient = instructor;
+        var (watcher, watcherUser) = await api.SignInAsync(UserRole.TheoryInstructor);
+        using var watcherClient = watcher;
+        var dueAt = DateTime.UtcNow.Date.AddDays(2).AddHours(12);
+
+        var taskId = await admin.CreateAsync("/api/v1/staff-tasks", new
+        {
+            Title = "Договориться с автодромом",
+            AssigneeId = instructorUser.UserId,
+            DueAtUtc = dueAt,
+            Recurrence = TaskRecurrence.None,
+            Priority = TaskPriority.High,
+            NeedsReview = true,
+            WatcherIds = new[] { watcherUser.UserId }
+        });
+        var task = $"/api/v1/staff-tasks/{taskId}";
+        using var sent = await instructor.SendJsonAsync(HttpMethod.Post, $"{task}/complete");
+        using var notAllowed = await instructor.SendJsonAsync(HttpMethod.Post, $"{task}/return", new { });
+        using var returned = await admin.SendJsonAsync(HttpMethod.Post, $"{task}/return", new { Reason = "Нет цены" });
+        using var commented = await watcher.SendJsonAsync(HttpMethod.Post, $"{task}/comments", new { Text = "Цена на сайте" });
+        using var sentAgain = await instructor.SendJsonAsync(HttpMethod.Post, $"{task}/complete");
+        var onReview = await instructor.GetJsonAsync(task);
+        using var accepted = await admin.SendJsonAsync(HttpMethod.Post, $"{task}/complete");
+        var done = await watcher.GetJsonAsync("/api/v1/staff-tasks?view=Watched&status=Done");
+        var counts = await instructor.GetJsonAsync("/api/v1/staff-tasks/counts");
+        using var forOther = await instructor.SendJsonAsync(HttpMethod.Post, "/api/v1/staff-tasks", new
+        {
+            Title = "Чужая",
+            AssigneeId = watcherUser.UserId,
+            DueAtUtc = dueAt,
+            Recurrence = TaskRecurrence.None
+        });
+
+        sent.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        notAllowed.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        returned.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        commented.StatusCode.Should().Be(HttpStatusCode.Created);
+        sentAgain.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        onReview.GetProperty("status").GetString().Should().Be(nameof(StaffTaskStatus.OnReview));
+        onReview.GetProperty("comments").EnumerateArray().Select(comment => comment.GetProperty("text").GetString())
+            .Should().Equal("Нет цены", "Цена на сайте");
+        onReview.GetProperty("rights").GetProperty("mayReview").GetBoolean().Should().BeFalse();
+        accepted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        done.GetProperty("items").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("commentCount").GetInt32().Should().Be(2);
+        counts.GetProperty("mine").GetInt32().Should().Be(0);
+        forOther.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Student_CannotReadTheTasksOfTheStaff()
     {
         using var student = await api.SignedInClientAsync(UserRole.Student);

@@ -111,6 +111,9 @@ public enum NotificationType
     /// <summary>The recipient was named the stand-in of an absent colleague.</summary>
     StandInNamed = 36,
 
+    /// <summary>Something happened to a task the recipient set, does or follows: a comment, a check, or its end.</summary>
+    TaskChanged = 37,
+
     /// <summary>Anything else.</summary>
     Other = 99
 }

@@ -50,7 +50,7 @@ public class StaffTaskCommandHandlerTests
 
     private StaffTask SeedTask(User assignee, TaskRecurrence recurrence = TaskRecurrence.None)
     {
-        var task = StaffTask.Create("Call the lead back", null, assignee.Id, _due, null, recurrence, null, TestData.Now).Value;
+        var task = StaffTask.Create(new StaffTaskContent("Call the lead back", null, _due, null, recurrence), assignee.Id, null, TestData.Now).Value;
         _tasks.Seed(task);
 
         return task;
@@ -161,7 +161,9 @@ public class StaffTaskCommandHandlerTests
     {
         var task = SeedTask(_otherBranchInstructor);
 
-        var result = await new UpdateStaffTaskCommandHandler(Access(_managerCaller), new TaskSubjects(_references), TestData.Clock())
+        var result = await new UpdateStaffTaskCommandHandler(
+                Access(_managerCaller), new TaskSubjects(_references), new TaskAssignees(_users, _roles, _managerCaller), _managerCaller,
+                TestData.Clock())
             .Handle(new UpdateStaffTaskCommand(task.Id, "New title", null, _due, null, null), TestContext.Current.CancellationToken);
 
         result.Error.Should().Be(ApplicationErrors.NotFound<StaffTask>());

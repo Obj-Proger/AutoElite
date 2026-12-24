@@ -380,6 +380,60 @@ public class FleetHandlerTests
     }
 
     [Fact]
+    public async Task LookAfterFleet_SetsOneTaskForAnEndingPaper_AndClosesItOnceThePaperIsRenewed()
+    {
+        SeedInsurance(_today.AddDays(30));
+        var morning = TestData.Now.Date.AddHours(12);
+
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning);
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning.AddDays(23));
+        var task = _school.Tasks.Items.Should().ContainSingle().Which;
+        var wasOpen = task.Status;
+        SeedInsurance(_today.AddDays(400));
+        _school.Papers.Remove(_school.Papers.Items[0]);
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning.AddDays(24));
+
+        wasOpen.Should().Be(StaffTaskStatus.New);
+        task.AssigneeId.Should().Be(_administrator.UserId!.Value);
+        task.SetByUserId.Should().BeNull();
+        task.Priority.Should().Be(TaskPriority.High);
+        task.Subject.Should().Be(EntityReference.Create(EntityKind.Vehicle, Vehicle.Id).Value);
+        task.Title.Should().StartWith("Продлить: ОСАГО, Lada Vesta");
+        task.Status.Should().Be(StaffTaskStatus.Done);
+    }
+
+    [Fact]
+    public async Task LookAfterFleet_TaskClosedWithoutTheReason_ComesBackWithTheNextReminder()
+    {
+        SeedInsurance(_today.AddDays(30));
+        var morning = TestData.Now.Date.AddHours(12);
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning);
+        _school.Tasks.Items[0].Complete(_administrator.UserId, morning).IsSuccess.Should().BeTrue();
+
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning.AddDays(1));
+        _school.Tasks.Items.Should().ContainSingle();
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning.AddDays(23));
+
+        _school.Tasks.Items.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task LookAfterFleet_GivesAServiceToTheInstructorOfTheVehicle()
+    {
+        Vehicle.AssignTo(InstructorId);
+        Vehicle.PlanMaintenance(
+            BuiltInListItems.OilChange.Id, new MaintenanceInterval(10_000, null), _today.AddDays(-30), 30_000, _today);
+        Vehicle.RecordOdometer(39_500, TestData.Now);
+        var morning = TestData.Now.Date.AddHours(12);
+
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), morning);
+
+        var task = _school.Tasks.Items.Should().ContainSingle().Which;
+        task.AssigneeId.Should().Be(InstructorId);
+        DateOnly.FromDateTime(task.DueAtUtc).Should().Be(_today.AddDays(7));
+    }
+
+    [Fact]
     public async Task LookAfterFleet_RepairThatGoesOn_KeepsTheWindowsOfTheDayClosed()
     {
         await Repair(_today.AddDays(-3), _today);

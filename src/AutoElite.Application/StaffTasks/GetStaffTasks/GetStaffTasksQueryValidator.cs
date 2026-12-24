@@ -17,6 +17,10 @@ internal sealed class GetStaffTasksQueryValidator : PagedQueryValidator<GetStaff
             .IsInEnum()
             .WithError(ApplicationErrors.StaffTask.StatusNotDefined);
 
+        RuleFor(query => query.View)
+            .IsInEnum()
+            .WithError(ApplicationErrors.StaffTask.ViewNotDefined);
+
         RuleFor(query => query.SubjectKind)
             .IsInEnum()
             .WithError(DomainErrors.EntityReference.KindNotDefined);

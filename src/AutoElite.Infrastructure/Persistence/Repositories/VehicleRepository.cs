@@ -32,9 +32,9 @@ internal sealed class VehiclePaperRepository(AutoEliteDbContext dbContext)
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<VehiclePaper>> GetEndingAsync(
-        DateOnly today, DateOnly endsBy, CancellationToken cancellationToken = default) =>
+        DateOnly endsBy, CancellationToken cancellationToken = default) =>
         await Aggregates
-            .Where(paper => paper.ValidUntil >= today && paper.ValidUntil <= endsBy
+            .Where(paper => paper.ValidUntil <= endsBy
                 && !Aggregates.Any(later => later.VehicleId == paper.VehicleId
                     && later.KindId == paper.KindId
                     && later.Id != paper.Id

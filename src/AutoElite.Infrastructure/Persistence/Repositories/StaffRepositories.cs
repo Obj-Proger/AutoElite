@@ -13,9 +13,9 @@ internal sealed class StaffPaperRepository(AutoEliteDbContext dbContext) : Repos
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<StaffPaper>> GetEndingAsync(
-        DateOnly today, DateOnly endsBy, CancellationToken cancellationToken = default) =>
+        DateOnly endsBy, CancellationToken cancellationToken = default) =>
         await Aggregates
-            .Where(paper => paper.ValidUntil >= today && paper.ValidUntil <= endsBy
+            .Where(paper => paper.ValidUntil <= endsBy
                 && !Aggregates.Any(later => later.UserId == paper.UserId
                     && later.KindId == paper.KindId
                     && later.Id != paper.Id

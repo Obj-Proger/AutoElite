@@ -9,11 +9,10 @@ public interface IStaffPaperRepository : IRepository<StaffPaper>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<StaffPaper>> GetOfKindAsync(Guid userId, Guid kindId, CancellationToken cancellationToken = default);
 
-    /// <summary>Loads the papers that end within a time and have no later one of the same kind.</summary>
-    /// <param name="today">The first day of the time.</param>
-    /// <param name="endsBy">The last day of the time.</param>
+    /// <summary>Loads the papers that end by a day or have ended, except those a later paper replaces.</summary>
+    /// <param name="endsBy">The last day to look at.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    Task<IReadOnlyList<StaffPaper>> GetEndingAsync(DateOnly today, DateOnly endsBy, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<StaffPaper>> GetEndingAsync(DateOnly endsBy, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a paper; it is deleted on the next save.</summary>
     /// <param name="paper">The paper.</param>

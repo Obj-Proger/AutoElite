@@ -134,6 +134,7 @@ public static class DependencyInjection
         services.AddScoped<TaskAssignees>();
         services.AddScoped<TaskSubjects>();
         services.AddScoped<StaffTaskNotices>();
+        services.AddScoped<DeadlineTasks>();
         services.AddScoped<DocumentOwners>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<ReportScopes>();

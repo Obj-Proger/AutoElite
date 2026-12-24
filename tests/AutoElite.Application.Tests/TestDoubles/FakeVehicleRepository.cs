@@ -21,9 +21,9 @@ internal sealed class FakeVehiclePaperRepository : InMemoryRepository<VehiclePap
             [.. Items.Where(paper => paper.VehicleId == vehicleId && paper.KindId == kindId)]);
 
     public Task<IReadOnlyList<VehiclePaper>> GetEndingAsync(
-        DateOnly today, DateOnly endsBy, CancellationToken cancellationToken = default) =>
+        DateOnly endsBy, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<VehiclePaper>>(
-            [.. Items.Where(paper => paper.ValidUntil >= today && paper.ValidUntil <= endsBy)]);
+            [.. Items.Where(paper => paper.ValidUntil <= endsBy)]);
 }
 
 /// <summary>The journals of vehicles kept in memory.</summary>

@@ -1897,6 +1897,9 @@
   <data name="StaffTask.AlreadyDone" xml:space="preserve">
     <value>Задача уже выполнена.</value>
   </data>
+  <data name="StaffTask.AlreadyOnReview" xml:space="preserve">
+    <value>Задача уже на проверке.</value>
+  </data>
   <data name="StaffTask.AssigneeIdEmpty" xml:space="preserve">
     <value>Идентификатор исполнителя не может быть пустым.</value>
   </data>
@@ -1905,6 +1908,12 @@
   </data>
   <data name="StaffTask.AssigneeOfAnotherBranch" xml:space="preserve">
     <value>Сотрудник работает в другом филиале.</value>
+  </data>
+  <data name="StaffTask.CommentEmpty" xml:space="preserve">
+    <value>Напишите комментарий.</value>
+  </data>
+  <data name="StaffTask.CommentTooLong" xml:space="preserve">
+    <value>Комментарий слишком длинный.</value>
   </data>
   <data name="StaffTask.DescriptionTooLong" xml:space="preserve">
     <value>Описание задачи превышает допустимую длину.</value>
@@ -1921,14 +1930,29 @@
   <data name="StaffTask.NotNew" xml:space="preserve">
     <value>Начать можно только новую задачу.</value>
   </data>
+  <data name="StaffTask.NotOnReview" xml:space="preserve">
+    <value>Вернуть в работу можно только задачу на проверке.</value>
+  </data>
   <data name="StaffTask.NotOverdue" xml:space="preserve">
     <value>Задача не просрочена.</value>
+  </data>
+  <data name="StaffTask.OnlyForYourself" xml:space="preserve">
+    <value>Ставить задачи вы можете только себе.</value>
   </data>
   <data name="StaffTask.OverdueAlreadyNotified" xml:space="preserve">
     <value>Напоминание о просрочке уже отправлено.</value>
   </data>
+  <data name="StaffTask.PriorityNotDefined" xml:space="preserve">
+    <value>Недопустимая важность задачи.</value>
+  </data>
   <data name="StaffTask.RecurrenceNotDefined" xml:space="preserve">
     <value>Недопустимая периодичность.</value>
+  </data>
+  <data name="StaffTask.ReviewNotNeeded" xml:space="preserve">
+    <value>Эта задача закрывается без проверки.</value>
+  </data>
+  <data name="StaffTask.SourceIdEmpty" xml:space="preserve">
+    <value>Идентификатор записи со сроком не может быть пустым.</value>
   </data>
   <data name="StaffTask.StatusNotDefined" xml:space="preserve">
     <value>Недопустимый статус задачи.</value>
@@ -1945,8 +1969,23 @@
   <data name="StaffTask.TitleTooLong" xml:space="preserve">
     <value>Название задачи превышает допустимую длину.</value>
   </data>
+  <data name="StaffTask.TooManyWatchers" xml:space="preserve">
+    <value>Слишком много наблюдателей.</value>
+  </data>
   <data name="StaffTask.UserIdEmpty" xml:space="preserve">
     <value>Идентификатор пользователя не может быть пустым GUID.</value>
+  </data>
+  <data name="StaffTask.ViewNotDefined" xml:space="preserve">
+    <value>Недопустимый вид списка задач.</value>
+  </data>
+  <data name="StaffTask.WatcherIdEmpty" xml:space="preserve">
+    <value>Идентификатор наблюдателя не может быть пустым.</value>
+  </data>
+  <data name="StaffTask.WatcherNotStaff" xml:space="preserve">
+    <value>Наблюдать может только действующий сотрудник.</value>
+  </data>
+  <data name="StaffTaskComment.NotFound" xml:space="preserve">
+    <value>Комментарий не найден.</value>
   </data>
   <data name="StateExamAttempt.AlreadyConfirmed" xml:space="preserve">
     <value>Попытка уже подтверждена.</value>

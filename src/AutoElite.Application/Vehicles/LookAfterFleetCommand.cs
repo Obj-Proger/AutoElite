@@ -3,13 +3,14 @@ using AutoElite.Application.DrivingSlots;
 using AutoElite.Application.Lists;
 using AutoElite.Application.Notifications;
 using AutoElite.Application.Settings;
+using AutoElite.Application.StaffTasks;
 using AutoElite.Application.Users;
 
 namespace AutoElite.Application.Vehicles;
 
 /// <summary>
 /// Keeps the fleet in order as time passes: reminds administrators and the instructor of a vehicle that a document ends or a
-/// service is due, and closes the windows of vehicles that cannot be used any more, such as one whose repair goes on.
+/// service is due, sets tasks to deal with them, and closes the windows of vehicles that cannot be used any more, such as one whose repair goes on.
 /// </summary>
 /// <remarks>
 /// A scheduled job sends it every hour; reminders go out from the morning of the branch's day, each once. Runs must not
@@ -28,6 +29,7 @@ internal sealed class LookAfterFleetCommandHandler(
     SchoolSettingsProvider settingsProvider,
     LocalTimes localTimes,
     Notifier notifier,
+    DeadlineTasks deadlineTasks,
     TimeProvider timeProvider) : ICommandHandler<LookAfterFleetCommand>
 {
     /// <summary>The hour of the branch's day from which reminders go out.</summary>
@@ -39,26 +41,38 @@ internal sealed class LookAfterFleetCommandHandler(
         var rules = (await settingsProvider.GetAsync(cancellationToken)).FleetRules;
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
 
-        // A day of slack on both sides covers the time zones of the branches; the day is checked again for each vehicle.
-        var utcToday = DateOnly.FromDateTime(utcNow);
+        // A day of slack covers the time zones of the branches; the day is checked again for each vehicle.
         var ending = (await paperRepository.GetEndingAsync(
-            utcToday.AddDays(-1), utcToday.AddDays(rules.PaperWarningDays + 1), cancellationToken)).ToLookup(paper => paper.VehicleId);
+            DateOnly.FromDateTime(utcNow).AddDays(rules.PaperWarningDays + 1), cancellationToken)).ToLookup(paper => paper.VehicleId);
         var names = await NamesAsync(cancellationToken);
+        var openTasks = await deadlineTasks.GetOpenAsync(EntityKind.Vehicle, cancellationToken);
+        var dueSourceIds = new HashSet<Guid>();
 
         foreach (var vehicle in await vehicleRepository.GetInServiceAsync(cancellationToken))
         {
             await changes.ApplyAsync(vehicle, cancellationToken);
 
             var localNow = await localTimes.ToLocalAsync(utcNow, vehicle.BranchId, cancellationToken);
+            var today = DateOnly.FromDateTime(localNow);
+            dueSourceIds.UnionWith(ending[vehicle.Id].Select(paper => paper.Id));
+            dueSourceIds.UnionWith(vehicle.MaintenanceRules
+                .Where(rule => rule.StateOn(vehicle.OdometerKm, today, rules) != DueState.Fine)
+                .Select(rule => rule.Id));
             if (localNow.Hour < MorningHour)
                 continue;
 
-            var today = DateOnly.FromDateTime(localNow);
+            var subject = EntityReference.Create(EntityKind.Vehicle, vehicle.Id).Value;
             foreach (var paper in ending[vehicle.Id].Where(paper => paper.TryRemind(today, rules.PaperReminderDays)))
             {
                 await TellAsync(
                     vehicle, NotificationType.VehiclePaperExpiring, NotificationTexts.VehiclePaperExpiring, utcNow, cancellationToken,
                     VehicleNames.Of(vehicle), names.GetValueOrDefault(paper.KindId), paper.ValidUntil);
+                await deadlineTasks.SetAsync(
+                    new SourceDeadline(
+                        paper.Id, subject, TaskPriority.High, paper.ValidUntil,
+                        SystemTaskTexts.VehiclePaper, [names.GetValueOrDefault(paper.KindId), VehicleNames.Of(vehicle)],
+                        SystemTaskTexts.PaperEnds, [paper.ValidUntil]),
+                    null, vehicle.BranchId, openTasks, utcNow, cancellationToken);
             }
 
             foreach (var rule in vehicle.TakeMaintenanceReminders(today, rules))
@@ -68,8 +82,16 @@ internal sealed class LookAfterFleetCommandHandler(
                     vehicle, NotificationType.VehicleMaintenanceDue,
                     isOverdue ? NotificationTexts.VehicleMaintenanceOverdue : NotificationTexts.VehicleMaintenanceSoon, utcNow,
                     cancellationToken, VehicleNames.Of(vehicle), names.GetValueOrDefault(rule.WorkId));
+                await deadlineTasks.SetAsync(
+                    new SourceDeadline(
+                        rule.Id, subject, isOverdue ? TaskPriority.High : TaskPriority.Normal, rule.NextOn,
+                        SystemTaskTexts.Maintenance, [names.GetValueOrDefault(rule.WorkId), VehicleNames.Of(vehicle)],
+                        SystemTaskTexts.MaintenanceLast, [rule.LastDoneOn, rule.LastDoneKm]),
+                    vehicle.InstructorId, vehicle.BranchId, openTasks, utcNow, cancellationToken);
             }
         }
+
+        DeadlineTasks.CloseSettled(openTasks, dueSourceIds, utcNow);
 
         return Result.Success();
     }

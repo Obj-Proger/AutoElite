@@ -15,6 +15,6 @@ internal sealed class GetMyStaffTasksQueryHandler(IStaffTaskQueries taskQueries,
             query.OverdueOnly ? timeProvider.GetUtcNow().UtcDateTime : null,
             null);
 
-        return await taskQueries.GetListAsync(filter, DataScope.SchoolWide, PageRequest.From(query), cancellationToken);
+        return await taskQueries.GetListAsync(filter, StaffTaskReader.Of(currentUser), PageRequest.From(query), cancellationToken);
     }
 }

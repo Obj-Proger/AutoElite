@@ -90,7 +90,7 @@ public sealed class StaffPersistenceTests(DatabaseFixture database) : IClassFixt
         await using var context = database.CreateContext();
         var papers = new StaffPaperRepository(context);
 
-        var ending = await papers.GetEndingAsync(_today, _today.AddDays(30), CancellationToken);
+        var ending = await papers.GetEndingAsync(_today.AddDays(30), CancellationToken);
 
         ending.Where(paper => paper.UserId == instructor.Id).Should().ContainSingle().Which.Id.Should().Be(soon.Id);
         (await papers.GetOfKindAsync(instructor.Id, BuiltInListItems.StaffMedicalCertificate.Id, CancellationToken))

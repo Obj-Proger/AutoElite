@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace AutoElite.Application.StaffTasks.CreateStaffTask;
 
-/// <summary>Checks the assignee, the deadline, the linked record and the recurrence; the texts are the domain's rules.</summary>
+/// <summary>Checks the assignee, the deadline, the linked record the recurrence and the priority; the texts are the domain's rules.</summary>
 internal sealed class CreateStaffTaskCommandValidator : AbstractValidator<CreateStaffTaskCommand>
 {
     public CreateStaffTaskCommandValidator()
@@ -21,5 +21,9 @@ internal sealed class CreateStaffTaskCommandValidator : AbstractValidator<Create
         RuleFor(command => command.Recurrence)
             .IsInEnum()
             .WithError(DomainErrors.StaffTask.RecurrenceNotDefined);
+
+        RuleFor(command => command.Priority)
+            .IsInEnum()
+            .WithError(DomainErrors.StaffTask.PriorityNotDefined);
     }
 }

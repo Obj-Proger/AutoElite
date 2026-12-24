@@ -16,11 +16,13 @@ public class StaffTaskQueryHandlerTests
     private readonly FakeStaffTaskQueries _queries = new();
     private readonly FakeCurrentUser _instructor = FakeCurrentUser.SignedIn(UserRole.DrivingInstructor);
 
-    private StaffTaskDetails SeedDetails(Guid assigneeId, Guid? assigneeBranchId)
+    private StaffTaskDetails SeedDetails(
+        Guid assigneeId, Guid? assigneeBranchId, Guid? authorId = null, Guid? watcherId = null)
     {
         var details = new StaffTaskDetails(
             Guid.CreateVersion7(), "Call the lead back", null, assigneeId, "Ivanov Ivan", assigneeBranchId, TestData.Now.AddDays(1),
-            StaffTaskStatus.New, TaskRecurrence.None, null, null, TestData.Now, null);
+            StaffTaskStatus.New, TaskPriority.Normal, TaskRecurrence.None, false, null, null, null, TestData.Now, authorId, null,
+            watcherId is { } watcher ? [new StaffTaskPerson(watcher, "Belov Roman")] : [], [], StaffTaskRights.None);
         _queries.Seed(details);
 
         return details;
@@ -37,7 +39,7 @@ public class StaffTaskQueryHandlerTests
 
         _queries.LastListCall.Should().Be((
             new StaffTaskListFilter(_instructor.UserId, StaffTaskStatus.New, TestData.Now, null),
-            DataScope.SchoolWide,
+            new StaffTaskReader(_instructor.UserId!.Value, null),
             new PageRequest(2, 10)));
     }
 
@@ -50,8 +52,8 @@ public class StaffTaskQueryHandlerTests
         await new GetStaffTasksQueryHandler(_queries, manager, TestData.Clock())
             .Handle(new GetStaffTasksQuery(SubjectKind: EntityKind.Lead, SubjectId: leadId), TestContext.Current.CancellationToken);
 
-        var (filter, scope, _) = _queries.LastListCall!.Value;
-        scope.Should().Be(DataScope.ForBranch(_branchId));
+        var (filter, reader, _) = _queries.LastListCall!.Value;
+        reader.Should().Be(new StaffTaskReader(manager.UserId!.Value, DataScope.ForBranch(_branchId)));
         filter.Subject.Should().Be(EntityReference.Create(EntityKind.Lead, leadId).Value);
         filter.OverdueBeforeUtc.Should().BeNull();
     }
@@ -71,7 +73,7 @@ public class StaffTaskQueryHandlerTests
 
         var result = await GetCard(details, _instructor);
 
-        result.Value.Should().Be(details);
+        result.Value.Should().Be(details with { Rights = new StaffTaskRights(true, true, false, false) });
     }
 
     [Fact]
@@ -82,6 +84,17 @@ public class StaffTaskQueryHandlerTests
         var result = await GetCard(details, _instructor);
 
         result.Error.Should().Be(ApplicationErrors.NotFound<StaffTask>());
+    }
+
+    [Fact]
+    public async Task GetCard_WatchedOrSetTask_IsSeenWithTheRightsOfTheCaller()
+    {
+        var callerId = _instructor.UserId!.Value;
+        var watched = SeedDetails(Guid.CreateVersion7(), Guid.CreateVersion7(), watcherId: callerId);
+        var own = SeedDetails(callerId, _branchId, authorId: callerId);
+
+        (await GetCard(watched, _instructor)).Value.Rights.Should().Be(new StaffTaskRights(true, false, false, false));
+        (await GetCard(own, _instructor)).Value.Rights.Should().Be(new StaffTaskRights(true, true, true, true));
     }
 
     [Theory]

@@ -385,11 +385,47 @@
   <data name="TaskAssigned.Title" xml:space="preserve">
     <value>New task</value>
   </data>
+  <data name="TaskCommented.Body" xml:space="preserve">
+    <value>{1} on “{0}”: {2}</value>
+  </data>
+  <data name="TaskCommented.Title" xml:space="preserve">
+    <value>New comment on a task</value>
+  </data>
+  <data name="TaskCompleted.Body" xml:space="preserve">
+    <value>“{0}” is done. Closed by {1}.</value>
+  </data>
+  <data name="TaskCompleted.Title" xml:space="preserve">
+    <value>Task completed</value>
+  </data>
   <data name="TaskOverdue.Body" xml:space="preserve">
     <value>The task {0} was due {1:MMMM d 'at' h:mm tt}.</value>
   </data>
   <data name="TaskOverdue.Title" xml:space="preserve">
     <value>Task overdue</value>
+  </data>
+  <data name="TaskReturned.Body" xml:space="preserve">
+    <value>{1} returned “{0}” to work.</value>
+  </data>
+  <data name="TaskReturned.Title" xml:space="preserve">
+    <value>Task returned to work</value>
+  </data>
+  <data name="TaskReturnedWithReason.Body" xml:space="preserve">
+    <value>{1} returned “{0}” to work: {2}</value>
+  </data>
+  <data name="TaskReturnedWithReason.Title" xml:space="preserve">
+    <value>Task returned to work</value>
+  </data>
+  <data name="TaskSentToReview.Body" xml:space="preserve">
+    <value>{1} finished “{0}” and asks to check the work.</value>
+  </data>
+  <data name="TaskSentToReview.Title" xml:space="preserve">
+    <value>Task to check</value>
+  </data>
+  <data name="TaskWatched.Body" xml:space="preserve">
+    <value>“{0}”. Due {1:MMMM d, HH:mm}.</value>
+  </data>
+  <data name="TaskWatched.Title" xml:space="preserve">
+    <value>You follow a task</value>
   </data>
   <data name="TheoryLessonCancelled.Body" xml:space="preserve">
     <value>The class of group {0} on {1:MMMM d 'at' h:mm tt} is cancelled. Reason: {2}</value>

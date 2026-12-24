@@ -291,6 +291,14 @@ public static class ApplicationErrors
         public static readonly Error AssigneeNotStaff = Error.Validation(
             "StaffTask.AssigneeNotStaff", "Tasks can be given only to active staff members.");
 
+        /// <summary>A watcher is not an active staff member.</summary>
+        public static readonly Error WatcherNotStaff = Error.Validation(
+            "StaffTask.WatcherNotStaff", "Only active staff members can follow a task.");
+
+        /// <summary>An instructor gives a task to someone else.</summary>
+        public static readonly Error OnlyForYourself = Error.Forbidden(
+            "StaffTask.OnlyForYourself", "You can set tasks only for yourself.");
+
         /// <summary>The assignee works for a branch outside the manager's scope.</summary>
         public static readonly Error AssigneeOfAnotherBranch = Error.Conflict(
             "StaffTask.AssigneeOfAnotherBranch", "The staff member works for another branch.");
@@ -305,6 +313,9 @@ public static class ApplicationErrors
 
         /// <summary>The status filter of the task list is not a task status.</summary>
         public static readonly Error StatusNotDefined = Error.Validation("StaffTask.StatusNotDefined", "Task status is not valid.");
+
+        /// <summary>The view of the task list is not defined.</summary>
+        public static readonly Error ViewNotDefined = Error.Validation("StaffTask.ViewNotDefined", "Task view is not valid.");
     }
 
     /// <summary>Errors of leads that need more than the lead to check.</summary>

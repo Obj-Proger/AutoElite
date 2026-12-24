@@ -251,12 +251,13 @@ internal sealed class DocumentOwners(
 
     private async Task<DocumentAccessLevel> ForTaskAsync(Guid taskId, CancellationToken cancellationToken)
     {
-        if ((await taskAccess.LoadForManagementAsync(taskId, cancellationToken)).IsSuccess)
-            return DocumentAccessLevel.Manage;
+        var taskResult = await taskAccess.LoadForReadingAsync(taskId, cancellationToken);
+        if (taskResult.IsFailure)
+            return DocumentAccessLevel.None;
 
-        return (await taskAccess.LoadForWorkAsync(taskId, cancellationToken)).IsSuccess
-            ? DocumentAccessLevel.Contribute
-            : DocumentAccessLevel.None;
+        return (await taskAccess.RightsOnAsync(taskResult.Value, cancellationToken)).MayEdit
+            ? DocumentAccessLevel.Manage
+            : DocumentAccessLevel.Contribute;
     }
 
     private async Task<DocumentAccessLevel> ForQuestionAsync(Guid questionId, CancellationToken cancellationToken)

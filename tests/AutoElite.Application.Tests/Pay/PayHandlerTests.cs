@@ -1,10 +1,8 @@
 using AutoElite.Application.Analytics;
-using AutoElite.Application.Common;
 using AutoElite.Application.Pay;
 using AutoElite.Application.Staff;
 using AutoElite.Application.Tests.DrivingSlots;
 using AutoElite.Application.Users;
-using AutoElite.Domain.Entities;
 using AutoElite.Domain.Enums;
 using AutoElite.Domain.Policies;
 

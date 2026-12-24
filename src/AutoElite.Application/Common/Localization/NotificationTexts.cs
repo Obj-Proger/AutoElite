@@ -228,6 +228,24 @@ internal static class NotificationTexts
     /// <summary>A task of the staff member is past its deadline: <c>{0}</c> is the title, <c>{1}</c> the local deadline.</summary>
     public const string TaskOverdue = "TaskOverdue";
 
+    /// <summary>Someone commented on a task: <c>{0}</c> is the title, <c>{1}</c> the author, <c>{2}</c> the comment.</summary>
+    public const string TaskCommented = "TaskCommented";
+
+    /// <summary>A finished task is to be checked: <c>{0}</c> is the title, <c>{1}</c> who finished it.</summary>
+    public const string TaskSentToReview = "TaskSentToReview";
+
+    /// <summary>A checked task went back to work: <c>{0}</c> is the title, <c>{1}</c> who checked it.</summary>
+    public const string TaskReturned = "TaskReturned";
+
+    /// <summary>The same with what to redo: <c>{0}</c> is the title, <c>{1}</c> who checked it, <c>{2}</c> the reason.</summary>
+    public const string TaskReturnedWithReason = "TaskReturnedWithReason";
+
+    /// <summary>A task is done: <c>{0}</c> is the title, <c>{1}</c> who closed it.</summary>
+    public const string TaskCompleted = "TaskCompleted";
+
+    /// <summary>The recipient follows a task from now on: <c>{0}</c> is the title, <c>{1}</c> the local deadline.</summary>
+    public const string TaskWatched = "TaskWatched";
+
     /// <summary>
     /// A payment of the student is confirmed: <c>{0}</c> is the amount with its currency (see <see cref="Money"/>),
     /// <c>{1}</c> the contract number.

@@ -227,7 +227,7 @@ public sealed class AnalyticsQueriesTests(DatabaseFixture database) : IClassFixt
         var reportedAt = new DateTime(2026, 4, 15, 6, 0, 0, DateTimeKind.Utc);
 
         StaffTask NewTask(User assignee, DateTime dueAtUtc) =>
-            StaffTask.Create("Перезвонить", null, assignee.Id, dueAtUtc, null, TaskRecurrence.None, null, _now).Value;
+            StaffTask.Create(new StaffTaskContent("Перезвонить", null, dueAtUtc, null, TaskRecurrence.None), assignee.Id, null, _now).Value;
 
         var completedLate = NewTask(manager, new DateTime(2026, 3, 10, 6, 0, 0, DateTimeKind.Utc));
         completedLate.Complete(manager.Id, new DateTime(2026, 3, 11, 6, 0, 0, DateTimeKind.Utc)).IsSuccess.Should().BeTrue();

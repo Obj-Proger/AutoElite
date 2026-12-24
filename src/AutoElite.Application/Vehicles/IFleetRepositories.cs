@@ -9,11 +9,10 @@ public interface IVehiclePaperRepository : IRepository<VehiclePaper>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
     Task<IReadOnlyList<VehiclePaper>> GetOfKindAsync(Guid vehicleId, Guid kindId, CancellationToken cancellationToken = default);
 
-    /// <summary>Loads the papers of the vehicles in service that end by a day, except those a later paper replaces.</summary>
-    /// <param name="today">The current day; papers that have ended are left out.</param>
+    /// <summary>Loads the papers that end by a day or have ended, except those a later paper replaces.</summary>
     /// <param name="endsBy">The last day to look at.</param>
     /// <param name="cancellationToken">A token that signals cancellation of the operation.</param>
-    Task<IReadOnlyList<VehiclePaper>> GetEndingAsync(DateOnly today, DateOnly endsBy, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<VehiclePaper>> GetEndingAsync(DateOnly endsBy, CancellationToken cancellationToken = default);
 
     /// <summary>Removes a paper; it is deleted on the next save.</summary>
     /// <param name="paper">The paper.</param>

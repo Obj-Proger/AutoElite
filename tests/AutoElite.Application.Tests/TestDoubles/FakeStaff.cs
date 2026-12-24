@@ -11,9 +11,9 @@ internal sealed class FakeStaffPaperRepository : InMemoryRepository<StaffPaper>,
         Task.FromResult<IReadOnlyList<StaffPaper>>([.. Items.Where(paper => paper.UserId == userId && paper.KindId == kindId)]);
 
     public Task<IReadOnlyList<StaffPaper>> GetEndingAsync(
-        DateOnly today, DateOnly endsBy, CancellationToken cancellationToken = default) =>
+        DateOnly endsBy, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<StaffPaper>>(
-            [.. Items.Where(paper => paper.ValidUntil >= today && paper.ValidUntil <= endsBy)]);
+            [.. Items.Where(paper => paper.ValidUntil <= endsBy)]);
 }
 
 /// <summary>The absences of the staff kept in memory.</summary>

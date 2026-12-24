@@ -13,6 +13,7 @@ using AutoElite.Application.Exams.StartExamTest;
 using AutoElite.Application.Practice;
 using AutoElite.Application.Practice.AnswerPracticeQuestion;
 using AutoElite.Application.Practice.GetPracticeQuestions;
+using AutoElite.Application.StaffTasks;
 using AutoElite.Application.StaffTasks.CompleteStaffTask;
 using AutoElite.Application.StaffTasks.CreateStaffTask;
 using AutoElite.Application.StaffTasks.StartStaffTask;
@@ -541,17 +542,21 @@ internal sealed partial class DemoDataSeeder
         }
     }
 
-    // The tasks of the staff: one overdue, one started, one recurring, a few coming and one done.
+    // The tasks of the staff: one overdue, one started, one recurring, one on review with
+    // comments, one the instructor set for themselves, a few coming and one done.
     private async Task PlanTasksAsync(DemoSchool school, DemoTimeline timeline, CancellationToken cancellationToken)
     {
         var today = school.Today;
         Task<Guid> Task(DemoCaller author, string title, string? description, DemoCaller assignee, DateOnly due, int hour,
-            EntityKind? kind = null, Guid? subjectId = null, TaskRecurrence recurrence = TaskRecurrence.None) =>
+            EntityKind? kind = null, Guid? subjectId = null, TaskRecurrence recurrence = TaskRecurrence.None,
+            TaskPriority priority = TaskPriority.Normal, bool needsReview = false, params Guid[] watcherIds) =>
             SendAsync(author, new CreateStaffTaskCommand(
-                title, description, assignee.UserId, school.UtcOf(due, hour, 0), kind, subjectId, recurrence), cancellationToken);
+                title, description, assignee.UserId, school.UtcOf(due, hour, 0), kind, subjectId, recurrence, priority, needsReview,
+                watcherIds), cancellationToken);
 
         await Task(school.Manager, "Пройти техосмотр Lada Vesta", "Записаться на техосмотр и привезти диагностическую карту в офис.",
-            school.Driving, today.AddDays(-1), 18, EntityKind.Vehicle, school.Vesta);
+            school.Driving, today.AddDays(-1), 18, EntityKind.Vehicle, school.Vesta,
+            priority: TaskPriority.Urgent);
         var started = await Task(school.Manager, "Подготовить маршрут к экзамену",
             "Прокатать экзаменационный маршрут с учениками, которые готовятся к ГИБДД.", school.Driving, today.AddDays(3), 18);
         await Task(school.Manager, "Сдать путевые листы", null, school.Driving, today.AddDays(2), 12, recurrence: TaskRecurrence.Weekly);
@@ -563,8 +568,18 @@ internal sealed partial class DemoDataSeeder
         await Task(school.Administrator, "Обновить стенд с ценами в Северном", "Повесить новый прайс на курсы A и восстановление навыков.",
             school.NorthManager, today.AddDays(5), 18);
 
+        var checkedTask = await Task(school.Administrator, "Договор с автодромом «Юг»", "Согласовать цену и часы на весну.",
+            school.Manager, today.AddDays(4), 18, priority: TaskPriority.High, needsReview: true, watcherIds: school.Driving.UserId);
+        await Task(school.Driving, "Купить конусы для площадки", null, school.Driving, today.AddDays(6), 18);
+
         timeline.At(school.UtcOf(today.AddDays(-5), 11, 0), () => SendAsync(
             school.Theory, new CompleteStaffTaskCommand(done), cancellationToken));
+        timeline.At(school.UtcOf(today.AddDays(-2), 10, 0), () => SendAsync(
+            school.Manager, new AddStaffTaskCommentCommand(checkedTask, "Отправил им наши условия, ответят до обеда."), cancellationToken));
+        timeline.At(school.UtcOf(today.AddDays(-2), 11, 0), () => SendAsync(
+            school.Administrator, new AddStaffTaskCommentCommand(checkedTask, "Хорошо, проверю вечером."), cancellationToken));
+        timeline.At(school.UtcOf(today.AddDays(-1), 15, 0), () => SendAsync(
+            school.Manager, new CompleteStaffTaskCommand(checkedTask), cancellationToken));
         timeline.At(school.UtcOf(today.AddDays(-1), 12, 0), () => SendAsync(
             school.Driving, new StartStaffTaskCommand(started), cancellationToken));
     }

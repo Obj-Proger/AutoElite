@@ -1,6 +1,6 @@
 namespace AutoElite.Application.StaffTasks.CompleteStaffTask;
 
-/// <summary>Completes the task and saves the next occurrence of a repeating one.</summary>
+/// <summary>Completes the task, or sends it to review, and saves the next occurrence of a repeating one.</summary>
 internal sealed class CompleteStaffTaskCommandHandler(
     StaffTaskAccess taskAccess,
     IRepository<StaffTask> taskRepository,
@@ -14,7 +14,12 @@ internal sealed class CompleteStaffTaskCommandHandler(
         if (taskResult.IsFailure)
             return taskResult;
 
-        var nextResult = taskResult.Value.Complete(currentUser.GetRequiredUserId(), timeProvider.GetUtcNow().UtcDateTime);
+        var task = taskResult.Value;
+        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        if (task.NeedsReview && !(await taskAccess.RightsOnAsync(task, cancellationToken)).MayReview)
+            return task.SendToReview(currentUser.GetRequiredUserId(), utcNow);
+
+        var nextResult = task.Complete(currentUser.GetRequiredUserId(), utcNow);
         if (nextResult.IsFailure)
             return Result.Failure(nextResult.Error);
 

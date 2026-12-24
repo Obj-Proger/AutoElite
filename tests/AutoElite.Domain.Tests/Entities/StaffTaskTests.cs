@@ -9,13 +9,12 @@ public class StaffTaskTests
     private static readonly EntityReference _lead = EntityReference.Create(EntityKind.Lead, new("55555555-5555-5555-5555-555555555555")).Value;
 
     private static StaffTask CreateTask(TaskRecurrence recurrence = TaskRecurrence.None) =>
-        StaffTask.Create("Call the lead back", null, _managerId, _due, _lead, recurrence, null, _now).Value;
+        StaffTask.Create(new StaffTaskContent("Call the lead back", null, _due, _lead, recurrence), _managerId, null, _now).Value;
 
     [Fact]
     public void Create_ValidData_ReturnsNewTaskAndRaisesAssignedEvent()
     {
-        var result = StaffTask.Create(
-            "  Call the lead back  ", "  Ask about evening groups  ", _managerId, _due, _lead, TaskRecurrence.None, null, _now);
+        var result = StaffTask.Create(new StaffTaskContent("  Call the lead back  ", "  Ask about evening groups  ", _due, _lead, TaskRecurrence.None), _managerId, null, _now);
 
         result.IsSuccess.Should().BeTrue();
         var task = result.Value;
@@ -35,7 +34,7 @@ public class StaffTaskTests
     [InlineData("   ")]
     public void Create_EmptyTitle_ReturnsTitleEmptyError(string? title)
     {
-        var result = StaffTask.Create(title, null, _managerId, _due, null, TaskRecurrence.None, null, _now);
+        var result = StaffTask.Create(new StaffTaskContent(title, null, _due, null, TaskRecurrence.None), _managerId, null, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.TitleEmpty);
     }
@@ -43,7 +42,7 @@ public class StaffTaskTests
     [Fact]
     public void Create_EmptyAssignee_ReturnsAssigneeIdEmptyError()
     {
-        var result = StaffTask.Create("Task", null, Guid.Empty, _due, null, TaskRecurrence.None, null, _now);
+        var result = StaffTask.Create(new StaffTaskContent("Task", null, _due, null, TaskRecurrence.None), Guid.Empty, null, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.AssigneeIdEmpty);
     }
@@ -51,7 +50,7 @@ public class StaffTaskTests
     [Fact]
     public void Create_DueAtCurrentTime_ReturnsDueInPastError()
     {
-        var result = StaffTask.Create("Task", null, _managerId, _now, null, TaskRecurrence.None, null, _now);
+        var result = StaffTask.Create(new StaffTaskContent("Task", null, _now, null, TaskRecurrence.None), _managerId, null, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.DueInPast);
     }
@@ -59,7 +58,7 @@ public class StaffTaskTests
     [Fact]
     public void Create_UndefinedRecurrence_ReturnsRecurrenceNotDefinedError()
     {
-        var result = StaffTask.Create("Task", null, _managerId, _due, null, (TaskRecurrence)0, null, _now);
+        var result = StaffTask.Create(new StaffTaskContent("Task", null, _due, null, (TaskRecurrence)0), _managerId, null, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.RecurrenceNotDefined);
     }
@@ -70,7 +69,7 @@ public class StaffTaskTests
         var task = CreateTask();
         var newDue = _due.AddDays(1);
 
-        var result = task.UpdateDetails("Call again", "No answer", newDue, null, _now);
+        var result = task.UpdateDetails(new StaffTaskContent("Call again", "No answer", newDue, null), null, _now);
 
         result.IsSuccess.Should().BeTrue();
         task.Title.Should().Be("Call again");
@@ -85,7 +84,7 @@ public class StaffTaskTests
         var task = CreateTask();
         var afterDue = _due.AddHours(1);
 
-        var result = task.UpdateDetails("Call the lead back today", null, _due, _lead, afterDue);
+        var result = task.UpdateDetails(new StaffTaskContent("Call the lead back today", null, _due, _lead), null, afterDue);
 
         result.IsSuccess.Should().BeTrue();
     }
@@ -95,7 +94,7 @@ public class StaffTaskTests
     {
         var task = CreateTask();
 
-        var result = task.UpdateDetails("Call", null, _now.AddHours(-1), null, _now);
+        var result = task.UpdateDetails(new StaffTaskContent("Call", null, _now.AddHours(-1), null), null, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.DueInPast);
         task.DueAtUtc.Should().Be(_due);
@@ -107,7 +106,7 @@ public class StaffTaskTests
         var task = CreateTask();
         var afterDue = _due.AddHours(1);
         task.MarkOverdue(afterDue);
-        task.UpdateDetails("Call", null, afterDue.AddDays(1), null, afterDue);
+        task.UpdateDetails(new StaffTaskContent("Call", null, afterDue.AddDays(1), null), null, afterDue);
 
         var result = task.MarkOverdue(afterDue.AddDays(2));
 
@@ -120,7 +119,7 @@ public class StaffTaskTests
         var task = CreateTask();
         task.Complete(null, _now);
 
-        var result = task.UpdateDetails("Call", null, _due, null, _now);
+        var result = task.UpdateDetails(new StaffTaskContent("Call", null, _due, null), null, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.AlreadyDone);
     }
@@ -297,7 +296,7 @@ public class StaffTaskTests
     [Fact]
     public void Create_ByAUser_RecordsTheUserInTheAssignedEvent()
     {
-        var task = StaffTask.Create("Task", null, _managerId, _due, null, TaskRecurrence.None, _otherManagerId, _now).Value;
+        var task = StaffTask.Create(new StaffTaskContent("Task", null, _due, null, TaskRecurrence.None), _managerId, _otherManagerId, _now).Value;
 
         task.DomainEvents.OfType<StaffTaskAssignedDomainEvent>().Single().AssignedByUserId.Should().Be(_otherManagerId);
     }
@@ -305,7 +304,7 @@ public class StaffTaskTests
     [Fact]
     public void Create_EmptyCreatingUser_ReturnsUserIdEmptyError()
     {
-        var result = StaffTask.Create("Task", null, _managerId, _due, null, TaskRecurrence.None, Guid.Empty, _now);
+        var result = StaffTask.Create(new StaffTaskContent("Task", null, _due, null, TaskRecurrence.None), _managerId, Guid.Empty, _now);
 
         result.Error.Should().Be(DomainErrors.StaffTask.UserIdEmpty);
     }

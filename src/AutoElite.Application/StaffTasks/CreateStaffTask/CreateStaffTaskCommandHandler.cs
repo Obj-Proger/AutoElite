@@ -1,6 +1,6 @@
 namespace AutoElite.Application.StaffTasks.CreateStaffTask;
 
-/// <summary>Checks the assignee and the linked record, then creates the task.</summary>
+/// <summary>Checks the assignee, the watchers and the linked record, then creates the task.</summary>
 internal sealed class CreateStaffTaskCommandHandler(
     IRepository<StaffTask> taskRepository,
     TaskAssignees taskAssignees,
@@ -15,17 +15,19 @@ internal sealed class CreateStaffTaskCommandHandler(
         if (assigneeResult.IsFailure)
             return Result.Failure<Guid>(assigneeResult.Error);
 
+        var watchersResult = await taskAssignees.CheckWatchersAsync(command.WatcherIds ?? [], cancellationToken);
+        if (watchersResult.IsFailure)
+            return Result.Failure<Guid>(watchersResult.Error);
+
         var subjectResult = await taskSubjects.ResolveAsync(command.SubjectKind, command.SubjectId, cancellationToken);
         if (subjectResult.IsFailure)
             return Result.Failure<Guid>(subjectResult.Error);
 
         var taskResult = StaffTask.Create(
-            command.Title,
-            command.Description,
+            new StaffTaskContent(
+                command.Title, command.Description, command.DueAtUtc, subjectResult.Value, command.Recurrence, command.Priority,
+                command.NeedsReview, command.WatcherIds),
             command.AssigneeId,
-            command.DueAtUtc,
-            subjectResult.Value,
-            command.Recurrence,
             currentUser.GetRequiredUserId(),
             timeProvider.GetUtcNow().UtcDateTime);
         if (taskResult.IsFailure)

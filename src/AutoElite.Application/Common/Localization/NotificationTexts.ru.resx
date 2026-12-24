@@ -385,11 +385,47 @@
   <data name="TaskAssigned.Title" xml:space="preserve">
     <value>Новая задача</value>
   </data>
+  <data name="TaskCommented.Body" xml:space="preserve">
+    <value>{1} в задаче «{0}»: {2}</value>
+  </data>
+  <data name="TaskCommented.Title" xml:space="preserve">
+    <value>Комментарий к задаче</value>
+  </data>
+  <data name="TaskCompleted.Body" xml:space="preserve">
+    <value>«{0}». Кто закрыл: {1}.</value>
+  </data>
+  <data name="TaskCompleted.Title" xml:space="preserve">
+    <value>Задача выполнена</value>
+  </data>
   <data name="TaskOverdue.Body" xml:space="preserve">
     <value>Срок задачи «{0}» истёк {1:d MMMM 'в' HH:mm}.</value>
   </data>
   <data name="TaskOverdue.Title" xml:space="preserve">
     <value>Задача просрочена</value>
+  </data>
+  <data name="TaskReturned.Body" xml:space="preserve">
+    <value>«{0}» нужно доделать. Проверяет {1}.</value>
+  </data>
+  <data name="TaskReturned.Title" xml:space="preserve">
+    <value>Задачу вернули в работу</value>
+  </data>
+  <data name="TaskReturnedWithReason.Body" xml:space="preserve">
+    <value>«{0}» нужно доделать. {1}: {2}</value>
+  </data>
+  <data name="TaskReturnedWithReason.Title" xml:space="preserve">
+    <value>Задачу вернули в работу</value>
+  </data>
+  <data name="TaskSentToReview.Body" xml:space="preserve">
+    <value>«{0}» выполнена, нужно проверить. Исполнитель: {1}.</value>
+  </data>
+  <data name="TaskSentToReview.Title" xml:space="preserve">
+    <value>Задача на проверку</value>
+  </data>
+  <data name="TaskWatched.Body" xml:space="preserve">
+    <value>«{0}». Срок — {1:d MMMM 'в' HH:mm}.</value>
+  </data>
+  <data name="TaskWatched.Title" xml:space="preserve">
+    <value>Вы наблюдаете за задачей</value>
   </data>
   <data name="TheoryLessonCancelled.Body" xml:space="preserve">
     <value>Занятие группы «{0}» {1:d MMMM 'в' HH:mm} отменено. Причина: {2}</value>

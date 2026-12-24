@@ -249,6 +249,9 @@ public class StaffHandlerTests
 
         _school.Notifications.Items.Where(item => item.Type == NotificationType.StaffPaperExpiring)
             .Select(item => item.RecipientId).Should().BeEquivalentTo([InstructorId, _administrator.UserId!.Value]);
+        var task = _school.Tasks.Items.Should().ContainSingle().Which;
+        task.AssigneeId.Should().Be(InstructorId);
+        task.Subject.Should().Be(EntityReference.Create(EntityKind.User, InstructorId).Value);
     }
 
     [Fact]
