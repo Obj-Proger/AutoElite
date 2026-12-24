@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using AutoElite.API.Authentication;
+using AutoElite.Application.Common;
 using AutoElite.Application.Documents.AttachDocument;
 using AutoElite.Application.PrivacyPolicies;
 using AutoElite.Application.Users;
@@ -30,6 +31,8 @@ internal sealed partial class DemoDataSeeder(
 {
     /// <summary>The domain of the addresses of the demo users, reserved for examples, so that no email reaches anybody.</summary>
     public const string EmailDomain = "autoelite.example";
+
+    private const int MaxAttempts = 5;
 
     /// <inheritdoc />
     [SuppressMessage(
@@ -180,19 +183,28 @@ internal sealed partial class DemoDataSeeder(
     private async Task<TValue> QueryAsync<TValue>(DemoCaller caller, IQuery<TValue> query, CancellationToken cancellationToken) =>
         (await SendAsync<Result<TValue>>(caller, query, cancellationToken)).Value;
 
-    // Sends a command on behalf of a demo user, or of nobody, in a scope of its own, as a request of the API would be.
+    // Sends a command on behalf of a demo user, or of nobody, in a scope of its own, as a request of the API would be. The background
+    // work of the host may change the same record at that moment, such as the stage of a contract; then the step is taken again.
     private async Task<TResult> SendAsync<TResult>(DemoCaller? caller, IRequest<TResult> command, CancellationToken cancellationToken)
         where TResult : Result
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        if (caller is not null)
-            scope.ServiceProvider.GetRequiredService<ScopeCaller>().ActAs(caller);
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            if (caller is not null)
+                scope.ServiceProvider.GetRequiredService<ScopeCaller>().ActAs(caller);
 
-        var result = await scope.ServiceProvider.GetRequiredService<IDispatcher>().Send(command, cancellationToken);
+            // An earlier attempt has read the file to its end.
+            if (command is AttachDocumentCommand { Content: { } content })
+                content.Position = 0;
 
-        return result.IsFailure
-            ? throw new InvalidOperationException($"{command.GetType().Name} failed: {result.Error.Code} {result.Error.Message}")
-            : result;
+            var result = await scope.ServiceProvider.GetRequiredService<IDispatcher>().Send(command, cancellationToken);
+            if (result.IsSuccess)
+                return result;
+
+            if (result.Error != ApplicationErrors.Concurrency.Conflict || attempt == MaxAttempts)
+                throw new InvalidOperationException($"{command.GetType().Name} failed: {result.Error.Code} {result.Error.Message}");
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "DemoData:Password is not set, so no demo data was created")]
