@@ -2474,7 +2474,7 @@
     <value>added by the school</value>
   </data>
   <data name="Lists.Catalogs" xml:space="preserve">
-    <value>Branches, courses, vehicles and routes are kept in the catalogs.</value>
+    <value>Branches, courses, vehicles and lesson places are kept in the catalogs.</value>
   </data>
   <data name="Lists.Delete" xml:space="preserve">
     <value>Delete</value>

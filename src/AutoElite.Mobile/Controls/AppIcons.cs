@@ -10,6 +10,8 @@ public static class AppIcons
 {
     private static readonly PathGeometryConverter _converter = new();
 
+    // A short piece of a circle, much less than its radius, is drawn as a curve (c), not as an arc (a): the parser of the
+    // framework gives such an arc points that are not numbers, and drawing the outline then never ends.
     private static readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal)
     {
         ["align-left"] = "M15 12H3 M17 18H3 M21 6H3",
@@ -44,8 +46,8 @@ public static class AppIcons
             "12a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0",
         ["external-link"] = "M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
         ["eye"] =
-            "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0 M9 12a3 " +
-            "3 0 1 0 6 0a3 3 0 1 0 -6 0",
+            "M2.062 12.348c-.083-.224-.083-.472 0-.696a10.75 10.75 0 0 1 19.876 0c.083.224.083.472 0 .696a10.75 10.75 0 0 " +
+            "1-19.876 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
         ["file-text"] = "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5",
         ["globe"] =
             "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M2 12h20 M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 " +

@@ -1,7 +1,6 @@
 using AutoElite.Application.Common.Messaging;
 using AutoElite.Application.DrivingPractice;
 using AutoElite.Application.Leads.AssignWaitingLeads;
-using AutoElite.Application.Leads.AssignWaitingLeads;
 using AutoElite.Application.Leads.RemindLeadContacts;
 using AutoElite.Application.Notifications.SendReminders;
 using AutoElite.Application.StaffTasks.RemindOverdueStaffTasks;

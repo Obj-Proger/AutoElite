@@ -2474,7 +2474,7 @@
     <value>добавлен школой</value>
   </data>
   <data name="Lists.Catalogs" xml:space="preserve">
-    <value>Филиалы, курсы, автомобили и маршруты ведутся в справочниках.</value>
+    <value>Филиалы, курсы, автомобили и места занятий ведутся в справочниках.</value>
   </data>
   <data name="Lists.Delete" xml:space="preserve">
     <value>Удалить</value>

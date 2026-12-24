@@ -20,6 +20,9 @@ namespace AutoElite.Mobile.Pages;
 /// </summary>
 public sealed class ScheduleViewModel : ViewModel
 {
+    // How long a lesson the button offers is taken to be; the form then offers the length of the typical week.
+    private static readonly TimeSpan _usualLesson = TimeSpan.FromMinutes(90);
+
     private readonly UserSession _session;
     private readonly StudentSchedule _studentSchedule;
     private readonly InstructorSchedule _instructorSchedule;
@@ -851,10 +854,10 @@ public sealed class ScheduleViewModel : ViewModel
             ? SelectedDay.ToDateTime(new TimeOnly(9, 0))
             : now.DateTime.Date.AddHours(now.Hour + 1);
 
-        // The first time after the lessons and the windows of the instructor that follow one another.
+        // The first time a usual lesson fits between the lessons and the windows of the instructor.
         foreach (var entry in _weekEntries)
         {
-            if (entry.Start.LocalDateTime <= start && entry.End.LocalDateTime > start)
+            if (entry.Start.LocalDateTime < start + _usualLesson && entry.End.LocalDateTime > start)
                 start = entry.End.LocalDateTime;
         }
 
