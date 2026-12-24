@@ -17,11 +17,12 @@ graduation, in one self-hosted application.
 | CRM | Leads from the public form, statuses, notes, a limit of leads in progress per manager, conversion into a contract |
 | Courses, contracts, groups | Course catalog by licence category, contracts, payments due, study groups |
 | Theory | Lesson schedule, attendance, learning materials |
-| Practice | Vehicles, places to meet, driving windows and bookings, typical weeks, waiting list, skills |
+| Vehicles | Documents with their terms, services by mileage and time, repairs, a journal, an instructor of each |
+| Practice | Places to meet, driving windows and bookings, typical weeks, waiting list, skills |
 | Testing and exams | Traffic-rules question bank, test templates, timed attempts, theory and practical exams |
 | Communication | Personal and group chats (encrypted at rest), in-app notifications, reminders |
 | Finance | Payments, refunds, online card payments, multi-currency amounts |
-| Staff | Tasks with deadlines and recurrence, document attachments |
+| Staff | Tasks with deadlines, recurrence and a check, documents, absences with a replacement, hours and pay |
 | Analytics | Revenue, conversion, contract outcomes, instructor workload; PDF and Excel export |
 
 Roles: administrator, manager, driving instructor, theory instructor, student.
@@ -187,95 +188,107 @@ since the model that Kiota makes of the form cannot be written as one. An applic
 
 ### The mobile application
 
-`src/AutoElite.Mobile` is the .NET MAUI application of students, driving instructors and theory instructors, for Android
-and Windows. Building it, and so the whole solution, needs the MAUI workload: `dotnet workload install maui`, or the
-*.NET Multi-platform App UI development* workload of Visual Studio, which also installs the Android SDK. The application
-keeps the session in the secure storage of the device. On the first start it asks for the address of the school's API,
-which must use HTTPS; a debug build also takes HTTP and offers the API of the development machine:
+`src/AutoElite.Mobile` is the .NET MAUI application of students, driving instructors and theory instructors, for
+Android and Windows. Building it, and so the whole solution, needs the MAUI workload: `dotnet workload install maui`,
+or the *.NET Multi-platform App UI development* workload of Visual Studio, which also installs the Android SDK. The
+application keeps the session in the secure storage of the device. On the first start it asks for the address of the
+school's API, which must use HTTPS; a debug build also takes HTTP and offers the API of the development machine:
 `http://localhost:5080` on Windows, `http://10.0.2.2:5080` from the Android emulator. Students, instructors, managers
-and administrators sign in; the rest of the work of the staff is on the website. Above every tab are its title, the bell
-with the count of unread notifications, up to 99+, and the avatar, which opens the profile. The tabs follow the width of
-the window on every platform: a bar at the bottom of a phone, a rail of icons at the left of a narrow window and a menu
-with captions at the left of one from 1000 wide. The content follows the canonical layouts of adaptive design: it starts
-under the title of the page, forms and lists of rows keep a readable width, cards of the same kind form as many columns
-as fit, and today, the card of a student and that of a lead put what supports the main content beside it on a wide
-window and under it on a phone. They lead to today, the schedule, the studies of a student (their practice tests and
-contracts), the students and the leads of a manager, with the count of new leads, and the chats, with the count of
-unread messages. The schedule switches between a day, chosen in the strip of its week, and the week. A lesson is a card
-with a bar in the colour of its kind, who it is with, where, its state and, when something is to be done, its button; a
-free window is a dashed card. The office looks at a day by people, a column for each instructor and as many of them as
-the width holds, or as a list. The week is a list under the names of its days with lessons; on a wide window a day puts
-the card of the lesson chosen in it, with what can be done with it, beside its list, as desktop calendars open a lesson
-beside the day, and the week is a grid of hours; arrows or a swipe move the schedule and a link brings it back to today.
-It shows the lessons of each role of the user, a student also the free windows they can book, and tapping a lesson shows
-what the user can do with it, such as booking, cancelling, completing or marking the attendance. A student sees on the
-tab of today their next lesson in a highlighted card, with the way to its place, a window offered to them from the
-waiting list, the hours they have driven and burned, the skills their instructor opened to them and what they owe, and
-their following lessons. They book a window of their own instructor or of another one with a comment, choose or change
-that instructor, wait for a window that suits them, and cancel a booking, told beforehand what a late cancellation
-costs, which all need a network. A student takes practice tests and theory exams with the timer and a review of their
-mistakes, which need a network, rates a completed lesson and follows the progress of their training with its payments;
-pulling the page down sends the waiting actions and reads the lessons again. A driving instructor opens a window with
-its length, vehicle and meeting place, or keeps a typical week whose windows open by themselves every night, closes a
-window with a reason and books one of their students on a window, which needs a network, cancels a booking before the
-lesson and, once it has started, completes it with the hours, the grades of the skills, a note for the student, a note
-for the colleagues and the mileage, or records that the student did not come, also without a network. In the tab of
-students they see their own ones with the hours driven and the next lesson, take a student who has no instructor and
-give one up with a reason. A theory instructor schedules a lesson of one of their groups on a topic of its course by
-tapping free time on the schedule, moves or cancels a lesson before it starts, with the students notified, which needs a
-network, sees their theory lessons and marks the attendance of a lesson that has started for the whole group at once, in
-a classroom without a network too. A manager or an administrator sees the slots, theory lessons and exams of every
-instructor, narrowed to one of them if they choose, books a student found by a part of the name, the email address or
-the phone number on a free window for their contract that fits the vehicle, told when it goes over the limits of the
-school, and cancels a booking; in the tab of students they find a student and open their card with each contract, what
-was paid and what is owed, the progress and the payments, change the driving instructor, give back the hours of a missed
-lesson with a reason, record a payment, received at once or waiting for its money, and confirm a waiting one. In the tab
-of leads a manager sees the leads, the new ones and those they work on with how many of them their limit allows, takes a
-new lead on, which makes them its manager within that limit, calls or writes to the person, writes notes, marks a lead
-lost with the reason and opens it again; the contract of a lead is drawn up on the website. An administrator sets the
-limit of each manager, ten leads in progress at first, on the card of the user on the website, and may give a manager
-leads beyond it. In the tab of studies, a theory instructor finds the questions the school wrote for the practice tests,
-writes a new one and corrects one: its text and illustration, the topic of a course, the licence categories, two to six
-options with the correct one marked and an explanation; a question is taken out of new tests rather than deleted. Every
-user reads their notifications, all of them or the unread ones by days, each with the icon of what it is about and
-opening it, such as the schedule, the chats or the leads, when tapped; their number on the bell changes at once through
-the SignalR hub, and their chats, where new messages appear at once and a message written without a network is sent
-later. The chats are found by a search; on a wide window a chat opens next to their list, with the person or the group
-above its messages, and on a phone on a page of its own. A personal chat starts, by the + button, from the people the
-user studies or teaches with (`GET /api/v1/chats/contacts`): a student's instructors, an instructor's students. A
-message carries up to ten files, which need a network and open in another application from the cache of the device,
-emptied when the user signs out; the user deletes their own messages, turns the notifications of a chat off and leaves a
-group chat. The profile is a menu: the avatar sets or removes the photo; the personal details, on a page of their own
-with each field under its caption, are the name, phone and the language of the notifications and emails; the theme is
+and administrators sign in; the rest of the work of the staff is on the website. Above every tab are its title, the
+bell with the count of unread notifications, up to 99+, and the avatar, which opens the profile. The tabs follow the
+width of the window on every platform: a bar at the bottom of a phone, a rail of icons at the left of a narrow window
+and a menu with captions at the left of one from 1000 wide. The content follows the canonical layouts of adaptive
+design: it starts under the title of the page, forms and lists of rows keep a readable width, cards of the same kind
+form as many columns as fit, and today, the card of a student and that of a lead put what supports the main content
+beside it on a wide window and under it on a phone. They lead to today, the schedule, the studies of a student (their
+practice tests and contracts), the students and the leads of a manager, with the count of new leads, and the chats,
+with the count of unread messages. The schedule switches between a day, chosen in the strip of its week, and the week.
+A lesson is a card with a bar in the colour of its kind, who it is with, where, its state and, when something is to be
+done, its button; a free window is a dashed card. The office looks at a day by people, a column for each instructor
+and as many of them as the width holds, or as a list. The week is a list under the names of its days with lessons; on
+a wide window a day puts the card of the lesson chosen in it, with what can be done with it, beside its list, as
+desktop calendars open a lesson beside the day, and the week is a grid of hours; arrows or a swipe move the schedule
+and a link brings it back to today. It shows the lessons of each role of the user, a student also the free windows
+they can book, and tapping a lesson shows what the user can do with it, such as booking, cancelling, completing or
+marking the attendance. A student sees on the tab of today their next lesson in a highlighted card, with the way to
+its place, a window offered to them from the waiting list, the hours they have driven and burned, the skills their
+instructor opened to them and what they owe, and their following lessons. They book a window of their own instructor
+or of another one with a comment, choose or change that instructor, wait for a window that suits them, and cancel a
+booking, told beforehand what a late cancellation costs, which all need a network. A student takes practice tests and
+theory exams with the timer and a review of their mistakes, which need a network, rates a completed lesson and follows
+the progress of their training with its payments; pulling the page down sends the waiting actions and reads the
+lessons again. A driving instructor opens a window with its length, vehicle and meeting place, or keeps a typical week
+whose windows open by themselves every night, closes a window with a reason and books one of their students on a
+window, which needs a network, cancels a booking before the lesson and, once it has started, completes it with the
+hours, the grades of the skills, a note for the student, a note for the colleagues and the mileage, or records that
+the student did not come, also without a network. In the tab of students they see their own ones with the hours driven
+and the next lesson, take a student who has no instructor and give one up with a reason. A theory instructor schedules
+a lesson of one of their groups on a topic of its course by tapping free time on the schedule, moves or cancels a
+lesson before it starts, with the students notified, which needs a network, sees their theory lessons and marks the
+attendance of a lesson that has started for the whole group at once, in a classroom without a network too. A manager
+or an administrator sees the slots, theory lessons and exams of every instructor, narrowed to one of them if they
+choose, books a student found by a part of the name, the email address or the phone number on a free window for their
+contract that fits the vehicle, told when it goes over the limits of the school, and cancels a booking; in the tab of
+students they find a student and open their card with each contract, what was paid and what is owed, the progress and
+the payments, change the driving instructor, give back the hours of a missed lesson with a reason, record a payment,
+received at once or waiting for its money, and confirm a waiting one. In the tab of leads a manager sees the leads,
+the new ones and those they work on with how many of them their limit allows, takes a new lead on, which makes them
+its manager within that limit, calls or writes to the person, writes notes, marks a lead lost with the reason and
+opens it again; the contract of a lead is drawn up on the website. An administrator sets the limit of each manager,
+ten leads in progress at first, on the card of the user on the website, and may give a manager leads beyond it. In the
+tab of studies, a theory instructor finds the questions the school wrote for the practice tests, writes a new one and
+corrects one: its text and illustration, the topic of a course, the licence categories, two to six options with the
+correct one marked and an explanation; a question is taken out of new tests rather than deleted. Every user reads
+their notifications, all of them or the unread ones by days, each with the icon of what it is about and opening it,
+such as the schedule, the chats or the leads, when tapped; their number on the bell changes at once through the
+SignalR hub, and their chats, where new messages appear at once and a message written without a network is sent later.
+The chats are found by a search; on a wide window a chat opens next to their list, with the person or the group above
+its messages, and on a phone on a page of its own. A personal chat starts, by the + button, from the people the user
+studies or teaches with (`GET /api/v1/chats/contacts`): a student's instructors, an instructor's students. A message
+carries up to ten files, which need a network and open in another application from the cache of the device, emptied
+when the user signs out; the user deletes their own messages, turns the notifications of a chat off and leaves a group
+chat. The profile is a menu: the avatar sets or removes the photo; the personal details, on a page of their own with
+each field under its caption, are the name, phone and the language of the notifications and emails; the theme is
 chosen from three cards that show it; a student opens their contracts and documents from it. There the user changes
 their password, which signs out their other devices, and asks for a new email address, which changes once they follow
 the link sent to it. An instructor opens the progress of a student they teach from a lesson or a personal chat (`GET
 /api/v1/students/{id}/progress`, without the money of the contracts): the practice hours, the driving lessons, the
-attendance of the group, the tests and the exams, and for a driving instructor every driving lesson of the contract with
-its grade and both notes and the skills, each opened to the student or closed; they write to or call the student from
-there. The schedule shows the school exams too: a student's own with their result, the practice exams of a driving
-instructor's branch and the exams of a theory instructor's groups. An exam opens with the current members of its group
-(`members` of `GET /api/v1/exams/{id}`) and their results; once a practice exam has begun, a driving instructor records
-each result, and a recorded result is corrected with a reason, a practice one by a driving instructor and a theory one
-by the instructor responsible for the group. A member of the staff sees on the tab of today how many of their tasks are
-open and overdue; the tasks open by their deadline, and the assignee starts a task, marks it done, after which a
-recurring one comes back, and opens it again. In the tab of studies, a student opens the documents of their contracts
-and adds their own, such as a scan of their passport, with a description, and deletes those they added; an opened file
-is kept in the cache of the device until they sign out. The texts of the application are in English, with a Russian
-translation, in `Resources/Strings`; the device's language chooses between them unless the user chooses one in the
-profile, where they also change the school and sign out. The colors follow the light or dark theme of the device, or the
-theme the user chooses in the profile, which shows at once.
+attendance of the group, the tests and the exams, and for a driving instructor every driving lesson of the contract
+with its grade and both notes and the skills, each opened to the student or closed; they write to or call the student
+from there. The schedule shows the school exams too: a student's own with their result, the practice exams of a
+driving instructor's branch and the exams of a theory instructor's groups. An exam opens with the current members of
+its group (`members` of `GET /api/v1/exams/{id}`) and their results; once a practice exam has begun, a driving
+instructor records each result, and a recorded result is corrected with a reason, a practice one by a driving
+instructor and a theory one by the instructor responsible for the group. In the tab of studies, a student opens the
+documents of their contracts and adds their own, such as a scan of their passport, with a description, and deletes
+those they added; an opened file is kept in the cache of the device until they sign out. The texts of the application
+are in English, with a Russian translation, in `Resources/Strings`; the device's language chooses between them unless
+the user chooses one in the profile, where they also change the school and sign out. The colors follow the light or
+dark theme of the device, or the theme the user chooses in the profile, which shows at once.
+
+A member of the staff sees on the tab of today how many of their tasks are open and overdue; the tasks stand by when
+they are due, given to them, given by them or watched, and one is marked done in the list or on its page, without a
+network too, after which a recurring one comes back and one that asks for a check waits for who gave it. They write
+comments and give new tasks. A driving instructor opens the car they are assigned to with its services, documents and
+journal, and writes down its mileage and what was done with it, without a network too: the identifier of an entry is
+chosen on the device, so an entry sent again is recorded once. Administrators and managers see every car, with those
+that need attention, and the lessons that lost their car or instructor: each with a free car or instructor that suits
+it, replaced with one tap, or the student is asked to choose another time and the hours are not burned. Everyone who
+works at the school sees in the profile their hours and pay for a month and asks for a vacation, which an
+administrator agrees to on the website, or says they are ill, which counts at once; they are told first how many
+bookings and windows those days hold.
 
 The application works without a network too (`src/AutoElite.Client.Offline`). A SQLite database in its private storage
 keeps what the user last read, shown as possibly out of date while the API cannot be reached, and the actions the user
 takes, such as booking a practice slot, wait in a queue that is sent in order when the device connects to a network or
-the application comes back to the foreground. The API decides each action when it receives it: one it refuses, such as
-the booking of a slot that another student took meanwhile, stays in the queue for the user to see. What the database
-keeps is encrypted with AES-GCM under a key in the secure storage of the device, so a copy of the file alone cannot be
-read, and each content is bound to its place. The data on the device belongs to one user: `OfflineDatabase.ClaimAsync`
-forgets the data of another user, with its key, when a user signs in, and `ForgetAsync` forgets everything when the user
-signs out. Android backups are turned off, and only a debug build may reach the API of the development machine over
-HTTP.
+the application comes back to the foreground. Without a network a request fails at once and a read waits for the API
+no longer than 15 seconds (`NetworkHandler`), so a page never stays empty for long. The API decides each action when
+it receives it: one it refuses, such as the booking of a slot that another student took meanwhile, stays in the queue
+for the user to see. What the database keeps is encrypted with AES-GCM under a key in the secure storage of the
+device, so a copy of the file alone cannot be read, and each content is bound to its place. The data on the device
+belongs to one user: `OfflineDatabase.ClaimAsync` forgets the data of another user, with its key, when a user signs
+in, and `ForgetAsync` forgets everything when the user signs out. Android backups are turned off, and only a debug
+build may reach the API of the development machine over HTTP.
 
 Push notifications reach Android devices through Firebase Cloud Messaging, from the Firebase project of the school. Each
 new notification goes, from the outbox, to the devices of its recipient, addressed by the Firebase installation ID of
@@ -323,6 +336,15 @@ branch, as the API decides, and the errors of the API are shown in the language 
 public ones and signing in needs signing in, which an architecture test checks; the menu only shows what a role may do,
 and the API checks the roles on every request.
 
+Administrators and managers keep the cars (`/vehicles`): their documents with files and terms, the services due every
+so many kilometres or months, repairs and the journal. A repair or an absence closes the free windows of its days and
+sends the bookings to `/lessons-to-move`, where each gets another car or instructor. The staff (`/staff`) have cards
+with their documents, absences and ratings, the ratings for the administration only; the tasks (`/tasks`) are a list
+by their terms or a board; and `/pay` counts the hours and the pay of a month by the rates in force on each day, with
+additions and deductions, exports it and closes it, after which it does not change. An expired insurance or driving
+licence closes new windows, and the system reminds of the terms 30, 7 and 1 day ahead and gives tasks about them; the
+settings change these rules.
+
 The start page of the site (`/`) shows the school as the administrator describes it in the settings (`/settings`): its
 name, description and contacts, the courses shown on the site with their prices, the branches with their addresses, and
 the form of a request for training, which asks consent to the current version of the privacy policy (`/privacy`). The
@@ -352,17 +374,18 @@ active administrator, these settings change nothing.
 
 To see every part of the system in use while developing, the API can create demo data in a new database: a driving
 school in Moscow with two branches, its staff and students at every stage of the training, from a contract signed the
-day before yesterday to a graduate. The central branch has two cars and a third under repair, the group B-1 three weeks
-into its training and a second driving instructor on the automatic car; the northern branch has its own manager, who
-also learns to drive there, its theory instructor, the group B-2 and a student who uses the application in English.
-Behind them: theory lessons with the attendance marked, driving lessons with grades, notes and ratings, a missed one, a
-theory exam passed by some and failed by others, mock tests, the practice of the questions with mistakes, chats with a
-file and a picture, the chat of the group and of the instructors, staff tasks, leads in every state, one converted into
-a contract, a payment waiting for its money, a debt, a terminated contract with a refund and a completed one. Today: two
-driving lessons that have begun and wait for the instructor and a practice exam with two results recorded. Ahead: theory
-lessons for three weeks, driving lessons for two, some booked, and the theory exams. The question bank of eight topics,
-a few questions with pictures of signs and crossings, is imported from a workbook as a theory instructor would import
-it. About half of the users have an avatar, as in real life.
+day before yesterday to a graduate. The central branch has two cars, a spare one and another under repair, the group
+B-1 three weeks into its training and a second driving instructor on the automatic car; the northern branch has its
+own manager, who also learns to drive there, its theory instructor, the group B-2 and a student who uses the
+application in English. Behind them: theory lessons with the attendance marked, driving lessons with grades, notes and
+ratings, a missed one, a theory exam passed by some and failed by others, mock tests, the practice of the questions
+with mistakes, chats with a file and a picture, the chat of the group and of the instructors, staff tasks, documents
+about to expire, an absence and a planned repair with lessons to move, the hours and the pay of the month, leads in
+every state, one converted into a contract, a payment waiting for its money, a debt, a terminated contract with a
+refund and a completed one. Today: two driving lessons that have begun and wait for the instructor and a practice exam
+with two results recorded. Ahead: theory lessons for three weeks, driving lessons for two, some booked, and the theory
+exams. The question bank of eight topics, a few questions with pictures of signs and crossings, is imported from a
+workbook as a theory instructor would import it. About half of the users have an avatar, as in real life.
 
 The data looks real and is easy to tell for a demo: the people are made up, every email is at `autoelite.example`, a
 domain reserved for examples, so no email reaches anybody, every phone is of the series +7 900 000-01-xx, the plates are
@@ -405,7 +428,7 @@ The demo users sign in at `admin`, `manager`, `manager2`, `theory`, `theory2`, `
   offline, the application shows what it last read and sends a booking once the network is back.
 - **Driving instructor** (`driving`, `driving2`, `driving3`, in the application): the schedule of slots, offering,
   repeating and withdrawing them, the lessons of today to complete with grades or mark missed, the practice exam, the
-  tasks, one overdue.
+  tasks, one overdue, the car with its journal and the hours of the month.
 - **Theory instructor** (`theory`, `theory2`, in the application): the lessons of the group and the attendance, the
   exams, the question bank; `theory` imports `demo/uploads/questions-new.zip` into «Дорожные знаки».
 
