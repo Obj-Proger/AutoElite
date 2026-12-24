@@ -31,8 +31,11 @@ internal sealed class StaffTaskQueries(AutoEliteDbContext dbContext) : IStaffTas
             rows = rows.Where(row => row.SubjectId == id && row.SubjectKind == kind);
         }
 
-        var (found, totalCount) = await rows
-            .OrderBy(row => row.DueAtUtc)
+        // The open tasks go by their term; of the done ones the last matter most.
+        var ordered = filter.Status == StaffTaskStatus.Done
+            ? rows.OrderByDescending(row => row.CompletedAtUtc)
+            : rows.OrderBy(row => row.DueAtUtc);
+        var (found, totalCount) = await ordered
             .ThenBy(row => row.Id)
             .ReadPageAsync(page, cancellationToken);
         var names = await SubjectNames.ReadAsync(dbContext, found.Select(Subject), cancellationToken);

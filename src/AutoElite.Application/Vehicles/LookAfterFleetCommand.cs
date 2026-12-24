@@ -78,13 +78,16 @@ internal sealed class LookAfterFleetCommandHandler(
             foreach (var rule in vehicle.TakeMaintenanceReminders(today, rules))
             {
                 var isOverdue = rule.RemindedOf == DueState.Overdue;
+
+                // A service that is near by its kilometres does not wait for its day, which may be months away.
+                var dueOn = rule.NextOn <= today.AddDays(rules.MaintenanceWarningDays) ? rule.NextOn : null;
                 await TellAsync(
                     vehicle, NotificationType.VehicleMaintenanceDue,
                     isOverdue ? NotificationTexts.VehicleMaintenanceOverdue : NotificationTexts.VehicleMaintenanceSoon, utcNow,
                     cancellationToken, VehicleNames.Of(vehicle), names.GetValueOrDefault(rule.WorkId));
                 await deadlineTasks.SetAsync(
                     new SourceDeadline(
-                        rule.Id, subject, isOverdue ? TaskPriority.High : TaskPriority.Normal, rule.NextOn,
+                        rule.Id, subject, isOverdue ? TaskPriority.High : TaskPriority.Normal, dueOn,
                         SystemTaskTexts.Maintenance, [names.GetValueOrDefault(rule.WorkId), VehicleNames.Of(vehicle)],
                         SystemTaskTexts.MaintenanceLast, [rule.LastDoneOn, rule.LastDoneKm]),
                     vehicle.InstructorId, vehicle.BranchId, openTasks, utcNow, cancellationToken);

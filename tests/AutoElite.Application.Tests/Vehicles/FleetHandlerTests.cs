@@ -434,6 +434,19 @@ public class FleetHandlerTests
     }
 
     [Fact]
+    public async Task LookAfterFleet_ServiceNearByKilometres_IsDueInAWeekAndNotOnItsDistantDay()
+    {
+        Vehicle.PlanMaintenance(
+            BuiltInListItems.OilChange.Id, new MaintenanceInterval(10_000, 12), _today.AddDays(-30), 30_000, _today);
+        Vehicle.RecordOdometer(39_500, TestData.Now);
+
+        await _school.Send(new LookAfterFleetCommand(), FakeCurrentUser.System(), TestData.Now.Date.AddHours(12));
+
+        var task = _school.Tasks.Items.Should().ContainSingle().Which;
+        DateOnly.FromDateTime(task.DueAtUtc).Should().Be(_today.AddDays(7));
+    }
+
+    [Fact]
     public async Task LookAfterFleet_RepairThatGoesOn_KeepsTheWindowsOfTheDayClosed()
     {
         await Repair(_today.AddDays(-3), _today);
